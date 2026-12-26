@@ -14,10 +14,10 @@ ac-hash: ecf05705fcb4c0805e6215c9bb1a35ab546f33e8d21e0e130b1c20fe8356c6e3
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"nan"},"reasoning_effort":"high"}
 ```
 
@@ -45,10 +45,6 @@ sources.md | kept
 research.md | kept
 ```
 
-## Issue
-
-`#915` — `ISSUE: malformed pi-agentic-workflow.json aborts sessions at triage time — no fail-fast config validation`, label `bug`, state OPEN. Triaged `fix-now` by the owner on 2026-12-10 (issue comment): a malformed config file aborting sessions with an untyped mid-skill exception is a fail-closed violation of the workflow's API posture. The PR closes it via `Closes #915`.
-
 ## Specs
 
 Requirements, numbered `S#`, each quoting the issue's own words verbatim. The
@@ -65,208 +61,6 @@ owner's dated triage comment is part of the issue and carries `S4`.
 
 **S4 — the triage's delivery scope.**
 > strict config resolution + doctor check + validated generation-time write in the pi package.
-
-## Impact
-
-- `packages/pi-core/src/config/load.ts` is read by `routing/dispatch.ts`,
-  `settings/view.ts`, `extension/index.ts` (`session_start`, the settings console,
-  the hook wiring) and every suite that loads a config. `ConfigProblem` gaining a
-  field is additive for readers that build fixtures by hand (the dispatch suite
-  does), so the renderer tolerates an absent `file` rather than crashing.
-- `packages/agentic-workflow/src/config/store.mjs` is the one write path for
-  `config init` / `set` / `reset` / `default` / `validate --sanitize`; the guard
-  added there changes the failure of a renderer that would have written
-  unparseable bytes from "silently corrupts the file" to "refuses, nothing
-  written". `materialize.mjs` plans then writes, so its planning pass gets the
-  same check to keep the all-or-nothing promise.
-- `ConfigError` moves to `src/config/errors.mjs` only so the writer can raise the
-  same typed refusal without an import cycle; `api.mjs` re-exports it, so its
-  published surface is unchanged.
-- `packages/agentic-workflow/src/doctor/checks.mjs` (`config-files` row) is read
-  by `runner doctor`, `runner setup` and `workflow-doctor battery`; an unreadable
-  file now reports `mismatch` where it reported `not-applicable`.
-- `skills/init-workspace/references/BOOTSTRAP_WRITE.md` step 12 is the scaffold
-  step that wrote the pi file by hand; the package README and
-  `docs/workflow/CONFIG.md` state the guarantees they now share.
-- Live-tree caution: none of the new plumbing is executed against this
-  repository's own tree before its suite is green (mutating paths run in
-  `mktemp -d` scratch first).
-
-## Surfaces
-
-- packages/pi-agentic-workflow
-- packages/agentic-workflow
-- skills
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `routing/dispatch.ts` refusal text | consumes `describeConfigProblem` from the new `config/health.ts`, so the refusal names the file the loader resolved | `P2` |
-| `settings/view.ts` console problem list | the same renderer, so the console and a refusal read identically | `P2` |
-| `extension/index.ts` `session_start` | loads the config once and notifies `configHealthNotice` before any other session-start read | `P2` |
-| `settings/store.ts` console save | refuses text that does not parse before `writeFileSync` (second writer, same invariant) | `P2` |
-| `config/default` and `config init` | `store.mjs`'s writer refuses unparseable rendered bytes; `materialize.mjs` checks its plan before the first write | `P4` |
-| `runner doctor --check config-files` | the broken-file branch names the file and offset; an unreadable file is `mismatch`, never `not-applicable` | `P4` |
-| `workflow-doctor battery` | carries the doctor envelope as-is — no new wiring, the row it already carries gains the behaviour | `n/a` |
-
-## Non-functional requirements
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Error states | every surface above | the module `overwrites`/refuses with a typed message naming file + offset; nothing is left half-written |
-| Performance | `extension/index.ts` `session_start` | one config load instead of two in the same handler; the writer's parse check is one pass over the text it is already serializing |
-| Security-by-default | config file paths | no new reader of an untrusted project file: the session-start notice uses the loader's existing trust gate |
-| a11y / i18n-and-copy | none | `n/a` — no user-facing web surface, and the repo is English-only (IR9) |
-
-## Retirements
-
-Strictly additive for the product: no surface is deleted. The two consumers
-that spelled the problem line themselves (`dispatch.ts`, `view.ts`) stop carrying
-their own copy and call the one renderer — a deduplication, not a retirement.
-The computed surface inventory (`runner residual-classify --inventory --base
-main`) is the anti-divergence receipt; every added surface is `used` by the
-code above.
-
-## Non-goals
-
-- Reproducing the montra-hr stack itself: the field session is not in this
-  repository, so the change targets the declared expected behaviour and the
-  issue's reproduction steps, never an unobserved stack (PE-007).
-- Declaring `batchScheduler.surfaces` in `.pi/agentic-workflow` (the triage's
-  recorded follow-up): a project-config decision, not this fix.
-- Global-scope coverage in the doctor's `config-files` row: the row reads the
-  project's `.pi/` by design (`#600`); the loader's session-start notice covers
-  both scopes, which is where S1 asks for it.
-
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — understood ✓ · contained · resumable
-- **Named high-risk item** — none — not a high-tier unit
-
-```text
-risk-tier-verdict@1
-tier: standard
-reason_kind: executable-content
-paths: 16 executable path(s)
-```
-
-## Future
-
-none — nothing was deferred out of this unit.
-
-## Future cost
-
-- A new config writer must route through `store.mjs`'s writer (crate) or
-  `settings/store.ts` (pi package) to inherit the render check; a third writer
-  that bypasses both re-opens S3. Binds: any future config-writing unit.
-- A new `LoadedConfig` consumer that renders `problems` itself must call
-  `describeConfigProblem` instead of re-spelling the line. Binds: pi-package
-  units that add a config surface.
-
-## Applicable tests
-
-The issue's reproduction, frozen as the corpus the change must turn green
-(`S1`):
-
-1. Introduce a missing `}` in `pi-agentic-workflow.json` of a bootstrapped project.
-2. Start a session and invoke any routed skill (/unit-lane).
-3. The session aborts at the first routing/config read; no typed refusal names the offending bytes.
-
-- `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` — loader
-  names file + offset; refusal names it; unreadable names it; the clean case
-  stays silent.
-- `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` — the
-  shipped `session_start` reports the broken project file once.
-- `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` — the
-  previous refusal contract (scope, path, nothing dispatched) still holds.
-- `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` — broken and
-  unreadable `config-files` cases.
-- `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` — the
-  writer refuses unparseable bytes and writes nothing.
-- `bun test packages/agentic-workflow/test/config-materialize.test.mjs` and
-  `bun test packages/agentic-workflow/test/config-jsonc.test.mjs` — the
-  existing write paths still write their valid files.
-
-## Known pre-existing issues
-
-- The `config-files` doctor row's broken-file branch had no test before this
-  unit (`rg -n "not valid" packages/agentic-workflow/test/doctor.checks.test.mjs`
-  → no match). **Affects** this unit: the new cases are its first pins.
-- **`main` is red before this change.** `docs/ROADMAP.md` carries two
-  `| [#873](…) | nan-fleet-billing-recut |` rows (`git show
-  main:docs/ROADMAP.md | rg -c '^\| \[#873\]'` → 2; reproduced in the `main`
-  checkout: `bun test scripts/index-document.test.mjs` → `1 fail`). The gate's
-  `root-suite` step therefore fails at that suite for every branch, and this
-  unit's whole-gate receipt (`G1`) inherits it. **Affects** the gate receipt
-  only: no path this unit touches. The repair is a one-row delete through the
-  index's owner, never a third unit's hand edit here.
-- Landed classes #921 (`## Fixes` status vocabulary) and #920
-  (`contributor-route` S5) are known-red on `main` and unrelated to this unit.
-  **Does not affect** it: neither file is touched here.
-
-## Tasks
-
-- P1 — Land the pi package's RED corpus alone and observe it fail on the missing
-  names (validator: `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 1)
-  (Implements: S1)
-  - Relevant files: packages/pi-agentic-workflow/test/config-health.test.mjs, packages/pi-agentic-workflow/test/shipped-adapter.test.mjs
-- P2 — Implement the typed, file-named problem, the one renderer, the health
-  notice and the session-start wiring (validator: `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 and `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` exits 0)
-  (Implements: S1, S4)
-  - Relevant files: packages/pi-core/src/config/health.ts, packages/pi-core/src/config/load.ts, packages/pi-core/src/config/types.ts, packages/pi-core/src/routing/dispatch.ts, packages/pi-agentic-workflow/src/settings/view.ts, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/settings/store.ts
-- P3 — Land the crate's RED corpus alone and observe it fail on the passing
-  doctor and the unguarded writer (validator: `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` exits 1 and `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` reports failing cases)
-  (Implements: S2, S3)
-  - Relevant files: packages/agentic-workflow/test/config-writer-guard.test.mjs, packages/agentic-workflow/test/doctor.checks.test.mjs
-- P4 — Implement the writer's render guard and the doctor's broken/unreadable
-  reporting (validator: `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` exits 0 and `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0)
-  (Implements: S2, S3, S4)
-  - Relevant files: packages/agentic-workflow/src/config/errors.mjs, packages/agentic-workflow/src/config/store.mjs, packages/agentic-workflow/src/config/api.mjs, packages/agentic-workflow/src/config/materialize.mjs, packages/agentic-workflow/src/doctor/checks.mjs
-- P5 — Route the scaffold's config write through the validated CLI (validator:
-  `rg -n "runner config set" skills/init-workspace/references/BOOTSTRAP_WRITE.md` exits 0 and prints step 12's write)
-  (Implements: S3)
-  - Relevant files: skills/init-workspace/references/BOOTSTRAP_WRITE.md
-- P6 — State the guarantees in the package README, the config doc, the doctor
-  inventory row and the changeset (validator: `bun scripts/lint-changeset.mjs` exits 0)
-  (Implements: S2, S3)
-  - Relevant files: packages/pi-agentic-workflow/README.md, docs/workflow/CONFIG.md, packages/agentic-workflow/README.md, .changeset/915-config-validation-fail-fast.md
-- P7 — Verification: the differential sweep against the base commit, the
-  package suites, the repository gate and this unit's own state rows (validator:
-  `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: docs/fix/915-config-validation-fail-fast/SPEC.md, docs/ROADMAP.md
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|----|----------------|-------|--------|-----------|---------------------------------|
-| PE-001 | repository | the pi loader answers `ConfigProblem{scope,path,message}` and discards the resolved path in `readText`/`loadScope`/`loadBaseScope`, so no problem can name its file | `packages/pi-core/src/config/load.ts:96-147` | current | O1, O4 |
-| PE-002 | repository | the dispatch refusal renders `${scope} config, ${path}: ${message}` and the suite pins that substring, so the file must be appended after it, never inserted | `packages/pi-core/src/routing/dispatch.ts:231-240`, `test/dispatch-refusals.test.mjs:71-77` | current | O2 |
-| PE-003 | repository | `session_start` loads the config twice and reads only `guardPlugins`/`telemetry`/`logSession`/`memory`; `problems` reaches nothing but `provisionEngram`'s `configInvalid` | `packages/pi-agentic-workflow/src/extension/index.ts:602-686` | current | O3 |
-| PE-004 | repository | the crate's `config validate` already names the file and `line:column`, exit 2 on issues, exit 0 clean | scratch run at `/tmp/r915/proj` (`.pi/pi-agentic-workflow.json` truncated at line 3) | current | O5, O10 |
-| PE-005 | repository | the doctor's `readText` returns `null` for any read error and `config-files` maps `null` to `exists: false`, so an unreadable file reports `not-applicable` | `packages/agentic-workflow/src/doctor/probes.mjs:124-130`, `src/doctor/checks.mjs:474-492` | current | O6 |
-| PE-006 | repository | every config write lands in `writeAtomic` (crate) or `writeConfigFile` (pi console); `stringifyJsoncValue` is the crate's only serializer | `packages/agentic-workflow/src/config/store.mjs:76-91`, `packages/pi-agentic-workflow/src/settings/store.ts:22` | current | O7, O8 |
-| PE-007 | unknown | whether the field abort threw from this package's own code: montra-hr's stack is not in this repository and no throw path reproduces locally (fuzzed root shapes `[]`, `null`, `42`, `{"commands": []}` all answer `ok:false`/degrade, never a throw) — owner: issue #915's field report | `bun /tmp/r915/fuzz.mjs` output | unknown | O1, O3 |
-| PE-008 | repository | `parseJsonc` is the acceptance boundary on both runtimes and rejects a truncated object with `line:column` | `packages/agentic-workflow-schema/src/config-jsonc.ts:370`, `test/config-jsonc.test.mjs:44-58` | current | O1, O7 |
-| PE-009 | repository | `shipped-adapter.test.mjs` drives the real `dist/extension/index.js` `session_start` with a Pi-shaped double and an isolated agent dir/cwd | `packages/pi-agentic-workflow/test/shipped-adapter.test.mjs:122-215` | current | O3 |
-| PE-010 | repository | init-workspace step 12 hands the operator's agent the exact JSON to write, so the scaffold's config write is a hand edit with no validation | `skills/init-workspace/references/BOOTSTRAP_WRITE.md:196-206` | current | O9 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1 | a malformed `pi-agentic-workflow.json` yields `ok:false` and a problem carrying the resolved file path beside `line:column` | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the named-file case | `E` line naming the case | verified |
-| O2 | S1 | the dispatch refusal names the file and the offset, and still dispatches nothing (no model, no skill, no thinking change) | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/dispatch-refusals.test.mjs` exits 0 | `E` line with the suite result | verified |
-| O3 | S1 | `session_start` reports the broken file once, as an error naming file + offset, and says nothing for a clean config | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` exits 0 with the session-start case | `E` line with the case name and the notification text | verified |
-| O4 | S1 | a present-but-unreadable file keeps refusing **and** names the file (the F7 rule, now with the path) | P1 | P1 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the unreadable case | `E` line naming the case | verified |
-| O5 | S2 | `doctor --check config-files` reports a project config that exists but does not parse as `mismatch`, naming the file and `line:column` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the broken-file case | `E` line with the row status and advisory | verified |
-| O6 | S2 | a project config that exists but cannot be read is `mismatch`, never `not-applicable` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0 with the unreadable case | `E` line with the row status | verified |
-| O7 | S3 | the crate's config writer refuses a text that does not parse and leaves the existing file bytes untouched | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/config-writer-guard.test.mjs` exits 0 | `E` line with the refusal message and the unchanged bytes | verified |
-| O8 | S3 | the pi console's writer refuses a text that does not parse before `writeFileSync` | P2 | P2 | execute-phase | `bun test packages/pi-agentic-workflow/test/config-health.test.mjs` exits 0 with the console-writer case | `E` line naming the case | verified |
-| O9 | S3 | the scaffold's config write routes through the validated CLI, and the step no longer instructs a hand-written JSON | P5 | P5 | execute-phase | `rg -n "runner config set" skills/init-workspace/references/BOOTSTRAP_WRITE.md` exits 0 and prints step 12's write line | `E` line with the printed line | verified |
-| O10 | S1, S2 | documentation currency: the package README, `docs/workflow/CONFIG.md` and the doctor inventory row state the named-file refusal, the session-start report and the writer check | P6 | P6 | execute-phase | `rg -n "names the file" docs/workflow/CONFIG.md` exits 0 and `rg -n "session_start" packages/pi-agentic-workflow/README.md` exits 0 | `E` lines with both printed lines | verified |
-| O11 | S1, S2, S3 | no touched command regresses: the differential sweep against the base commit shows only the declared differences | P7 | P7 | execute-phase | `bun scripts/local-gate.mjs` exits 0 — n/a: red before this change on `main` (§Known pre-existing issues, `G1`) | `G` line with the gate result | n/a |
 
 ## Acceptance criteria
 
@@ -298,26 +92,68 @@ The issue's reproduction, frozen as the corpus the change must turn green
   `test/settings-console*.test.mjs`, `bun test packages/agentic-workflow/test/config-*.test.mjs`
   and `bun test packages/agentic-workflow/test/doctor.*.test.mjs` exit 0 (O11).
 
-## Triaged steps
+## Impact
 
-The block `runner unit-route --triage 915-config-validation-fail-fast` printed at
-the cut, pasted verbatim. This local run executes it inline (no relay packet),
-per the owner's instruction that the ledgers are the plan.
+- `packages/pi-core/src/config/load.ts` is read by `routing/dispatch.ts`,
+  `settings/view.ts`, `extension/index.ts` (`session_start`, the settings console,
+  the hook wiring) and every suite that loads a config. `ConfigProblem` gaining a
+  field is additive for readers that build fixtures by hand (the dispatch suite
+  does), so the renderer tolerates an absent `file` rather than crashing.
+- `packages/agentic-workflow/src/config/store.mjs` is the one write path for
+  `config init` / `set` / `reset` / `default` / `validate --sanitize`; the guard
+  added there changes the failure of a renderer that would have written
+  unparseable bytes from "silently corrupts the file" to "refuses, nothing
+  written". `materialize.mjs` plans then writes, so its planning pass gets the
+  same check to keep the all-or-nothing promise.
+- `ConfigError` moves to `src/config/errors.mjs` only so the writer can raise the
+  same typed refusal without an import cycle; `api.mjs` re-exports it, so its
+  published surface is unchanged.
+- `packages/agentic-workflow/src/doctor/checks.mjs` (`config-files` row) is read
+  by `runner doctor`, `runner setup` and `workflow-doctor battery`; an unreadable
+  file now reports `mismatch` where it reported `not-applicable`.
+- `skills/init-workspace/references/BOOTSTRAP_WRITE.md` step 12 is the scaffold
+  step that wrote the pi file by hand; the package README and
+  `docs/workflow/CONFIG.md` state the guarantees they now share.
+- Live-tree caution: none of the new plumbing is executed against this
+  repository's own tree before its suite is green (mutating paths run in
+  `mktemp -d` scratch first).
 
-```text
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/915-config-validation-fail-fast
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: inline `/execute-phase 915-config-validation-fail-fast P1` — the owner's local workflow keeps this unit in one session
-```
+## Non-goals
 
-## Findings
+- Reproducing the montra-hr stack itself: the field session is not in this
+  repository, so the change targets the declared expected behaviour and the
+  issue's reproduction steps, never an unobserved stack (PE-007).
+- Declaring `batchScheduler.surfaces` in `.pi/agentic-workflow` (the triage's
+  recorded follow-up): a project-config decision, not this fix.
+- Global-scope coverage in the doctor's `config-files` row: the row reads the
+  project's `.pi/` by design (`#600`); the loader's session-start notice covers
+  both scopes, which is where S1 asks for it.
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+## Future cost
+
+- A new config writer must route through `store.mjs`'s writer (crate) or
+  `settings/store.ts` (pi package) to inherit the render check; a third writer
+  that bypasses both re-opens S3. Binds: any future config-writing unit.
+- A new `LoadedConfig` consumer that renders `problems` itself must call
+  `describeConfigProblem` instead of re-spelling the line. Binds: pi-package
+  units that add a config surface.
+
+## Known pre-existing issues
+
+- The `config-files` doctor row's broken-file branch had no test before this
+  unit (`rg -n "not valid" packages/agentic-workflow/test/doctor.checks.test.mjs`
+  → no match). **Affects** this unit: the new cases are its first pins.
+- **`main` is red before this change.** `docs/ROADMAP.md` carries two
+  `| [#873](…) | nan-fleet-billing-recut |` rows (`git show
+  main:docs/ROADMAP.md | rg -c '^\| \[#873\]'` → 2; reproduced in the `main`
+  checkout: `bun test scripts/index-document.test.mjs` → `1 fail`). The gate's
+  `root-suite` step therefore fails at that suite for every branch, and this
+  unit's whole-gate receipt (`G1`) inherits it. **Affects** the gate receipt
+  only: no path this unit touches. The repair is a one-row delete through the
+  index's owner, never a third unit's hand edit here.
+- Landed classes #921 (`## Fixes` status vocabulary) and #920
+  (`contributor-route` S5) are known-red on `main` and unrelated to this unit.
+  **Does not affect** it: neither file is touched here.
 
 ## Log
 
@@ -359,14 +195,6 @@ relay-next: inline `/execute-phase 915-config-validation-fail-fast P1` — the o
 
 - **C1** — 2026-12-11, in-unit correction on the verify's only unreported fixable finding (the journal-consume deadlock, filed then folded as [#927]): red corpus first (`3f8711722`, 3 new + 1 superseded case observed failing), then the quarantine contract at the consume side (`79c264312`) — `readFragment` returns a mechanical byte fault, `aggregateJournal` moves the fragment untouched into the carrier's `quarantine/` dir and names it in the receipt's `quarantined` rows; identity and ambiguity faults still refuse; `--check` keeps refusing pre-merge. Crate suites green (bun + node legs), `log-immutability` 25/0, `journal aggregate --check` on this tree 130 fragments / 0 refusals · issue #927 closed fixed-by-PR.
 
-## Next
-
-Verification hand-off to the owner in pull request
-[#923](https://github.com/gtrabanco/agentic-workflow/pull/923): the diff summary,
-the obligation ledger (10 verified, `O11` evidenced `n/a` on the pre-existing
-`main` red), the verification block and the one-line repair the `#873` duplicate
-needs before any branch's gate can be green.
-
 ## References
 
 - Issue [#915](https://github.com/gtrabanco/agentic-workflow/issues/915) — the
@@ -379,6 +207,78 @@ needs before any branch's gate can be green.
   CLI/API contract).
 - `packages/agentic-workflow/README.md` § `tool-inventory@1` — the `config-files`
   row this unit extends.
+
+## Issue
+
+`#915` — `ISSUE: malformed pi-agentic-workflow.json aborts sessions at triage time — no fail-fast config validation`, label `bug`, state OPEN. Triaged `fix-now` by the owner on 2026-12-10 (issue comment): a malformed config file aborting sessions with an untyped mid-skill exception is a fail-closed violation of the workflow's API posture. The PR closes it via `Closes #915`.
+
+## Surfaces
+
+- packages/pi-agentic-workflow
+- packages/agentic-workflow
+- skills
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `routing/dispatch.ts` refusal text | consumes `describeConfigProblem` from the new `config/health.ts`, so the refusal names the file the loader resolved | `P2` |
+| `settings/view.ts` console problem list | the same renderer, so the console and a refusal read identically | `P2` |
+| `extension/index.ts` `session_start` | loads the config once and notifies `configHealthNotice` before any other session-start read | `P2` |
+| `settings/store.ts` console save | refuses text that does not parse before `writeFileSync` (second writer, same invariant) | `P2` |
+| `config/default` and `config init` | `store.mjs`'s writer refuses unparseable rendered bytes; `materialize.mjs` checks its plan before the first write | `P4` |
+| `runner doctor --check config-files` | the broken-file branch names the file and offset; an unreadable file is `mismatch`, never `not-applicable` | `P4` |
+| `workflow-doctor battery` | carries the doctor envelope as-is — no new wiring, the row it already carries gains the behaviour | `n/a` |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Error states | every surface above | the module `overwrites`/refuses with a typed message naming file + offset; nothing is left half-written |
+| Performance | `extension/index.ts` `session_start` | one config load instead of two in the same handler; the writer's parse check is one pass over the text it is already serializing |
+| Security-by-default | config file paths | no new reader of an untrusted project file: the session-start notice uses the loader's existing trust gate |
+| a11y / i18n-and-copy | none | `n/a` — no user-facing web surface, and the repo is English-only (IR9) |
+
+## Retirements
+
+Strictly additive for the product: no surface is deleted. The two consumers
+that spelled the problem line themselves (`dispatch.ts`, `view.ts`) stop carrying
+their own copy and call the one renderer — a deduplication, not a retirement.
+The computed surface inventory (`runner residual-classify --inventory --base
+main`) is the anti-divergence receipt; every added surface is `used` by the
+code above.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — understood ✓ · contained · resumable
+- **Named high-risk item** — none — not a high-tier unit
+
+```text
+risk-tier-verdict@1
+tier: standard
+reason_kind: executable-content
+paths: 16 executable path(s)
+```
+
+## Future
+
+none — nothing was deferred out of this unit.
+
+## Triaged steps
+
+The block `runner unit-route --triage 915-config-validation-fail-fast` printed at
+the cut, pasted verbatim. This local run executes it inline (no relay packet),
+per the owner's instruction that the ledgers are the plan.
+
+```text
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/915-config-validation-fail-fast
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: inline `/execute-phase 915-config-validation-fail-fast P1` — the owner's local workflow keeps this unit in one session
+```
 
 ## Branch
 

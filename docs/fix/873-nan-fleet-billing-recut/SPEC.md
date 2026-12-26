@@ -13,10 +13,10 @@ roadmap_summary: Issue [#873](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -30,18 +30,6 @@ known-issues.md | kept
 planning-obligations.md | kept
 planning-evidence.md | kept
 ```
-
-## Issue
-
-`#873` — "pi-nan preset: 2026-12 fleet + billing re-cut (qwen4-35b-a3b free,
-qwen4-max/hy4-flash) — allowances narrative stale, and consented commands.*
-materialization as the 863 relay's NaN default". The PR closes it via
-`Closes #873`.
-
-Carrier: the fix's own folder. The issue carries no `## Dependencies` section
-and no native `blocked-by` relationship; the two owner-sourced open questions
-(premium plan size, `qwen4-max`'s independent score) are answered by evidence
-class, never by a guessed fact (§ D1–D4).
 
 ## Specs
 
@@ -116,171 +104,6 @@ class, never by a guessed fact (§ D1–D4).
 **S11 — The open calls the issue leaves the design step.**
 > Open questions unchanged: premium plan size, qwen4-max's independent score, hy4-flash's differentiator, plus this round's two design decisions (per-command unlimited split; absent-facts handling).
 
-## Impact
-
-- `packages/pi-nan-agentic-workflow/src/preset.ts` — the tier map (14 models,
-  `free | paid`), the four ladders, `freeChain()` order, and the demote policy.
-  Every consumer of `NAN_MODELS`, `freeChain()` and `PROFILE_LADDERS` reads the
-  new data: `deriveCommandRoute`, `resolvePresetProfile`, `resolveTaskRoute`,
-  the extension's registration, `src/phase-batching.ts`'s record lookup, and
-  `scripts/derive-model-facts.mjs` (which enumerates the routed fleet).
-- `packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc` (new;
-  the 2026-11 file is superseded and deleted) — the recorded provider snapshot
-  every parity case reads. Live references to the old path in this package's
-  code, tests and README move with it; historical unit docs are immutable
-  records of their own capture and keep their path.
-- `packages/pi-nan-agentic-workflow/package.json` + the root `bun.lock` — the
-  provider devDependency moves 1.7.2 → 1.8.3, the first published release that
-  exports the December facts (including the three new models). Without it the
-  capability record cannot carry them and the phase-batching policy fails
-  closed on the new fleet (S7's preferred branch).
-- `packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts` — the
-  generator rewrites it at the new pin: three new rows and the context cells
-  the provider corrected (`qwen3.8-flash` and `hy4` to 1,000,000).
-- `packages/pi-nan-agentic-workflow/src/command-routes.ts` (new) +
-  `src/extension.ts` — the consented materialization of the two relay tier
-  routes into the project's `pi-agentic-workflow` config, and its command. No
-  file outside this package changes (S8's boundary).
-- `packages/pi-nan-agentic-workflow/README.md` — the fleet, plans, tariff,
-  ladder, residency, capability, tier-routing and sources prose; plus the new
-  relay-materialization section.
-- Consumers to check: the preset's own suites (tier-routing, registration,
-  catalog-parity, docs-parity, model-facts, phase-batching, embed-profile), the
-  root projection/roadmap/journal gates, and the relay resolver the new config
-  feeds (`packages/agentic-workflow/src/passes/resolve.mjs`'s
-  `resolveTierReference`) — read, never modified.
-
-## Surfaces
-
-- `packages/pi-nan-agentic-workflow/`
-- `docs/fix/873-nan-fleet-billing-recut/`
-- `docs/ROADMAP.md`
-- `.changeset/`
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `resolveTierReference` (crate relay tiers) | the consented materialization writes `commands.execute-phase` / `commands.review-change`, the two routes the resolver already reads | delivered in `src/command-routes.ts`; proven by a cross-package test |
-| `phase-batching` capability record | the provider 1.8.3 facts regenerate the record, so every routed model carries a row | delivered in `src/model-capabilities.generated.ts` |
-| The preset's config-file writer | the command reuses the main package's `configFilePaths` for the stem/extension rule and the schema package's JSONC parser/serializer | delivered in `src/command-routes.ts` |
-| Roadmap `## Fixes` row | written through `roadmap fixrow`, never by hand | delivered at close |
-
-## Non-functional requirements
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Error states | the materialization command | a present-but-unparseable config, an untrusted project and a stale plan each refuse by name and write nothing |
-| Security-by-default | the materialization command | nothing is written without an explicit confirmation; user-written keys are never overwritten; the write stays inside the project's `pi-agentic-workflow` stem |
-| Observability | the materialization command | the plan is reported before the question and the receipt after the write, both through the host's UI |
-| a11y / i18n-and-copy | the README and the command prose | English-only committed artifacts; no user-facing translated sibling |
-| Standing requirements | `n/a` | the charter declares no standing list beyond the above |
-
-## Retirements
-
-- `catalog/nan-catalog-2026-11.jsonc` is deleted in the change that supersedes
-  it (its December re-capture is `nan-catalog-2026-12.jsonc`). Live consumers
-  moved: `rg -c 'nan-catalog-2026-11' packages/pi-nan-agentic-workflow` → 0.
-  Historical unit docs (`docs/fix/541`, `docs/fix/800`, `docs/features/388`,
-  `632`, `695`) keep the path as of their own capture; they are records, not
-  live surfaces.
-- The `quota` billing tier retires from `BillingTier`/`NAN_MODELS`: the
-  one-pool model has no per-model allowance. Evidence it moved: `rg -c
-  '"quota"' packages/pi-nan-agentic-workflow/src` → 0.
-- The "free allowances reset each billing period" and "6.5 billion tokens/month
-  for free" prose retires from the README. Evidence: `rg -c '6\.5 billion|free
-  allowances reset' packages/pi-nan-agentic-workflow/README.md` → 0.
-- Everything else is strictly additive; the added-surface inventory is the diff
-  plus the `## Obligations` rows, each with its named consumer.
-
-## Non-goals
-
-- No change to the crate or the main pi package (S9's boundary): their bytes are
-  pinned by `git diff --stat base..HEAD -- packages/agentic-workflow
-  packages/pi-agentic-workflow` → empty.
-- No runtime provider discovery: the catalog is a recorded snapshot, never a
-  `/v1/models` probe at build or run time.
-- No new ladder rung for `qwen4-max` while it has no independent benchmark
-  score (S11), and no per-command unlimited split: one unlimited chain, gemma4
-  last in every chain (S7).
-- No settings-console entry and no write at extension load: the materialization
-  is its own command and only its handler writes.
-- No changeset version bump by hand; the release intent lands as a changeset.
-
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — medium
-- **Named high-risk item** — none — not a high-tier unit
-
-Computed, not chosen: executable source in one package, one dependency pin
-whose facts are generated, and a consent-gated config write. No destructive,
-security-tagged or cross-package path changes (the crate and the main package
-are byte-identical by assertion).
-
-## Future
-
-none
-
-## Future cost
-
-- **The materialization is a snapshot of the selected posture's first write.**
-  A later preset change reaches an already-materialized project only through an
-  explicit re-apply, and the plan fills absent keys only — a future "refresh my
-  command routes to the preset's current values" action is a new unit.
-- **Two writers touch `commands.*` from now on**: the operator and this command.
-  They are kept honest by the crate's own resolver reading the merged config;
-  a future writer must produce a config that resolver accepts, never a private
-  shape.
-- **The fleet data is one file.** A provider release that moves a capability
-  cell fails `check:model-facts`; a tariff move fails catalog-parity. Both walks
-  are deliberate and must stay mechanical.
-
-## Applicable tests
-
-- `packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs` — the tier map,
-  `freeChain()` order, the no-credits pure-unlimited invariant, the economy
-  execution/planning orders, the 1–4 chain bound.
-- `packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` — the
-  snapshot to the tier map, the README rates/plans, the capability record and
-  the window thresholds.
-- `packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs` — the README
-  ladder table's rung 1 against the preset.
-- `packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` — the derived
-  record's cells, pin and README capability table.
-- `packages/pi-nan-agentic-workflow/test/registration.test.mjs` — the seam
-  resolution (the zero-credit chain's new first rung).
-- `packages/pi-nan-agentic-workflow/test/command-routes.test.mjs` (new) — the
-  plan/apply contract, precedence per key, idempotence, refusals, and the
-  cross-package relay resolution.
-- Regression: `test/phase-batching.test.mjs`, `test/embed-profile.test.mjs`,
-  `test/embed-default-on.test.mjs` (the preset footprint the new rows extend).
-
-## Known pre-existing issues
-
-- The provider's `billingClass` vocabulary (`credit-standard` /
-  `credit-larger`) classifies `qwen4-35b-a3b` and `gemma4` as credit-standard
-  even though the provider's own billing page says they have no counter. The
-  preset's own tier map is the spend authority, so the record keeps the
-  provider's billing class untouched and the tier map answers `free`; the two
-  vocabularies have different jobs. Not this unit's to reconcile.
-- `qwen3.8-max` remains unrouted (no task class it wins, per the README) — the
-  fleet refresh does not change that.
-- **`scripts/contributor-route.test.mjs` is branch-scoped (unit #890 S5).** Its
-  `branchFiles()` reads `origin/main...HEAD` and compares every changed path
-  against #890's own in-scope list, so it fails on **any** branch that touches a
-  product root outside that list — including this unit and, by the reproduction
-  above, a single unrelated line in this package. It is a unit-local scope check
-  committed to the shared suite, not a repository law; repairing it belongs to
-  #890's unit, and this unit neither edits the test nor widens scope (IR3).
-- **The node legs carry two known environmental defects.** The pi package's
-  `embed-default-on` cases fail when the ambient shell exports
-  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` (issue #885), and a
-  node suite that asserts a wall-clock bound can trip under three concurrent
-  suites (issue #882's class; the same suite passes alone). Neither surface is
-  touched by this diff (E6), and neither was edited (IR3).
-- The historical unit docs that cite `catalog/nan-catalog-2026-11.jsonc` are
-  immutable capture records; only live surfaces move.
-
 ## Acceptance criteria
 
 - **AC-S1** — The unit is applied through the owner's local workflow: the two
@@ -334,65 +157,93 @@ none
   packages/pi-nan-agentic-workflow test` exits 0, `bun run --cwd
   packages/agentic-workflow test` exits 0, `bun scripts/local-gate.mjs` exits 0.
 
-## Tasks
+## Impact
 
-- P1 — Cut this unit doc, the two planning ledgers and the decision record; every
-  obligation row `planned` at freeze. (validator: `rg -c '^\| O[0-9]+ \|'
-  docs/fix/873-nan-fleet-billing-recut/planning-obligations.md` ≥ 12)
-  (Implements: S1)
-  - Relevant files: docs/fix/873-nan-fleet-billing-recut/SPEC.md, planning-evidence.md, planning-obligations.md, decisions.md
-- P2 — Land the frozen-failure reproducers red: the tier map, `freeChain()`,
-  the no-credits invariant, the economy orders, the snapshot shape and the
-  relay materialization are asserted before the data lands.
-  (validator: `bun run --cwd packages/pi-nan-agentic-workflow test` exits 1 on
-  the new cases at the red commit)
-  (Implements: S2, S3, S5, S6, S7, S8)
-  - Relevant files: packages/pi-nan-agentic-workflow/test/*.test.mjs
-- P3 — Re-capture the December snapshot and re-cut the tier map, `freeChain()`
-  and the four ladders against it, red then green.
-  (validator: `bun run --cwd packages/pi-nan-agentic-workflow test` exits 0)
-  (Implements: S2, S3, S4, S5, S6, S7)
-  - Relevant files: packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc, src/preset.ts, test/catalog-parity.test.mjs, test/tier-routing.test.mjs, test/docs-parity.test.mjs, test/registration.test.mjs
-- P4 — Move the provider pin to the release that exports the December facts and
-  regenerate the capability record.
-  (validator: `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts`
-  exits 0)
-  (Implements: S7)
-  - Relevant files: packages/pi-nan-agentic-workflow/package.json, bun.lock, src/model-capabilities.generated.ts, test/model-facts.test.mjs
-- P5 — Implement the consented `commands.*` materialization, red then green.
-  (validator: `bun run --cwd packages/pi-nan-agentic-workflow test` exits 0)
-  (Implements: S8, S9)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/command-routes.ts, src/extension.ts, test/command-routes.test.mjs
-- P6 — Re-cut the README (fleet, plans, tariff, ladders, residency, capability
-  table, tier routing, sources) and add the relay-materialization section.
-  (validator: `bun run --cwd packages/pi-nan-agentic-workflow test` exits 0 and
-  the README checks pass)
-  (Implements: S2, S4, S5, S6, S7, S8, S10)
-  - Relevant files: packages/pi-nan-agentic-workflow/README.md
-- P7 — Close the state and verify: roadmap row through the writer, changeset,
-  journal fragment, the package suites, the differential and the root gate.
-  (validator: `bun scripts/local-gate.mjs` exits 0 and every obligation row is
-  `verified`)
-  (Implements: S1, S10)
-  - Relevant files: docs/ROADMAP.md, .changeset/873-nan-fleet-billing-recut.md, docs/fix/873-nan-fleet-billing-recut/planning-obligations.md
+- `packages/pi-nan-agentic-workflow/src/preset.ts` — the tier map (14 models,
+  `free | paid`), the four ladders, `freeChain()` order, and the demote policy.
+  Every consumer of `NAN_MODELS`, `freeChain()` and `PROFILE_LADDERS` reads the
+  new data: `deriveCommandRoute`, `resolvePresetProfile`, `resolveTaskRoute`,
+  the extension's registration, `src/phase-batching.ts`'s record lookup, and
+  `scripts/derive-model-facts.mjs` (which enumerates the routed fleet).
+- `packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc` (new;
+  the 2026-11 file is superseded and deleted) — the recorded provider snapshot
+  every parity case reads. Live references to the old path in this package's
+  code, tests and README move with it; historical unit docs are immutable
+  records of their own capture and keep their path.
+- `packages/pi-nan-agentic-workflow/package.json` + the root `bun.lock` — the
+  provider devDependency moves 1.7.2 → 1.8.3, the first published release that
+  exports the December facts (including the three new models). Without it the
+  capability record cannot carry them and the phase-batching policy fails
+  closed on the new fleet (S7's preferred branch).
+- `packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts` — the
+  generator rewrites it at the new pin: three new rows and the context cells
+  the provider corrected (`qwen3.8-flash` and `hy4` to 1,000,000).
+- `packages/pi-nan-agentic-workflow/src/command-routes.ts` (new) +
+  `src/extension.ts` — the consented materialization of the two relay tier
+  routes into the project's `pi-agentic-workflow` config, and its command. No
+  file outside this package changes (S8's boundary).
+- `packages/pi-nan-agentic-workflow/README.md` — the fleet, plans, tariff,
+  ladder, residency, capability, tier-routing and sources prose; plus the new
+  relay-materialization section.
+- Consumers to check: the preset's own suites (tier-routing, registration,
+  catalog-parity, docs-parity, model-facts, phase-batching, embed-profile), the
+  root projection/roadmap/journal gates, and the relay resolver the new config
+  feeds (`packages/agentic-workflow/src/passes/resolve.mjs`'s
+  `resolveTierReference`) — read, never modified.
 
-## Triaged steps
+## Non-goals
 
-The lane's triage derivation for this unit, machine-derived at cut by `runner
-unit-route 873-nan-fleet-billing-recut --triage`; the owner's local workflow
-replaces the lane run, and `## Tasks` above is the authoritative step list.
+- No change to the crate or the main pi package (S9's boundary): their bytes are
+  pinned by `git diff --stat base..HEAD -- packages/agentic-workflow
+  packages/pi-agentic-workflow` → empty.
+- No runtime provider discovery: the catalog is a recorded snapshot, never a
+  `/v1/models` probe at build or run time.
+- No new ladder rung for `qwen4-max` while it has no independent benchmark
+  score (S11), and no per-command unlimited split: one unlimited chain, gemma4
+  last in every chain (S7).
+- No settings-console entry and no write at extension load: the materialization
+  is its own command and only its handler writes.
+- No changeset version bump by hand; the release intent lands as a changeset.
 
-```text
-Steps: plan, implement, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, tests: tests n/a, release: not a feature
-Budget: strong
-```
+## Future cost
 
-## Findings
+- **The materialization is a snapshot of the selected posture's first write.**
+  A later preset change reaches an already-materialized project only through an
+  explicit re-apply, and the plan fills absent keys only — a future "refresh my
+  command routes to the preset's current values" action is a new unit.
+- **Two writers touch `commands.*` from now on**: the operator and this command.
+  They are kept honest by the crate's own resolver reading the merged config;
+  a future writer must produce a config that resolver accepts, never a private
+  shape.
+- **The fleet data is one file.** A provider release that moves a capability
+  cell fails `check:model-facts`; a tariff move fails catalog-parity. Both walks
+  are deliberate and must stay mechanical.
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+## Known pre-existing issues
+
+- The provider's `billingClass` vocabulary (`credit-standard` /
+  `credit-larger`) classifies `qwen4-35b-a3b` and `gemma4` as credit-standard
+  even though the provider's own billing page says they have no counter. The
+  preset's own tier map is the spend authority, so the record keeps the
+  provider's billing class untouched and the tier map answers `free`; the two
+  vocabularies have different jobs. Not this unit's to reconcile.
+- `qwen3.8-max` remains unrouted (no task class it wins, per the README) — the
+  fleet refresh does not change that.
+- **`scripts/contributor-route.test.mjs` is branch-scoped (unit #890 S5).** Its
+  `branchFiles()` reads `origin/main...HEAD` and compares every changed path
+  against #890's own in-scope list, so it fails on **any** branch that touches a
+  product root outside that list — including this unit and, by the reproduction
+  above, a single unrelated line in this package. It is a unit-local scope check
+  committed to the shared suite, not a repository law; repairing it belongs to
+  #890's unit, and this unit neither edits the test nor widens scope (IR3).
+- **The node legs carry two known environmental defects.** The pi package's
+  `embed-default-on` cases fail when the ambient shell exports
+  `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` / `NAN_API_KEY` (issue #885), and a
+  node suite that asserts a wall-clock bound can trip under three concurrent
+  suites (issue #882's class; the same suite passes alone). Neither surface is
+  touched by this diff (E6), and neither was edited (IR3).
+- The historical unit docs that cite `catalog/nan-catalog-2026-11.jsonc` are
+  immutable capture records; only live surfaces move.
 
 ## Log
 
@@ -485,14 +336,6 @@ Budget: strong
   0 findings). The defect is recorded under `## Known pre-existing issues`; no
   test was edited and no scope was widened (IR3, the unit's non-goals).
 
-## Next
-
-Owner review (`/aw-local-review` on this head) as the external verifier. The
-unit's own verification is green (E1–E11); the aggregate gate is red on a
-pre-existing branch-scoped suite (#890 S5), reproduced above and recorded
-under `## Known pre-existing issues` — that is the one decision this handoff
-asks for, and no test was edited to get past it.
-
 ## References
 
 - Issue [#873](https://github.com/gtrabanco/agentic-workflow/issues/873) — the
@@ -507,6 +350,88 @@ asks for, and no test was edited to get past it.
 - The preset's path/JSONC readers it reuses:
   `packages/pi-core/src/config/load.ts`,
   `packages/agentic-workflow-schema/src/config-jsonc.ts`.
+
+## Issue
+
+`#873` — "pi-nan preset: 2026-12 fleet + billing re-cut (qwen4-35b-a3b free,
+qwen4-max/hy4-flash) — allowances narrative stale, and consented commands.*
+materialization as the 863 relay's NaN default". The PR closes it via
+`Closes #873`.
+
+Carrier: the fix's own folder. The issue carries no `## Dependencies` section
+and no native `blocked-by` relationship; the two owner-sourced open questions
+(premium plan size, `qwen4-max`'s independent score) are answered by evidence
+class, never by a guessed fact (§ D1–D4).
+
+## Surfaces
+
+- `packages/pi-nan-agentic-workflow/`
+- `docs/fix/873-nan-fleet-billing-recut/`
+- `docs/ROADMAP.md`
+- `.changeset/`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `resolveTierReference` (crate relay tiers) | the consented materialization writes `commands.execute-phase` / `commands.review-change`, the two routes the resolver already reads | delivered in `src/command-routes.ts`; proven by a cross-package test |
+| `phase-batching` capability record | the provider 1.8.3 facts regenerate the record, so every routed model carries a row | delivered in `src/model-capabilities.generated.ts` |
+| The preset's config-file writer | the command reuses the main package's `configFilePaths` for the stem/extension rule and the schema package's JSONC parser/serializer | delivered in `src/command-routes.ts` |
+| Roadmap `## Fixes` row | written through `roadmap fixrow`, never by hand | delivered at close |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Error states | the materialization command | a present-but-unparseable config, an untrusted project and a stale plan each refuse by name and write nothing |
+| Security-by-default | the materialization command | nothing is written without an explicit confirmation; user-written keys are never overwritten; the write stays inside the project's `pi-agentic-workflow` stem |
+| Observability | the materialization command | the plan is reported before the question and the receipt after the write, both through the host's UI |
+| a11y / i18n-and-copy | the README and the command prose | English-only committed artifacts; no user-facing translated sibling |
+| Standing requirements | `n/a` | the charter declares no standing list beyond the above |
+
+## Retirements
+
+- `catalog/nan-catalog-2026-11.jsonc` is deleted in the change that supersedes
+  it (its December re-capture is `nan-catalog-2026-12.jsonc`). Live consumers
+  moved: `rg -c 'nan-catalog-2026-11' packages/pi-nan-agentic-workflow` → 0.
+  Historical unit docs (`docs/fix/541`, `docs/fix/800`, `docs/features/388`,
+  `632`, `695`) keep the path as of their own capture; they are records, not
+  live surfaces.
+- The `quota` billing tier retires from `BillingTier`/`NAN_MODELS`: the
+  one-pool model has no per-model allowance. Evidence it moved: `rg -c
+  '"quota"' packages/pi-nan-agentic-workflow/src` → 0.
+- The "free allowances reset each billing period" and "6.5 billion tokens/month
+  for free" prose retires from the README. Evidence: `rg -c '6\.5 billion|free
+  allowances reset' packages/pi-nan-agentic-workflow/README.md` → 0.
+- Everything else is strictly additive; the added-surface inventory is the diff
+  plus the `## Obligations` rows, each with its named consumer.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — medium
+- **Named high-risk item** — none — not a high-tier unit
+
+Computed, not chosen: executable source in one package, one dependency pin
+whose facts are generated, and a consent-gated config write. No destructive,
+security-tagged or cross-package path changes (the crate and the main package
+are byte-identical by assertion).
+
+## Future
+
+none
+
+## Triaged steps
+
+The lane's triage derivation for this unit, machine-derived at cut by `runner
+unit-route 873-nan-fleet-billing-recut --triage`; the owner's local workflow
+replaces the lane run, and `## Tasks` above is the authoritative step list.
+
+```text
+Steps: plan, implement, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, tests: tests n/a, release: not a feature
+Budget: strong
+```
 
 ## Branch
 

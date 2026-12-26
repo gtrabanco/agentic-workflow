@@ -14,30 +14,11 @@ roadmap_summary: Per-turn telemetry: the sample carries the phase and package ve
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
-
-## Issue
-
-`docs/features/494-telemetry-by-turn` is the promoted feature; issue
-[#504](https://github.com/gtrabanco/agentic-workflow/issues/504) is its
-implementation issue and the request this unit applies. The PR closes it via
-`Closes #504` in the body.
-
-The unit doc was cut in Spanish when the feature was promoted (2026-11-14) and
-described a scope the request has since widened (the `phase`/`version` fields,
-the JSONL sink, the ledger grammar version, the report CLI and the coverage
-test are all newer than the first draft). It is rewritten here, in English per
-the repository's language rule, against the request as it stands.
-
-The draft also carried items #504 never asks for — a configurable `sinks`
-array, a `telemetry.anonymize` flag, a `docs/telemetry/` README and example
-plugin sinks — and the rewrite drops them with the draft: S3 names exactly one
-path key, S9 keeps every output machine-first, S14 makes remote sinks a
-non-goal, and no obligation row ever carried them.
 
 ## Specs
 
@@ -177,94 +158,6 @@ non-goal, and no obligation row ever carried them.
 > - **Tests**: update `session-telemetry.test.mjs`, `telemetry-ledger-sink.test.mjs`,
 > new `scripts/telemetry-coverage.test.mjs`"
 
-## Impact
-
-- `packages/agentic-workflow-schema/src/telemetry.ts` (new) — the published
-  vocabulary: `PHASE_LABELS`, `TELEMETRY_SAMPLE_FIELDS`,
-  `TELEMETRY_TOKEN_FIELDS`, `TELEMETRY_SAMPLE_SCHEMA` and
-  `telemetrySampleJsonSchema()`. Re-exported from `src/index.ts`, so the report
-  CLI, the coverage test and the doc projection read one declaration.
-- `packages/pi-core/src/session-telemetry.ts` — `TelemetrySample`
-  gains `phase`, `version`, `model` and the five token fields; `tokensOf()`
-  stops being the only reader of `MessageUsage`. `PHASE_LABELS` and
-  `phaseFromCommand()` join it beside `unitFromCommand()`.
-- `packages/pi-agentic-workflow/src/telemetry-sinks.ts` — a second sink
-  (`createJsonlSink`) and a ledger sink that follows whichever grammar the
-  ledger declares (`tier-cost@1` or `@2`).
-- `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` — the sample
-  learns its phase, its package version and its model; `AG_WF_PHASE` is set on
-  the process environment so a spawned runner inherits it.
-- `packages/pi-core/src/config/{types,defaults}.ts` and the schema
-  package's `telemetry` config section — the `jsonFile` key.
-- `docs/workflow/TIER_COST.md` — the ledger moves to the `tier-cost@2`
-  grammar. **The samples table is empty at the cut** (E1), so the migration is
-  the grammar block and the header; no row is rewritten.
-- `scripts/tier-cost.mjs` — the reader accepts both grammars; `read` reports
-  the grammar each row was written under.
-- `scripts/telemetry-report.mjs` (new) — the report CLI of S5.
-- `scripts/telemetry-coverage.test.mjs` (new) — the coverage test of S7.
-- `docs/telemetry/schema.json` (new) — the S6 projection, equal to
-  `telemetrySampleJsonSchema()` by construction and pinned by the coverage
-  suite.
-- `packages/pi-agentic-workflow/README.md` — the invariant of S8 and the two
-  sinks, documented where the package's own consumers read it.
-- Consumers of the changed shapes: `test/session-telemetry.test.mjs`,
-  `test/telemetry-sinks`-bearing `test/telemetry-ledger-sink.test.mjs`,
-  `test/telemetry-wiring.test.mjs`, `test/telemetry-extension.test.mjs` (the
-  shipped-entry proof), `scripts/tier-cost.test.mjs`, and any project ledger
-  pinned to `@1` (still read).
-
-## Retirements
-
-Strictly additive at the surface an operator reaches: no command, flag, flag
-value, contract id or skill is removed. Two internal supersessions, each with
-its consumer moved in the same commit:
-
-- `TelemetrySample`'s eight-field shape — replaced by the twelve-field shape of
-  S1. Its consumers are the four package suites and the ledger sink, all
-  updated here; `rg -c 'changed_paths' packages/pi-agentic-workflow/src` stays
-  non-zero, so the field is not retired, only joined.
-- `scripts/tier-cost.mjs`'s `COLUMNS`-only grammar — replaced by a
-  grammar-keyed reader (`tier-cost@1` + `tier-cost@2`). Its consumer is
-  `scripts/tier-cost.test.mjs` plus the package's round-trip suite, both
-  updated here.
-
-Nothing else is retired: `tier-cost@1` survives as a readable and writable
-grammar (S4, S15), and no prose that names the old sample shape is left behind
-(`rg -n 'tokens: number' docs packages skills` → the sample's own declaration
-only).
-
-## Non-goals
-
-- A webhook or any remote sink, a dashboard, or an end-user opt-out — S14's
-  list, verbatim.
-- Instrumenting `scripts/*.mjs`, the crate's commands, or single tool calls —
-  S10 and S14. The report CLI **reads** project files; it emits nothing and
-  instruments nothing.
-- Removing the `telemetry.enabled` switch. S11 says "no configuration flags",
-  but that switch is the shipped behaviour of #383 and S3 itself declares a
-  config key; removing an opt-in that a project already relies on is a
-  behaviour change no requirement asks for (D2). The unit adds no *new*
-  consent gate.
-- Splitting a session's sample per phase. The sample is the session's cost, and
-  the first unit-scoped command names it (the rule #383's `unit` already
-  follows); per-phase attribution of a multi-phase session would need a second
-  accumulator and is not asked for (D3, and the `phase` column declaration in
-  the ledger says so).
-- Any change to the crate (`packages/agentic-workflow`): S10 keeps telemetry in
-  the pi package.
-
-## Risk tier
-
-Computed by the crate's own classifier over this unit's declared paths at the
-cut, copied verbatim, never written from memory.
-
-- **Cut verdict** — `standard` (`reason_kind: executable-content` — the schema
-  package's new vocabulary module) · **Task Size** — `understood: true`,
-  `contained_risk: contained`, `resumable_from_diff: true`,
-  `ceremony: unit-doc`, `verification: gates` · **signals** — `[]`
-- **Named high-risk item** — none — not a high-tier unit
-
 ## Acceptance criteria
 
 - **AC1 (S1)** — the sample carries `phase`, `version`, `model` and the five
@@ -323,12 +216,62 @@ cut, copied verbatim, never written from memory.
   and `bun scripts/lint-changeset.mjs .changeset/504-extended-telemetry.md`
   exits 0; the four named suites are green.
 
-## Future
+## Impact
 
-- A remote/webhook sink — S14 defers it explicitly; a future extension, never
-  this unit.
-- Per-phase attribution inside one session (one row per phase) — see D3. It is
-  the natural next widening of `phase`, and it needs its own accumulator.
+- `packages/agentic-workflow-schema/src/telemetry.ts` (new) — the published
+  vocabulary: `PHASE_LABELS`, `TELEMETRY_SAMPLE_FIELDS`,
+  `TELEMETRY_TOKEN_FIELDS`, `TELEMETRY_SAMPLE_SCHEMA` and
+  `telemetrySampleJsonSchema()`. Re-exported from `src/index.ts`, so the report
+  CLI, the coverage test and the doc projection read one declaration.
+- `packages/pi-core/src/session-telemetry.ts` — `TelemetrySample`
+  gains `phase`, `version`, `model` and the five token fields; `tokensOf()`
+  stops being the only reader of `MessageUsage`. `PHASE_LABELS` and
+  `phaseFromCommand()` join it beside `unitFromCommand()`.
+- `packages/pi-agentic-workflow/src/telemetry-sinks.ts` — a second sink
+  (`createJsonlSink`) and a ledger sink that follows whichever grammar the
+  ledger declares (`tier-cost@1` or `@2`).
+- `packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts` — the sample
+  learns its phase, its package version and its model; `AG_WF_PHASE` is set on
+  the process environment so a spawned runner inherits it.
+- `packages/pi-core/src/config/{types,defaults}.ts` and the schema
+  package's `telemetry` config section — the `jsonFile` key.
+- `docs/workflow/TIER_COST.md` — the ledger moves to the `tier-cost@2`
+  grammar. **The samples table is empty at the cut** (E1), so the migration is
+  the grammar block and the header; no row is rewritten.
+- `scripts/tier-cost.mjs` — the reader accepts both grammars; `read` reports
+  the grammar each row was written under.
+- `scripts/telemetry-report.mjs` (new) — the report CLI of S5.
+- `scripts/telemetry-coverage.test.mjs` (new) — the coverage test of S7.
+- `docs/telemetry/schema.json` (new) — the S6 projection, equal to
+  `telemetrySampleJsonSchema()` by construction and pinned by the coverage
+  suite.
+- `packages/pi-agentic-workflow/README.md` — the invariant of S8 and the two
+  sinks, documented where the package's own consumers read it.
+- Consumers of the changed shapes: `test/session-telemetry.test.mjs`,
+  `test/telemetry-sinks`-bearing `test/telemetry-ledger-sink.test.mjs`,
+  `test/telemetry-wiring.test.mjs`, `test/telemetry-extension.test.mjs` (the
+  shipped-entry proof), `scripts/tier-cost.test.mjs`, and any project ledger
+  pinned to `@1` (still read).
+
+## Non-goals
+
+- A webhook or any remote sink, a dashboard, or an end-user opt-out — S14's
+  list, verbatim.
+- Instrumenting `scripts/*.mjs`, the crate's commands, or single tool calls —
+  S10 and S14. The report CLI **reads** project files; it emits nothing and
+  instruments nothing.
+- Removing the `telemetry.enabled` switch. S11 says "no configuration flags",
+  but that switch is the shipped behaviour of #383 and S3 itself declares a
+  config key; removing an opt-in that a project already relies on is a
+  behaviour change no requirement asks for (D2). The unit adds no *new*
+  consent gate.
+- Splitting a session's sample per phase. The sample is the session's cost, and
+  the first unit-scoped command names it (the rule #383's `unit` already
+  follows); per-phase attribution of a multi-phase session would need a second
+  accumulator and is not asked for (D3, and the `phase` column declaration in
+  the ledger says so).
+- Any change to the crate (`packages/agentic-workflow`): S10 keeps telemetry in
+  the pi package.
 
 ## Future cost
 
@@ -338,25 +281,6 @@ cut, copied verbatim, never written from memory.
 | `docs/telemetry/schema.json` is regenerated from `telemetrySampleJsonSchema()`, never edited by hand | every change to `TELEMETRY_SAMPLE_FIELDS` |
 | A ledger column is a versioned grammar change: `tier-cost@3`, never an extra cell in `@1`/`@2` | every future ledger column |
 | The ledger's samples table stays the file's last section, because the writer appends | every future edit of `docs/workflow/TIER_COST.md` |
-
-## Applicable tests
-
-The unit's own tests, all run in the foreground:
-
-- `packages/agentic-workflow-schema/test/telemetry.test.mjs` (new) — the
-  vocabulary and the JSON Schema builder.
-- `packages/pi-core/test/session-telemetry.test.ts` — the widened
-  sample, the phase resolution, the breakdown accumulation.
-- `packages/pi-agentic-workflow/test/telemetry-jsonl-sink.test.mjs` (new) — the
-  per-session JSONL sink.
-- `packages/pi-agentic-workflow/test/telemetry-ledger-sink.test.mjs` — the
-  grammar-negotiating ledger sink, round-tripped through the crate reader.
-- `packages/pi-agentic-workflow/test/telemetry-wiring.test.mjs` and
-  `test/telemetry-extension.test.mjs` — the wiring and the shipped entry.
-- `scripts/tier-cost.test.mjs` — the `@1`/`@2` reader.
-- `scripts/telemetry-report.test.mjs` (new) — the CLI.
-- `scripts/telemetry-coverage.test.mjs` (new) — S7's crossing plus the S6
-  projection pin.
 
 ## Known pre-existing issues
 
@@ -377,87 +301,6 @@ The unit's own tests, all run in the foreground:
   'TIER_COST*'` → nothing), so a target project that installs the package has
   no ledger until it creates one. **does-not-affect** this unit — the sink
   refuses a missing ledger instead of inventing one (#383's rule, unchanged).
-
-## Tasks
-
-- P1 — Cut this unit doc and the two planning ledgers; re-derive every label
-  and column against the tree (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/494-telemetry-by-turn/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-- P2 — Publish the vocabulary in the schema package (RED suite first), then
-  re-export it and pin the S6 projection (validator: `bun test packages/agentic-workflow-schema/test/telemetry.test.mjs` exits 0)
-  (Implements: S1, S2, S6)
-  - Relevant files: packages/agentic-workflow-schema/src/telemetry.ts, packages/agentic-workflow-schema/src/index.ts
-- P3 — Widen the sample and its accumulator, resolve the phase from the
-  dispatched command, read the package version, and inject `AG_WF_PHASE`
-  (validator: `bun test packages/pi-core/test/session-telemetry.test.ts` exits 0)
-  (Implements: S1, S2)
-  - Relevant files: packages/pi-core/src/session-telemetry.ts, packages/pi-agentic-workflow/src/extension/telemetry-wiring.ts
-- P4 — The per-session JSONL sink and its `telemetry.jsonFile` key
-  (validator: `bun test packages/pi-agentic-workflow/test/telemetry-jsonl-sink.test.mjs` exits 0)
-  (Implements: S3, S11)
-  - Relevant files: packages/pi-agentic-workflow/src/telemetry-sinks.ts, packages/agentic-workflow-schema/src/config.ts
-- P5 — The `tier-cost@2` grammar: the sink negotiates the ledger's declared
-  version, `scripts/tier-cost.mjs` reads both, and the repo ledger migrates
-  (validator: `bun test scripts/tier-cost.test.mjs` exits 0 and `bun scripts/tier-cost.mjs read --ledger docs/workflow/TIER_COST.md` names `tier-cost@2`)
-  (Implements: S4, S9, S15)
-  - Relevant files: packages/pi-agentic-workflow/src/telemetry-sinks.ts, scripts/tier-cost.mjs, docs/workflow/TIER_COST.md
-- P6 — The report CLI (filters, aggregation, `--human`, JSON default)
-  (validator: `bun test scripts/telemetry-report.test.mjs` exits 0)
-  (Implements: S5, S9, S10, S13)
-  - Relevant files: scripts/telemetry-report.mjs
-- P7 — The coverage test and the S8 invariant in the package README
-  (validator: `bun test scripts/telemetry-coverage.test.mjs` exits 0 and `rg -c 'New command → register telemetry' packages/pi-agentic-workflow/README.md` matches 1)
-  (Implements: S2, S6, S7, S8)
-  - Relevant files: scripts/telemetry-coverage.test.mjs, docs/telemetry/schema.json, packages/pi-agentic-workflow/README.md
-- P8 — Release intent, projections, session fragment and the full verification
-  (validator: `bun scripts/local-gate.mjs --jobs auto` exits 0)
-  (Implements: S1, S3, S4, S5, S6, S7, S10, S12, S14, S15)
-
-### Planning evidence
-
-The M/L ledger lives beside this document, in
-[`planning-evidence.md`](planning-evidence.md) — the closed column order owned by
-`skills/pre-execution-review/references/LEDGERS.md`.
-
-### Obligations
-
-The M/L ledger lives beside this document, in
-[`planning-obligations.md`](planning-obligations.md) — the 9-column shape owned
-by `skills/pre-execution-review/references/LEDGERS.md`. Every row is `verified`
-before the unit ships, or carries an evidenced `n/a`.
-
-## Triaged steps
-
-Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
---triage 494-telemetry-by-turn`, once the doc was cut (D4: the step list is the
-machine's, the owner's apply workflow decides which steps run inline).
-
-```
-TRIAGE — 494-telemetry-by-turn (feature)
-Steps: research, design, plan, implement, tests, evidence, review, docs, release
-Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
-Skipped: none
-Budget: strong
-relay: bootstrap-needed — no packet at .pi-web/relays/494-telemetry-by-turn
-relay-next: create .pi-web/relays/494-telemetry-by-turn/ (charter → docs/features/494-telemetry-by-turn/SPEC.md) then dispatch_relay(packet: ".pi-web/relays/494-telemetry-by-turn", leg: "1") · legs: 9 = 8 phases + 1 coherence review
-```
-
-The lane runs inline (owner's apply workflow, §4): no Relay packet is cut for
-this unit and the `relay-next` addendum is not acted on; the review step is the
-owner's external verification. The deterministic readers still run over the doc
-— `phase-lint` (P1's validator), `docs-generate --check` and the root suite
-(P8's) — so it satisfies the same grammars a lane-cut doc does.
-
-## Findings
-
-No OPEN row: this unit carries no `review-change` or `triage-issue` run (the
-owner's apply workflow runs the surgery inline), so nothing here was persisted
-by either writer of the `review-findings` truth class. Anything the verification
-surfaces is recorded under `## Known pre-existing issues`, in the `## Log`, and
-in the handoff to the owner.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -589,20 +432,6 @@ in the handoff to the owner.
   accumulator's `TELEMETRY_SAMPLE_FIELDS` and the ledger's `tier-cost@2` columns are unchanged: the upsert
   and the re-emission guard live in the sink and the accumulator, not in the sample.
 
-## Next
-
-The 2026-11-16 external-verify receipt (4 blockers) is applied as one
-correction batch (L2, F1): the settle gate green (E21), O14's date refusal
-landed red-first (E19→E20), the surviving `tier-cost@1` mentions retired and
-pinned by the coverage suite (6/0), and the gate is back to its recorded 18/19
-with root-suite 116/0 (G3). The batch hands back for the owner's **delta
-external verification** against [`external-verify.md`](external-verify.md);
-advisories A1 (O10's column count) and A2 (O9's validator spelling) folded in,
-A5 landed as the Issue-section disposition, the rest are dispositioned in the
-receipt's correction record. Open, deliberately out of this unit: per-phase
-attribution inside one session (`## Future`) and the fact that a target project
-carries no ledger until it creates one (`## Known pre-existing issues`).
-
 ## References
 
 Issue [#504](https://github.com/gtrabanco/agentic-workflow/issues/504) · the PR
@@ -612,6 +441,85 @@ promoted feature row 494 in [`docs/ROADMAP.md`](../../ROADMAP.md) · #383
 unit widens · [`docs/workflow/TIER_COST.md`](../../workflow/TIER_COST.md) — the
 ledger and its row contract · #560, which ran the measured acceptance over the
 historical corpus and is the consumer that motivated the breakdown.
+
+## Issue
+
+`docs/features/494-telemetry-by-turn` is the promoted feature; issue
+[#504](https://github.com/gtrabanco/agentic-workflow/issues/504) is its
+implementation issue and the request this unit applies. The PR closes it via
+`Closes #504` in the body.
+
+The unit doc was cut in Spanish when the feature was promoted (2026-11-14) and
+described a scope the request has since widened (the `phase`/`version` fields,
+the JSONL sink, the ledger grammar version, the report CLI and the coverage
+test are all newer than the first draft). It is rewritten here, in English per
+the repository's language rule, against the request as it stands.
+
+The draft also carried items #504 never asks for — a configurable `sinks`
+array, a `telemetry.anonymize` flag, a `docs/telemetry/` README and example
+plugin sinks — and the rewrite drops them with the draft: S3 names exactly one
+path key, S9 keeps every output machine-first, S14 makes remote sinks a
+non-goal, and no obligation row ever carried them.
+
+## Retirements
+
+Strictly additive at the surface an operator reaches: no command, flag, flag
+value, contract id or skill is removed. Two internal supersessions, each with
+its consumer moved in the same commit:
+
+- `TelemetrySample`'s eight-field shape — replaced by the twelve-field shape of
+  S1. Its consumers are the four package suites and the ledger sink, all
+  updated here; `rg -c 'changed_paths' packages/pi-agentic-workflow/src` stays
+  non-zero, so the field is not retired, only joined.
+- `scripts/tier-cost.mjs`'s `COLUMNS`-only grammar — replaced by a
+  grammar-keyed reader (`tier-cost@1` + `tier-cost@2`). Its consumer is
+  `scripts/tier-cost.test.mjs` plus the package's round-trip suite, both
+  updated here.
+
+Nothing else is retired: `tier-cost@1` survives as a readable and writable
+grammar (S4, S15), and no prose that names the old sample shape is left behind
+(`rg -n 'tokens: number' docs packages skills` → the sample's own declaration
+only).
+
+## Risk tier
+
+Computed by the crate's own classifier over this unit's declared paths at the
+cut, copied verbatim, never written from memory.
+
+- **Cut verdict** — `standard` (`reason_kind: executable-content` — the schema
+  package's new vocabulary module) · **Task Size** — `understood: true`,
+  `contained_risk: contained`, `resumable_from_diff: true`,
+  `ceremony: unit-doc`, `verification: gates` · **signals** — `[]`
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+- A remote/webhook sink — S14 defers it explicitly; a future extension, never
+  this unit.
+- Per-phase attribution inside one session (one row per phase) — see D3. It is
+  the natural next widening of `phase`, and it needs its own accumulator.
+
+## Triaged steps
+
+Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
+--triage 494-telemetry-by-turn`, once the doc was cut (D4: the step list is the
+machine's, the owner's apply workflow decides which steps run inline).
+
+```
+TRIAGE — 494-telemetry-by-turn (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+relay: bootstrap-needed — no packet at .pi-web/relays/494-telemetry-by-turn
+relay-next: create .pi-web/relays/494-telemetry-by-turn/ (charter → docs/features/494-telemetry-by-turn/SPEC.md) then dispatch_relay(packet: ".pi-web/relays/494-telemetry-by-turn", leg: "1") · legs: 9 = 8 phases + 1 coherence review
+```
+
+The lane runs inline (owner's apply workflow, §4): no Relay packet is cut for
+this unit and the `relay-next` addendum is not acted on; the review step is the
+owner's external verification. The deterministic readers still run over the doc
+— `phase-lint` (P1's validator), `docs-generate --check` and the root suite
+(P8's) — so it satisfies the same grammars a lane-cut doc does.
 
 ## Branch
 

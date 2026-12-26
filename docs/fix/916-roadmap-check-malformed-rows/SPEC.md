@@ -14,10 +14,10 @@ ac-hash: 0550c716859c1d4b6eae8cc5761495cf73334c22f5cc613ec5aa536e5f379bfe
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"claude-sonnet-4-5","version":"claude-sonnet-4-5"},"reasoning_effort":"high"}
 ```
 
@@ -44,11 +44,6 @@ architecture-notes.md | kept
 sources.md | kept
 research.md | kept
 ```
-
-## Issue
-
-`#916` — tracked issue in the project's forge, label `bug`, triaged `fix-now`
-(medium) 2026-12-10. The PR closes it via `Closes #916`.
 
 ## Specs
 
@@ -100,6 +95,33 @@ the follow-up implementation unit it spawns share a stem by construction
 introduced by a row that cannot own one — a row carrying no unit number — and
 never condemns two distinct, numbered units that share a stem. See D1.
 
+## Acceptance criteria
+
+- **AC1 (S1)** — a placeholder slug is refused exactly when the row carries a
+  status: `checkIndexTable` reports `slug-placeholder` for `undefined`, `null`
+  and empty slug cells on a status-bearing row, and reports nothing for the same
+  empty cell on a row with no status cell (O1, O2).
+- **AC2 (S2, S2a)** — a duplicate slug is refused when a colliding row carries
+  no unit number, and accepted when every colliding row is a distinct numbered
+  unit: the verbatim junk row answers `slug-duplicate` while the `758/766` shape
+  answers none (O3, O4).
+- **AC3 (S3)** — a row with fewer cells than the header answers `row-short`, and a
+  row with more cells than the header answers none (the live table's nine
+  summary cells carry unescaped pipes) (O5, O6).
+- **AC4 (S4)** — the reported reproducer is refused from both entry points: the
+  verbatim `| undefined | 02-days-off-request | defined | |` row makes
+  `roadmap check <doc>` exit 1 and `roadmap-settle --root <tree>` exit 1 with the
+  new codes named (O7).
+- **AC5** — the closed vocabulary is the six codes, and the three pre-existing
+  ones keep their behaviour: the sibling suite's pre-existing cases pass
+  unmodified (O8).
+- **AC6** — the exit contract and envelope shape are unchanged: `0` clean, `1`
+  violations, `2` usage; `--json` carries `service/op/path/schema/codes/ok/violations`
+  (O11).
+- **AC7** — the live index is green through the widened gate:
+  `roadmap-settle` on this tree exits 0 and `bun scripts/local-gate.mjs` reports
+  no red this unit introduces (O4, O10).
+
 ## Impact
 
 - `packages/agentic-workflow/src/edit/Roadmap.mjs` — the closed
@@ -129,43 +151,6 @@ never condemns two distinct, numbered units that share a stem. See D1.
   the one writer the unit could touch (`roadmap fixrow`) writes this unit's own
   row through the existing CAS writer.
 
-## Surfaces
-
-- packages/agentic-workflow
-- docs
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `roadmap check` CLI (target projects + this repo) | the table refusals run beside `checkUnitDoc`, printing the index path and line | `bin/agentic-workflow.mjs` `case "roadmap"` |
-| `roadmap-settle` gate (the push gate) | the same refusals run once per table under `--root` | `src/roadmap-settle/index.mjs` |
-| the crate's published code vocabulary | `ROADMAP_CHECK_CODES` carries the three new codes; README lists them | `src/edit/Roadmap.mjs`, `README.md` |
-| `roadmapTableRows` consumers (docs-generate, sensors, tests) | unchanged rows and order; the line-aware reader is additive | `src/index-document.mjs` |
-
-## Non-functional requirements
-
-The charter (`AGENTS.md` `## Project charter`) names no standing list for this
-surface beyond the domain layer; each row is answered from the request.
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Determinism (no clock, no absolute path in a receipt) | every new code path | `n/a` — the checker is pure over the index text; violations carry a detail string and a line, never a timestamp |
-| Fail-closed at the machine boundary | the two entry points | covered — an unrecognised table shape (no header, no slug column) checks nothing it cannot locate; the refusals never pass a row they can judge |
-| No false positive on the live tree | `roadmap-settle` live case | covered — the live index is green before and after; the three shared-stem groups keep passing (O4) |
-| Error states | CLI | covered — exit 1 with named codes; usage stays exit 2 |
-
-## Retirements
-
-Nothing is retired: the change is strictly additive (three codes, one exported
-reader, two call sites). The inventory the plan derives:
-
-| Added surface | Consumer |
-|---|---|
-| `checkIndexTable` (crate export) | `bin` `roadmap check`, `src/roadmap-settle/index.mjs`, the sibling suite |
-| `roadmapTableRowsWithLines` (crate export) | `src/edit/Roadmap.mjs` (`checkIndexTable`); `roadmapTableRows` is its projection |
-| `slug-placeholder`, `slug-duplicate`, `row-short` (codes) | `ROADMAP_CHECK_CODES`, printed by both entry points |
-
 ## Non-goals
 
 - No status-vocabulary work: #921 owns the `pending` token disagreement.
@@ -175,63 +160,11 @@ reader, two call sites). The inventory the plan derives:
   unit ships, so the gate's first catch is empty and no data cell moves.
 - No skill change and no new flag.
 
-## Risk tier
-
-- **Tier** — `high` · **Task Size** — `contained`
-- **Named high-risk item** — `destructive (packages/agentic-workflow/bin/agentic-workflow.mjs)`
-
-Computed at cut with `runner ceremony tier classify --paths <the planned set>`,
-verdict `risk-tier-verdict@1` → `{"tier":"high","reason":"1 path(s) touch a
-named high-risk surface: destructive (packages/agentic-workflow/bin/agentic-workflow.mjs
-· ../src/doc/retrieval.mjs · (module-level))","reason_kind":"named-high-risk"}`;
-copied here rather than chosen (owner: `skills/execute-phase/references/risk-tiers.md`).
-The owner's local inline apply workflow is the ceremony for this unit, and the
-owner is the external verifier — `review-change` is not run on this repository's
-own surgery (the instruction this unit executes).
-
-## Acceptance criteria
-
-- **AC1 (S1)** — a placeholder slug is refused exactly when the row carries a
-  status: `checkIndexTable` reports `slug-placeholder` for `undefined`, `null`
-  and empty slug cells on a status-bearing row, and reports nothing for the same
-  empty cell on a row with no status cell (O1, O2).
-- **AC2 (S2, S2a)** — a duplicate slug is refused when a colliding row carries
-  no unit number, and accepted when every colliding row is a distinct numbered
-  unit: the verbatim junk row answers `slug-duplicate` while the `758/766` shape
-  answers none (O3, O4).
-- **AC3 (S3)** — a row with fewer cells than the header answers `row-short`, and a
-  row with more cells than the header answers none (the live table's nine
-  summary cells carry unescaped pipes) (O5, O6).
-- **AC4 (S4)** — the reported reproducer is refused from both entry points: the
-  verbatim `| undefined | 02-days-off-request | defined | |` row makes
-  `roadmap check <doc>` exit 1 and `roadmap-settle --root <tree>` exit 1 with the
-  new codes named (O7).
-- **AC5** — the closed vocabulary is the six codes, and the three pre-existing
-  ones keep their behaviour: the sibling suite's pre-existing cases pass
-  unmodified (O8).
-- **AC6** — the exit contract and envelope shape are unchanged: `0` clean, `1`
-  violations, `2` usage; `--json` carries `service/op/path/schema/codes/ok/violations`
-  (O11).
-- **AC7** — the live index is green through the widened gate:
-  `roadmap-settle` on this tree exits 0 and `bun scripts/local-gate.mjs` reports
-  no red this unit introduces (O4, O10).
-
-## Future
-
-none
-
 ## Future cost
 
 - A new `ROADMAP_CHECK_CODES` member must land in the crate's constant, the
   README list and the sibling suite in the same change — the closed-vocabulary
   rule the crate already carries (binds every later unit that touches the set).
-
-## Applicable tests
-
-- `packages/agentic-workflow/test/roadmap-check.test.mjs` — the checker's own
-  suite (new cases + the closed-vocabulary pin).
-- `scripts/roadmap-settle.test.mjs` — the root gate over a fixture tree and the
-  live tree.
 
 ## Known pre-existing issues
 
@@ -243,87 +176,6 @@ none
   after the change and is reported, never repaired here.
 - `scripts/roadmap-settle.test.mjs` — green at base on this worktree; the live
   case is the regression guard for AC7.
-
-## Tasks
-
-- P1 — Cut this unit doc with its embedded ledgers and flip the `## Fixes` row to `in-progress` through the writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/916-roadmap-check-malformed-rows/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: docs/fix/916-roadmap-check-malformed-rows/SPEC.md, docs/ROADMAP.md
-- P2 — Land the three refusal cases and the closed-vocabulary pin alone and observe them red (validator: `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 1 naming `slug-placeholder`, `slug-duplicate` and `row-short`)
-  (Implements: S1, S2, S3, S5)
-  - Relevant files: packages/agentic-workflow/test/roadmap-check.test.mjs, scripts/roadmap-settle.test.mjs
-- P3 — Implement the table refusals over one row grammar: the codes, `checkIndexTable`, and the line-aware row reader (validator: `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0)
-  (Implements: S1, S2, S3)
-  - Relevant files: packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/src/index-document.mjs
-- P4 — Wire both entry points: `roadmap check` and `roadmap-settle` run the refusals and print the index path (validator: `bun test scripts/roadmap-settle.test.mjs` exits 0 with the malformed-fixture case passing)
-  (Implements: S4)
-  - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/src/roadmap-settle/index.mjs, scripts/roadmap-settle.test.mjs
-- P5 — Ship the published currency: the README's code list, the `roadmap-settle` row and the changeset (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS`)
-  (Implements: S1, S2, S3)
-  - Relevant files: packages/agentic-workflow/README.md, .changeset/roadmap-check-malformed-rows.md
-- P6 — Verify and settle: both runtimes, the gate, the projection, the `## Fixes` row and the journal fragment (validator: `bun scripts/local-gate.mjs` prints `PASS`)
-  (Implements: S4, S5)
-  - Relevant files: docs/ROADMAP.md, docs/generated/units.md, .agentic-workflow/journal/
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | `checkUnitDoc` reads only the checked unit's row, so the reported junk rows (which belong to another (NN-less) row) are invisible to it; a table-wide reader is the missing surface | `packages/agentic-workflow/src/edit/Roadmap.mjs` `parseIndexRows`/`checkUnitDoc`; `packages/agentic-workflow/test/roadmap-check.test.mjs` (no table-wide case) | current | O7 |
-| PE-002 | measurement | the live `## Features` table carries 240 rows, 0 placeholder slugs, 0 rows shorter than the 5-cell header, and **9 rows with more** cells (unescaped pipes inside a summary) — so the short-row rule can be strict and the extra-cell case must stay legal | probe over `roadmapTableRows(docs/ROADMAP.md, "feature")` (E1) | current | O5, O6 |
-| PE-003 | repository | the live table carries three shared-stem slug groups (`174/41`, `227/53`, `758/766`), and the shared stem is recorded as deliberate design, so an unconditional one-row-per-slug pin would fail this repository's own gate closed | probe over `roadmapTableRows` (E1); `.changeset/790-docs-generate-slug-collision.md` ("shared stem is the workflow's own design, not a naming accident … #758 / #766") | current | D1, O4 |
-| PE-004 | repository | the fence/heading grammar a table reader must honour already has one owner (`roadmapTableRows` over `roadmapSection` + `fenceRun` + `tableCells`), so the line-aware reader must be a projection of it, never a second loop | `packages/agentic-workflow/src/index-document.mjs:263` (`roadmapTableRows`), `:171` (`roadmapSection`) | current | O3, O5 |
-| PE-005 | repository | the closed code set is a published surface with three consumers (both entry points and the README), and the unit-316 SPEC requires a new code to land in the constant and its mirror together | `packages/agentic-workflow/src/edit/Roadmap.mjs` (`ROADMAP_CHECK_CODES`), `src/roadmap-settle/index.mjs:28`, `bin/agentic-workflow.mjs:2008`, `packages/agentic-workflow/README.md:65,108`; `docs/fix/316-roadmap-settle/SPEC.md:84` | current | O9 |
-| PE-006 | repository | `roadmap check` already resolves the index (canonical or legacy) and the half-migrated standalone fix index, so the table refusals run on documents the command has already read — no new file read, no new flag | `bin/agentic-workflow.mjs:1945-2025` (`resolveIndex`, `ROADMAP_FIXES_HEADING` fallback) | current | O11 |
-| PE-007 | repository | `roadmap-settle` proves the live tree green today (`verdict: PASS`), and its fixture tree is green but for the two settle reproducers, so a widened gate is measurable against a known baseline | `bun test scripts/roadmap-settle.test.mjs` at base (E2) | current | O4, O10 |
-| PE-008 | environment | the worktree installs the workspace bun-first with the frozen lockfile, and the crate's suites run bun-first with the node fallback | `bun install --frozen-lockfile` → 169 packages; `bun --version` → 1.4.6 (E0) | current | O10 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1 | a row whose slug cell is the literal `undefined`, `null` or empty is refused as `slug-placeholder` when its status cell is present, on any layout that names a slug column | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the three placeholder cases passing | the suite readout naming the cases in an E line | verified |
-| O2 | S1 | the refusal is bounded by the status cell: the same empty slug on a row with no status cell is not refused, so a header or a stub row never trips it | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the no-status control passing | the control case in an E line | verified |
-| O3 | S2 | a duplicate `## Features` slug is refused as `slug-duplicate` when a colliding row carries no unit number — the shape a template literal with an unset variable writes | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the duplicate case passing | the case and its reported detail in an E line | verified |
-| O4 | S2, S2a, PE-003 | a shared stem across distinct numbered units is legal: the `758/766` shape answers no duplicate, and the live index stays green through `roadmap-settle` | P4 | P4 | execute-phase | `bun test scripts/roadmap-settle.test.mjs` exits 0 (live case `verdict: PASS`) and the shared-stem case passes in the crate suite | both readouts in an E line | verified |
-| O5 | S3 | a data row with fewer cells than the table header is refused as `row-short`, naming the row and both counts | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the short-row case passing | the case and its detail in an E line | verified |
-| O6 | S3, PE-002 | a row with **more** cells than the header stays legal — the live table's nine summary cells carry unescaped pipes — so the rule never rewrites a document the repo already ships | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the extra-cell control passing, and `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` on this tree exits 0 | the control case and the live verdict in an E line | verified |
-| O7 | S4, S5 | the reported reproducer is refused from both entry points: the verbatim junk row makes `roadmap check <doc>` exit 1 and `roadmap-settle --root <tree>` exit 1, naming the new codes | P2 | P4 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` and `bun test scripts/roadmap-settle.test.mjs` both exit 0, and the red commit's observed failure names the new cases | the red run and the green run in E lines | verified |
-| O8 | S5 | the three pre-existing codes keep their behaviour: the only pre-existing case re-pinned is the closed-vocabulary case — and it is strengthened to the exact six-code set, because this unit grows that vocabulary — while every other pre-existing case keeps its assertions and none is deleted | P2 | P2 | execute-phase | `git diff` of the suite removes no assertion line of a pre-existing case, and `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 | the diff's removed-assertion count (0) and the suite readout in an E line | verified |
-| O9 | PE-005 | the closed vocabulary, its three consumers and the changeset agree: `ROADMAP_CHECK_CODES` holds six codes, the README lists them, and the changeset declares the patch | P5 | P5 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the six-code pin, `rg -c 'slug-placeholder' packages/agentic-workflow/README.md` matches 2, and `bunx changeset status`/the changeset file names the package | the pin, the README match and the changeset file in an E line | verified |
-| O10 | AC7 | nothing else breaks: the crate suite stays green on both runtimes, the root suite keeps its base red set, and the deterministic gate reports no red this unit introduces | P6 | P6 | execute-phase | `bun run test` and `bun run test:node` in `packages/agentic-workflow` exit 0; `bun scripts/run-root-suite.mjs` fails only `scripts/index-document.test.mjs`'s pre-existing `[#873]` duplicate; `bun scripts/local-gate.mjs` prints `PASS` or fails only on that reproduced base red | the four readouts in E lines | verified |
-| O11 | S4, PE-006 | the command contract is unchanged: exit `0` clean, `1` violations, `2` usage, and the `--json` envelope keeps `service/op/path/schema/codes/ok/violations` with the index path on a table violation | P4 | P4 | execute-phase | `bun test packages/agentic-workflow/test/roadmap-check.test.mjs` exits 0 with the exit-contract case and the `--json` case passing | both cases in an E line | verified |
-
-## Triaged steps
-
-> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
-> --triage 916-roadmap-check-malformed-rows` after the doc was cut:
-
-```text
-TRIAGE — 916-roadmap-check-malformed-rows (fix)
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/916-roadmap-check-malformed-rows
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .agentic-workflow/relays/916-roadmap-check-malformed-rows/ (charter → docs/fix/916-roadmap-check-malformed-rows/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 916-roadmap-check-malformed-rows P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/916-roadmap-check-malformed-rows/status.md then dispatch_relay(packet: ".agentic-workflow/relays/916-roadmap-check-malformed-rows", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
-```
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`, no fold cycle), so neither writer of the
-`review-findings` truth class ran over it. The owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -379,16 +231,88 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 
 - **P5** — 2026-12-10, the branch was pushed (the documented `AGENTIC_WORKFLOW_SKIP_LOCAL_GATE=1` hatch for the base red E9 records) and PR [#922](https://github.com/gtrabanco/agentic-workflow/pull/922) opened against `main`; the `## Fixes` row settled to `done · [#922](…)` through `roadmap fixrow` (CAS, before/after `0739faa9` → `6f48a78b`), no merge and no self-approval.
 
-## Next
-
-Owner external verification of PR [#922](https://github.com/gtrabanco/agentic-workflow/pull/922) (no merge, no self-approval).
-
 ## References
 
 - Issue [#916](https://github.com/gtrabanco/agentic-workflow/issues/916) — `Closes #916`.
 - Tracked row: `docs/ROADMAP.md` `## Fixes`, `[#916] roadmap-check-malformed-rows` — settled to `done · [#922](https://github.com/gtrabanco/agentic-workflow/pull/922)` through the fixes writer.
 - PR [#922](https://github.com/gtrabanco/agentic-workflow/pull/922) — the branch, the verification block and the base-red disclosure.
 - Precedent: issue #316 (`roadmap check` + the closed code set) and its SPEC's rule that a new code lands in the constant and its mirror together.
+
+## Issue
+
+`#916` — tracked issue in the project's forge, label `bug`, triaged `fix-now`
+(medium) 2026-12-10. The PR closes it via `Closes #916`.
+
+## Surfaces
+
+- packages/agentic-workflow
+- docs
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `roadmap check` CLI (target projects + this repo) | the table refusals run beside `checkUnitDoc`, printing the index path and line | `bin/agentic-workflow.mjs` `case "roadmap"` |
+| `roadmap-settle` gate (the push gate) | the same refusals run once per table under `--root` | `src/roadmap-settle/index.mjs` |
+| the crate's published code vocabulary | `ROADMAP_CHECK_CODES` carries the three new codes; README lists them | `src/edit/Roadmap.mjs`, `README.md` |
+| `roadmapTableRows` consumers (docs-generate, sensors, tests) | unchanged rows and order; the line-aware reader is additive | `src/index-document.mjs` |
+
+## Non-functional requirements
+
+The charter (`AGENTS.md` `## Project charter`) names no standing list for this
+surface beyond the domain layer; each row is answered from the request.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Determinism (no clock, no absolute path in a receipt) | every new code path | `n/a` — the checker is pure over the index text; violations carry a detail string and a line, never a timestamp |
+| Fail-closed at the machine boundary | the two entry points | covered — an unrecognised table shape (no header, no slug column) checks nothing it cannot locate; the refusals never pass a row they can judge |
+| No false positive on the live tree | `roadmap-settle` live case | covered — the live index is green before and after; the three shared-stem groups keep passing (O4) |
+| Error states | CLI | covered — exit 1 with named codes; usage stays exit 2 |
+
+## Retirements
+
+Nothing is retired: the change is strictly additive (three codes, one exported
+reader, two call sites). The inventory the plan derives:
+
+| Added surface | Consumer |
+|---|---|
+| `checkIndexTable` (crate export) | `bin` `roadmap check`, `src/roadmap-settle/index.mjs`, the sibling suite |
+| `roadmapTableRowsWithLines` (crate export) | `src/edit/Roadmap.mjs` (`checkIndexTable`); `roadmapTableRows` is its projection |
+| `slug-placeholder`, `slug-duplicate`, `row-short` (codes) | `ROADMAP_CHECK_CODES`, printed by both entry points |
+
+## Risk tier
+
+- **Tier** — `high` · **Task Size** — `contained`
+- **Named high-risk item** — `destructive (packages/agentic-workflow/bin/agentic-workflow.mjs)`
+
+Computed at cut with `runner ceremony tier classify --paths <the planned set>`,
+verdict `risk-tier-verdict@1` → `{"tier":"high","reason":"1 path(s) touch a
+named high-risk surface: destructive (packages/agentic-workflow/bin/agentic-workflow.mjs
+· ../src/doc/retrieval.mjs · (module-level))","reason_kind":"named-high-risk"}`;
+copied here rather than chosen (owner: `skills/execute-phase/references/risk-tiers.md`).
+The owner's local inline apply workflow is the ceremony for this unit, and the
+owner is the external verifier — `review-change` is not run on this repository's
+own surgery (the instruction this unit executes).
+
+## Future
+
+none
+
+## Triaged steps
+
+> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
+> --triage 916-roadmap-check-malformed-rows` after the doc was cut:
+
+```text
+TRIAGE — 916-roadmap-check-malformed-rows (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/916-roadmap-check-malformed-rows
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/916-roadmap-check-malformed-rows/ (charter → docs/fix/916-roadmap-check-malformed-rows/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 916-roadmap-check-malformed-rows P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/916-roadmap-check-malformed-rows/status.md then dispatch_relay(packet: ".agentic-workflow/relays/916-roadmap-check-malformed-rows", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
+```
 
 ## Branch
 

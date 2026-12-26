@@ -10,15 +10,11 @@
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
-
-## Issue
-
-`#462` — "NEW FEATURE: document provenance stamp — writer CLI version + schema/grammar version on unit docs, semver-dispatched readers". The PR closes it via `Closes #462`.
 
 ## Specs
 
@@ -85,114 +81,6 @@ refuses **against the reader that is asking**, not against a global constant.
 The crate's verifier asks as the current published contract, which is why
 "newer than me" there is exactly "not publishable by me".
 
-## Impact
-
-What the change touches beyond its own files:
-
-- **Consumes:** the schema package's closed-vocabulary pattern (a published
-  const set + `normative-surfaces@1` row + a parity pin, unit 84) and
-  `doc-provenance@1`'s own grammar block in the schema package README; the
-  crate's existing carrier resolver (`packages/agentic-workflow/src/edit/schema.mjs`
-  `resolveUnitDocShape`) — the stamp's `format` is verified against it, never
-  re-derived; `scripts/release.mjs`'s existing train-version stamper
-  (`stampSkillVersions`), extended to the four unit-doc templates.
-- **Consumed by:** `agentic-workflow verify` (new typed refusals), the
-  `unit-doc <slug> provenance` CLI op (the write point S4 names), the four
-  unit-doc templates, and — later, out of this unit — #352's distributed
-  readers, which dispatch on `format` + `grammars` instead of guessing.
-- **Stops being true:** "a unit doc's grammar generation is never declared" —
-  every newly created unit doc declares it. `MIGRATION.md` gains the per-major
-  reader rule S3 requires.
-- **Must be asked before touching:** the release train's version stamping
-  (`scripts/release.mjs`) — this unit extends one existing function, it does not
-  introduce a second versioning mechanism.
-
-## Retirements
-
-Nothing is retired. The stamp is additive by construction: S5 forbids
-backstamping, so no closed unit doc, ledgers row or template block is rewritten;
-the existing carrier heuristic stays the derivation path for an absent stamp
-(`rg -c 'resolveUnitDocShape' packages/agentic-workflow/src` → 2, both kept as the
-derivation source and the parity check). The four templates gain a block; none of
-their sections is removed.
-
-## Non-goals
-
-- No retro-stamping of closed unit docs (S9) — the 460/462-era history and every
-  `docs/features/**`/`docs/fix/**` unit written before this change keep their
-  bytes.
-- No per-revision versioning (S9) — the stamp is written at creation and at a
-  re-cut, never bumped per edit.
-- No reader in the lane's skills: `doc read`/`doc edit` dispatch and the #352
-  consumers ride their own unit (S10). This unit publishes the contract and the
-  one verifier that can already be wired.
-- No new forge issue, no label, no scheduling change.
-
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — `understood + contained + resumable`
-- **Named high-risk item** — `none — not a high-tier unit`
-
-Verdict (`bun scripts/ceremony.mjs tier classify --base 1fa39fe1 --paths
-packages/agentic-workflow-schema/src/doc-provenance.ts
-packages/agentic-workflow-schema/doc-provenance.schema.json
-packages/agentic-workflow-schema/src/index.ts packages/agentic-workflow/src/edit/Provenance.mjs
-packages/agentic-workflow/src/edit/UnitDoc.mjs
-packages/agentic-workflow/src/verify/Verify.mjs
-packages/agentic-workflow/bin/agentic-workflow.mjs skills/unit-lane/SKILL.md
-docs/workflow/MIGRATION.md AGENTS.md` at the cut head `1fa39fe1`):
-
-```json
-{"contract":"risk-tier-verdict@1","tier":"standard","reason":"1 path(s) carry executable content: packages/agentic-workflow-schema/src/doc-provenance.ts","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[]}
-```
-
-## Future
-
-none
-
-## Future cost
-
-- **Every future grammar re-cut owes a `format` or `grammar` generation bump
-  plus a `MIGRATION.md` reader rule.** That is S3's intent (one mechanical key
-  instead of a repo-wide sweep), but it binds the re-cut unit: a re-cut that
-  changes the carrier and keeps the generation is a provenance lie, and the
-  parity check only proves the pair agrees today.
-- **The four templates are stamped by `scripts/release.mjs apply`.** A release
-  cut that skips the stamper leaves templates claiming the previous train
-  version; the root parity test (`scripts/unit-doc-contract.test.mjs`) reddens
-  before that ships.
-
-## Applicable tests
-
-`cd packages/agentic-workflow-schema && bun run test` (the contract's own suite,
-red first per §6), `cd packages/agentic-workflow && bun test test/provenance.test.mjs`
-and `bun test test/verify.test.mjs` (the crate's consumer suite), and the root
-parity/gate suite `bun test scripts/unit-doc-contract.test.mjs` +
-`bun test scripts/normative-drift.test.mjs` + `bun scripts/check-skill-context.mjs`,
-then `bun scripts/local-gate.mjs` before handoff.
-
-## Known pre-existing issues
-
-- The worktree convention (`.git/worktrees/<dir>` as the working tree) makes
-  `git status` list the git-dir internals (`HEAD`, `index`, `commondir`, …) as
-  untracked and makes `HEAD` an ambiguous revision argument for `ceremony.mjs`
-  (worked around with `--base <sha>`). Does-not-affect: this unit's changes;
-  affects only tooling ergonomics in worktrees.
-- `node` is absent from this environment (`command -v node` → nothing), so the
-  gate's node-fallback legs are skipped here while their bun legs run.
-  Does-not-affect: the change (bun-first is the documented preferred runtime);
-  the skipped legs are reported, never counted as checked.
-- `packages/agentic-workflow-schema/dist/` is a gitignored build output; it must
-  be built before any root script that reads the schema runtime runs.
-  Does-not-affect: the change (the documented normalizer order builds it first).
-- The writer's `validate()` reports `Half-migrated section: Acceptance criteria`
-  for a re-cut unit doc that carries the section, while the verifier tolerates
-  it (feature 61 made it the canonical acceptance source and the re-cut shape
-  list predates that). Every post-61 unit doc with an `## Acceptance criteria`
-  section — 449, 460 — reproduces it. Does-not-affect: `agentic-workflow
-  verify` on this unit; it does affect the `unit-doc validate` CLI path, which
-  is out of this unit's scope.
-
 ## Acceptance criteria
 
 One observable, testable criterion per `S#`, each naming the check that proves
@@ -255,106 +143,73 @@ it.
   `gh issue view 462 --json blockedBy` is empty (unblocked at cut) and
   `rg -n 'doc-provenance' skills/` matches only the unit-lane creation sentence.
 
-## Tasks
+## Impact
 
-- P1 — Freeze the planning ledgers (this document, `planning-evidence.md`,
-  `planning-obligations.md`) from the issue's verbatim text (validator: `ls
-  docs/features/462-doc-provenance-stamp/` lists SPEC.md,
-  planning-evidence.md, planning-obligations.md)
-  (Implements: S1)
-  Relevant files: docs/features/462-doc-provenance-stamp/
-- P2 — RED corpus: one failing test per requested rule — the schema package's
-  `test/doc-provenance.test.mjs` (stamp shape, format/family vocabularies,
-  validator, dispatch matrix) and the crate's `test/provenance.test.mjs`
-  (creation stamp, idempotent re-stamp, absent-stamp derivation, carrier
-  parity, unpublished version refusal, verify wiring) — observed failing before
-  any implementation (validator: `cd packages/agentic-workflow-schema && bun run
-  test` and `cd packages/agentic-workflow && bun test test/provenance.test.mjs`
-  both exit non-zero on the new cases, then turn green)
-  (Implements: S2, S3, S4, S5, S6, S8)
-  Relevant files: packages/agentic-workflow-schema/test/doc-provenance.test.mjs,
-  packages/agentic-workflow/test/provenance.test.mjs
-- P3 — Schema package: `src/doc-provenance.ts` (contract id, format vocabulary,
-  grammar-family vocabulary with its published versions, the parsed-stamp
-  validator, the reader dispatch), `doc-provenance.schema.json` projection, the
-  `doc-provenance@1` grammar block in the package README, `index.ts` export and
-  `package.json` exports/files (validator: `cd packages/agentic-workflow-schema
-  && bun run test` exits 0)
-  (Implements: S2, S3, S6, S8)
-  Relevant files: packages/agentic-workflow-schema/src/doc-provenance.ts,
-  packages/agentic-workflow-schema/doc-provenance.schema.json,
-  packages/agentic-workflow-schema/README.md,
-  packages/agentic-workflow-schema/src/index.ts,
-  packages/agentic-workflow-schema/package.json
-- P4 — Crate: `src/edit/Provenance.mjs` — the mirrored constants (provenance
-  comment), the block reader/writer, the carrier derivation, the reader
-  dispatch, and the tool-version resolution from its own manifest (validator:
-  `cd packages/agentic-workflow && bun test test/provenance.test.mjs` exits 0)
-  (Implements: S2, S4, S5, S6)
-  Relevant files: packages/agentic-workflow/src/edit/Provenance.mjs
-- P5 — Write points: `UnitDoc.createSpecByReference` emits the block at
-  creation and the `unit-doc <slug> provenance` CLI op re-stamps an existing
-  document (validator: `cd packages/agentic-workflow && bun test
-  test/provenance.test.mjs` exits 0 — creation + idempotent re-stamp +
-  no per-edit write)
-  (Implements: S4, S5)
-  Relevant files: packages/agentic-workflow/src/edit/UnitDoc.mjs,
-  packages/agentic-workflow/bin/agentic-workflow.mjs
-- P6 — Verifier: `verify` validates the stamp, refuses an unpublished format or
-  grammar generation and a newer-than-reader *format, and refuses a declared
-  format/grammar set that disagrees with the carrier (validator: `cd
-  packages/agentic-workflow && bun test test/verify.test.mjs
-  test/provenance.test.mjs` exits 0)
-  (Implements: S6, S8)
-  Relevant files: packages/agentic-workflow/src/verify/Verify.mjs
-- P7 — Registration and templates: three `normative-surfaces@1` rows, the
-  `doc-provenance@1` block in the four unit-doc templates, the release stamper
-  extension, the root parity test extension, the unit-lane creation sentence and
-  the `MIGRATION.md` per-major reader rule (validator: `bun test
-  scripts/unit-doc-contract.test.mjs` and `bun test
-  scripts/normative-drift.test.mjs` exit 0; `bun scripts/prose-gate-inventory.mjs`
-  exits 0)
-  (Implements: S3, S7, S8)
-  Relevant files: AGENTS.md, docs/features/_TEMPLATE/SPEC.md,
-  docs/fix/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md,
-  template/docs/fix/_TEMPLATE/SPEC.md, scripts/release.mjs,
-  scripts/unit-doc-contract.test.mjs, skills/unit-lane/SKILL.md,
-  docs/workflow/MIGRATION.md
-- P8 — Docs and state ship in the change: the schema package README contract
-  listing, the crate README's `verify` description, the roadmap row status, the
-  changeset intent, `docs/LOGS.md` session entry, and the regenerated
-  `docs/generated/units.md` projection (validator: `bun scripts/docs-generate.mjs
-  --check` exits 0 and `bun scripts/check-skill-context.mjs` exits 0)
-  (Implements: S1, S7)
-  Relevant files: packages/agentic-workflow-schema/README.md,
-  packages/agentic-workflow/README.md, docs/ROADMAP.md, .changeset/,
-  docs/LOGS.md, docs/generated/units.md
-- P9 — Verification: the declared gates in the foreground, obligations closed,
-  differential check base-vs-change (validator: `bun scripts/local-gate.mjs`
-  exits 0) (Implements: S1)
+What the change touches beyond its own files:
 
-### Planning evidence
+- **Consumes:** the schema package's closed-vocabulary pattern (a published
+  const set + `normative-surfaces@1` row + a parity pin, unit 84) and
+  `doc-provenance@1`'s own grammar block in the schema package README; the
+  crate's existing carrier resolver (`packages/agentic-workflow/src/edit/schema.mjs`
+  `resolveUnitDocShape`) — the stamp's `format` is verified against it, never
+  re-derived; `scripts/release.mjs`'s existing train-version stamper
+  (`stampSkillVersions`), extended to the four unit-doc templates.
+- **Consumed by:** `agentic-workflow verify` (new typed refusals), the
+  `unit-doc <slug> provenance` CLI op (the write point S4 names), the four
+  unit-doc templates, and — later, out of this unit — #352's distributed
+  readers, which dispatch on `format` + `grammars` instead of guessing.
+- **Stops being true:** "a unit doc's grammar generation is never declared" —
+  every newly created unit doc declares it. `MIGRATION.md` gains the per-major
+  reader rule S3 requires.
+- **Must be asked before touching:** the release train's version stamping
+  (`scripts/release.mjs`) — this unit extends one existing function, it does not
+  introduce a second versioning mechanism.
 
-M unit: the ledger lives in this folder's
-[`planning-evidence.md`](planning-evidence.md) — one row per Engineering claim.
+## Non-goals
 
-### Obligations
+- No retro-stamping of closed unit docs (S9) — the 460/462-era history and every
+  `docs/features/**`/`docs/fix/**` unit written before this change keep their
+  bytes.
+- No per-revision versioning (S9) — the stamp is written at creation and at a
+  re-cut, never bumped per edit.
+- No reader in the lane's skills: `doc read`/`doc edit` dispatch and the #352
+  consumers ride their own unit (S10). This unit publishes the contract and the
+  one verifier that can already be wired.
+- No new forge issue, no label, no scheduling change.
 
-M unit: the ledger lives in this folder's
-[`planning-obligations.md`](planning-obligations.md) — one row per normative
-behaviour, compatibility invariant, affected use case, and required failure
-state.
+## Future cost
 
-## Triaged steps
+- **Every future grammar re-cut owes a `format` or `grammar` generation bump
+  plus a `MIGRATION.md` reader rule.** That is S3's intent (one mechanical key
+  instead of a repo-wide sweep), but it binds the re-cut unit: a re-cut that
+  changes the carrier and keeps the generation is a provenance lie, and the
+  parity check only proves the pair agrees today.
+- **The four templates are stamped by `scripts/release.mjs apply`.** A release
+  cut that skips the stamper leaves templates claiming the previous train
+  version; the root parity test (`scripts/unit-doc-contract.test.mjs`) reddens
+  before that ships.
 
-n/a — applied inline per the owner's instruction (S1): the §5 ledger freeze
-substitutes for the lane's plan step, and no repo machinery runs on this
-surgery (workflow §4).
+## Known pre-existing issues
 
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+- The worktree convention (`.git/worktrees/<dir>` as the working tree) makes
+  `git status` list the git-dir internals (`HEAD`, `index`, `commondir`, …) as
+  untracked and makes `HEAD` an ambiguous revision argument for `ceremony.mjs`
+  (worked around with `--base <sha>`). Does-not-affect: this unit's changes;
+  affects only tooling ergonomics in worktrees.
+- `node` is absent from this environment (`command -v node` → nothing), so the
+  gate's node-fallback legs are skipped here while their bun legs run.
+  Does-not-affect: the change (bun-first is the documented preferred runtime);
+  the skipped legs are reported, never counted as checked.
+- `packages/agentic-workflow-schema/dist/` is a gitignored build output; it must
+  be built before any root script that reads the schema runtime runs.
+  Does-not-affect: the change (the documented normalizer order builds it first).
+- The writer's `validate()` reports `Half-migrated section: Acceptance criteria`
+  for a re-cut unit doc that carries the section, while the verifier tolerates
+  it (feature 61 made it the canonical acceptance source and the re-cut shape
+  list predates that). Every post-61 unit doc with an `## Acceptance criteria`
+  section — 449, 460 — reproduces it. Does-not-affect: `agentic-workflow
+  verify` on this unit; it does affect the `unit-doc validate` CLI path, which
+  is out of this unit's scope.
 
 ## Log
 
@@ -498,10 +353,6 @@ surgery (workflow §4).
   correction bounds (§9) a new finding goes to the owner unrouted — this batch
   does not touch either surface.
 
-## Next
-
-Hand the diff to the owner as the external verifier: no self-approval, no PR until the owner’s verdict. P9’s gate line is G1 — 12/17 steps green; the 4 reds and the 1 skip are environment-caused and the root-suite red is proved base-caused (E12–E14).
-
 ## References
 
 - Issue [#462](https://github.com/gtrabanco/agentic-workflow/issues/462)
@@ -510,6 +361,47 @@ Hand the diff to the owner as the external verifier: no self-approval, no PR unt
 - `docs/workflow/MIGRATION.md` (the per-major reader rule S3 adds)
 - #352 (distributed readers), #295 (web panel), #308 / #434 / #436 (the re-cuts
   the stamp exists to survive) — none is a blocker (S10).
+
+## Issue
+
+`#462` — "NEW FEATURE: document provenance stamp — writer CLI version + schema/grammar version on unit docs, semver-dispatched readers". The PR closes it via `Closes #462`.
+
+## Retirements
+
+Nothing is retired. The stamp is additive by construction: S5 forbids
+backstamping, so no closed unit doc, ledgers row or template block is rewritten;
+the existing carrier heuristic stays the derivation path for an absent stamp
+(`rg -c 'resolveUnitDocShape' packages/agentic-workflow/src` → 2, both kept as the
+derivation source and the parity check). The four templates gain a block; none of
+their sections is removed.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `understood + contained + resumable`
+- **Named high-risk item** — `none — not a high-tier unit`
+
+Verdict (`bun scripts/ceremony.mjs tier classify --base 1fa39fe1 --paths
+packages/agentic-workflow-schema/src/doc-provenance.ts
+packages/agentic-workflow-schema/doc-provenance.schema.json
+packages/agentic-workflow-schema/src/index.ts packages/agentic-workflow/src/edit/Provenance.mjs
+packages/agentic-workflow/src/edit/UnitDoc.mjs
+packages/agentic-workflow/src/verify/Verify.mjs
+packages/agentic-workflow/bin/agentic-workflow.mjs skills/unit-lane/SKILL.md
+docs/workflow/MIGRATION.md AGENTS.md` at the cut head `1fa39fe1`):
+
+```json
+{"contract":"risk-tier-verdict@1","tier":"standard","reason":"1 path(s) carry executable content: packages/agentic-workflow-schema/src/doc-provenance.ts","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[]}
+```
+
+## Future
+
+none
+
+## Triaged steps
+
+n/a — applied inline per the owner's instruction (S1): the §5 ledger freeze
+substitutes for the lane's plan step, and no repo machinery runs on this
+surgery (workflow §4).
 
 ## Branch
 

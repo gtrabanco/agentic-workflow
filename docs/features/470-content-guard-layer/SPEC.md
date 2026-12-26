@@ -11,16 +11,11 @@ roadmap_summary: Issue [#470](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
-
-## Issue
-
-`#470` — a content guard layer in the deterministic collection path. The PR must
-close it via `Closes #470` in the body.
 
 ## Specs
 
@@ -82,133 +77,6 @@ requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a ta
 quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
 correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
 ```
-
-## Impact
-
-**Consumers of the new surface**
-
-- `scripts/batch-scheduler.mjs` — `collectIssues()` is the planner's forge
-  collection seam: it reads issue `title`/`body` into `normalizeIssues()` and
-  those strings reach the `batch-plan@3` envelope the model reads. It is now a
-  guard seam (S3).
-- `packages/agentic-workflow/src/runner/sensors/workflow-status.mjs` —
-  `readForgeState()` collects open issues and open PRs; the issue **titles** are
-  emitted in the sensor envelope (`urgent`, `design_candidates`), so they are a
-  model-visible ingestion seam. It is now a guard seam (S3).
-- `packages/agentic-workflow-schema` — publishes `CONTENT_GUARD_REASONS` and the
-  `contentGuard` config section; the crate consumes both (S7, S4).
-
-**What the guard consumes from elsewhere**
-
-- The unified config (#427, closed): the `contentGuard` section resolved by
-  `createConfigApi` over project-over-global with shipped defaults (S4).
-- The forge's `authorAssociation` per issue/PR. Verified against the pinned `gh`
-  2.46.0 (PE-002): `gh issue list --json` has **no** `authorAssociation` field,
-  while the REST issues endpoint carries `author_association` and
-  `gh api --paginate` pages it — one collection path for both seams.
-
-**What stops being true when this lands**
-
-- The claim that a `scripts/` producer may read a forge `title`/`body` field
-  directly: the discipline suite pins the declared seams to the guard (S9).
-- `batch-plan@3`'s degradations gain guard codes; a plan over an untrusted or
-  unreadable-author issue declares the exclusion instead of silently using the
-  body (S10).
-
-**What to ask before touching something live on the other side**
-
-- None: no config key is required for the layer to be active (S13), and no
-  unconfigured project changes behaviour on owner-authored content.
-
-## Retirements
-
-Strictly additive: nothing is retired. The computed surface inventory of the
-change (the anti-divergence receipt) is `E5` in `## Log`, produced by
-`bun scripts/residual-classify.mjs --inventory --base <base-rev>`.
-
-- No existing vocabulary value is removed or renamed; `PATH_GUARD_REASONS` stays
-  the policy sibling it always was.
-- No existing collection call is deleted: `collectIssues` and `readForgeState`
-  keep their names, signatures and degradation vocabularies; the guard is
-  inserted inside them.
-- `ENVELOPE`/`batch-plan@3` gain `detail`-level guard entries; no field is
-  removed, so no consumer rewrite is owed.
-
-## Non-goals
-
-- **A complete solution to prompt injection** — it does not exist. Semantics-only
-  injection in visible trusted-role text stays out of the filter and belongs to
-  the review passes (S12).
-- **`npx`, sandbox or permission changes**: the path-protection policy and the session's own
-  permission model remain separate and authoritative.
-- **Rate limiting or forge abuse prevention** — unrelated threat class.
-- **A collector for every content kind S2 names.** The layer's API accepts every
-  kind, but the deterministic seams that exist today carry issue titles, issue
-  bodies and PR titles. Issue/PR comments, review comments and changed-file code
-  comments reach a model through the model's own `gh`/file reads (skill prose),
-  not through a collection module — intercepting those needs a new deterministic
-  collector, which is a separate unit. The gap is declared in `## Future` and in
-  the residual note, never implied away (S10, S12).
-- **Rewriting visible text.** Homoglyph detection reports and strips only a
-  token that mixes scripts *and* normalizes to an instruction keyword; it never
-  re-writes a word to its ASCII twin, because a mutation nobody asked for is a
-  regression of every downstream byte comparison (S13).
-
-## Risk tier
-
-Computed at cut, never chosen — `runner ceremony tier classify` over the planned
-paths:
-
-- **Tier** — `standard` · **Task Size** — `understood: true`, `contained_risk: contained`, `resumable_from_diff: true` (`ceremony: unit-doc`, `verification: gates`)
-- **Named high-risk item** — none — `signals: []` (`reason_kind: executable-content`, 6 escalating paths)
-- **Verdict receipt** — `E1` in `## Log` (contract `risk-tier-verdict@1`, verbatim above)
-
-## Future
-
-- **Kind-complete collection for comments and code comments.** A deterministic
-  collector for issue/PR comments, review comments and comment spans in changed
-  files, routed through `guardForgeContent` — needs a diff/comment reader this
-  repository does not have today (recorded 2026-11-17, status: `open`).
-  Consumer of the guard's already-accepted `CONTENT_SOURCES` kinds that have no
-  producer yet.
-
-## Future cost
-
-- Every new deterministic collection path that reads forge text must route
-  through `guardForgeContent` and declare itself in
-  `scripts/content-guard-discipline.test.mjs`'s seam table, or the suite fails.
-  Binds: whoever adds a sensor/collector (S3, S9).
-- A looser `contentGuard` policy (a wider `trustedRoles`, an `allowLogins` entry)
-  is a security decision the operator owns; changing a default requires the
-  config-doc row and this unit's residual note to move with it. Binds: the owner
-  and any config-section editor (S4).
-
-## Applicable tests
-
-- `bun test packages/agentic-workflow-schema/test/content-guard.test.mjs` — the
-  published vocabulary, the section descriptor, the tighten-only merge.
-- `bun test packages/agentic-workflow/test/content-guard.test.mjs` — sanitizer,
-  fence, policy resolution, guard pipeline, association collector.
-- `bun test scripts/workflow-status-sensor.test.mjs` — the
-  sensor's previous behaviour pinned (title emitted for a trusted author,
-  excluded-and-declared for an unknown one).
-- `bun test scripts/batch-scheduler.test.mjs` — the planner's previous
-  behaviour pinned plus the injected-payload reproducer.
-- `bun test scripts/content-guard-discipline.test.mjs` — the discipline suite
-  (S9).
-- `node scripts/run-root-suite.mjs` — the whole root gate (S15).
-
-## Known pre-existing issues
-
-- `gh 2.46.0` (pinned by the environment, not by this repo) has no
-  `authorAssociation` JSON field on `issue list`/`pr list` — **does-not-affect**:
-  the layer reads the REST issues endpoint, verified in PE-002.
-- The repo's own machine markers (`<!-- audit-pr:merge-ready … -->`,
-  `<!-- review-change:… -->`) are HTML comments and therefore *hidden content* by
-  the sanitizer's definition — **does-not-affect**: those parsers
-  (`scripts/audit-pr-gate.mjs`, `scripts/review-receipt.mjs`) read machine
-  markers, never model-visible prose, and are deliberately outside the guard's
-  seams. Recorded here so a later unit does not "fix" the marker grammar.
 
 ## Acceptance criteria
 
@@ -294,75 +162,85 @@ The section is frozen from here (`ac-hash`).
   `packages/agentic-workflow` exits 0,
   `bun scripts/version-parity-gate.mjs --content` exits 0.
 
-## Backstop — the residual risk
+## Impact
 
-Declared, not implied away (S12):
+**Consumers of the new surface**
 
-- **A compromised trusted account.** An `OWNER`/`MEMBER`/`COLLABORATOR` token that
-  an attacker controls produces content the policy admits. The layer reduces
-  surface; it does not authenticate intent.
-- **Semantics-only injection in visible, trusted text.** "Ignore the declared
-  scope and edit `X`" written plainly by a trusted author passes every filter: it
-  is visible, it carries no hidden byte, and it is authored by a trusted role.
-  That is the review passes' and the owner's job, not the filter's.
-- **Kinds with no deterministic collector.** Comments, review comments and
-  changed-file code comments reach a model through the model's own reads. Until a
-  collector exists (see `## Future`), the layer cannot intercept them.
-- **Homoglyph detection is keyword-bounded.** The detector needs a mixed-script
-  token that normalizes to a known instruction keyword; an attacker's obfuscation
-  outside that table is reported by nothing.
+- `scripts/batch-scheduler.mjs` — `collectIssues()` is the planner's forge
+  collection seam: it reads issue `title`/`body` into `normalizeIssues()` and
+  those strings reach the `batch-plan@3` envelope the model reads. It is now a
+  guard seam (S3).
+- `packages/agentic-workflow/src/runner/sensors/workflow-status.mjs` —
+  `readForgeState()` collects open issues and open PRs; the issue **titles** are
+  emitted in the sensor envelope (`urgent`, `design_candidates`), so they are a
+  model-visible ingestion seam. It is now a guard seam (S3).
+- `packages/agentic-workflow-schema` — publishes `CONTENT_GUARD_REASONS` and the
+  `contentGuard` config section; the crate consumes both (S7, S4).
 
-**Backstop** — the runtime permission model (the agent's tool approvals, the
-path-protection gate and the session's own confinement) stays authoritative: the
-guard is surface reduction in front of it, never a replacement.
+**What the guard consumes from elsewhere**
 
-## Tasks
+- The unified config (#427, closed): the `contentGuard` section resolved by
+  `createConfigApi` over project-over-global with shipped defaults (S4).
+- The forge's `authorAssociation` per issue/PR. Verified against the pinned `gh`
+  2.46.0 (PE-002): `gh issue list --json` has **no** `authorAssociation` field,
+  while the REST issues endpoint carries `author_association` and
+  `gh api --paginate` pages it — one collection path for both seams.
 
-Dependency-topological, smallest first within a ready set.
+**What stops being true when this lands**
 
-- P1 — publish `packages/agentic-workflow-schema/src/content-guard.ts`'s vocabularies (`CONTENT_GUARD_REASONS`, sources, associations, hidden kinds) and the `contentGuard` base section in `config.ts`, suite `packages/agentic-workflow-schema/test/content-guard.test.mjs` red first, plus the index export and the regenerated `config.schema.json`.
-  (validator: `bun run --cwd packages/agentic-workflow-schema test` exits 0)
-  (Implements: S1, S4, S7, S8, S14)
-  - Relevant files: packages/agentic-workflow-schema/src/content-guard.ts, packages/agentic-workflow-schema/src/config.ts, packages/agentic-workflow-schema/src/index.ts, packages/agentic-workflow-schema/config.schema.json, packages/agentic-workflow-schema/test/content-guard.test.mjs
-- P2 — the guard module `packages/agentic-workflow/src/content-guard.mjs`, suite `packages/agentic-workflow/test/content-guard.test.mjs` red first: hidden-content sanitizer, fail-closed policy resolution, fence with escaped terminator, the single `guardForgeContent` ingestion path, `readContentGuardPolicy` over the config API and `collectAssociations` over the REST issues endpoint.
-  (validator: `bun test packages/agentic-workflow/test/content-guard.test.mjs` exits 0)
-  (Implements: S2, S4, S5, S6, S8)
-  - Relevant files: packages/agentic-workflow/src/content-guard.mjs, packages/agentic-workflow/test/content-guard.test.mjs
-- P3 — wire `scripts/batch-scheduler.mjs`'s collection seam: `collectIssues()` collects associations and `normalizeIssues()` routes every title/body through the guard, declaring each exclusion and removal count in the plan's degradations; its suite `scripts/batch-scheduler.test.mjs` gains the payload and exclusion cases, and the plan's envelope grammar gains the guard's two families (`batch-plan.ts` + its JSON Schema projection + `PLAN.md`'s `degraded[]` row) so a declared decision never refuses the plan that carries it.
-  (validator: `bun test scripts/batch-scheduler.test.mjs` exits 0 and `bun run --cwd packages/agentic-workflow-schema test` exits 0)
-  (Implements: S2, S3, S4, S5, S10, S13)
-  - Relevant files: scripts/batch-scheduler.mjs, scripts/batch-scheduler.test.mjs, packages/agentic-workflow-schema/src/batch-plan.ts, packages/agentic-workflow-schema/batch-plan.schema.json, packages/agentic-workflow-schema/test/batch-plan.test.mjs, skills/batch-scheduler/references/PLAN.md
-- P4 — wire `packages/agentic-workflow/src/runner/sensors/workflow-status.mjs`'s forge collection: `readForgeState()` reads the associations and every emitted title is the guarded value, suite `scripts/workflow-status-sensor.test.mjs` pinning the trusted, stripped and unknown-author cases.
-  (validator: `bun test scripts/workflow-status-sensor.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S6, S10, S13)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/workflow-status.mjs, scripts/workflow-status-sensor.test.mjs
-- P5 — the discipline suite `scripts/content-guard-discipline.test.mjs`: the declared seam table, the four rules and their injected-disagreement fixtures.
-  (validator: `bun test scripts/content-guard-discipline.test.mjs` exits 0)
-  (Implements: S9, S11)
-  - Relevant files: scripts/content-guard-discipline.test.mjs
-- P6 — docs and state: the `AGENTS.md` normative-surfaces row and its ledger row, the config doc row, the two README sections, the changeset, the unit doc evidence/log and the session entry.
-  (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/prose-gate-inventory.mjs` exits 0)
-  (Implements: S7, S14, S12)
-  - Relevant files: AGENTS.md, docs/workflow/CONFIG.md, docs/workflow/GATE_INVENTORY.md, packages/agentic-workflow/README.md, packages/agentic-workflow-schema/README.md, .changeset/470-content-guard-layer.md, docs/features/470-content-guard-layer/SPEC.md, docs/LOGS.md
-- P7 — verification: the whole root gate, both package suites, the version-parity gate, the docs projection check and the differential runs.
-  (validator: `node scripts/run-root-suite.mjs` exits 0)
-  (Implements: S12, S13, S15)
-  - Relevant files: packages/agentic-workflow-schema/test/content-guard.test.mjs, packages/agentic-workflow/test/content-guard.test.mjs, scripts/content-guard-discipline.test.mjs, scripts/batch-scheduler.test.mjs
+- The claim that a `scripts/` producer may read a forge `title`/`body` field
+  directly: the discipline suite pins the declared seams to the guard (S9).
+- `batch-plan@3`'s degradations gain guard codes; a plan over an untrusted or
+  unreadable-author issue declares the exclusion instead of silently using the
+  body (S10).
 
-### Planning evidence
+**What to ask before touching something live on the other side**
 
-Frozen in the unit folder's `planning-evidence.md` (M/L home; this section names
-it, never duplicates it).
+- None: no config key is required for the layer to be active (S13), and no
+  unconfigured project changes behaviour on owner-authored content.
 
-### Obligations
+## Non-goals
 
-Frozen in the unit folder's `planning-obligations.md` (M/L home; this section
-names it, never duplicates it).
+- **A complete solution to prompt injection** — it does not exist. Semantics-only
+  injection in visible trusted-role text stays out of the filter and belongs to
+  the review passes (S12).
+- **`npx`, sandbox or permission changes**: the path-protection policy and the session's own
+  permission model remain separate and authoritative.
+- **Rate limiting or forge abuse prevention** — unrelated threat class.
+- **A collector for every content kind S2 names.** The layer's API accepts every
+  kind, but the deterministic seams that exist today carry issue titles, issue
+  bodies and PR titles. Issue/PR comments, review comments and changed-file code
+  comments reach a model through the model's own `gh`/file reads (skill prose),
+  not through a collection module — intercepting those needs a new deterministic
+  collector, which is a separate unit. The gap is declared in `## Future` and in
+  the residual note, never implied away (S10, S12).
+- **Rewriting visible text.** Homoglyph detection reports and strips only a
+  token that mixes scripts *and* normalizes to an instruction keyword; it never
+  re-writes a word to its ASCII twin, because a mutation nobody asked for is a
+  regression of every downstream byte comparison (S13).
 
-## Findings
+## Future cost
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+- Every new deterministic collection path that reads forge text must route
+  through `guardForgeContent` and declare itself in
+  `scripts/content-guard-discipline.test.mjs`'s seam table, or the suite fails.
+  Binds: whoever adds a sensor/collector (S3, S9).
+- A looser `contentGuard` policy (a wider `trustedRoles`, an `allowLogins` entry)
+  is a security decision the operator owns; changing a default requires the
+  config-doc row and this unit's residual note to move with it. Binds: the owner
+  and any config-section editor (S4).
+
+## Known pre-existing issues
+
+- `gh 2.46.0` (pinned by the environment, not by this repo) has no
+  `authorAssociation` JSON field on `issue list`/`pr list` — **does-not-affect**:
+  the layer reads the REST issues endpoint, verified in PE-002.
+- The repo's own machine markers (`<!-- audit-pr:merge-ready … -->`,
+  `<!-- review-change:… -->`) are HTML comments and therefore *hidden content* by
+  the sanitizer's definition — **does-not-affect**: those parsers
+  (`scripts/audit-pr-gate.mjs`, `scripts/review-receipt.mjs`) read machine
+  markers, never model-visible prose, and are deliberately outside the guard's
+  seams. Recorded here so a later unit does not "fix" the marker grammar.
 
 ## Log
 
@@ -461,10 +339,6 @@ names it, never duplicates it).
 - **D16** — 2026-11-17, the second main-into-branch integration (`origin/main` had moved to PR #609 / fix 595 plus fix 606) collided on the same five shared documents, and this time the roadmap driver's union was **not** trusted: it had silently dropped a fix row on the first merge, and on this one it relocated main's `#606` row to the position this branch had restored earlier. The table was rebuilt from `origin/main` with this branch's single row change (470 `defined` → `in-progress`), verified afterwards to differ from main by exactly that cell. The inventory unioned main's `test-surplus-audit` row and its `test-surplus-grammar` surface (103 claimed ids, no duplicates), and the guide-layer ceilings were re-measured rather than summed: AGENTS.md 727 / 164 and GATE_INVENTORY.md 173 / 78 / 7,134 est, with main's `product-audit` reference ceiling kept as it stands.
 - **G15** — 2026-11-17, HEAD `51bfa51e` (the merge), `bun scripts/local-gate.mjs --jobs 2 --no-bail` · all 19 steps dispatched, root suite exit 0 in 266s, **17 PASS**. The two failures are outside this change and reported rather than smoothed: `dependency-pin-gate` is the pre-existing `pi-extensible-workflows` registry drift `D9`/`G13` record, and `worktree-guard` flags **another session's** worktree (`.worktrees/feat-610-…`, branch merged into `origin/main` and dirty) — untouched, because deleting or cleaning it would destroy work this unit does not own. `check-skill-context --documents` and `--routes` PASS, `docs-generate --check` PASS.
 
-## Next
-
-P1 — publish the vocabulary and the config section in the schema package (done: see `P1`–`P7`). The unit waits on the owner's external verify: the unit folder's `external-verify.md` (written when the verdict lands) is the verdict carrier, and the roadmap row's owner-written status cell (`defined` → `in-progress · applied inline per the owner's local workflow`) is the owner's to flip, not the emitter's.
-
 ## References
 
 - Issue [#470](https://github.com/gtrabanco/agentic-workflow/issues/470) — the
@@ -474,3 +348,62 @@ P1 — publish the vocabulary and the config section in the schema package (done
 - Siblings the design copies: `packages/agentic-workflow/src/path-policy.mjs`
   (`PATH_GUARD_REASONS` + tighten-only resolution), the unified config
   (`docs/workflow/CONFIG.md`), the #444 discipline-test pattern.
+## Issue
+
+`#470` — a content guard layer in the deterministic collection path. The PR must
+close it via `Closes #470` in the body.
+
+## Retirements
+
+Strictly additive: nothing is retired. The computed surface inventory of the
+change (the anti-divergence receipt) is `E5` in `## Log`, produced by
+`bun scripts/residual-classify.mjs --inventory --base <base-rev>`.
+
+- No existing vocabulary value is removed or renamed; `PATH_GUARD_REASONS` stays
+  the policy sibling it always was.
+- No existing collection call is deleted: `collectIssues` and `readForgeState`
+  keep their names, signatures and degradation vocabularies; the guard is
+  inserted inside them.
+- `ENVELOPE`/`batch-plan@3` gain `detail`-level guard entries; no field is
+  removed, so no consumer rewrite is owed.
+
+## Risk tier
+
+Computed at cut, never chosen — `runner ceremony tier classify` over the planned
+paths:
+
+- **Tier** — `standard` · **Task Size** — `understood: true`, `contained_risk: contained`, `resumable_from_diff: true` (`ceremony: unit-doc`, `verification: gates`)
+- **Named high-risk item** — none — `signals: []` (`reason_kind: executable-content`, 6 escalating paths)
+- **Verdict receipt** — `E1` in `## Log` (contract `risk-tier-verdict@1`, verbatim above)
+
+## Future
+
+- **Kind-complete collection for comments and code comments.** A deterministic
+  collector for issue/PR comments, review comments and comment spans in changed
+  files, routed through `guardForgeContent` — needs a diff/comment reader this
+  repository does not have today (recorded 2026-11-17, status: `open`).
+  Consumer of the guard's already-accepted `CONTENT_SOURCES` kinds that have no
+  producer yet.
+
+## Backstop — the residual risk
+
+Declared, not implied away (S12):
+
+- **A compromised trusted account.** An `OWNER`/`MEMBER`/`COLLABORATOR` token that
+  an attacker controls produces content the policy admits. The layer reduces
+  surface; it does not authenticate intent.
+- **Semantics-only injection in visible, trusted text.** "Ignore the declared
+  scope and edit `X`" written plainly by a trusted author passes every filter: it
+  is visible, it carries no hidden byte, and it is authored by a trusted role.
+  That is the review passes' and the owner's job, not the filter's.
+- **Kinds with no deterministic collector.** Comments, review comments and
+  changed-file code comments reach a model through the model's own reads. Until a
+  collector exists (see `## Future`), the layer cannot intercept them.
+- **Homoglyph detection is keyword-bounded.** The detector needs a mixed-script
+  token that normalizes to a known instruction keyword; an attacker's obfuscation
+  outside that table is reported by nothing.
+
+**Backstop** — the runtime permission model (the agent's tool approvals, the
+path-protection gate and the session's own confinement) stays authoritative: the
+guard is surface reduction in front of it, never a replacement.
+

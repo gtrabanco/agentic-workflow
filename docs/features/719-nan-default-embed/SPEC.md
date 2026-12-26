@@ -14,10 +14,10 @@ ac-hash: 8e1863ca94125efa56191a39f66e5118c7d0631e9681472e0ced5b9373c18201
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -63,98 +63,6 @@ unit's PR closes it via `Closes #719`.
 **S4 — rollback stays opt-in and additive.**
 > The default-on resolution is opt-in: if `NAN_API_KEY` is absent, nothing changes. If present, the preset auto-applies. Users who prefer manual control can still write their own `index.json` provider block (overrides the env-default). The pi tool addition is additive — existing shell paths are untouched.
 
-## Impact
-
-- **Consumers gained:** every skill/model surface in a pi session with the NaN
-  extension loaded can call the new retrieval tool instead of shelling out to
-  `agentic-workflow doc --query` (today only `triage-issue` and `review-change`
-  probe the index, and both go through the CLI).
-- **Behaviour changed:** a pi-nan session with `NAN_API_KEY` and no
-  `index.json` provider block stops answering keyword-only — the NaN
-  profile resolves by default. Operators with an explicit provider block see
-  no change (their block still wins).
-- **Consumed:** the crate's `resolveEmbedConfig` precedence chain
-  (`packages/agentic-workflow/src/doc/embeddings.mjs:138`), the provider-preset
-  seam (`registerProviderPreset`, `NAN_EMBED_PROFILE` in
-  `packages/pi-nan-agentic-workflow/src/embed-profile.ts`), and the pi
-  workflow-tools adapter (`packages/pi-agentic-workflow/src/extension/workflow-tools.ts`).
-- **Not touched:** no crate runtime change is expected (the crate stays
-  provider-neutral/config-driven per the recorded owner proposal in memory and
-  in issue #719's evidence); the #718 embedding-pass defects stay in their own
-  unit on `packages/agentic-workflow`'s `doc/` surface.
-
-## Surfaces
-
-- `packages/pi-nan-agentic-workflow`
-- `packages/pi-agentic-workflow`
-- `packages/agentic-workflow` (read-side only, if the tool needs a typed query result the shell path does not already print)
-- `template`
-- `docs`
-
-## Retirements
-
-Nothing can be removed: the shell paths (`agentic-workflow doc --query`,
-`/aw-index`) are deliberately kept alive by S4 ("existing shell paths are
-untouched"), and the preset-plus-consent materialization path stays the
-operator's explicit route. The unit is strictly additive, so the answer is its
-computed surface inventory: `runner residual-classify --inventory --base
-<merge-base>` at the unit's head (O7/P4) — every added surface has a named
-consumer from load (the loaded extension consumes both), and no `orphan` row
-is expected.
-
-Replan amendment (2026-11-25): the fold batch adds two deliberate deletions,
-both of surfaces this unit itself added while unreleased — the at-load registry
-read in the pi package's extension entry (retired by P8; the donor triggers the
-default instead, D5) and the unused `EMBED_MAX_REQUEST_CHARS_ENV` re-export
-(retired by P11; no consumer ever materialized). Each carries its
-negative-capability pin as its own task's validator, its sweep grep
-(`rg -c "applyEmbedDefaultOnAtLoad" packages/pi-agentic-workflow/src/extension/index.ts`;
-`rg -c "EMBED_MAX_REQUEST_CHARS_ENV" packages`) and its before/after reference
-count; the surface inventory receipt re-runs at P12.
-
-## Non-goals
-
-- No replacement of `rg` for exact strings/regex in code, or of LSP (serena)
-  for symbols — embeddings win prose retrieval only (S3).
-- No extension of the store's corpus beyond markdown (S3: separate decision).
-- No change to #718's scope: fetch timeout, sync lease, onProgress, hook
-  resolution, 600 s cap stay in the companion fix unit (`docs/ROADMAP.md:244`).
-- No loss of operator control: an explicit `index.json` provider block keeps
-  overriding the default (S4).
-- No new provider-generic default for non-NaN users: the crate's shipped
-  keyword-only default and its `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` env-only
-  path stay the generic surface; only the NaN pi-nan preset auto-applies.
-
-## Risk tier
-
-Computed by `runner ceremony tier classify` at unit start (empty branch diff —
-the tier is re-read at the implement step after code lands):
-
-- **Tier** — `standard` · **Task Size** — `understood, contained, resumable-from-diff`
-- **Named high-risk item** — none — not a high-tier unit
-
-## Future
-
-none — no idea was deferred by the requester.
-
-## Future cost
-
-- The default-on path becomes a standing contract pi-nan users rely on: any
-  future rename of `NAN_API_KEY`, the NaN embedding model, or the profile
-  fields breaks activations silently — the profile's catalog provenance
-  comment (`packages/pi-nan-agentic-workflow/src/embed-profile.ts`) binds its
-  maintainer to re-verify against the recorded catalog snapshot.
-- The new retrieval tool is a public pi surface: its name and param shape must
-  be mapped in the schema/drift surfaces the pi package's contract tests read
-  (tool inventory, `test/tool-parity` and alias coverage suites).
-
-## Applicable tests
-
-Per the triage block: a `tests` step runs (tier `strong`) — consistent with
-the sibling packages' suite patterns (e.g.
-`packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs`). Concrete
-suites are pinned by the Tasks section's validators.
-
 ## Acceptance criteria
 
 Induced from the issue's own scenarios (S1–S4); each is command-verified.
@@ -194,6 +102,50 @@ Induced from the issue's own scenarios (S1–S4); each is command-verified.
   `git diff --stat <merge-base>..HEAD -- packages/agentic-workflow` prints
   nothing — PE-007)*.
 
+## Impact
+
+- **Consumers gained:** every skill/model surface in a pi session with the NaN
+  extension loaded can call the new retrieval tool instead of shelling out to
+  `agentic-workflow doc --query` (today only `triage-issue` and `review-change`
+  probe the index, and both go through the CLI).
+- **Behaviour changed:** a pi-nan session with `NAN_API_KEY` and no
+  `index.json` provider block stops answering keyword-only — the NaN
+  profile resolves by default. Operators with an explicit provider block see
+  no change (their block still wins).
+- **Consumed:** the crate's `resolveEmbedConfig` precedence chain
+  (`packages/agentic-workflow/src/doc/embeddings.mjs:138`), the provider-preset
+  seam (`registerProviderPreset`, `NAN_EMBED_PROFILE` in
+  `packages/pi-nan-agentic-workflow/src/embed-profile.ts`), and the pi
+  workflow-tools adapter (`packages/pi-agentic-workflow/src/extension/workflow-tools.ts`).
+- **Not touched:** no crate runtime change is expected (the crate stays
+  provider-neutral/config-driven per the recorded owner proposal in memory and
+  in issue #719's evidence); the #718 embedding-pass defects stay in their own
+  unit on `packages/agentic-workflow`'s `doc/` surface.
+
+## Non-goals
+
+- No replacement of `rg` for exact strings/regex in code, or of LSP (serena)
+  for symbols — embeddings win prose retrieval only (S3).
+- No extension of the store's corpus beyond markdown (S3: separate decision).
+- No change to #718's scope: fetch timeout, sync lease, onProgress, hook
+  resolution, 600 s cap stay in the companion fix unit (`docs/ROADMAP.md:244`).
+- No loss of operator control: an explicit `index.json` provider block keeps
+  overriding the default (S4).
+- No new provider-generic default for non-NaN users: the crate's shipped
+  keyword-only default and its `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` env-only
+  path stay the generic surface; only the NaN pi-nan preset auto-applies.
+
+## Future cost
+
+- The default-on path becomes a standing contract pi-nan users rely on: any
+  future rename of `NAN_API_KEY`, the NaN embedding model, or the profile
+  fields breaks activations silently — the profile's catalog provenance
+  comment (`packages/pi-nan-agentic-workflow/src/embed-profile.ts`) binds its
+  maintainer to re-verify against the recorded catalog snapshot.
+- The new retrieval tool is a public pi surface: its name and param shape must
+  be mapped in the schema/drift surfaces the pi package's contract tests read
+  (tool inventory, `test/tool-parity` and alias coverage suites).
+
 ## Known pre-existing issues
 
 - `unavailable-embeddings-not-configured` is the current honest degradation
@@ -204,95 +156,6 @@ Induced from the issue's own scenarios (S1–S4); each is command-verified.
   changes no embed-pass behaviour; the one touch point is that a default-on
   session will now reach the embed path AC1 depends on, which the e2e fixture
   exercises without depending on any #718 fix.
-
-## Tasks
-
-Cut by the fused pass; P6–P13 appended by the 2026-11-25 replan pass so each
-review finding (F1–F7 in `## Findings`) is delivered by its own taskPhase —
-dependency-topological, smallest within a ready set.
-Each bullet carries its validator, its `(Implements: …)` link and its read set
-(metadata, never task text).
-
-- [x] P1 — Add the default-on embed-profile resolver to `packages/pi-core/src/config`: read the project's real config through the crate seam and emit the withhold-or-inject record for the preset registry's embed profiles (D1/D2/D3), pure and injectable; the suite lands before the module, red then green (validator: `bun test packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs` exits 0)
-  (Implements: S1, S4)
-  - Relevant files: packages/pi-core/src/config/embed-profile.ts, packages/pi-core/src/config/presets.ts, packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs
-- [x] P2 — Wire the resolver into the pi extension's startup seam as one idempotent call with the process surface injected, so every spawned runner child inherits the resolved env (validator: `bun test packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs` — the wiring rows — exits 0)
-  (Implements: S1)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs
-- [x] P3 — Register the `doc_search` read-only deferred tool in the workflow-tools spec set: params `{ query, mode? }`, spawning the pinned runner `doc --query … --json-only` and rendering the crate's typed envelope; the suite lands before the spec, red then green (validator: `bun test packages/pi-agentic-workflow/test/workflow-tools.test.mjs` exits 0)
-  (Implements: S2)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/test/workflow-tools.test.mjs, packages/pi-agentic-workflow/test/shipped-adapter.test.mjs
-- [x] P4 — Unit verification: run the touched packages' full suites, the local gate, the no-crate-diff pin and the `residual-classify` inventory receipt (O5/O7, PE-007/PE-008) (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S3)
-  - Relevant files: packages/pi-agentic-workflow/, packages/pi-nan-agentic-workflow/, docs/features/719-nan-default-embed/
-- [x] P5 — Release settle: open the PR closing #719, then upsert the roadmap row via the crate's writer (`agentic-workflow roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` exits 0)
-  (Implements: S1, S2)
-  - Relevant files: docs/ROADMAP.md, CHANGELOG.md
-- [x] P6 — Report any unreadable `index.json` as the `unreadable-config` refusal through the load path (F2): `readProviderBlock` treats every read failure other than absence — a 0-mode file's EACCES and a directory's EISDIR — as the refusal carrying the error text, never a throw into the host's load; reuses the existing resolver module, with the suite rows landing red-first (validator: `bun test packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs` exits 0 — the new unreadable-config rows for both error classes green)
-  (Implements: S1, S4)
-  - Relevant files: packages/pi-core/src/config/embed-profile.ts, packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs
-- [x] P7 — Make `applyEmbedDefaultOn` idempotent by detaching its own injected trio (F3): a present direct-env trio whose every value equals the profile-derived one (D7) is detached before planning and withdrawn on any withhold, so a provider block written after a self-injection wins within the same session and a second load plans the pre-injection surface instead of mislabeling `operator-environment`; the existing operator-env row passes unmodified (validator: `bun test packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs` exits 0 — the new withdrawal and second-load-reason rows green)
-  (Implements: S1, S4)
-  - Relevant files: packages/pi-core/src/config/embed-profile.ts, packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs
-- [x] P8 — Retire the load-order-fragile at-load registry read (F1): the profile donor triggers the default — pi-nan's extension module applies its own entry right after `registerProviderPreset` (module top and default export, idempotent under P7) and the `applyEmbedDefaultOnAtLoad` call at `packages/pi-agentic-workflow/src/extension/index.ts:407` is deleted (D5); the pi package's resolver module and factory wrapper stay, the load-seam suite rows recut in the pi-nan package's suite against the donor's entry, the e2e fixture loads the donor module (validator: `bun test packages/pi-nan-agentic-workflow/test/embed-default-on.test.mjs` exits 0, `bun test packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs` exits 0, and `rg -c "applyEmbedDefaultOnAtLoad" packages/pi-agentic-workflow/src/extension/index.ts` exits 1 — the negative-capability pin)
-  (Implements: S1, S4)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/extension.ts, packages/pi-nan-agentic-workflow/test/embed-default-on.test.mjs, packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs, packages/pi-agentic-workflow/test/embed-profile-e2e.test.mjs, docs/features/719-nan-default-embed/planning-obligations.md
-- [x] P9 — Correct the `doc_search` score description to the crate's frozen ordering (F5): a higher score ranks first per `query.mjs`'s documented desc ordering, matching the live probe behind V5 (validator: `bun test packages/pi-agentic-workflow/test/workflow-tools.test.mjs` exits 0)
-  (Implements: S2)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts, packages/pi-agentic-workflow/test/workflow-tools.test.mjs, docs/features/719-nan-default-embed/planning-obligations.md
-- [x] P10 — State the default-on resolution in the pi-nan README's doc-index section (F4): the preset profile applies with no ceremony when `NAN_API_KEY` is present and no provider block exists, `/agentic-workflow-settings` stays the opt-in write, and the README's pinned `linesMax` in `docs/workflow/SKILL_CONTEXT_BUDGETS.json` is re-pinned with its `sources` row when the measured count differs (validator: `bun scripts/check-skill-context.mjs --documents` exits 0 after the edit)
-  (Implements: S1)
-  - Relevant files: packages/pi-nan-agentic-workflow/README.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json, docs/features/719-nan-default-embed/planning-obligations.md
-- [x] P11 — Close F7's dead surfaces (D6): delete the unused `EMBED_MAX_REQUEST_CHARS_ENV` re-export (`embed-profile.ts:352` — the resolver already imports the crate's `MAX_REQUEST_CHARS_ENV` directly) and repair the suite rows that pinned the re-export; give `EmbedDefaultOnPlan.detail` its promised consumer — the donor seam reports the applied default's operator-facing line once per session and an `unreadable-config` refusal as a warning, only detail-carrying plans report, every other withhold stays silent (validator: `rg -c "EMBED_MAX_REQUEST_CHARS_ENV" packages` exits 1 — the negative-capability pin; the pi-nan seam suite's report rows exit 0)
-  (Implements: S1, S4)
-  - Relevant files: packages/pi-core/src/config/embed-profile.ts, packages/pi-nan-agentic-workflow/src/extension.ts, packages/pi-nan-agentic-workflow/test/embed-default-on.test.mjs, packages/pi-agentic-workflow/test/embed-profile-default-on.test.mjs, docs/features/719-nan-default-embed/planning-obligations.md
-- [x] P12 — Fold-batch verification: every touched package's suites, the local gate, the no-crate-diff pin and the residual inventory re-derived at the fold's head (validator: `bun scripts/local-gate.mjs` exits 0; `agentic-workflow residual-classify --inventory --base <merge-base>` exits 0 with no `orphan` and no `half-built`)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/pi-agentic-workflow/, packages/pi-nan-agentic-workflow/, docs/features/719-nan-default-embed/
-- [x] P13 — Release settle re-check: the fold batch lands on PR #720, and the roadmap row stays `done · [#720](<pr-url>)` with every other cell preserved (validator: `runner roadmap-settle` exits 0)
-  (Implements: S1, S2)
-  - Relevant files: docs/ROADMAP.md
-
-### Planning evidence
-
-Lives in [planning-evidence.md](planning-evidence.md) (M-sized carrier;
-never duplicated here).
-
-### Obligations
-
-Lives in [planning-obligations.md](planning-obligations.md) (M-sized carrier;
-never duplicated here).
-
-## Triaged steps
-
-> Paste the `## Triaged steps` block from `runner unit-route --triage 719-nan-default-embed`
-> here verbatim. This block is the machine's authoritative step list; the lane
-> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
-
-```text
-TRIAGE — 719-nan-default-embed (feature)
-Steps: research, design, plan, implement, tests, evidence, review, docs
-Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: release: small scope
-Budget: strong
-Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
-relay: bootstrap-needed — no packet at .pi-web/relays/719-nan-default-embed
-relay-next: create .pi-web/relays/719-nan-default-embed/ (charter → docs/features/719-nan-default-embed/SPEC.md) then dispatch_relay(packet: ".pi-web/relays/719-nan-default-embed", leg: "1") · legs: 1 = 0 phases + 1 coherence review
-```
-
-The lane runs **inline** (conductor route): no relay packet is dispatched —
-`dispatch_relay` needs explicit human approval before an initial dispatch, and
-the owner invoked the lane directly. Execution phases hand off one
-`/execute-phase` turn per phase at the `Tiers:` line's tier.
-
-## Findings
-
-OPEN rows only; appended by `review-change` and `triage-issue` — never a second
-ledger (grammar: `findings-table@1`).
-
-None open 2026-12-21 — F1–F13 closed; every row that ever sat here left for its
-`## Log` line (F1–F7 in the lane's own folds, F8 on D8, F9–F13 in the 2026-12-21
-post-merge ledger closure).
 
 ## Log
 
@@ -373,10 +236,6 @@ post-merge ledger closure).
 - **F12** — 2026-12-21, F12 folded (route consumed): the review-receipt gate demanded a REVIEW-PASS at the PR head; PR #720 is MERGED (2026-11-29) and carries this closure — a re-review marker cannot sit on a closed PR, its route is consumed by the merge the same way F3's is in unit 743.
 - **F13-note** — the `/unit-lane 719-nan-default-embed` row route and the `replan` answer `unit-route` printed are consumed by this fold: the root cause the route named (the unreadable ledger) is repaired; the three-phase plan the lane would cut tracked exactly the F9–F11 partial closures this batch completed with live recitals.
 
-## Next
-
-All thirteen phases are closed; the fold batch is published and PR [#720](https://github.com/gtrabanco/agentic-workflow/pull/720) integrates cleanly (`MERGEABLE` / `CLEAN`). The post-merge rows F8–F13 closed 2026-12-21 (see the fold lines above); no open row remains in `## Findings`.
-
 ## References
 
 - Tracked issue #719 (closes via `Closes #719`).
@@ -387,3 +246,66 @@ All thirteen phases are closed; the fold batch is published and PR [#720](https:
   topic `nan-embeddings-usage-debug`, project `agentic-workflow`): the live
   evidence behind the issue and the recorded owner proposal (preset ships the
   profile; the runner crate stays provider-neutral/config-driven).
+## Surfaces
+
+- `packages/pi-nan-agentic-workflow`
+- `packages/pi-agentic-workflow`
+- `packages/agentic-workflow` (read-side only, if the tool needs a typed query result the shell path does not already print)
+- `template`
+- `docs`
+
+## Retirements
+
+Nothing can be removed: the shell paths (`agentic-workflow doc --query`,
+`/aw-index`) are deliberately kept alive by S4 ("existing shell paths are
+untouched"), and the preset-plus-consent materialization path stays the
+operator's explicit route. The unit is strictly additive, so the answer is its
+computed surface inventory: `runner residual-classify --inventory --base
+<merge-base>` at the unit's head (O7/P4) — every added surface has a named
+consumer from load (the loaded extension consumes both), and no `orphan` row
+is expected.
+
+Replan amendment (2026-11-25): the fold batch adds two deliberate deletions,
+both of surfaces this unit itself added while unreleased — the at-load registry
+read in the pi package's extension entry (retired by P8; the donor triggers the
+default instead, D5) and the unused `EMBED_MAX_REQUEST_CHARS_ENV` re-export
+(retired by P11; no consumer ever materialized). Each carries its
+negative-capability pin as its own task's validator, its sweep grep
+(`rg -c "applyEmbedDefaultOnAtLoad" packages/pi-agentic-workflow/src/extension/index.ts`;
+`rg -c "EMBED_MAX_REQUEST_CHARS_ENV" packages`) and its before/after reference
+count; the surface inventory receipt re-runs at P12.
+
+## Risk tier
+
+Computed by `runner ceremony tier classify` at unit start (empty branch diff —
+the tier is re-read at the implement step after code lands):
+
+- **Tier** — `standard` · **Task Size** — `understood, contained, resumable-from-diff`
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — no idea was deferred by the requester.
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage 719-nan-default-embed`
+> here verbatim. This block is the machine's authoritative step list; the lane
+> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+```text
+TRIAGE — 719-nan-default-embed (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: bootstrap-needed — no packet at .pi-web/relays/719-nan-default-embed
+relay-next: create .pi-web/relays/719-nan-default-embed/ (charter → docs/features/719-nan-default-embed/SPEC.md) then dispatch_relay(packet: ".pi-web/relays/719-nan-default-embed", leg: "1") · legs: 1 = 0 phases + 1 coherence review
+```
+
+The lane runs **inline** (conductor route): no relay packet is dispatched —
+`dispatch_relay` needs explicit human approval before an initial dispatch, and
+the owner invoked the lane directly. Execution phases hand off one
+`/execute-phase` turn per phase at the `Tiers:` line's tier.
+

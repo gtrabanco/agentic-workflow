@@ -12,16 +12,11 @@ roadmap_summary: Issue [#591](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
-
-## Issue
-
-`#591` — tracked issue in the project's forge. The PR must close it via
-`Closes #591` in the body.
 
 ## Specs
 
@@ -68,130 +63,6 @@ requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a ta
 quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
 correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
 ```
-
-## Impact
-
-What the change touches beyond its own files:
-
-- **The seven checks get one owner.** They live today in
-  `scripts/skill-lint.mjs`, which a target project never has: the skills ship as
-  prose and the crate is the only code a project installs. The engine moves into
-  the crate (`packages/agentic-workflow/src/skills/screen.mjs`) and `scripts/skill-lint.mjs`
-  becomes its thin CLI — same argv, same block, same exit codes, because the screen cannot
-  have two copies of a rule's meaning.
-- **`scripts/skill-lint.mjs` is a shipped repo contract**: its block is pinned by
-  `scripts/skill-lint.test.mjs` and its verdict is quoted by `skill-lint`'s turn
-  contract, so the rewire is differentially checked against a base-commit copy.
-- **The runner's surface is shared**: the bin's usage line, the crate README's
-  usage line and its Commands rows are one surface
-  (`packages/agentic-workflow/test/cli.surface.test.mjs`), and
-  `skills/runner-contract/references/RUNNER.md`
-  enumerates the subcommand set.
-- **`skills/init-workspace` is a consumption surface**: its discovery step gains
-  the route and its write step 15 gains the registration, so two skills and one
-  template change (`template/AGENTS.md` seeds the note).
-- **`skills/product-audit`'s Installed tooling dimension** stops reading the note
-  by eye and consumes the inventory command.
-- **Two normative tables change**: `AGENTS.md`'s `normative-surfaces@1` gains the
-  new vocabularies and grammars and its `machineLines` budget is re-pinned, and
-  `docs/workflow/GATE_INVENTORY.md` gains the carrier row.
-- **What stops being true**: `scripts/skill-lint.mjs` stops owning the seven
-  patterns; the `skill-lint` reference keeps the *meaning* of each check and
-  gains a pointer to the engine instead of naming a sibling script's internals.
-
-## Retirements
-
-Strictly additive; nothing is retired. The surfaces this unit adds, each with its
-named consumer (the anti-divergence inventory, so no added surface is an orphan):
-
-| added surface | named consumer |
-|---|---|
-| `packages/agentic-workflow/src/skills/screen.mjs` (the seven checks) | `scripts/skill-lint.mjs`, `packages/agentic-workflow/src/skills/discovery.mjs` |
-| `packages/agentic-workflow/src/skills/discovery.mjs` (`skill-discovery@1`) | `runner skills discover`, the `init-workspace` discovery route |
-| `packages/agentic-workflow/src/skills/register.mjs` (`review-extras@1`) | `runner skills register`, `runner skills inventory`, `product-audit`'s Installed tooling dimension |
-| `SKILL_SCREEN_VERDICTS` / `SKILL_CONSENT_ANSWERS` / `SKILL_EXTRA_STATES` | the drift gate's `normative-surfaces@1` rows |
-| the `runner skills` subcommand | the bin's dispatch table, the crate README's Commands row |
-
-The move of the seven patterns is not a retirement: `scripts/skill-lint.mjs`
-keeps its ids, its names, its block and its exit codes — the bytes move, the
-surface does not.
-
-## Non-goals
-
-- Auto-install, or an agent-initiated network fetch without consent (S6). The
-  screener is offline by contract: it reads a candidate manifest and a tree, and
-  the install command is text a human (or a consented agent) runs.
-- New lint checks: `skill-lint`'s seven are the screen (S6); an eighth check is
-  `skills/skill-lint/references/CHECKS.md`'s decision, never this unit's.
-- Any trust-model change to `npx skills add` (S6).
-- Any quality verdict beyond the mechanical screen (S6): `lint-clean` is not
-  `good`, and the inventory's `stale` state is a decay signal, not a judgement.
-- A registry client: the route searches with the tool the owner names; this unit
-  ships no scraper, no API key, no rate-limit policy.
-
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — `medium` (new read-only code plus one
-  consent-gated writer; no schema-package change, no breaking surface)
-- **Named high-risk item** — none — not a high-tier unit. The one mutating path
-  (`runner skills register`) writes a single project document, refuses before any
-  byte moves, and every mutating case runs on a `mkdtemp` fixture.
-
-## Future
-
-none
-
-## Future cost
-
-- **The seven checks have one home.** Whoever adds an eighth check adds it to the
-  engine and to `skills/skill-lint/references/CHECKS.md` in the same change; the
-  screen's suite refuses a check id with no fixture. Binds: `skill-lint` work.
-- **`review-extras@1` is a published grammar.** A new column is a grammar change
-  in the crate README and the inventories that read it, never a hand edit of a
-  project's note. Binds: anything that registers an external skill.
-- **The install command is never executed by the workflow.** A future unit that
-  wants a delegated installer owns the consent contract and the re-verify, the
-  way `doctor`'s `setup` does. Binds: future discovery work.
-
-## Applicable tests
-
-- `packages/agentic-workflow/test/skills.screen.test.mjs` — the seven checks on
-  fixtures (hidden comment, invisible codepoint, and each ablation), the tree
-  walk, and the shipped-tree clean pin.
-- `packages/agentic-workflow/test/skills.discovery.test.mjs` — the candidate
-  envelope: provenance gaps, exclusions with their cited finding, consent that
-  cannot install an excluded candidate, the install command as text.
-- `packages/agentic-workflow/test/skills.register.test.mjs` — the
-  `review-extras@1` block: create-on-absent, append, duplicate refusal, the
-  inventory's four states, and the no-write-on-decline invariant.
-- `packages/agentic-workflow/test/skills.cli.test.mjs` — the bin's surface, the
-  exit codes, read-only behaviour of `discover`/`inventory` and the single write
-  of `register`, all against `--root` scratch trees.
-- `scripts/skill-lint.test.mjs` — the unchanged block (the differential pin).
-
-## Known pre-existing issues
-
-- The seven checks were reachable only from this repository
-  (`scripts/skill-lint.mjs`); a target project installs the crate and the skill
-  prose, so the screen had no carrier. Affects: yes — this unit is the carrier,
-  and the move is why `scripts/skill-lint.mjs` changes at all.
-- `docs/workflow/SKILL_CONTEXT_BUDGETS.json` pins `AGENTS.md`'s `machineLines`
-  exactly and the guide sits at its line ceiling at the cut, so the new
-  `normative-surfaces@1` rows force a re-pin. Affects: yes — the re-pin ships
-  here with its growth source, through the `budgets` CLI.
-- `skills/init-workspace` carries a per-skill context ceiling; the route's prose
-  is bounded by it and the re-pin (if needed) names its growth source. Affects:
-  yes, and it is checked by `bun scripts/check-skill-context.mjs`.
-- The gate's network step `dependency-pin-gate` reports upstream drift on a pin
-  this unit does not touch (`@gtrabanco/pi-agentic-workflow` →
-  `pi-extensible-workflows` `6.3.0 → 6.4.0`); `git diff origin/main --
-  packages/pi-agentic-workflow/package.json` is empty, so the drift predates this
-  change and owns its own `fix(deps)` PR. Affects: no — nothing in this unit
-  selects, pins or bumps that dependency.
-- No suite pins `skills/runner-contract/references/RUNNER.md`'s subcommand table
-  against `RUNNER_COMMANDS`; the table is hand-maintained. Affects: no — this
-  unit adds one row and verifies it by reading, the mechanical pin is #558's
-  O27 territory.
 
 ## Acceptance criteria
 
@@ -241,147 +112,84 @@ none
   `bun scripts/lint-changeset.mjs .changeset/591-skill-discovery.md` exits 0 and
   `rg -c '#591' docs/research/ATTRIBUTION.md` matches ≥1.
 
-## Tasks
+## Impact
 
-P1…P8 with stable ids, dependency-topological order first.
+What the change touches beyond its own files:
 
-- P1 — Freeze this unit doc, its two planning ledgers and the acceptance
-  criteria before the implementation lands (validator:
-  `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/591-skill-discovery/SPEC.md`
-  exits 0 with a PASS verdict)
-  (Implements: S1)
-  - Relevant files: docs/features/591-skill-discovery/SPEC.md,
-    docs/features/591-skill-discovery/planning-evidence.md,
-    docs/features/591-skill-discovery/planning-obligations.md
-- P2 — RED corpus first: the four `skills.*.test.mjs` suites land as checks
-  observed failing on the pre-change tree, and the red run is recorded as an `E`
-  line before any module exists (validator: `cd packages/agentic-workflow && bun
-  test test/skills.screen.test.mjs test/skills.discovery.test.mjs
-  test/skills.register.test.mjs test/skills.cli.test.mjs` exits 1 on the missing
-  modules at the red commit and 0 after P3–P6)
-  (Implements: S3, S7)
-  - Relevant files: packages/agentic-workflow/test/skills.screen.test.mjs,
-    packages/agentic-workflow/test/skills.discovery.test.mjs,
-    packages/agentic-workflow/test/skills.register.test.mjs,
-    packages/agentic-workflow/test/skills.cli.test.mjs
-- P3 — The screen engine moves into the crate and `scripts/skill-lint.mjs`
-  becomes its thin CLI, byte-identically (validator:
-  `bun scripts/skill-lint.mjs` exits 0 and `bun test scripts/skill-lint.test.mjs`
-  exits 0 with the unchanged block and the unchanged fixtures)
-  (Implements: S3, S6)
-  - Relevant files: packages/agentic-workflow/src/skills/screen.mjs,
-    scripts/skill-lint.mjs
-- P4 — The discovery evaluation: candidate manifest parsing, the provenance
-  screen, the seven-check screen per candidate, per-candidate consent, the
-  blocked/skip/install decisions and the fixed `skill-discovery@1` block
-  (validator: `cd packages/agentic-workflow && bun test
-  test/skills.discovery.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S6)
-  - Relevant files: packages/agentic-workflow/src/skills/discovery.mjs
-- P5 — Registration and decay: the `review-extras@1` block's parse, its
-  append-and-seed path, the duplicate refusal, plus the inventory's four states
-  and the decline-leaves-no-byte invariant (validator:
-  `cd packages/agentic-workflow && bun test test/skills.register.test.mjs`
-  exits 0)
-  (Implements: S5, S6)
-  - Relevant files: packages/agentic-workflow/src/skills/register.mjs
-- P6 — The `skills` subcommand: `discover`, `register`, `inventory`, the exit
-  contract, the dispatch table, the bin's usage line and the crate README's
-  Commands row (validator: `cd packages/agentic-workflow && bun test
-  packages/agentic-workflow/test/skills.cli.test.mjs
-  packages/agentic-workflow/test/cli.surface.test.mjs` exits 0)
-  (Implements: S2, S4, S5)
-  - Relevant files: packages/agentic-workflow/src/runner/skills.mjs,
-    packages/agentic-workflow/src/runner/cli.mjs,
-    packages/agentic-workflow/bin/agentic-workflow.mjs,
-    packages/agentic-workflow/README.md
-- P7 — The consuming surfaces: the `init-workspace` discovery route, bootstrap
-  write step 15's registration, `product-audit`'s Installed tooling dimension and
-  the template guide's seeded note (validator: `rg -c 'skills discover'
-  skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md` matches ≥1 and
-  `bun scripts/check-skill-context.mjs` exits 0)
-  (Implements: S2, S4, S5, S6)
-  - Relevant files: skills/init-workspace/SKILL.md,
-    skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md,
-    skills/init-workspace/references/BOOTSTRAP_WRITE.md,
-    skills/product-audit/SKILL.md, template/AGENTS.md
-- P8 — Differential check on the moved checks: `scripts/skill-lint.mjs` driven
-  against a base-commit copy and against this change over the same corpus
-  (`mktemp -d`), with every byte and exit identical (validator:
-  `bun test scripts/skill-lint.test.mjs` exits 0 and the base-vs-change diff of
-  `bun scripts/skill-lint.mjs` output is empty — zero differing line)
-  (Implements: S3, S6)
-- P9 — Docs and repository state: the crate README blocks, the drift gate's rows,
-  the `machineLines` re-pin with its growth source, the changeset, the
-  `ATTRIBUTION.md` confirmation, the roadmap row and the generated projection —
-  each through its deterministic writer (validator:
-  `bun test scripts/normative-drift.test.mjs` exits 0,
-  `bun scripts/check-skill-context.mjs --documents` exits 0 and
-  `bun scripts/docs-generate.mjs --check` exits 0)
-  (Implements: S7)
-  - Relevant files: packages/agentic-workflow/README.md, AGENTS.md,
-    docs/workflow/SKILL_CONTEXT_BUDGETS.json,
-    docs/workflow/GATE_INVENTORY.md, .changeset/591-skill-discovery.md,
-    docs/research/ATTRIBUTION.md, docs/ROADMAP.md, docs/generated/
-- P10 — Verification and session state: every obligation's validator runs in the
-  foreground, the ledger closes, and the session entry is appended (validator:
-  `bun scripts/local-gate.mjs` exits 0 and
-  `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify
-  docs/features/591-skill-discovery/SPEC.md` exits 0)
-  (Implements: S7)
-  - Relevant files: docs/features/591-skill-discovery/planning-obligations.md,
-    docs/LOGS.md
-- P11 — The correction batch on this unit's 2026-11-16 `EXTERNAL VERIFY` receipt
-  (blockers B1–B5): the candidate screen takes every skill file in the tree
-  wherever it lives and excludes a tree that yields none, unreadable discovery
-  inputs are refusals, the skill-lint reference and skill name the crate engine
-  as the pattern carrier, and E4's receipt command reproduces its reported
-  output (validator: `cd packages/agentic-workflow && bun test
-  test/skills.screen.test.mjs test/skills.discovery.test.mjs
-  test/skills.register.test.mjs test/skills.cli.test.mjs
-  test/cli.surface.test.mjs` exits 0, `bun scripts/skill-lint.mjs` exits 0 and
-  `rg -n 'carries the patterns|patterns live in .scripts/skill-lint'
-  skills/skill-lint/` exits 1 with no match)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/skills/screen.mjs,
-    packages/agentic-workflow/src/skills/discovery.mjs,
-    packages/agentic-workflow/src/runner/skills.mjs, skills/skill-lint/SKILL.md,
-    skills/skill-lint/references/CHECKS.md,
-    docs/features/591-skill-discovery/SPEC.md
+- **The seven checks get one owner.** They live today in
+  `scripts/skill-lint.mjs`, which a target project never has: the skills ship as
+  prose and the crate is the only code a project installs. The engine moves into
+  the crate (`packages/agentic-workflow/src/skills/screen.mjs`) and `scripts/skill-lint.mjs`
+  becomes its thin CLI — same argv, same block, same exit codes, because the screen cannot
+  have two copies of a rule's meaning.
+- **`scripts/skill-lint.mjs` is a shipped repo contract**: its block is pinned by
+  `scripts/skill-lint.test.mjs` and its verdict is quoted by `skill-lint`'s turn
+  contract, so the rewire is differentially checked against a base-commit copy.
+- **The runner's surface is shared**: the bin's usage line, the crate README's
+  usage line and its Commands rows are one surface
+  (`packages/agentic-workflow/test/cli.surface.test.mjs`), and
+  `skills/runner-contract/references/RUNNER.md`
+  enumerates the subcommand set.
+- **`skills/init-workspace` is a consumption surface**: its discovery step gains
+  the route and its write step 15 gains the registration, so two skills and one
+  template change (`template/AGENTS.md` seeds the note).
+- **`skills/product-audit`'s Installed tooling dimension** stops reading the note
+  by eye and consumes the inventory command.
+- **Two normative tables change**: `AGENTS.md`'s `normative-surfaces@1` gains the
+  new vocabularies and grammars and its `machineLines` budget is re-pinned, and
+  `docs/workflow/GATE_INVENTORY.md` gains the carrier row.
+- **What stops being true**: `scripts/skill-lint.mjs` stops owning the seven
+  patterns; the `skill-lint` reference keeps the *meaning* of each check and
+  gains a pointer to the engine instead of naming a sibling script's internals.
 
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
+## Non-goals
 
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
+- Auto-install, or an agent-initiated network fetch without consent (S6). The
+  screener is offline by contract: it reads a candidate manifest and a tree, and
+  the install command is text a human (or a consented agent) runs.
+- New lint checks: `skill-lint`'s seven are the screen (S6); an eighth check is
+  `skills/skill-lint/references/CHECKS.md`'s decision, never this unit's.
+- Any trust-model change to `npx skills add` (S6).
+- Any quality verdict beyond the mechanical screen (S6): `lint-clean` is not
+  `good`, and the inventory's `stale` state is a decay signal, not a judgement.
+- A registry client: the route searches with the tool the owner names; this unit
+  ships no scraper, no API key, no rate-limit policy.
 
-### Planning evidence
+## Future cost
 
-M unit: the ledger is frozen beside this document as
-[`planning-evidence.md`](planning-evidence.md) (`PE-001`…`PE-012`), never
-embedded here.
+- **The seven checks have one home.** Whoever adds an eighth check adds it to the
+  engine and to `skills/skill-lint/references/CHECKS.md` in the same change; the
+  screen's suite refuses a check id with no fixture. Binds: `skill-lint` work.
+- **`review-extras@1` is a published grammar.** A new column is a grammar change
+  in the crate README and the inventories that read it, never a hand edit of a
+  project's note. Binds: anything that registers an external skill.
+- **The install command is never executed by the workflow.** A future unit that
+  wants a delegated installer owns the consent contract and the re-verify, the
+  way `doctor`'s `setup` does. Binds: future discovery work.
 
-### Obligations
+## Known pre-existing issues
 
-M unit: the ledger is frozen beside this document as
-[`planning-obligations.md`](planning-obligations.md) (`O1`…`O14`), never
-embedded here. Every row is `verified` before the handoff.
-
-## Triaged steps
-
-n/a — applied inline per the owner's instruction (S1): the ledger freeze
-substitutes for the lane's plan step, and no repo machinery runs on this
-surgery. The declared deterministic gates (tests, lints) run in the foreground.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+- The seven checks were reachable only from this repository
+  (`scripts/skill-lint.mjs`); a target project installs the crate and the skill
+  prose, so the screen had no carrier. Affects: yes — this unit is the carrier,
+  and the move is why `scripts/skill-lint.mjs` changes at all.
+- `docs/workflow/SKILL_CONTEXT_BUDGETS.json` pins `AGENTS.md`'s `machineLines`
+  exactly and the guide sits at its line ceiling at the cut, so the new
+  `normative-surfaces@1` rows force a re-pin. Affects: yes — the re-pin ships
+  here with its growth source, through the `budgets` CLI.
+- `skills/init-workspace` carries a per-skill context ceiling; the route's prose
+  is bounded by it and the re-pin (if needed) names its growth source. Affects:
+  yes, and it is checked by `bun scripts/check-skill-context.mjs`.
+- The gate's network step `dependency-pin-gate` reports upstream drift on a pin
+  this unit does not touch (`@gtrabanco/pi-agentic-workflow` →
+  `pi-extensible-workflows` `6.3.0 → 6.4.0`); `git diff origin/main --
+  packages/pi-agentic-workflow/package.json` is empty, so the drift predates this
+  change and owns its own `fix(deps)` PR. Affects: no — nothing in this unit
+  selects, pins or bumps that dependency.
+- No suite pins `skills/runner-contract/references/RUNNER.md`'s subcommand table
+  against `RUNNER_COMMANDS`; the table is hand-maintained. Affects: no — this
+  unit adds one row and verifies it by reading, the mechanical pin is #558's
+  O27 territory.
 
 ## Log
 
@@ -554,14 +362,6 @@ surgery. The declared deterministic gates (tests, lints) run in the foreground.
   skills/skill-lint/` exit 1 with no match — no shipped surface still names
   `scripts/skill-lint.mjs` as the pattern home.
 
-## Next
-
-````text
-→ Next: the owner's external verification of this diff — no review-change, no
-  audit-pr and no fold cycle ran on this change (§4 of the working rules)
-  · on a blocker → one correction batch → one recheck limited to those blockers
-````
-
 ## References
 
 - Issue [#591](https://github.com/gtrabanco/agentic-workflow/issues/591) — the
@@ -572,3 +372,43 @@ surgery. The declared deterministic gates (tests, lints) run in the foreground.
 - `docs/research/ATTRIBUTION.md` — the Voyager/SAGE and self-evolving-agent
   rows this unit confirms.
 - `skills/skill-lint/references/CHECKS.md` — the owner of each check's meaning.
+## Issue
+
+`#591` — tracked issue in the project's forge. The PR must close it via
+`Closes #591` in the body.
+
+## Retirements
+
+Strictly additive; nothing is retired. The surfaces this unit adds, each with its
+named consumer (the anti-divergence inventory, so no added surface is an orphan):
+
+| added surface | named consumer |
+|---|---|
+| `packages/agentic-workflow/src/skills/screen.mjs` (the seven checks) | `scripts/skill-lint.mjs`, `packages/agentic-workflow/src/skills/discovery.mjs` |
+| `packages/agentic-workflow/src/skills/discovery.mjs` (`skill-discovery@1`) | `runner skills discover`, the `init-workspace` discovery route |
+| `packages/agentic-workflow/src/skills/register.mjs` (`review-extras@1`) | `runner skills register`, `runner skills inventory`, `product-audit`'s Installed tooling dimension |
+| `SKILL_SCREEN_VERDICTS` / `SKILL_CONSENT_ANSWERS` / `SKILL_EXTRA_STATES` | the drift gate's `normative-surfaces@1` rows |
+| the `runner skills` subcommand | the bin's dispatch table, the crate README's Commands row |
+
+The move of the seven patterns is not a retirement: `scripts/skill-lint.mjs`
+keeps its ids, its names, its block and its exit codes — the bytes move, the
+surface does not.
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `medium` (new read-only code plus one
+  consent-gated writer; no schema-package change, no breaking surface)
+- **Named high-risk item** — none — not a high-tier unit. The one mutating path
+  (`runner skills register`) writes a single project document, refuses before any
+  byte moves, and every mutating case runs on a `mkdtemp` fixture.
+
+## Future
+
+none
+
+## Triaged steps
+
+n/a — applied inline per the owner's instruction (S1): the ledger freeze
+substitutes for the lane's plan step, and no repo machinery runs on this
+surgery. The declared deterministic gates (tests, lints) run in the foreground.
+

@@ -15,10 +15,10 @@ roadmap_summary: Issue [#892](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -46,12 +46,6 @@ sources.md | kept
 research.md | kept
 ```
 
-## Issue
-
-`#892` — tracked issue in the project's forge, label `bug`, severity recorded as
-`low (cosmetic / docs) — workflow friction, no correctness impact on the states
-the gate can distinguish today`. The PR closes it via `Closes #892`.
-
 ## Specs
 
 Requirements, numbered `S#`, quoting the issue's own words verbatim. A later
@@ -73,93 +67,6 @@ correction appends its own id and never rewrites the line it corrects.
 > never reads an entry's continuation lines — a `G`/`R` receipt whose HEAD sha
 > wraps is never resolved, and a truncated sha without `…` passes silently,
 > voiding the 2026-09-24 fabricated-mark rule this check declares to enforce.
-
-## Impact
-
-- `packages/agentic-workflow/src/dimension-regression/index.mjs` — the log reader
-  behind both predicates (`recordsRun` for the evidence leg, `decisionNames` for
-  the `dimension-dropped` leg). `logLines` becomes an entry reader: a bullet line
-  matching `LOG_LINE` opens an entry and its body runs to the next entry bullet,
-  the next heading, or a blank line that is not an indented continuation. Both
-  predicates read the entry's whole text, so a mention on a continuation line
-  counts and neither predicate can drift from the other. A fenced block is dropped
-  before the read, the way the repository's other log reader drops it, so a quoted
-  sample of a receipt is never a receipt.
-- `scripts/dimension-regression.test.mjs` — the gate's sibling suite, the carrier
-  the gate inventory names. Seven new cases (the issue's two-line shape, the
-  markdown shape the live corpus carries, the same receipt through the real CLI,
-  the entry boundary a following entry must not cross, the decision leg over a
-  wrapped `D` line, and the two fence cases that keep a quoted sample out of the
-  evidence leg); the twenty pre-existing cases stay untouched.
-- `packages/agentic-workflow/README.md` — the `dimension-regression` row states
-  that the receipt is an entry, not a physical line.
-- `skills/runner-contract/references/RUNNER.md` — the runtime command row gains the
-  same one-line statement (the shipped contract a target project reads).
-- `.changeset/892-dimension-regression-wrapped-log.md` — the release intent (crate
-  patch). `docs/ROADMAP.md` `## Fixes` row through `runner roadmap fixrow`,
-  `docs/generated/**` through `runner docs-generate`.
-- No consumer parses the reader or the report: `rg -n 'dimension-regression'
-  packages/agentic-workflow/src/runner/sensors/` answers nothing (PE-005), so the
-  corrected read is internal to the gate and its suite.
-
-## Surfaces
-
-- `packages/agentic-workflow`
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `runner dimension-regression` (the CLI dispatch) | unchanged signature, report shape and exit contract; only what the predicate reads changes | delivered — the CLI case `the CLI finds a committed receipt that wraps` runs the real entry point |
-| `local-gate` step `dimension-regression` (push-range step) | unchanged wiring `runner.dimension-regression`, `pushBase: true` | delivered — no edit to `scripts/local-gate.mjs`; the step reads the same module |
-| `scripts/dimension-regression.test.mjs` (the gate inventory's declared carrier) | the seven new cases land in the file the inventory row names | delivered — `docs/workflow/GATE_INVENTORY.md` `file` cell unchanged, `prose-gate-inventory` still resolves |
-
-## Non-functional requirements
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Error states | the refusal still exits 1 with one fixed block and a usage error still exits 2 | covered — the suite's exit assertions; no new exit code |
-| Observability | the operator who wraps a receipt is no longer told to record a run that exists | covered — the evidence leg reads the entry (O1, O2) |
-| Security | no new input, no shell interpolation, no new filesystem or git read | covered — the change is pure string work over text already read |
-| Performance | the reader is one linear pass over the same text; the entry body costs the continuation lines it already split | covered — no added allocation class beyond the entry join (PE-006) |
-| Accessibility, i18n-and-copy | not applicable — a CLI report, English-only per the repository's standing rule | n/a — no user-facing rendering surface |
-
-## Retirements
-
-None — strictly additive. No token, flag, finding code or report line is removed:
-`missing-reverification-evidence`, `dimension-dropped` and `carrier-missing` keep
-their names and their exit semantics, and the `evidence |` line keeps its three
-renderings. The one boundary this unit draws is internal and new: an entry's body
-is bounded so a later entry's mention can never satisfy an earlier one (O3).
-
-## Non-goals
-
-- The other `## Log` readers. `unit-doc-phases.mjs#parseLog` (the `log-kind@1`
-  reader the phase linter and the router use) keeps its own one-line read, so
-  widening even a second reader without a use case that needs it is the scope
-  this unit refuses. **Amended 2026-12-10** — `Verify.mjs` was widened in P8
-  (the owner's "arregla 1, 3 y 5" ask, S3/AC12), so this Non-goal now names
-  only `parseLog`; the omission of the remaining reader is a reason, not a
-  gap.
-- The `## Log` section bound. The reader stays whole-document, exactly as it is
-  today, so no unit doc that a predicate reads today stops being read. Narrowing
-  it to the section is a behaviour change nobody asked for.
-- Any second gate, vocabulary, flag or exit code. No `--json` is added and the
-  usage block is unchanged.
-- Reflowing existing `## Log` lines. The corpus stays as written; the reader meets
-  it where it is.
-
-## Risk tier
-
-Computed by the crate's own classifier over this unit's declared paths at the
-cut, copied verbatim, never written from memory.
-
-- **Cut verdict** — `standard` (`reason_kind: executable-content` — 2 paths carry
-  executable content: `packages/agentic-workflow/src/dimension-regression/index.mjs`,
-  `scripts/dimension-regression.test.mjs`) · **Task Size** — `understood: true`,
-  `contained_risk: contained`, `resumable_from_diff: true`, `ceremony: unit-doc`,
-  `verification: gates` · **signals** — `[]` (`ceremony tier classify --paths …`)
-- **Named high-risk item** — none — not a high-tier unit
 
 ## Acceptance criteria
 
@@ -220,9 +127,50 @@ cut, copied verbatim, never written from memory.
   README row and the runner-contract row — `rg -n 'wrap' <the three files>` matches
   each of them, and `runner skill-context` still prints `PASS` (O8).
 
-## Future
+## Impact
 
-none — nothing was deferred.
+- `packages/agentic-workflow/src/dimension-regression/index.mjs` — the log reader
+  behind both predicates (`recordsRun` for the evidence leg, `decisionNames` for
+  the `dimension-dropped` leg). `logLines` becomes an entry reader: a bullet line
+  matching `LOG_LINE` opens an entry and its body runs to the next entry bullet,
+  the next heading, or a blank line that is not an indented continuation. Both
+  predicates read the entry's whole text, so a mention on a continuation line
+  counts and neither predicate can drift from the other. A fenced block is dropped
+  before the read, the way the repository's other log reader drops it, so a quoted
+  sample of a receipt is never a receipt.
+- `scripts/dimension-regression.test.mjs` — the gate's sibling suite, the carrier
+  the gate inventory names. Seven new cases (the issue's two-line shape, the
+  markdown shape the live corpus carries, the same receipt through the real CLI,
+  the entry boundary a following entry must not cross, the decision leg over a
+  wrapped `D` line, and the two fence cases that keep a quoted sample out of the
+  evidence leg); the twenty pre-existing cases stay untouched.
+- `packages/agentic-workflow/README.md` — the `dimension-regression` row states
+  that the receipt is an entry, not a physical line.
+- `skills/runner-contract/references/RUNNER.md` — the runtime command row gains the
+  same one-line statement (the shipped contract a target project reads).
+- `.changeset/892-dimension-regression-wrapped-log.md` — the release intent (crate
+  patch). `docs/ROADMAP.md` `## Fixes` row through `runner roadmap fixrow`,
+  `docs/generated/**` through `runner docs-generate`.
+- No consumer parses the reader or the report: `rg -n 'dimension-regression'
+  packages/agentic-workflow/src/runner/sensors/` answers nothing (PE-005), so the
+  corrected read is internal to the gate and its suite.
+
+## Non-goals
+
+- The other `## Log` readers. `unit-doc-phases.mjs#parseLog` (the `log-kind@1`
+  reader the phase linter and the router use) keeps its own one-line read, so
+  widening even a second reader without a use case that needs it is the scope
+  this unit refuses. **Amended 2026-12-10** — `Verify.mjs` was widened in P8
+  (the owner's "arregla 1, 3 y 5" ask, S3/AC12), so this Non-goal now names
+  only `parseLog`; the omission of the remaining reader is a reason, not a
+  gap.
+- The `## Log` section bound. The reader stays whole-document, exactly as it is
+  today, so no unit doc that a predicate reads today stops being read. Narrowing
+  it to the section is a behaviour change nobody asked for.
+- Any second gate, vocabulary, flag or exit code. No `--json` is added and the
+  usage block is unchanged.
+- Reflowing existing `## Log` lines. The corpus stays as written; the reader meets
+  it where it is.
 
 ## Future cost
 
@@ -231,25 +179,6 @@ none — nothing was deferred.
 | A log receipt is an entry, not a physical line: a reader that judges a `## Log` mention reads the entry's body, so a wrapped receipt is a fact the gate can see | every future predicate over the unit doc's `## Log` |
 | An entry's body is bounded by the next entry: a later line's mention never satisfies an earlier entry | every future reader that widens a log entry's body |
 | A fenced block is a quote's home: text inside one never counts as a receipt, so quoting a sample can never stand in for running it | every future predicate over a document that quotes command output |
-
-## Applicable tests
-
-The set is derived, never guessed: `runner test-impact --paths
-packages/agentic-workflow/src/dimension-regression/index.mjs
-scripts/dimension-regression.test.mjs` answers `TEST IMPACT — targeted`
-(E6). The sibling suite is the carrier the gate inventory names; the derived
-suites that read the same surfaces (the crate's contract suites, the docs
-readers) run through the root gate.
-
-- `scripts/dimension-regression.test.mjs` — the gate's sibling suite: seven new
-  cases for S1 (the wrapped shapes, the entry boundary, the decision leg and the
-  fence rule), and the twenty pre-existing cases are the S2 proof.
-- `scripts/single-repo-leaks.test.mjs` — derived, not chosen: the census reads the
-  crate's command surfaces, and the reader change is a surface of that module.
-- The unit-doc readers (`phase-lint`, `unit-lineage --stage plan`,
-  `scaffold-contract authoring`) and the gate-bearing docs surfaces (`runner
-  skill-context`, `runner prose-gate-inventory`) run as validators of their own
-  obligations; the repo-wide gate is E8.
 
 ## Known pre-existing issues
 
@@ -267,104 +196,6 @@ readers) run through the root gate.
   side is read at the commit — a pre-existing asymmetry from unit 590.
   **Does not affect** this unit (neither revision read is touched) and it is
   tracked as issue #893, whose own unit owns the repair.
-
-## Tasks
-
-- P1 — Cut this unit doc with its embedded planning ledgers and write the
-  `## Fixes` row through the writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/892-dimension-regression-wrapped-log/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2)
-- P2 — Land the cases alone and observe them failing on the missing
-  behaviour (validator: `bun test scripts/dimension-regression.test.mjs` exits 1 with the five new case names in the failure output)
-  (Implements: S1)
-- P3 — Implement the entry reader and ship the prose currency in the same commit
-  (validator: `bun test scripts/dimension-regression.test.mjs` exits 0 with 27 pass / 0 fail)
-  (Implements: S1, S2)
-  - Relevant files: packages/agentic-workflow/src/dimension-regression/index.mjs, packages/agentic-workflow/README.md, skills/runner-contract/references/RUNNER.md
-- P4 — Write the release intent and regenerate the projections (validator:
-  `bun scripts/lint-changeset.mjs .changeset/892-dimension-regression-wrapped-log.md` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
-  (Implements: S2)
-- P5 — Verify the unit and hand it over: the differential against the base
-  revision, the obligation validators, the repo gate (validator: `bun scripts/local-gate.mjs` prints `PASS`)
-  (Implements: S1, S2)
-  - Relevant files: docs/fix/892-dimension-regression-wrapped-log/SPEC.md, docs/ROADMAP.md
-- P6 — Re-measure the F99 refusal bound from loaded-box data and re-state it with
-  its reason in the suite (validator: `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs` exits 0 across repeated runs under ambient load)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow-schema/test/verification-preflight.test.mjs
-- P7 — Make the F6 stderr pin threshold-immaterial without weakening its stdout
-  and exit assertions (validator: `bun test scripts/unit-route.test.mjs` exits 0 with F6 green under a deliberately slowed run)
-  (Implements: S3)
-  - Relevant files: scripts/unit-route.test.mjs
-- P8 — Teach `Verify.mjs`'s receipt checks the whole-entry read (the same entry
-  rule the dimension-regression reader implements): wrapped shas resolved,
-  truncated shas refused on any line, entry boundary respected (validator:
-  `bun test packages/agentic-workflow/test/verify.test.mjs` exits 0 with the new cases green and every pre-existing case unchanged)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/src/verify/Verify.mjs, packages/agentic-workflow/test/verify.test.mjs
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | both predicates of this gate read one physical line per log entry: `logLines` maps every line matching `LOG_LINE` to `{ id, body: line }`, so the id and the mention must share the physical line | `packages/agentic-workflow/src/dimension-regression/index.mjs` (`LOG_LINE` line 84, `logLines`, `recordsRun`); the defect recorded in `docs/fix/886-dimension-regression-refusal/SPEC.md` § Known pre-existing issues | current | O1, O3, O5, AC1 |
-| PE-002 | repository | the defect has live instances in this repository's own corpus: of 5310 `[EDG]` entries across 341 unit docs, 1884 span more than one physical line and 2 carry their `dimension-regression` mention on a continuation line only (`docs/fix/596-test-relevance-sweep/SPEC.md` E16, E21) — measured by a one-off scan of `docs/fix/*/SPEC.md` and `docs/features/*/SPEC.md` (the same body rule this unit implements: stop at a blank line, a heading, or the next entry bullet) | the scan reproduced in E1; the two entries read at this head | current | O1, AC1, D1 |
-| PE-003 | repository | the grammar already declares multi-line entries: the unit-doc template's own `## Log` example puts the `L1` quote in a fenced block on continuation lines, and every `E` line in the corpus that outgrew one line continues indented | `docs/fix/_TEMPLATE/SPEC.md` § Log (the `L1` example), `rg -n '^- \*\*E' docs/fix/*/SPEC.md` sample | current | O1, D2 |
-| PE-004 | repository | the repository's own `log-kind@1` reader spells "a new entry starts here" as `- **<KIND><n>**` for any kind (`LOG_LINE` above `parseLog`), not as the narrower `[EDG]` set this module matches — so the entry terminator is the broad token shape, and the `[EDG]` set stays the filter on which entries count | `packages/agentic-workflow/src/runner/unit-doc-phases.mjs` (`LOG_LINE`, `parseLog`) | current | O3, D3 |
-| PE-005 | repository | nothing outside this module and its suite reads the reader, the report or the finding codes: the codes are local strings, no schema vocabulary publishes them, and no sensor consumes the block | `rg -n 'missing-reverification-evidence' packages/agentic-workflow-schema/src packages/agentic-workflow/src/runner/sensors/` → 0 hits | current | O2, O8 |
-| PE-006 | tool-behaviour | the change needs no git behaviour: the module already reads each doc's working text and its committed text (`readTree`, `git show HEAD:<rel>`) as raw file bytes, so a wrapped entry arrives whole whichever side is judged | `packages/agentic-workflow/src/dimension-regression/index.mjs` (`readTree`, `readCommit`); the CLI fixture case commits the wrapped receipt and reads it back | current | O2, AC2 |
-| PE-007 | tool-behaviour | a markdown list item's continuation may be indented (two or more spaces) or lazy (unindented), and a blank line followed by an indented line is still the same item (a loose list) — measured shapes in the corpus: 1884 multi-line entries, 12 of them continuing lazily, 74 continuing after a blank line | the scan in E1; CommonMark list-item continuation (`https://spec.commonmark.org/0.31.2/#list-items`, read this session) | current | O1, D2 |
-| PE-008 | environment | the worktree runs bun `1.4.6` with the workspace installed, so the suite runs bun-first with the node fallback the gate pins | `bun install --frozen-lockfile` · 169 packages installed; `bun --version` · `1.4.6` (E1) | current | O4, P5 |
-| PE-009 | repository | the repository's own `## Log` reader is fence-aware: `parseLog` skips a fenced block's delimiters and content before it looks for an entry, so "text inside a fence is not a log line" is the house rule this reader was the only one to break | `packages/agentic-workflow/src/runner/unit-doc-phases.mjs` (`FENCE_OPEN`, `closesFence`, `parseLog`) | current | O9, D4 |
-| PE-010 | repository | without the fence rule the body read over-matches: a probe of this unit's own document — whose `L1` quotes the issue verbatim, and that quote carries an entry-shaped sample of the receipt — answers `evidenceState: committed` / `clean` on the interim reader (the body rule alone) while the same document answers `none` / `refused` on the fence-aware reader and on the base reader, so the fence rule is what keeps a quoted sample from standing in for a run | the probe in E10: `git show d98fdb8c4:packages/agentic-workflow/src/dimension-regression/index.mjs` + this document's text | current | O9, AC9, D4 |
-| PE-011 | measurement | the F99 50 ms bound is a corner, not a distribution: the same refusal measured 53.41 ms (base clone), 71.76 ms and 61.03 ms (head), 92.24 ms under deeper load — always with `dist/` byte-identical across trees | the correction turn's repeated runs, recorded in the external-verify addendum and E13 | current | O10, AC10 |
-| PE-012 | repository | the feedback contract prints `feedback: start/done` lines to stderr once a run crosses `FEEDBACK_START_AFTER_MS` = 250 ms (`packages/agentic-workflow/src/feedback/index.mjs:54`), and `unit-route --help` wall time crossed it under load (294 ms in the failed gate run; 531–1555 ms in the correction turn's probes) — the stderr contract is legitimate behavior, not noise | `packages/agentic-workflow/src/feedback/index.mjs` (the threshold and the stderr rule); the probes in E13 | current | O11, AC11 |
-| PE-013 | repository | `Verify.mjs`'s receipt checks (`extractLogLines` + `checkReceipts`) iterated the Log's **physical lines**, and a 15-entry corpus scan found the head sha on a continuation line in 15 wrapped `G` entries (`docs/features/591-skill-discovery/SPEC.md` G4, `docs/features/728-gate-receipt-producer/SPEC.md` G1/G2 among them) — those shas are never collected nor resolved; the truncated-sha guard (`/[0-9a-f]{4,39}…/u`) fires only on the `…` shape, so a 9-hex prefix without `…` (`HEAD 9addb0bc9`) never reaches `SHA_40` and passes silently. **Repaired by P8 (2026-12-10)** — `checkReceipts` now reads whole entries; this row records the finding it implements, not the current shape | the scan in E14; `git show 728-gate-receipt-producer/SPEC.md` G1 line reading `HEAD 9addb0bc9`; the P8 suite cases (E15) | current | O12, O13, AC12 |
-| PE-014 | repository | the entry-boundary rule this unit's own reader already implements (`logEntries`: stop at the next entry bullet, a heading, or a blank line without a following indented line) is the grammar the log actually declares (`log-kind@1` token, per PE-004) — `Verify.mjs` should read the same entries, not its own second grammar | `packages/agentic-workflow/src/dimension-regression/index.mjs` (`logEntries`), `packages/agentic-workflow/src/runner/unit-doc-phases.mjs` (`parseLog`) | current | O12, O13 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1, PE-002 | a committed receipt whose `runner dimension-regression` mention sits on a continuation line answers `evidence` = the doc path and `verdict: "clean"` — in the issue's two-line shape and in the blank-line-separated loose-list shape | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 and the case `a wrapped receipt is read once committed` is reported passing | the case name and the assertion readout in an E line (E3) | verified |
-| O2 | S1 (reproduction steps 1–3), PE-006 | the issue's reproducer passes end to end through the real CLI: a fixture repo whose committed unit doc carries the wrapped receipt answers `^evidence \| docs/fix/z-evidence/SPEC.md$` and `^verdict \| clean$` with exit 0 | P1 | P3 | execute-phase | the same command exits 0 and the case `the CLI finds a committed receipt that wraps` is reported passing | the case name and the emitted block in an E line (E3) | verified |
-| O3 | S1, PE-004 | an entry's body never crosses the next entry: an `E` entry without a mention followed by a `P` entry that names the gate stays `evidenceState: "none"` and the range refuses | P1 | P3 | execute-phase | the same command exits 0 and the case `a wrapped entry never borrows the next entry's mention` is reported passing | the case name and its refused assertion in an E line (E3) | verified |
-| O4 | S2, regression scope | every unwrapped form keeps its behaviour: the twenty pre-existing cases pass unchanged and the suite reports no failure | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `27 pass / 0 fail` | the suite's pass/fail readout in an E line (E3) | verified |
-| O5 | S1 (the shared reader) | the decision leg judges the same entry: a `D` line whose named dimension id sits on the continuation line still clears `dimension-dropped`, so the two predicates cannot disagree about what an entry says | P1 | P3 | execute-phase | the same command exits 0 and the case `a wrapped decision still names the retirement` is reported passing | the case name in an E line (E3) | verified |
-| O6 | repository indexes | the `## Fixes` row is written by its writer (topic `dimension-regression-wrapped-log`, status `in-progress`) and the projections regenerate from the tree | P1 | P1, P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` prints `verdict PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | both verdicts in an E line (E7) | verified |
-| O7 | release intent | a changeset declares the crate's patch and its body carries the why | P1 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/892-dimension-regression-wrapped-log.md` exits 0 | the lint output in an E line (E7) | verified |
-| O8 | S1, documentation currency | the three prose surfaces that state the rule name the wrapped read in the same change: the module header, the crate README row and the runner-contract row | P1 | P3 | execute-phase | `rg -n 'wrap' packages/agentic-workflow/README.md skills/runner-contract/references/RUNNER.md packages/agentic-workflow/src/dimension-regression/index.mjs` matches all three files and `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS` | the matches and the budget verdict in an E line (E5) | verified |
-| O9 | S1, PE-009, PE-010 | a fenced block is a quote's home, never an entry's: a receipt-shaped sample inside one is not a receipt, and it neither opens an entry nor extends the entry above it | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 and the cases `a receipt quoted inside a fenced block is not a receipt` and `a fenced sample never opens an entry and never borrows its fence's neighbor` are reported passing | both case names in an E line (E10) | verified |
-| O10 | S3 | the F99 wall-clock assertion holds a bound a loaded box reproduces: the bound is re-measured and its suite runs green repeatedly under ambient load, the assertion itself never weakened | P6 | P6 | execute-phase | `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs` exits 0 across repeated runs under ambient load | the green runs in an E line (E14) | verified |
-| O11 | S3 | the F6 case no longer assumes the run is faster than the feedback threshold: the threshold is made immaterial to the case (the feedback contract legitimately fills stderr on a slow run) without weakening the stdout/exit-code assertions | P6 | P7 | execute-phase | `bun test scripts/unit-route.test.mjs` exits 0 with F6 green under a deliberately slowed run | the case name and the slowed run in an E line (E14) | verified |
-| O12 | S3 | `verify` reads an `R`/`G` receipt's whole entry: a wrapped `HEAD <40-hex>` is resolved against the repo, no `receipt-malformed-head` for it | P6 | P8 | execute-phase | `bun test packages/agentic-workflow/test/verify.test.mjs` exits 0 with the wrapped-sha case green | the case name in an E line (E15) | verified |
-| O13 | S3 | a truncated sha on a receipt line is refused whether it sits on the head line or a continuation line, and the entry-boundary rule matches the dimension-regression reader (a later entry's text is never this receipt's) | P6 | P8 | execute-phase | the same suite exits 0 with the truncated-sha and boundary cases green and every pre-existing case unchanged | the case names in an E line (E15) | verified |
-
-## Triaged steps
-
-> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
-> --triage 892-dimension-regression-wrapped-log` after the doc was cut:
-
-```
-TRIAGE — 892-dimension-regression-wrapped-log (fix)
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/892-dimension-regression-wrapped-log
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .agentic-workflow/relays/892-dimension-regression-wrapped-log/ (charter → docs/fix/892-dimension-regression-wrapped-log/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 892-dimension-regression-wrapped-log P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/892-dimension-regression-wrapped-log/status.md then dispatch_relay(packet: ".agentic-workflow/relays/892-dimension-regression-wrapped-log", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
-```
-
-The lane runs inline (the owner's local apply workflow): no Relay packet is cut
-for this unit and the `relay-next`/`relay-seam` addendum is not acted on — the
-review step is the owner's external verification, and the deterministic readers
-(`phase-lint`, `unit-lineage`, `scaffold-contract`, `roadmap-settle`,
-`docs-generate --check`) still run over the document.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -449,13 +280,6 @@ review step is the owner's external verification, and the deterministic readers
 - **E14** — 2026-12-10, the P6/P7/P8 correction batch's validators, run in the foreground (external-verify.md · the 2026-12-10 delta receipt · verdict VERIFIED, advisories A4/A5): O10 — `cd packages/agentic-workflow-schema && node --test test/verification-preflight.test.mjs` · **exit 0 · 8 pass / 0 fail** (bound restated 50→250 ms with its measurement cited in the reason cell); O11 — `bun test scripts/unit-route.test.mjs` · **exit 0 · 65 pass / 0 fail** including `F6: the universal tier flags beside --help still answer help (the #892 S3 threshold finding)` on `--quiet/--help`, `--help/--quiet`, `--quiet/-h`, `--debug/--help`, `--quiet 12-decision-unit`; O12/O13 — `bun test packages/agentic-workflow/test/verify.test.mjs` · **exit 0 · 24 pass / 0 fail** with the three new cases green (`verify resolves a receipt whose HEAD sha wraps onto a continuation line`, `verify refuses a truncated receipt sha without the ellipsis, on either line`, `verify keeps the entry boundary: a later entry's sha is never this receipt's`) and every pre-existing case unchanged; plus the independent verifier's own probes from S3's wording (wrapped sha resolved and really checked via `headExists=false` → `receipt-unknown-head`; truncated 9-hex and 20-hex refused on either line; a fenced truncated sha not refused; the entry boundary never borrows a sibling's sha) (O10–O13, AC10–AC12).
 - **E15** — 2026-12-10, this batch (the §9 one-cycle correction batch over the 2026-12-10 delta receipt's advisories): **A4 repaired** — the four `planned` obligation rows O10–O13 flip to `verified` on the E14 foreground validators, and the doc's three now-stale one-line-read sentences are dated: the Non-goal names only `parseLog` (with its 2026-12-10 amendment note), the Known-pre-existing-issues bullet repairs `Verify.mjs` by P8 and names `parseLog` as the remaining one-line reader, and PE-013 is marked repaired-by-P8 so it records a finding, not the current shape; **A5 triaged no-fix** — the quoted-citation path (40-hex in backticks beside prose `head`, no `HEAD` token) is the code comment's documented intent, verified against the repo (`receipt-unknown-head` when absent), recorded in the delta receipt as an owner-visible semantics note. Red-first: `rg -n '\| planned \|' docs/fix/892-dimension-regression-wrapped-log/SPEC.md` → **4 rows**; green: the same pattern → **0** and the affected validators re-run green (E14). Recheck, limited to the reported advisories: `phase-lint docs/fix/892-dimension-regression-wrapped-log/SPEC.md` · **verdict PASS**, `unit-doc 892-… validate` · `ok: true`, `docs-generate --check` · **PASS**, `lint-changeset` · `ok` (A4, A5).
 
-## Next
-
-The owner's verdict on this batch. The P6/P7/P8 code (`Verify.mjs`, its suite,
-the P6/P7 suites) and this batch's ledger/status repair sit on the branch for
-the owner as the external verifier; commit and push are the owner-authorized
-steps of the accepted batch scope.
-
 ## References
 
 Issue [#892](https://github.com/gtrabanco/agentic-workflow/issues/892) · the unit
@@ -467,6 +291,80 @@ wrapped entries this reader meets in this repository's own corpus,
 [596-test-relevance-sweep](../596-test-relevance-sweep/SPEC.md) (E16, E21) ·
 `docs/workflow/GATE_INVENTORY.md` (its row) ·
 `skills/pre-execution-review/references/LEDGERS.md` (the ledger shapes).
+
+## Issue
+
+`#892` — tracked issue in the project's forge, label `bug`, severity recorded as
+`low (cosmetic / docs) — workflow friction, no correctness impact on the states
+the gate can distinguish today`. The PR closes it via `Closes #892`.
+
+## Surfaces
+
+- `packages/agentic-workflow`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `runner dimension-regression` (the CLI dispatch) | unchanged signature, report shape and exit contract; only what the predicate reads changes | delivered — the CLI case `the CLI finds a committed receipt that wraps` runs the real entry point |
+| `local-gate` step `dimension-regression` (push-range step) | unchanged wiring `runner.dimension-regression`, `pushBase: true` | delivered — no edit to `scripts/local-gate.mjs`; the step reads the same module |
+| `scripts/dimension-regression.test.mjs` (the gate inventory's declared carrier) | the seven new cases land in the file the inventory row names | delivered — `docs/workflow/GATE_INVENTORY.md` `file` cell unchanged, `prose-gate-inventory` still resolves |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Error states | the refusal still exits 1 with one fixed block and a usage error still exits 2 | covered — the suite's exit assertions; no new exit code |
+| Observability | the operator who wraps a receipt is no longer told to record a run that exists | covered — the evidence leg reads the entry (O1, O2) |
+| Security | no new input, no shell interpolation, no new filesystem or git read | covered — the change is pure string work over text already read |
+| Performance | the reader is one linear pass over the same text; the entry body costs the continuation lines it already split | covered — no added allocation class beyond the entry join (PE-006) |
+| Accessibility, i18n-and-copy | not applicable — a CLI report, English-only per the repository's standing rule | n/a — no user-facing rendering surface |
+
+## Retirements
+
+None — strictly additive. No token, flag, finding code or report line is removed:
+`missing-reverification-evidence`, `dimension-dropped` and `carrier-missing` keep
+their names and their exit semantics, and the `evidence |` line keeps its three
+renderings. The one boundary this unit draws is internal and new: an entry's body
+is bounded so a later entry's mention can never satisfy an earlier one (O3).
+
+## Risk tier
+
+Computed by the crate's own classifier over this unit's declared paths at the
+cut, copied verbatim, never written from memory.
+
+- **Cut verdict** — `standard` (`reason_kind: executable-content` — 2 paths carry
+  executable content: `packages/agentic-workflow/src/dimension-regression/index.mjs`,
+  `scripts/dimension-regression.test.mjs`) · **Task Size** — `understood: true`,
+  `contained_risk: contained`, `resumable_from_diff: true`, `ceremony: unit-doc`,
+  `verification: gates` · **signals** — `[]` (`ceremony tier classify --paths …`)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — nothing was deferred.
+
+## Triaged steps
+
+> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
+> --triage 892-dimension-regression-wrapped-log` after the doc was cut:
+
+```
+TRIAGE — 892-dimension-regression-wrapped-log (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/892-dimension-regression-wrapped-log
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/892-dimension-regression-wrapped-log/ (charter → docs/fix/892-dimension-regression-wrapped-log/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 892-dimension-regression-wrapped-log P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/892-dimension-regression-wrapped-log/status.md then dispatch_relay(packet: ".agentic-workflow/relays/892-dimension-regression-wrapped-log", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+```
+
+The lane runs inline (the owner's local apply workflow): no Relay packet is cut
+for this unit and the `relay-next`/`relay-seam` addendum is not acted on — the
+review step is the owner's external verification, and the deterministic readers
+(`phase-lint`, `unit-lineage`, `scaffold-contract`, `roadmap-settle`,
+`docs-generate --check`) still run over the document.
 
 ## Branch
 

@@ -12,10 +12,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -42,15 +42,6 @@ sources.md | kept
 research.md | kept
 estate.md | kept · the generated per-suite baseline this unit commits (S6)
 ```
-
-## Issue
-
-`#598` — `NEW FEATURE: test-estate sweep of the current repo — per-suite
-keep/merge/delete verdicts with evidence + measured suite and pre-push speedup`.
-The unit dir is `docs/features/598-test-estate-sweep/` because the roadmap row
-this issue already carries (`docs/ROADMAP.md:181`) links this path; creating the
-doc anywhere else would leave that hand-owned row pointing at nothing, and a
-roadmap row is never hand-edited to match a folder (`D1`).
 
 ## Specs
 
@@ -95,98 +86,6 @@ authority and this document never paraphrases them.
 > - No exhaustive mutation sweep — selective kill-rate only where a merge/delete verdict is contested.
 > - No decision-model dependency; the substrate's future role stays recorded in #444.
 > - No new skill surface — this unit applies existing criteria to this repository (a dogfooding application unit of #595/#596's standards).
-
-## Impact
-
-- **The test estate is the repository's guard rail.** 136 root suites and 227
-  package suites run on every push and every merge; a verdict written without
-  evidence removes a guard, so the evidence carriers (`estate.md`, the
-  adjudication section) are the unit's product and the emitter is regenerable.
-- **`test-obligation-tags` is the one owner of the suite declarations.** Its
-  `--sweep` mode clusters root suites by tag; this unit adds the estate inventory
-  beside it instead of a second command, so the tags, the gate and the inventory
-  cannot disagree about what a suite declares (`D2`).
-- **`scripts/local-gate.mjs` is what a push runs.** A budget row and any
-  runner-level saving lands there and in `docs/workflow/GATE_INVENTORY.md`; the
-  pre-push hook prints the step timings the budget is measured from.
-- **No test is weakened.** The unit may delete only on a recorded ground, and a
-  test that must stay keeps every assertion — its cost is reduced at the runner
-  (`D4`).
-- **Package suites carry no tag** (#596's gate scopes `scripts/`), so their
-  obligation class is recorded as `undeclared` rather than guessed (`D3`).
-
-## Surfaces
-
-- `scripts`
-- `packages/agentic-workflow`
-- `docs`
-
-## Retirements
-
-Strictly additive until a deletion is adjudicated: the emitter, the baseline
-artifact and the budget row are new surfaces, and each row's consumer is named
-here rather than promised.
-
-| added surface | how it is consumed from day one |
-|---|---|
-| `packages/agentic-workflow/src/test-obligation-tags/index.mjs` → `--estate` | the committed `estate.md` is its output; the sibling suite pins all four modes |
-| `docs/features/598-test-estate-sweep/estate.md` | the baseline future units compare against (S6); regenerated, never typed |
-| `docs/workflow/GATE_INVENTORY.md` → the `test-obligation-tags` row's estate claim | `prose-gate-inventory` resolves the row against the suite it cites |
-
-A deletion retired from the estate carries its own row in `estate.md` and its own
-commit (`S3`); no deletion is planned at cut, and the adjudication in `estate.md`
-§ Adjudication records why each fired standard was kept or removed.
-
-## Non-goals
-
-Inherited verbatim from the issue (S8), plus two this unit adds for itself:
-
-- No new CLI surface: the estate inventory is a mode of the command that already
-  owns the suite declarations, not a second command (`D2`).
-- No package-suite tags authored by this unit: the tag is a semantic claim beside
-  a suite, and 227 invented claims would be fabrication, not evidence (`D3`).
-
-## Risk tier
-
-Computed, never chosen:
-
-```
-bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --paths scripts/test-obligation-tags.test.mjs,packages/agentic-workflow/src/test-obligation-tags/index.mjs,docs/workflow/GATE_INVENTORY.md,docs/features/598-test-estate-sweep/SPEC.md
-```
-
-- **Tier** — `standard` · **Task Size** — `standard`
-- **Reason** — `executable-content` (2 escalating paths, 2 inert)
-- **Named high-risk item** — `none — not a high-tier unit`
-
-## Future
-
-None deferred.
-
-## Future cost
-
-- **The baseline is a dated measurement, not a live table.** A future unit
-  regenerates `estate.md` with its own gate log; reading stale numbers as current
-  is the defect this row names. Binds: whoever compares cost across units.
-- **A fired standard is adjudicated before anything is deleted.** Binds: any
-  later sweep that reads `estate.md` and wants to act on a `suspect` row.
-
-## Applicable tests
-
-- `node --test scripts/test-obligation-tags.test.mjs` (the emitter's contract:
-  discovery, verdict derivation, the cost parse, the JSON document).
-- `node scripts/run-root-suite.mjs` (the whole root estate, unchanged assertions).
-- `bun run test` in `packages/agentic-workflow` (the crate suite the touched
-  module belongs to).
-
-## Known pre-existing issues
-
-- **`scripts/session-close.test.mjs` § "a leftover file is named" fails under the node runtime on this host** — `bun test scripts/session-close.test.mjs` is 30 pass / 0 fail while `node --test` is 29 / 1, and the same case fails at `fc17d9661` in a clean `git archive` (reproduced 2026-11-20). `does-not-affect` this unit: the change touches no session-close code, and the gate's own root-suite step runs the tree under bun. Reported, not chased, not excused.
-- **`docs/fix/596-test-relevance-sweep/sweep.md` cost log is not committed**
-  (`PE-004` in that unit) — `does-not-affect` this unit: the estate baseline this
-  unit commits is the durable artifact that log was not.
-- **The box is shared.** Every wall-clock measurement here is taken under the
-  load average it records; a delta smaller than that variance is reported as
-  noise, never as a saving (`D5`).
 
 ## Acceptance criteria
 
@@ -244,66 +143,51 @@ proves it.
   (The first three corrected per external-verify A3, the fourth added per B2;
   `## Log` E13/E14.)
 
-## Tasks
+## Impact
 
-Dependency-topological, smallest first. One task per phase; the phase's
-validator is the command that proves the whole phase.
+- **The test estate is the repository's guard rail.** 136 root suites and 227
+  package suites run on every push and every merge; a verdict written without
+  evidence removes a guard, so the evidence carriers (`estate.md`, the
+  adjudication section) are the unit's product and the emitter is regenerable.
+- **`test-obligation-tags` is the one owner of the suite declarations.** Its
+  `--sweep` mode clusters root suites by tag; this unit adds the estate inventory
+  beside it instead of a second command, so the tags, the gate and the inventory
+  cannot disagree about what a suite declares (`D2`).
+- **`scripts/local-gate.mjs` is what a push runs.** A budget row and any
+  runner-level saving lands there and in `docs/workflow/GATE_INVENTORY.md`; the
+  pre-push hook prints the step timings the budget is measured from.
+- **No test is weakened.** The unit may delete only on a recorded ground, and a
+  test that must stay keeps every assertion — its cost is reduced at the runner
+  (`D4`).
+- **Package suites carry no tag** (#596's gate scopes `scripts/`), so their
+  obligation class is recorded as `undeclared` rather than guessed (`D3`).
 
-- P1 — Freeze the unit doc and both planning ledgers: the eight requirements
-  verbatim, the acceptance criteria, the evidence and obligation ledgers
-  (validator: `rg -c '^\*\*S[1-8] — ' docs/features/598-test-estate-sweep/SPEC.md` prints `8`)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-  - Relevant files: docs/features/598-test-estate-sweep/SPEC.md, docs/features/598-test-estate-sweep/planning-evidence.md, docs/features/598-test-estate-sweep/planning-obligations.md, docs/features/598-test-estate-sweep/decisions.md
-- P2 — Extend `test-obligation-tags` with the estate inventory, red-first: the
-  sibling suite's new cases observed failing on the missing mode, then the mode
-  (validator: `node --test scripts/test-obligation-tags.test.mjs` exits 0)
-  (Implements: S2, S6)
-  - Relevant files: scripts/test-obligation-tags.test.mjs, packages/agentic-workflow/src/test-obligation-tags/index.mjs
-- P3 — Emit and commit the baseline `estate.md` from a measured gate log, and
-  adjudicate every fired standard: keep or delete per row, a deletion in its own
-  commit with its ground recorded
-  (validator: `bun scripts/test-obligation-tags.mjs --estate --cost /tmp/598-head-cost.log --adjudications docs/features/598-test-estate-sweep/adjudications.md --budget scripts/pre-push-budget.json` exits 0 and prints one row per suite on disk)
-  (Implements: S2, S3, S7)
-  - Relevant files: docs/features/598-test-estate-sweep/estate.md
-- P4 — Measure and cut the cost: the three change classes before and after, the
-  runner-level savings, and the declared pre-push budget row
-  (validator: `rg -c 'pre-push-budget' docs/workflow/GATE_INVENTORY.md` prints `1` and `bun scripts/prose-gate-inventory.mjs` prints `verdict: PASS`)
-  (Implements: S4, S5)
-  - Relevant files: scripts/local-gate.mjs, docs/workflow/GATE_INVENTORY.md, docs/features/598-test-estate-sweep/estate.md
-- P5 — Verify and write the state: the gates in the foreground, the changeset,
-  the projection re-rendered, the session entry written
-  (validator: `node scripts/run-root-suite.mjs` exits 0)
-  (Implements: S7, S8)
-  - Relevant files: .changeset/, docs/generated/, docs/LOGS.md
+## Non-goals
 
-### Planning evidence
+Inherited verbatim from the issue (S8), plus two this unit adds for itself:
 
-The ledger lives beside this document — `planning-evidence.md` — with one row per
-Engineering claim the change rests on. This section names it; it does not embed a
-second copy.
+- No new CLI surface: the estate inventory is a mode of the command that already
+  owns the suite declarations, not a second command (`D2`).
+- No package-suite tags authored by this unit: the tag is a semantic claim beside
+  a suite, and 227 invented claims would be fabrication, not evidence (`D3`).
 
-### Obligations
+## Future cost
 
-The ledger lives beside this document — `planning-obligations.md` — in the closed
-nine-column shape (owner: `skills/pre-execution-review/references/LEDGERS.md`).
-This section names it; it does not embed a second copy.
+- **The baseline is a dated measurement, not a live table.** A future unit
+  regenerates `estate.md` with its own gate log; reading stale numbers as current
+  is the defect this row names. Binds: whoever compares cost across units.
+- **A fired standard is adjudicated before anything is deleted.** Binds: any
+  later sweep that reads `estate.md` and wants to act on a `suspect` row.
 
-## Triaged steps
+## Known pre-existing issues
 
-This unit is applied inline on the owner's local-workflow instruction, which
-substitutes for the lane's plan step; the plan is `## Tasks` above and the ledger
-freeze below, never a re-derived step list:
-
-```text
-docs → implement → tests → evidence
-```
-
-## Findings
-
-Open rows only (carrier grammar: `findings-table@1`).
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+- **`scripts/session-close.test.mjs` § "a leftover file is named" fails under the node runtime on this host** — `bun test scripts/session-close.test.mjs` is 30 pass / 0 fail while `node --test` is 29 / 1, and the same case fails at `fc17d9661` in a clean `git archive` (reproduced 2026-11-20). `does-not-affect` this unit: the change touches no session-close code, and the gate's own root-suite step runs the tree under bun. Reported, not chased, not excused.
+- **`docs/fix/596-test-relevance-sweep/sweep.md` cost log is not committed**
+  (`PE-004` in that unit) — `does-not-affect` this unit: the estate baseline this
+  unit commits is the durable artifact that log was not.
+- **The box is shared.** Every wall-clock measurement here is taken under the
+  load average it records; a delta smaller than that variance is reported as
+  noise, never as a saving (`D5`).
 
 ## Log
 
@@ -348,10 +232,6 @@ Open rows only (carrier grammar: `findings-table@1`).
 - **G5** — 2026-11-20, `bun scripts/local-gate.mjs --skip-network --jobs 4` (G1's exact command) · exit 0 · `local-gate: PASS — 16 step(s) in 367s`, every step exit 0: `schema-build` 1s, `docs-generated-projection` 1s, `version-parity-content` 1s, `log-immutability` 1s, `journal-carrier-check` 1s, `skill-context-budgets` 1s, `secret-scan` 0s, `temp-hygiene` 0s, `tmp-gc` 0s, `worktree-guard` 0s, `rigidity-review` 0s, `root-suite` 148s (136 PASS, header without a tree segment), `crate-suite-bun` 84s and `crate-suite-node` 107s (both dispatch through the touched runner: `root gate: 77 suite(s) from packages/agentic-workflow/test · …`, 154 PASS lines), `schema-node-compat` 6s, `pi-node-compat` 20s — the correction's runner change is exercised by the gate's own dispatch, not only by its unit suite.
 - **P5** — 2026-11-20, the correction batch under `L3`/`D7`: ledgers frozen with `O1`/`O7` reopened · `adc0fa7fc`; the corpus cases landed red (52 pass / 4 fail) · `7c64cba51`; the runner fix green on both runtimes (56/56) · `6745ee932`; corrected checks, receipts and this verification (`E12`–`E14`, `G4`, `G5`) land here with `O1`, `O7`, `O17`, `O18` flipped `verified` on their foreground validators.
 
-## Next
-
-The owner's external verdict on the diff.
-
 ## References
 
 - Issue [#598](https://github.com/gtrabanco/agentic-workflow/issues/598) — closed
@@ -365,6 +245,63 @@ The owner's external verdict on the diff.
 - `skills/unit-lane/references/TESTS.md` — the tag grammar and the
   deletion-vs-weakening boundary.
 - `docs/workflow/GATE_INVENTORY.md` — the budget row this unit declares.
+
+## Issue
+
+`#598` — `NEW FEATURE: test-estate sweep of the current repo — per-suite
+keep/merge/delete verdicts with evidence + measured suite and pre-push speedup`.
+The unit dir is `docs/features/598-test-estate-sweep/` because the roadmap row
+this issue already carries (`docs/ROADMAP.md:181`) links this path; creating the
+doc anywhere else would leave that hand-owned row pointing at nothing, and a
+roadmap row is never hand-edited to match a folder (`D1`).
+
+## Surfaces
+
+- `scripts`
+- `packages/agentic-workflow`
+- `docs`
+
+## Retirements
+
+Strictly additive until a deletion is adjudicated: the emitter, the baseline
+artifact and the budget row are new surfaces, and each row's consumer is named
+here rather than promised.
+
+| added surface | how it is consumed from day one |
+|---|---|
+| `packages/agentic-workflow/src/test-obligation-tags/index.mjs` → `--estate` | the committed `estate.md` is its output; the sibling suite pins all four modes |
+| `docs/features/598-test-estate-sweep/estate.md` | the baseline future units compare against (S6); regenerated, never typed |
+| `docs/workflow/GATE_INVENTORY.md` → the `test-obligation-tags` row's estate claim | `prose-gate-inventory` resolves the row against the suite it cites |
+
+A deletion retired from the estate carries its own row in `estate.md` and its own
+commit (`S3`); no deletion is planned at cut, and the adjudication in `estate.md`
+§ Adjudication records why each fired standard was kept or removed.
+
+## Risk tier
+
+Computed, never chosen:
+
+```
+bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --paths scripts/test-obligation-tags.test.mjs,packages/agentic-workflow/src/test-obligation-tags/index.mjs,docs/workflow/GATE_INVENTORY.md,docs/features/598-test-estate-sweep/SPEC.md
+```
+
+- **Tier** — `standard` · **Task Size** — `standard`
+- **Reason** — `executable-content` (2 escalating paths, 2 inert)
+- **Named high-risk item** — `none — not a high-tier unit`
+
+## Future
+
+None deferred.
+
+## Triaged steps
+
+This unit is applied inline on the owner's local-workflow instruction, which
+substitutes for the lane's plan step; the plan is `## Tasks` above and the ledger
+freeze below, never a re-derived step list:
+
+```text
+docs → implement → tests → evidence
+```
 
 ## Branch
 

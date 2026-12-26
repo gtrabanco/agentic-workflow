@@ -12,16 +12,11 @@ roadmap_summary: `agentic-workflow doctor` + `setup` — one read-only checker o
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
-
-## Issue
-
-`#537` — tracked issue in the project's forge. The PR must close it via
-`Closes #537` in the body.
 
 ## Specs
 
@@ -74,116 +69,6 @@ requirement | **S<n>[a-z]? — <title>.** | one requirement; the id is what a ta
 quote | > <the requester's words, verbatim> | the requirement's own text, unedited apart from a marked elision
 correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
 ```
-
-## Impact
-
-What the change touches beyond the new module:
-
-- **The bin's surface is shared.** `packages/agentic-workflow/test/cli.surface.test.mjs`
-  pins the bin's usage line to the crate README token for token and demands one
-  Commands row per dispatched subcommand, so `doctor` and `setup` enter all
-  three places in the same change.
-- **`scripts/setup-env.mjs` is a shipped contract.** Its `--check` output and
-  exit codes are pinned by `scripts/setup-env.test.mjs`; the carrier route is an
-  added mode, and the existing mode's bytes must not move (differential check).
-- **`skills/init-workspace` is a consumption surface**, not a second detector:
-  its discovery step names the envelope and stops re-deriving per-tool state.
-- **Two normative tables change**: `AGENTS.md`'s `normative-surfaces@1` gains the
-  four new surfaces, `docs/workflow/GATE_INVENTORY.md` gains the carrier rows —
-  and the guide's `machineLines` budget re-pin follows, since that gate refuses
-  an un-re-pinned machine block.
-- **`docs/ROADMAP.md` row 537** moves out of `idea` through the crate's writer,
-  and `docs/generated/**` is re-rendered by its emitter, never by hand.
-- **What stops being true**: the research note's "gaps the spike surfaced"
-  become checked surfaces; `setup-env.mjs`'s hardcoded engram/bun/serena routes
-  stay where they are (the doctor names routes from the documented inventory and
-  never runs a package manager), so no prose about those routes is retired here.
-
-## Retirements
-
-Strictly additive: nothing is retired. The surfaces this unit adds and their
-named consumers (the anti-divergence inventory, so each added surface has a
-consumer rather than an orphan):
-
-| added surface | named consumer |
-|---|---|
-| `src/doctor/*.mjs` (checker + wizard) | the bin's `doctor` and `setup` subcommands |
-| the `doctor@1` envelope | `scripts/setup-env.mjs --doctor`, `skills/init-workspace` discovery step |
-| `DOCTOR_CHECK_STATUSES` / `INSTALL_ROUTES` / `WIZARD_MOVES` | the drift gate's `normative-surfaces@1` rows |
-| `tool-inventory@1` (crate README block) | the checker's own inventory parser (the doctor refuses when the doc and the probes disagree) |
-| `COMPANION_PAIRINGS` (crate) | the `gentle-engram` check's curated pair |
-
-`git diff origin/main...HEAD -- packages scripts skills template .changeset README.md AGENTS.md docs/workflow docs/generated docs/ROADMAP.md | rg -ci retire` → 0 by construction: no name is removed. (The whole-diff count is 4 — every hit this section's own prose; the bare `<this change>` spelling was self-referential, external verify 2026-11-15.)
-
-## Non-goals
-
-- Substitutibility of third-party tools by user preference (S10) — no new config
-  key, so the unified-config four questions are not opened by this unit.
-- Session-level diagnostics and engram ownership (S10): the doctor reports the
-  pointer, the pi extension keeps owning the decision.
-- PI WEB daemon inspection or repair (S10).
-- Ceremony, sensor or skill migration (S10).
-- The wizard never installs a package: the closed vocabulary names the route and
-  the exact command; running a host package manager stays an operator action
-  (S3's `instruct-only`). This is the deliberate boundary the 2026-11-13 spike
-  drew and it keeps the wizard's write surface file-scoped.
-
-## Risk tier
-
-- **Tier** — `standard` · **Task Size** — `large` (the issue's own size; the
-  work is new read-only code plus a consent-gated writer, no schema change)
-- **Named high-risk item** — none — not a high-tier unit. The one mutating path
-  (the wizard's delegated installers) is bound by explicit consent, a recorded
-  ledger row, and a re-verify with the same checker, and it is exercised in
-  scratch fixtures before the live tree.
-
-## Future
-
-none
-
-## Future cost
-
-- **The `tool-inventory@1` block is a contract.** Whoever adds or removes a
-  checked surface updates the crate README row and the probe registry in the
-  same change; the suite refuses either half alone. Binds: future doctor work.
-- **The companion↔core pairing table is maintainer-owned.** A `gentle-engram`
-  release that needs a different `engram` core updates
-  `COMPANION_PAIRINGS` in the same release; the check reports a mismatch as an
-  advisory, never a failure, so a stale row is visible rather than blocking.
-  Binds: the release that bumps either side.
-- **The check-status, install-route and wizard-move vocabularies are published.**
-  A new value enters the source const, the normative-surface row already covers
-  it, and no second list may restate it. Binds: future doctor work.
-
-## Applicable tests
-
-- `packages/agentic-workflow/test/doctor.checks.test.mjs` — the checker's
-  contract with injected probes: every status, the version-pair mismatch, the
-  applicability rule, the advisory rule, the exit mapping.
-- `packages/agentic-workflow/test/doctor.inventory.test.mjs` — the documented
-  inventory and the probes agree in both directions, and a drift refuses.
-- `packages/agentic-workflow/test/doctor.cli.test.mjs` — the bin's surface: the
-  `doctor` envelope, its exit codes, and that it writes nothing.
-- `packages/agentic-workflow/test/doctor.wizard.test.mjs` — consent, the
-  no-overwrite rule, the delegated installer, the second run's no-op, and the
-  re-verify.
-- `scripts/setup-env.test.mjs` — the carrier mode plus the unchanged `--check`.
-
-## Known pre-existing issues
-
-- `docs/workflow/SKILL_CONTEXT_BUDGETS.json` declared `AGENTS.md`
-  `machineLines: 137` at the cut. Adding rows to `normative-surfaces@1` changed
-  that number; the re-pin shipped with this change with its source recorded,
-  exactly the procedure the manifest declares — the manifest pins 142 and
-  `bun scripts/check-skill-context.mjs --documents` is green. Affects: yes (it
-  is this unit's write).
-- `scripts/local-gate.mjs`'s shared-document merge drivers are unarmed in a
-  fresh worktree (`git config merge.agentic-shared-*.driver` unset here); that
-  is the degradation this unit detects, not a defect it introduces. Affects:
-  no — the doctor reports it, nothing in this unit arms it silently.
-- The engram server on this machine answers on `127.0.0.1:7437` with version
-  3.7.1 while the binary is 3.7.1: the pair agrees today. Affects: no — it is
-  the evidence that the pair check reports `ok` on a healthy host (PE-006).
 
 ## Acceptance criteria
 
@@ -259,121 +144,72 @@ none
   cases report `unarmed` with the driver names; the undeclared case reports
   `not-applicable` with no advisory).
 
-## Tasks
+## Impact
 
-- P1 — Freeze this unit doc, its two planning ledgers and the acceptance
-  criteria before the implementation lands (validator:
-  `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/537-deterministic-tool-doctor/SPEC.md`
-  exits 0 with a PASS verdict)
-  (Implements: S1)
-  - Relevant files: docs/features/537-deterministic-tool-doctor/SPEC.md,
-    docs/features/537-deterministic-tool-doctor/planning-evidence.md,
-    docs/features/537-deterministic-tool-doctor/planning-obligations.md
-- P2 — RED corpus first: the four `doctor.*.test.mjs` suites land as checks
-  observed failing on the pre-change tree, and the red run is recorded in
-  `## Log` before any module exists (validator: `bun test test/doctor.checks.test.mjs
-  test/doctor.inventory.test.mjs test/doctor.wizard.test.mjs test/doctor.cli.test.mjs`
-  exits 0 only after P3–P5, and the red run's failure is recorded as an `E`
-  line)
-  (Implements: S2, S4, S9)
-  - Relevant files: packages/agentic-workflow/test/doctor.checks.test.mjs,
-    packages/agentic-workflow/test/doctor.inventory.test.mjs,
-    packages/agentic-workflow/test/doctor.wizard.test.mjs,
-    packages/agentic-workflow/test/doctor.cli.test.mjs
-- P3 — The vocabulary and the documented inventory: `vocabulary.mjs` publishes
-  the three closed sets plus the contract id and the curated companion pair;
-  `inventory.mjs` parses the crate README's `tool-inventory@1` block and
-  refuses a document that disagrees with the probe registry (validator:
-  `bun test test/doctor.inventory.test.mjs` exits 0)
-  (Implements: S5, S8)
-  - Relevant files: packages/agentic-workflow/src/doctor/vocabulary.mjs,
-    packages/agentic-workflow/src/doctor/inventory.mjs,
-    packages/agentic-workflow/README.md
-- P4 — The checker: the fourteen surface probes with injectable ops, the pure
-  evaluators, the applicability rule, the advisory rule and the envelope
-  (validator: `bun test test/doctor.checks.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S9, S10)
-  - Relevant files: packages/agentic-workflow/src/doctor/checks.mjs,
-    packages/agentic-workflow/src/doctor/probes.mjs,
-    packages/agentic-workflow/src/doctor/doctor.mjs
-- P5 — The wizard plus the bin wiring: the four moves, the consent contract,
-  the delegated installer, the re-verify, the `doctor`/`setup` subcommands and
-  the usage line (validator: `bun test test/doctor.cli.test.mjs
-  test/doctor.wizard.test.mjs` exits 0)
-  (Implements: S2, S6)
-  - Relevant files: packages/agentic-workflow/src/doctor/wizard.mjs,
-    packages/agentic-workflow/bin/agentic-workflow.mjs,
-    packages/agentic-workflow/README.md
-- P6 — Differential check: the same corpus (the `doctor`/`setup` argv matrix and
-  `scripts/setup-env.mjs --check`/`--doctor`) driven against a copy of the base
-  commit and against this change in `mktemp -d`, with every difference declared
-  (validator: the harness diff contains only the declared additions — the two
-  subcommands, the carrier mode — and `scripts/setup-env.mjs --check` output is
-  byte-identical to the base, so the harness exits 0 with zero undeclared line)
-  (Implements: S2, S7)
-- P7 — The carriers: `scripts/setup-env.mjs --doctor [--json]` consumes the
-  same module, the `init-workspace` discovery step names the envelope instead of
-  re-deriving per-tool state, and `GATE_INVENTORY.md` owns the carrier rows
-  (validator: `bun test scripts/setup-env.test.mjs` exits 0 and
-  `rg -n 'doctor@1' docs/workflow/GATE_INVENTORY.md` matches ≥1)
-  (Implements: S7)
-  - Relevant files: scripts/setup-env.mjs, scripts/setup-env.test.mjs,
-    skills/init-workspace/SKILL.md,
-    skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md,
-    docs/workflow/GATE_INVENTORY.md
-- P8 — The normative surfaces and the declared docs: four
-  `normative-surfaces@1` rows, the guide's `machineLines` re-pin with its
-  source, the crate README's `doctor`/`setup` sections and the
-  `doctor-envelope@1` block, the root README's tool pointer,
-  `docs/workflow/SETUP.md`, and the changeset intent (validator:
-  `bun test scripts/normative-drift.test.mjs` exits 0 and
-  `bun scripts/check-skill-context.mjs --documents` exits 0)
-  (Implements: S5, S8, S9)
-  - Relevant files: AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json,
-    README.md, docs/workflow/SETUP.md,
-    .changeset/537-deterministic-tool-doctor.md
-- P9 — Repository state and verification: the roadmap row moves through the
-  crate's writer, the projection is re-rendered, the session entry is appended,
-  and every declared gate runs in the foreground (validator:
-  `bun scripts/local-gate.mjs` exits 0, `bun scripts/docs-generate.mjs --check`
-  exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify
-  docs/features/537-deterministic-tool-doctor/SPEC.md` exits 0)
-  (Implements: S1, S9)
-  - Relevant files: docs/ROADMAP.md, docs/generated/, docs/LOGS.md
+What the change touches beyond the new module:
 
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
+- **The bin's surface is shared.** `packages/agentic-workflow/test/cli.surface.test.mjs`
+  pins the bin's usage line to the crate README token for token and demands one
+  Commands row per dispatched subcommand, so `doctor` and `setup` enter all
+  three places in the same change.
+- **`scripts/setup-env.mjs` is a shipped contract.** Its `--check` output and
+  exit codes are pinned by `scripts/setup-env.test.mjs`; the carrier route is an
+  added mode, and the existing mode's bytes must not move (differential check).
+- **`skills/init-workspace` is a consumption surface**, not a second detector:
+  its discovery step names the envelope and stops re-deriving per-tool state.
+- **Two normative tables change**: `AGENTS.md`'s `normative-surfaces@1` gains the
+  four new surfaces, `docs/workflow/GATE_INVENTORY.md` gains the carrier rows —
+  and the guide's `machineLines` budget re-pin follows, since that gate refuses
+  an un-re-pinned machine block.
+- **`docs/ROADMAP.md` row 537** moves out of `idea` through the crate's writer,
+  and `docs/generated/**` is re-rendered by its emitter, never by hand.
+- **What stops being true**: the research note's "gaps the spike surfaced"
+  become checked surfaces; `setup-env.mjs`'s hardcoded engram/bun/serena routes
+  stay where they are (the doctor names routes from the documented inventory and
+  never runs a package manager), so no prose about those routes is retired here.
 
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
+## Non-goals
 
-### Planning evidence
+- Substitutibility of third-party tools by user preference (S10) — no new config
+  key, so the unified-config four questions are not opened by this unit.
+- Session-level diagnostics and engram ownership (S10): the doctor reports the
+  pointer, the pi extension keeps owning the decision.
+- PI WEB daemon inspection or repair (S10).
+- Ceremony, sensor or skill migration (S10).
+- The wizard never installs a package: the closed vocabulary names the route and
+  the exact command; running a host package manager stays an operator action
+  (S3's `instruct-only`). This is the deliberate boundary the 2026-11-13 spike
+  drew and it keeps the wizard's write surface file-scoped.
 
-M/L unit: the ledger is frozen beside this document as
-[`planning-evidence.md`](planning-evidence.md) (`PE-001`…`PE-014`), never
-embedded here.
+## Future cost
 
-### Obligations
+- **The `tool-inventory@1` block is a contract.** Whoever adds or removes a
+  checked surface updates the crate README row and the probe registry in the
+  same change; the suite refuses either half alone. Binds: future doctor work.
+- **The companion↔core pairing table is maintainer-owned.** A `gentle-engram`
+  release that needs a different `engram` core updates
+  `COMPANION_PAIRINGS` in the same release; the check reports a mismatch as an
+  advisory, never a failure, so a stale row is visible rather than blocking.
+  Binds: the release that bumps either side.
+- **The check-status, install-route and wizard-move vocabularies are published.**
+  A new value enters the source const, the normative-surface row already covers
+  it, and no second list may restate it. Binds: future doctor work.
 
-M/L unit: the ledger is frozen beside this document as
-[`planning-obligations.md`](planning-obligations.md) (`O1`…`O22`), never
-embedded here. Every row is `verified` before the handoff.
+## Known pre-existing issues
 
-## Triaged steps
-
-n/a — applied inline per the owner's instruction (S1): the §5 ledger freeze
-substitutes for the lane's plan step, and no repo machinery runs on this
-surgery. The declared deterministic gates (tests, lints) run in the foreground.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+- `docs/workflow/SKILL_CONTEXT_BUDGETS.json` declared `AGENTS.md`
+  `machineLines: 137` at the cut. Adding rows to `normative-surfaces@1` changed
+  that number; the re-pin shipped with this change with its source recorded,
+  exactly the procedure the manifest declares — the manifest pins 142 and
+  `bun scripts/check-skill-context.mjs --documents` is green. Affects: yes (it
+  is this unit's write).
+- `scripts/local-gate.mjs`'s shared-document merge drivers are unarmed in a
+  fresh worktree (`git config merge.agentic-shared-*.driver` unset here); that
+  is the degradation this unit detects, not a defect it introduces. Affects:
+  no — the doctor reports it, nothing in this unit arms it silently.
+- The engram server on this machine answers on `127.0.0.1:7437` with version
+  3.7.1 while the binary is 3.7.1: the pair agrees today. Affects: no — it is
+  the evidence that the pair check reports `ok` on a healthy host (PE-006).
 
 ## Log
 
@@ -481,12 +317,6 @@ surgery. The declared deterministic gates (tests, lints) run in the foreground.
   validators after the per-test spawn budget, the usage-line repair and the
   O3/AC-S4 claim re-scope; no assertion was touched.
 
-## Next
-
-Merge PR [#558](https://github.com/gtrabanco/agentic-workflow/pull/558) once the
-owner's verdict is in; the roadmap row is settled to `done` with the PR link and
-the journal aggregator on `main` consumes the fragment.
-
 ## References
 
 - Issue [#537](https://github.com/gtrabanco/agentic-workflow/issues/537) — the
@@ -500,6 +330,46 @@ the journal aggregator on `main` consumes the fragment.
 - Feature 66 (`memory probe`, issue #538) — the pi-specific half this unit
   reports a pointer to and never duplicates.
 - Issue #424 — the feedback tiers the wizard adopts.
+
+## Issue
+
+`#537` — tracked issue in the project's forge. The PR must close it via
+`Closes #537` in the body.
+
+## Retirements
+
+Strictly additive: nothing is retired. The surfaces this unit adds and their
+named consumers (the anti-divergence inventory, so each added surface has a
+consumer rather than an orphan):
+
+| added surface | named consumer |
+|---|---|
+| `src/doctor/*.mjs` (checker + wizard) | the bin's `doctor` and `setup` subcommands |
+| the `doctor@1` envelope | `scripts/setup-env.mjs --doctor`, `skills/init-workspace` discovery step |
+| `DOCTOR_CHECK_STATUSES` / `INSTALL_ROUTES` / `WIZARD_MOVES` | the drift gate's `normative-surfaces@1` rows |
+| `tool-inventory@1` (crate README block) | the checker's own inventory parser (the doctor refuses when the doc and the probes disagree) |
+| `COMPANION_PAIRINGS` (crate) | the `gentle-engram` check's curated pair |
+
+`git diff origin/main...HEAD -- packages scripts skills template .changeset README.md AGENTS.md docs/workflow docs/generated docs/ROADMAP.md | rg -ci retire` → 0 by construction: no name is removed. (The whole-diff count is 4 — every hit this section's own prose; the bare `<this change>` spelling was self-referential, external verify 2026-11-15.)
+
+## Risk tier
+
+- **Tier** — `standard` · **Task Size** — `large` (the issue's own size; the
+  work is new read-only code plus a consent-gated writer, no schema change)
+- **Named high-risk item** — none — not a high-tier unit. The one mutating path
+  (the wizard's delegated installers) is bound by explicit consent, a recorded
+  ledger row, and a re-verify with the same checker, and it is exercised in
+  scratch fixtures before the live tree.
+
+## Future
+
+none
+
+## Triaged steps
+
+n/a — applied inline per the owner's instruction (S1): the §5 ledger freeze
+substitutes for the lane's plan step, and no repo machinery runs on this
+surgery. The declared deterministic gates (tests, lints) run in the foreground.
 
 ## Branch
 

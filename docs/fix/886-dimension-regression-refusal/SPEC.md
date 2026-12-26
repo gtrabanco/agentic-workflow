@@ -14,10 +14,10 @@ ac-hash: 4b4294ffda57e6b2de2f76bf533440c17358cfebc69a0b0b37e64e89d83b2185
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -44,12 +44,6 @@ architecture-notes.md | kept
 sources.md | kept
 research.md | kept
 ```
-
-## Issue
-
-`#886` — tracked issue in the project's forge, label `bug`, severity recorded as
-`low (cosmetic / docs) — workflow friction, no correctness or shipped-behaviour
-impact`. The PR closes it via `Closes #886`.
 
 ## Specs
 
@@ -102,92 +96,6 @@ correction appends its own id and never rewrites the line it corrects.
 >
 > none
 
-## Impact
-
-- `packages/agentic-workflow/src/dimension-regression/index.mjs` — the evidence
-  leg. `inspectRange` enumerates the range's changed unit docs **and** the
-  working tree's (`git status --porcelain`), reading each path's committed text
-  (`git show HEAD:<path>`) beside its working-tree text; `evaluateEvolution`
-  judges the verdict on the committed line and returns a third fact,
-  `evidenceState` (`committed` | `uncommitted` | `none`); `renderReport` prints
-  the state; the `missing-reverification-evidence` detail is state-specific.
-- `scripts/dimension-regression.test.mjs` — the gate's sibling suite. Three new
-  cases (the no-evidence message, the uncommitted state over a real range, the
-  #874 reproducer where the unit doc sits outside the committed range) and one
-  report-shape case; the four pre-existing behaviours keep their cases.
-- `packages/agentic-workflow/README.md` — the `dimension-regression` command row
-  states the evidence states and the commit-first requirement.
-- `skills/runner-contract/references/RUNNER.md` — the runtime command table row
-  gains the same one-line statement (the shipped contract a target reads).
-- `docs/workflow/GATE_INVENTORY.md` — the gate's `statement` cell names the
-  third state; its `token` cell (`missing-reverification-evidence`) and `file`
-  cell are unchanged, so `prose-gate-inventory` keeps resolving.
-- `.changeset/886-dimension-regression-evidence-state.md` — the release intent
-  (crate patch). `docs/ROADMAP.md` `## Fixes` row via `runner roadmap fixrow`,
-  `docs/generated/**` via `runner docs-generate`.
-- No consumer parses the report: `rg -n 'dimension-regression' packages/agentic-workflow/src/runner/sensors/`
-  answers nothing (PE-003), so the added line is operator-facing only.
-
-## Surfaces
-
-- `packages/agentic-workflow`
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `runner dimension-regression` (the CLI dispatch, `src/runner/runner-commands.mjs`) | unchanged signature and exit contract; the returned `evidenceState` reaches the rendered block only | delivered — `runner-commands.mjs:103` untouched, E11 proves the CLI |
-| `local-gate` step `dimension-regression` (push-range step) | unchanged wiring `runner.dimension-regression`, `pushBase: true` | delivered — `scripts/local-gate.mjs:410-421` untouched |
-| `scripts/dimension-regression.test.mjs` (the gate's declared carrier in the gate inventory) | the three new cases land in the file the inventory row names | delivered — `docs/workflow/GATE_INVENTORY.md:66` file cell unchanged |
-
-## Non-functional requirements
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Error states | the refusal still exits 1 with one fixed block, and a usage error still exits 2 | covered — the suite's exit assertions; no new exit code |
-| Observability | the operator learns which step is missing without a second run | covered — the report line plus the finding detail (O1–O3) |
-| Security | no new input, no shell interpolation; the added `git status` call is argv-only through the existing `gitOut` helper | covered — the same redirected-argv pattern as the existing range reads |
-| Performance | one extra `git status --porcelain` and one `git show` per changed unit doc; the gate stays offline and read-only | covered — measured on the push range at E11 |
-| Accessibility, i18n-and-copy | not applicable — this is a CLI report, English-only per the repository's standing rule | n/a — no user-facing rendering surface |
-
-## Retirements
-
-None — strictly additive. The change removes no token, flag or finding code:
-`missing-reverification-evidence`, `dimension-dropped` and `carrier-missing` keep
-their names and their exit semantics, the `evidence |` line keeps its committed
-form, and the module's surface set (`DIMENSION_SURFACES`) is untouched.
-`rg -c 'evidenceState' <scope before this unit>` → 0: the new fact had no prior
-spelling to retire.
-
-## Non-goals
-
-- Option (a) of S4 ("the working tree counts"). Counting an uncommitted receipt
-  as `clean` would report a clean verdict for a range that does not carry it —
-  the push publishes commits, so the next push from a clean tree would refuse the
-  same range for a receipt nobody can find. D1 records the choice.
-- The `dimension-dropped` leg's committed-tree bias. It reads the same unit-doc
-  rows this unit's enumeration widens, but S1–S10 ask about the evidence leg
-  only; a `D` line written and not committed keeps counting only once committed.
-- The wrapped-`## Log` line. `recordsRun` reads one physical line, so a receipt
-  split across lines stays invisible (recorded under Known pre-existing issues,
-  not repaired here; since repaired by #892 — PR
-  [#904](https://github.com/gtrabanco/agentic-workflow/pull/904), 2026-12-09:
-  the reader now judges the whole entry, so this shape is read).
-- Any second gate, vocabulary, flag or exit code. No `--json` is added and the
-  usage block is unchanged.
-
-## Risk tier
-
-Computed by the crate's own classifier over this unit's declared paths at the
-cut, copied verbatim, never written from memory.
-
-- **Cut verdict** — `standard` (`reason_kind: executable-content` — 2 paths carry
-  executable content: `packages/agentic-workflow/src/dimension-regression/index.mjs`,
-  `scripts/dimension-regression.test.mjs`) · **Task Size** — `understood: true`,
-  `contained_risk: contained`, `resumable_from_diff: true`, `ceremony: unit-doc`,
-  `verification: gates` · **signals** — `[]` (`ceremony tier classify --paths …`)
-- **Named high-risk item** — none — not a high-tier unit
-
 ## Acceptance criteria
 
 - **AC1 (S8, S4)** — the refusal names the requirement: with no evidence line the
@@ -235,11 +143,48 @@ cut, copied verbatim, never written from memory.
   unit dir is diagnosed, never collapsed into `none`: the same command exits 0 with
   `an untracked unit dir receipt reports uncommitted, not none` (O14).
 
-## Future
+## Impact
 
-none — nothing was deferred. The wrapped-`## Log` line and the `dimension-dropped`
-leg's committed-tree read are recorded under Known pre-existing issues with
-`does-not-affect`/`affects` verdicts, not as deferred rows of this unit.
+- `packages/agentic-workflow/src/dimension-regression/index.mjs` — the evidence
+  leg. `inspectRange` enumerates the range's changed unit docs **and** the
+  working tree's (`git status --porcelain`), reading each path's committed text
+  (`git show HEAD:<path>`) beside its working-tree text; `evaluateEvolution`
+  judges the verdict on the committed line and returns a third fact,
+  `evidenceState` (`committed` | `uncommitted` | `none`); `renderReport` prints
+  the state; the `missing-reverification-evidence` detail is state-specific.
+- `scripts/dimension-regression.test.mjs` — the gate's sibling suite. Three new
+  cases (the no-evidence message, the uncommitted state over a real range, the
+  #874 reproducer where the unit doc sits outside the committed range) and one
+  report-shape case; the four pre-existing behaviours keep their cases.
+- `packages/agentic-workflow/README.md` — the `dimension-regression` command row
+  states the evidence states and the commit-first requirement.
+- `skills/runner-contract/references/RUNNER.md` — the runtime command table row
+  gains the same one-line statement (the shipped contract a target reads).
+- `docs/workflow/GATE_INVENTORY.md` — the gate's `statement` cell names the
+  third state; its `token` cell (`missing-reverification-evidence`) and `file`
+  cell are unchanged, so `prose-gate-inventory` keeps resolving.
+- `.changeset/886-dimension-regression-evidence-state.md` — the release intent
+  (crate patch). `docs/ROADMAP.md` `## Fixes` row via `runner roadmap fixrow`,
+  `docs/generated/**` via `runner docs-generate`.
+- No consumer parses the report: `rg -n 'dimension-regression' packages/agentic-workflow/src/runner/sensors/`
+  answers nothing (PE-003), so the added line is operator-facing only.
+
+## Non-goals
+
+- Option (a) of S4 ("the working tree counts"). Counting an uncommitted receipt
+  as `clean` would report a clean verdict for a range that does not carry it —
+  the push publishes commits, so the next push from a clean tree would refuse the
+  same range for a receipt nobody can find. D1 records the choice.
+- The `dimension-dropped` leg's committed-tree bias. It reads the same unit-doc
+  rows this unit's enumeration widens, but S1–S10 ask about the evidence leg
+  only; a `D` line written and not committed keeps counting only once committed.
+- The wrapped-`## Log` line. `recordsRun` reads one physical line, so a receipt
+  split across lines stays invisible (recorded under Known pre-existing issues,
+  not repaired here; since repaired by #892 — PR
+  [#904](https://github.com/gtrabanco/agentic-workflow/pull/904), 2026-12-09:
+  the reader now judges the whole entry, so this shape is read).
+- Any second gate, vocabulary, flag or exit code. No `--json` is added and the
+  usage block is unchanged.
 
 ## Future cost
 
@@ -247,26 +192,6 @@ leg's committed-tree read are recorded under Known pre-existing issues with
 |---|---|
 | An evidence receipt is a committed fact: a gate never reports `clean` for a receipt the pushed range does not carry | every future receipt leg of a push-range gate |
 | A state the operator can be in is named in the report, never collapsed into its neighbour — "not there" and "not committed yet" are different answers | every future gate refusal message |
-
-## Applicable tests
-
-The set is derived, never guessed: `runner test-impact --base origin/main --paths
-packages/agentic-workflow/src/dimension-regression/index.mjs
-scripts/dimension-regression.test.mjs` answers `TEST IMPACT — targeted`, 2 suites,
-`symbols: EVIDENCE_STATES`, `sources: path` (E7).
-
-- `scripts/dimension-regression.test.mjs` — the gate's sibling suite, the file the
-  gate inventory names as the carrier. It gains the five cases this unit's
-  acceptance criteria name and keeps its twelve pre-existing cases unchanged.
-- `scripts/single-repo-leaks.test.mjs` — derived, not chosen: the census reads the
-  crate's published surfaces and the module's new export is one, so the suite that
-  judges that surface re-runs.
-
-The gate-bearing docs surfaces (`runner skill-context`, `runner skill-context
---documents`, `runner prose-gate-inventory`) and the unit-doc readers
-(`phase-lint`, `unit-lineage --stage plan`, `scaffold-contract authoring`) run as
-validators of their own obligations rather than as derived suites, and the
-repo-wide gate is E8.
 
 ## Known pre-existing issues
 
@@ -298,98 +223,6 @@ repo-wide gate is E8.
   row is written by `ceremony roadmap row-upsert` and verified by
   `roadmap-settle`), and it is not repaired here: it is the bare-number key
   family issue #843 already owns. Recorded for the owner.
-
-## Tasks
-
-- P1 — Cut this unit doc with its embedded planning ledgers and register the
-  `## Fixes` row through the writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/886-dimension-regression-refusal/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12)
-- P2 — Land the suite cases alone and observe them failing on the missing
-  behaviour (validator: `bun test scripts/dimension-regression.test.mjs` exits 1 with the new cases named in the failure output)
-  (Implements: S8, S9, S10)
-- P3 — Implement the evidence state in the module: tree-wide unit-doc
-  enumeration, committed-vs-working judgement, state-specific detail and report
-  line (validator: `bun test scripts/dimension-regression.test.mjs` exits 0)
-  (Implements: S1, S4, S5, S6, S8, S9, S10)
-- P4 — Ship the prose currency: the module header, the crate README row, the
-  runner-contract row and the gate inventory statement (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs prose-gate-inventory` exits 0)
-  (Implements: S4, S6, S7)
-- P5 — Verify and settle: the differential against the base module, the gate,
-  the changeset, the projections and the roadmap row (validator: `bun scripts/local-gate.mjs` prints `PASS`)
-  (Implements: S11, S12)
-  - Relevant files: docs/fix/886-dimension-regression-refusal/SPEC.md, .changeset/886-dimension-regression-evidence-state.md, docs/ROADMAP.md
-- P6 — Run the correction batch over the 2026-12-08 EXTERNAL VERIFY receipt: declare
-  the session journal fragment in the locality claim, judge the D-decision leg on the
-  published side, diagnose a receipt in a never-committed unit dir, refresh `## Next`
-  and the runner-contract flags (validator: `bun test scripts/dimension-regression.test.mjs`
-  exits 0 with the three new cases)
-  (Implements: S6, S7, S10, S11)
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | the evidence leg enumerates unit docs from the **committed** changed-path set only: `inspectRange` filters `changedPaths` (`git diff --name-only <base>..HEAD`) to `docs/(features\|fix)/*/SPEC.md`, so a unit doc the range does not name is never read — while `readTree` itself already reads the **filesystem** (`fs.readFileSync`), not git | `packages/agentic-workflow/src/dimension-regression/index.mjs` (`inspectRange`, `readTree`); the read landed at `9016eaf23` (2026-11-20), before #874's `ca8efc963` cut; fixture pair E1/E2 | current | O1, O2, O5, AC8 |
-| PE-002 | repository | the two states are incoherent today: with the unit doc **inside** the committed range an uncommitted E line already renders `clean`, while the same uncommitted line for a doc **outside** the range renders `none` | fixture E2 (`evidence \| docs/fix/001-x/SPEC.md`, `verdict \| clean`) vs fixture E1 (`evidence \| none`, `verdict \| refused`) | current | D1, O3, O4 |
-| PE-003 | repository | nothing parses the gate's report or its finding codes outside this module and its sibling suite: the codes are local strings, no schema vocabulary publishes them, and no sensor reads the block | `rg -n 'dimension-regression' packages/agentic-workflow/src/runner/sensors/` → 0 hits; `rg -n 'missing-reverification-evidence' packages/agentic-workflow-schema/src` → 0 hits | current | O3, O8 |
-| PE-004 | repository | the gate inventory's row for this gate carries `file: scripts/dimension-regression.test.mjs` and `token: missing-reverification-evidence`, and `prose-gate-inventory` refuses a row whose token is absent from that file | `docs/workflow/GATE_INVENTORY.md:66`; `runner prose-gate-inventory` (E10) | current | O8, O9 |
-| PE-005 | tool-behaviour | `git diff --name-only <base>..HEAD` never reports a working-tree-only modification — git's two-dot range is commit-to-commit — so a written-but-uncommitted receipt is invisible to a reader that enumerates through it | fixture E1 (the modified `docs/fix/001-x/SPEC.md` absent from `git diff`'s output, present in `git status --porcelain`) | current | O5 |
-| PE-006 | environment | the worktree runs bun `1.4.6` with the workspace installed (169 packages), so the suite runs bun-first with the node fallback the gate pins | `bun install` · `bun --version` (E0) | current | O6, O7 |
-| PE-007 | repository | the D-decision leg reads `doc.text` (the working tree) while this unit's enumeration widening feeds it unit docs outside the committed range, so an uncommitted `D` line in an outside-range doc cleared `dimension-dropped` at head and refused at base — the modality D1 gave the evidence leg never reached this leg | `packages/agentic-workflow/src/dimension-regression/index.mjs:147` (`decisionNames(doc.text, id)`) vs `:227` (set union); the differential probe — base `a14c799e7` exit 1 `dimension-dropped`, head `dde8e42a6` exit 0 `clean` on the same fixture | current | O13, D2, AC9 |
-| PE-008 | tool-behaviour | `git status --porcelain` collapses a wholly-untracked directory to `?? <dir>/`, which fails the `UNIT_DOC` pattern, so a receipt written into a never-committed unit dir never entered the unit-doc set and answered `none` | probe at head: status `?? docs/fix/777-z/` with the receipt inside, CLI `evidence | none` (advisory A4) | current | O14, AC10 |
-| PE-009 | repository | the runner-contract row advertises `[--json]` while the command refuses it with exit 2 — identical at base, the flag cell this unit did not touch | `bun packages/agentic-workflow/bin/agentic-workflow.mjs dimension-regression --json` → exit 2 `unknown argument --json`; `git show origin/main:skills/runner-contract/references/RUNNER.md` carries the same flags | current | O16 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S8, S4(b) | the `missing-reverification-evidence` refusal names the requirement that the evidence line must be committed before the gate sees it | P1 | P3 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 and the case `no evidence line names the commit-first requirement` is reported passing | the case name and the assertion readout in an E line (E4) | verified |
-| O2 | S9, S3 | a case covers the "evidence written but uncommitted" state and asserts the documented behaviour (refused, with the explanatory message) | P1 | P3 | execute-phase | the same command exits 0 and the case `uncommitted evidence is refused naming the commit step` is reported passing | the case name in an E line (E4) | verified |
-| O3 | S10 | the rendered report distinguishes "no evidence line exists" from "evidence line exists but is not committed" from a committed one | P1 | P3 | execute-phase | the same command exits 0 and the case `the report names the evidence state` asserts the three renderings | the three observed lines in an E line (E4, E5) | verified |
-| O4 | S4(b), S1, S5 | the verdict judges the committed tree: an evidence line present only in the working tree never yields `verdict \| clean` | P1 | P3 | execute-phase | the suite's CLI case `the CLI refuses an uncommitted evidence line` exits 1 and prints `^verdict \| refused$` | the command, exit and the refused block in an E line (E4, E5) | verified |
-| O5 | S2, S3 (steps 3–4) | the #874 reproducer — a unit doc outside the committed range whose working-tree `## Log` records the run — is reported `uncommitted`, not `none` | P1 | P3 | execute-phase | the suite case `the #874 reproducer reports uncommitted, not none` exits 0 and asserts `^evidence \| uncommitted · ` | the case name and the rendered line in an E line (E4, E5) | verified |
-| O6 | S3 (step 5) | committing the line turns the same range clean — the documented order still ends `clean` | P1 | P3 | execute-phase | the suite case `the CLI is clean once the unit records the re-verification run` exits 0 and prints `^verdict \| clean$` | the case name in an E line (E4) | verified |
-| O7 | regression scope | every previously working behaviour holds: `not-applicable`, refused-without-evidence, `dimension-dropped`, `carrier-missing` | P1 | P3 | execute-phase | the same suite exits 0 with those four pre-existing cases passing | the suite's pass/fail readout in an E line (E3, E4) | verified |
-| O8 | S4, S6, S7 | the published prose states the evidence states and the commit-first requirement: the module header, the crate README row, the runner-contract row and the inventory statement | P1 | P4 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS` and `rg -c 'uncommitted' packages/agentic-workflow/README.md skills/runner-contract/references/RUNNER.md` matches at least 1 in each file | both results in an E line (E6) | verified |
-| O9 | S7, S11 | the change is local to the crate module, its suite and the declared docs: no other producer, no second gate, no rewritten projection | P1 | P5 | execute-phase | `git diff --name-only origin/main...HEAD` lists only the declared paths | the path list in an E line (E9) | verified |
-| O10 | repository indexes | the roadmap row is written by the writer and the projections regenerate from the tree | P1 | P5 | execute-phase | `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` prints `verdict PASS` and `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | both verdicts in an E line (E10) | verified |
-| O11 | release intent | a changeset declares the crate's patch and its body carries the why | P1 | P5 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/886-dimension-regression-evidence-state.md` exits 0 | the lint output in an E line (E10) | verified |
-| O12 | external-verify B1 (S7, S11) | the locality claim declares the session journal fragment the branch ships: the head path list is exactly AC7's declared set | P6 | P6 | execute-phase | `git diff --name-only origin/main...HEAD` lists only paths AC7 declares | the path list in an E line (E11) | verified |
-| O13 | external-verify B2 (S6, D1) | the D-decision leg judges the published side: an uncommitted `D` line never clears `dimension-dropped`, in or out of the committed range | P6 | P6 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `an uncommitted decision line never clears a dropped dimension` and `the CLI refuses a decision cleared only by an uncommitted line` | both case names in an E line (E12) | verified |
-| O14 | external-verify A4 (S10, S4) | a receipt written into a never-committed unit dir reports `uncommitted`, never `none` | P6 | P6 | execute-phase | `bun test scripts/dimension-regression.test.mjs` exits 0 with `an untracked unit dir receipt reports uncommitted, not none` | the case name in an E line (E12) | verified |
-| O15 | external-verify A3 (S1) | `## Next` names the unit's actual next action, not a completed phase | P6 | P6 | execute-phase | `rg -n -A3 '^## Next' docs/fix/886-dimension-regression-refusal/SPEC.md` prints the heading and a body that names the correction-batch handoff (the anchored pattern cannot match this ledger row) | the printed section in an E line (E13) | verified |
-| O16 | external-verify A5 (S7) | the runner-contract row states only flags the command accepts — no advertised `--json` | P6 | P6 | execute-phase | `rg -n 'dimension-regression \[--base <ref>\] \[--root <dir>\] \[--remote <name>\]' skills/runner-contract/references/RUNNER.md` matches 1 and that line carries no `[--json]` | the row text in an E line (E13) | verified |
-
-## Triaged steps
-
-> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
-> --triage 886-dimension-regression-refusal` after the doc was cut:
-
-```
-TRIAGE — 886-dimension-regression-refusal (fix)
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/886-dimension-regression-refusal
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .agentic-workflow/relays/886-dimension-regression-refusal/ (charter → docs/fix/886-dimension-regression-refusal/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 886-dimension-regression-refusal P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/886-dimension-regression-refusal/status.md then dispatch_relay(packet: ".agentic-workflow/relays/886-dimension-regression-refusal", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
-```
-
-The lane runs inline (the owner's local apply workflow): no Relay packet is cut
-for this unit and the `relay-next`/`relay-seam` addendum is not acted on — the
-review step is the owner's external verification, and the deterministic readers
-(`phase-lint`, `unit-lineage`, `scaffold-contract`, `roadmap-settle`,
-`docs-generate --check`) still run over the document.
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`, no fold cycle), so neither writer of the
-`review-findings` truth class ran over it. The owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -471,11 +304,6 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E12** — 2026-12-08, the B2/A4 recheck and its red-first pair: the three reproducers landed alone at `d39035463` observed **exit 1 · 17 pass / 3 fail** (each new case failing on the missing behaviour, the 17 pre-existing green), the repair at `28f5cf2a9` observed `bun test scripts/dimension-regression.test.mjs` · **exit 0 · 20 pass / 0 fail** — `an uncommitted decision line never clears a dropped dimension`, `the CLI refuses a decision cleared only by an uncommitted line` and `an untracked unit dir receipt reports uncommitted, not none` all pass (O13, O14, AC9, AC10). The differential (§6) over nine fixture states, base `a14c799e7` vs the fixed tree: byte-identical on the committed-receipt, not-applicable and committed-`D` control states; the asked-for deltas only (#886's uncommitted states, A4's untracked dir); B2's shape returns to base behaviour (both refuse `dimension-dropped`); the two deltas D2 discloses are exactly two — an uncommitted `D` inside the range now refuses, a published `D` outside the range now counts — and nothing else moved.
 - **E13** — 2026-12-08, the text-currency and close-out recheck: `rg -n -A3 '^## Next' docs/fix/886-dimension-regression-refusal/SPEC.md` prints the heading and the correction-batch handoff (O15's first frozen pattern matched its own ledger row — amended before its first run, disclosed here); `rg -n 'dimension-regression \[--base <ref>\] \[--root <dir>\] \[--remote <name>\]' skills/runner-contract/references/RUNNER.md` matches 1 with no `[--json]` on the line (O15, O16, A3, A5). The derived set (`runner test-impact --base origin/main` over the four touched paths) stays `targeted · 2 suites`, both green: `dimension-regression` 20/0 and — with the ambient embedding exports stripped, issue #885's env and G1's isolation — `single-repo-leaks` 15/15. The repo gate at the batch head: `local-gate` · **PASS — 22 step(s) in 961s** (root-suite exit 0 in 288s, both crate legs green).
 
-## Next
-
-Hand the correction batch over the 2026-12-08 EXTERNAL VERIFY receipt (P6) to
-the owner as the external verifier; the diff is theirs to judge.
-
 ## References
 
 Issue [#886](https://github.com/gtrabanco/agentic-workflow/issues/886) · the field
@@ -485,6 +313,83 @@ introducing unit, [590-coverage-gap-audit](../../features/590-coverage-gap-audit
 · the leak repair that gave it a carrier row, [717-audit-single-repo-leaks](../717-audit-single-repo-leaks/SPEC.md)
 · `docs/workflow/GATE_INVENTORY.md` (its row) ·
 `skills/pre-execution-review/references/LEDGERS.md` (the ledger shapes).
+
+## Issue
+
+`#886` — tracked issue in the project's forge, label `bug`, severity recorded as
+`low (cosmetic / docs) — workflow friction, no correctness or shipped-behaviour
+impact`. The PR closes it via `Closes #886`.
+
+## Surfaces
+
+- `packages/agentic-workflow`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `runner dimension-regression` (the CLI dispatch, `src/runner/runner-commands.mjs`) | unchanged signature and exit contract; the returned `evidenceState` reaches the rendered block only | delivered — `runner-commands.mjs:103` untouched, E11 proves the CLI |
+| `local-gate` step `dimension-regression` (push-range step) | unchanged wiring `runner.dimension-regression`, `pushBase: true` | delivered — `scripts/local-gate.mjs:410-421` untouched |
+| `scripts/dimension-regression.test.mjs` (the gate's declared carrier in the gate inventory) | the three new cases land in the file the inventory row names | delivered — `docs/workflow/GATE_INVENTORY.md:66` file cell unchanged |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Error states | the refusal still exits 1 with one fixed block, and a usage error still exits 2 | covered — the suite's exit assertions; no new exit code |
+| Observability | the operator learns which step is missing without a second run | covered — the report line plus the finding detail (O1–O3) |
+| Security | no new input, no shell interpolation; the added `git status` call is argv-only through the existing `gitOut` helper | covered — the same redirected-argv pattern as the existing range reads |
+| Performance | one extra `git status --porcelain` and one `git show` per changed unit doc; the gate stays offline and read-only | covered — measured on the push range at E11 |
+| Accessibility, i18n-and-copy | not applicable — this is a CLI report, English-only per the repository's standing rule | n/a — no user-facing rendering surface |
+
+## Retirements
+
+None — strictly additive. The change removes no token, flag or finding code:
+`missing-reverification-evidence`, `dimension-dropped` and `carrier-missing` keep
+their names and their exit semantics, the `evidence |` line keeps its committed
+form, and the module's surface set (`DIMENSION_SURFACES`) is untouched.
+`rg -c 'evidenceState' <scope before this unit>` → 0: the new fact had no prior
+spelling to retire.
+
+## Risk tier
+
+Computed by the crate's own classifier over this unit's declared paths at the
+cut, copied verbatim, never written from memory.
+
+- **Cut verdict** — `standard` (`reason_kind: executable-content` — 2 paths carry
+  executable content: `packages/agentic-workflow/src/dimension-regression/index.mjs`,
+  `scripts/dimension-regression.test.mjs`) · **Task Size** — `understood: true`,
+  `contained_risk: contained`, `resumable_from_diff: true`, `ceremony: unit-doc`,
+  `verification: gates` · **signals** — `[]` (`ceremony tier classify --paths …`)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — nothing was deferred. The wrapped-`## Log` line and the `dimension-dropped`
+leg's committed-tree read are recorded under Known pre-existing issues with
+`does-not-affect`/`affects` verdicts, not as deferred rows of this unit.
+
+## Triaged steps
+
+> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
+> --triage 886-dimension-regression-refusal` after the doc was cut:
+
+```
+TRIAGE — 886-dimension-regression-refusal (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/886-dimension-regression-refusal
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/886-dimension-regression-refusal/ (charter → docs/fix/886-dimension-regression-refusal/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 886-dimension-regression-refusal P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/886-dimension-regression-refusal/status.md then dispatch_relay(packet: ".agentic-workflow/relays/886-dimension-regression-refusal", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+```
+
+The lane runs inline (the owner's local apply workflow): no Relay packet is cut
+for this unit and the `relay-next`/`relay-seam` addendum is not acted on — the
+review step is the owner's external verification, and the deterministic readers
+(`phase-lint`, `unit-lineage`, `scaffold-contract`, `roadmap-settle`,
+`docs-generate --check`) still run over the document.
 
 ## Branch
 

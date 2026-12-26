@@ -17,16 +17,11 @@ roadmap_summary: Issue [#269](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
-
-## Issue
-
-`#269` — tracked issue in the project's forge. The PR closes it via `Closes #269`
-in the body.
 
 ## Specs
 
@@ -64,80 +59,6 @@ around the diff; (3) `triage-issue`/replan start from the affected-file set;
 (4) the never-authority discipline is mechanically enforced; (5) the ask-first,
 never-root `rg` bootstrap installer ships in the runner crate; (6) the measured
 delta is recorded as evidence.
-
-## Impact
-
-- `skills/execute-phase/SKILL.md`, `skills/review-change/SKILL.md`,
-  `skills/triage-issue/SKILL.md` gain new contract prose — context budgets
-  (`bun scripts/check-skill-context.mjs`) and the golden-fixture smoke
-  (`scripts/golden-fixture.test.mjs`) must stay green; `skill-lint` re-lints all
-  three.
-- `scripts/relevant-files.mjs` is a new repo script with a sibling suite
-  (red-first rule, `scripts/structural-sibling-pins.test.mjs` reads the tree).
-- `packages/agentic-workflow` gains the `provision` subcommand: the bin's usage
-  token list is pinned by `packages/agentic-workflow/test/cli.surface.test.mjs`
-  and mirrored in the crate README's usage line + Commands row — both move
-  together.
-- `template/` is untouched except `.gitignore` policy: the installer itself
-  appends the `.agentic-workflow/bin/` entry (the template carries no `.gitignore`
-  scaffold to amend).
-- Consumers: the lane's plan step already writes the lists
-  (`skills/unit-lane/references/PLAN.md`); the schema package and the four
-  packages' APIs are untouched.
-
-## Retirements
-
-none — the change only attaches consumption to surfaces that already exist; the
-issue's own retired half (the duplicated `bump-skill` naming) was retired by
-D-40-14 in a prior unit, and nothing in this change supersedes a shipped helper.
-
-## Non-goals
-
-- JEV / system-one decisions (parked by owner; see the evaluation record).
-- Embeddings and the retrieval index → #192; graph layer (co-change / link /
-  LSP-reference graphs) → #192 amplification.
-- The install wizard command itself (future runner/AWL work; this unit ships
-  only the `rg` bootstrap it can call).
-- Model routing / tier selection → #201.
-- Re-opening `feat/80-efficient-context-targeting` or rescuing the stale
-  `origin/feat/69-efficient-context-targeting` SPEC (owner decision 2026-11-10).
-
-## Risk tier
-
-- **Tier** — `high` · **Task Size** — understood, contained risk named, resumable
-  from diff (ceremony: unit-doc+review-change; verification: review-change)
-- **Named high-risk item** — "1 path(s) touch a named high-risk surface:
-  destructive (packages/agentic-workflow/bin/agentic-workflow.mjs ·
-  ../src/doc/retrieval.mjs · (module-level))"
-
-## Future
-
-- `<open>` — a wizard `init`/`setup` command in the runner crate that runs this
-  bootstrap with the other tools (shared provisioning module with #219's
-  pattern). Recorded in issue #269; out of scope here.
-
-## Future cost
-
-- Every new skill-facing contract prose change re-arms the context budgets and
-  the golden-fixture smoke as its standing gate (binds future editors of the
-  three touched skills and of `scripts/relevant-files.mjs`).
-
-## Applicable tests
-
-- `scripts/relevant-files.test.mjs` (new, red-first) — read-set tool + prose pins
-- `packages/agentic-workflow/test/provision.cli.test.mjs` (new, red-first),
-  `packages/agentic-workflow/test/cli.surface.test.mjs` (extended)
-- `scripts/golden-fixture.test.mjs`, `bun scripts/check-skill-context.mjs`,
-  `node scripts/run-root-suite.mjs` (gates)
-
-## Known pre-existing issues
-
-- The stale `origin/feat/69-efficient-context-targeting` branch carries a
-  diverged (no-merge-base) history — does-not-affect (never merged; left
-  untouched by decision).
-- `bun test` reports two pre-existing environment reds recorded by session
-  #443/#284 (node-binary absent legs) — does-not-affect (bun-first invocations
-  only).
 
 ## Acceptance criteria
 
@@ -181,65 +102,51 @@ One observable, testable criterion per `S#`, each naming the check that proves i
   the foreground, plus `bun scripts/check-skill-context.mjs` exits 0 and
   `node scripts/run-root-suite.mjs` exits 0.
 
-## Tasks
+## Impact
 
-- P1 — Freeze the planning ledgers: this SPEC with verbatim S1–S3, `planning-evidence.md`, `planning-obligations.md`, and register the triage block (validator: `bun scripts/phase-lint.mjs docs/features/80-efficient-context-targeting/SPEC.md` prints `verdict PASS`)
-  (Implements: S1)
-  - Relevant files: docs/fix/_TEMPLATE/SPEC.md, docs/fix/443-doc-index-auto-hybrid/SPEC.md
-- P2 — RED commit: `scripts/relevant-files.test.mjs` (read-set tool contract, prose pins for the three skills, never-authority discipline cases) observed failing on the missing module (validator: `bun test scripts/relevant-files.test.mjs` exits 1 with ERR_MODULE_NOT_FOUND)
-  (Implements: S3)
-  - Relevant files: scripts/unit-doc-phases.mjs, scripts/phase-lint.mjs
-- P3 — Implement `scripts/relevant-files.mjs` (parse via `unit-doc-phases`, `--phase P<k>` read-set mode, discipline check over `--changed`/git diff) and land the consumption prose: execute-phase read-set + forward-propagation + turn-contract box, review-change read-set rule, triage-issue affected-set start (validator: `bun test scripts/relevant-files.test.mjs` exits 0)
-  (Implements: S3)
-  - Relevant files: skills/execute-phase/SKILL.md, skills/review-change/SKILL.md, skills/triage-issue/SKILL.md
-- P4 — RED commit: `packages/agentic-workflow/test/provision.cli.test.mjs` + the extended CLI-surface expectation (usage token `provision`) observed failing (validator: `cd packages/agentic-workflow && bun test test/provision.cli.test.mjs test/cli.surface.test.mjs` exits 1 on the red commit)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/test/cli.surface.test.mjs
-- P5 — Implement `agentic-workflow provision rg`: `src/provision/rg.mjs` behind the `provision-rg@1` receipt (root refusal, already-installed skip, ask-first consent + recorded consent ledger, user-scoped managers in the issue's order, pinned 15.2.0 binary download with digest verification, `~/.local/bin` else `.agentic-workflow/bin/` + gitignore entry) plus bin wiring and the crate README usage/Commands rows (validator: `cd packages/agentic-workflow && bun test test/provision.cli.test.mjs test/cli.surface.test.mjs` exits 0)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs
-- P6 — Shipping gates: `.changeset/` intent for the two touched packages, `.gitignore` gains `.agentic-workflow/bin/`, `skill-lint` over the three touched skills, context budgets and golden-fixture smoke green (validator: `node scripts/run-root-suite.mjs` exits 0)
-  (Implements: S3)
-  - Relevant files: skills/execute-phase/SKILL.md, skills/review-change/SKILL.md, skills/triage-issue/SKILL.md
-- P7 — Close-out: measured delta evidence row computed on the golden fixture, roadmap row 80 settled via the crate's writer with the PR link, PR title/body rewritten to the implementation PR closing #269, and the document verifier's receipt green with every obligation closed (validator: `bun scripts/roadmap-settle.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/80-efficient-context-targeting/SPEC.md` exits 0)
-  (Implements: S1, S2)
-  - Relevant files: docs/ROADMAP.md, scripts/fixtures/spec-by-reference/golden-fixture/SPEC.md
+- `skills/execute-phase/SKILL.md`, `skills/review-change/SKILL.md`,
+  `skills/triage-issue/SKILL.md` gain new contract prose — context budgets
+  (`bun scripts/check-skill-context.mjs`) and the golden-fixture smoke
+  (`scripts/golden-fixture.test.mjs`) must stay green; `skill-lint` re-lints all
+  three.
+- `scripts/relevant-files.mjs` is a new repo script with a sibling suite
+  (red-first rule, `scripts/structural-sibling-pins.test.mjs` reads the tree).
+- `packages/agentic-workflow` gains the `provision` subcommand: the bin's usage
+  token list is pinned by `packages/agentic-workflow/test/cli.surface.test.mjs`
+  and mirrored in the crate README's usage line + Commands row — both move
+  together.
+- `template/` is untouched except `.gitignore` policy: the installer itself
+  appends the `.agentic-workflow/bin/` entry (the template carries no `.gitignore`
+  scaffold to amend).
+- Consumers: the lane's plan step already writes the lists
+  (`skills/unit-lane/references/PLAN.md`); the schema package and the four
+  packages' APIs are untouched.
 
-### Planning evidence
+## Non-goals
 
-Embedded in `planning-evidence.md` beside this document (M-size unit): one row
-per Engineering claim, `freshness` per the LEDGERS vocabulary.
+- JEV / system-one decisions (parked by owner; see the evaluation record).
+- Embeddings and the retrieval index → #192; graph layer (co-change / link /
+  LSP-reference graphs) → #192 amplification.
+- The install wizard command itself (future runner/AWL work; this unit ships
+  only the `rg` bootstrap it can call).
+- Model routing / tier selection → #201.
+- Re-opening `feat/80-efficient-context-targeting` or rescuing the stale
+  `origin/feat/69-efficient-context-targeting` SPEC (owner decision 2026-11-10).
 
-### Obligations
+## Future cost
 
-Embedded in `planning-obligations.md` beside this document: one row per
-normative behaviour and required failure state, every row `planned` at cut and
-`verified` before handoff.
+- Every new skill-facing contract prose change re-arms the context budgets and
+  the golden-fixture smoke as its standing gate (binds future editors of the
+  three touched skills and of `scripts/relevant-files.mjs`).
 
-## Triaged steps
+## Known pre-existing issues
 
-> Paste the `## Triaged steps` block from `bun scripts/unit-route.mjs --triage
-> <slug>` here verbatim. This block is the machine's authoritative step list;
-> the lane never re-derives or reorders it.
-
-```text
-TRIAGE — 80-efficient-context-targeting (feature)
-Steps: research, design, plan, implement, tests, evidence, review, docs, release
-Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
-Skipped: none
-Budget: strong
-```
-
-(The `relay:` advisory lines are omitted as inert: the owner's local workflow
-forbids Relay on the repo's own surgery (S1), so no packet is created.)
-
-## Findings
-
-OPEN rows only; appended by `review-change` and `triage-issue`.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-| (none — findings-only surface, no review machinery ran per S1) | | | | | | |
+- The stale `origin/feat/69-efficient-context-targeting` branch carries a
+  diverged (no-merge-base) history — does-not-affect (never merged; left
+  untouched by decision).
+- `bun test` reports two pre-existing environment reds recorded by session
+  #443/#284 (node-binary absent legs) — does-not-affect (bun-first invocations
+  only).
 
 ## Log
 
@@ -452,14 +359,6 @@ OPEN rows only; appended by `review-change` and `triage-issue`.
 - **G6** — 2026-11-10, `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/80-efficient-context-targeting/SPEC.md` @ HEAD caf6395a108e3b780d320d6e06f1d0eed77ad461 · exit 0 · `ok: true`, violations [].
 - **E9** — 2026-11-11, never-authority discipline close for this unit's own changed set (receipt A4): the23 changed-but-unlogged paths are logged here — this Log is the discipline's own citation surface, so every path below counts as `logged` from here on: `.agentic-workflow/journal/20261110T173403Z-feat-269-efficient-context-targeting-narrative-local.md`, `.agentic-workflow/journal/20261110T202600Z-feat-269-efficient-context-targeting-narrative-local.md`, `.agentic-workflow/journal/20261110T220312Z-feat-269-efficient-context-targeting-narrative-local.md`, `.agentic-workflow/journal/20261111T183935Z-feat-269-efficient-context-targeting-narrative-local.md`, `.agentic-workflow/journal/20261111T200957Z-feat-269-efficient-context-targeting-narrative-01a1c70e-972a-7011-91d5-a613b87e10a1.md`, `.agentic-workflow/journal/20261111T201213Z-feat-269-efficient-context-targeting-narrative-01a1c672-f9a2-7011-91d5-a60a4b64553c.md`, `.changeset/269-efficient-context-targeting.md`, `docs/features/80-efficient-context-targeting/decisions.md`, `docs/features/80-efficient-context-targeting/planning-evidence.md`, `docs/features/80-efficient-context-targeting/planning-obligations.md`, `docs/features/_TEMPLATE/SPEC.md`, `docs/fix/269-external-verify-findings/SPEC.md`, `docs/generated/code.md`, `docs/generated/units.md`, `docs/passive/2026-11-10-park-269-verify-findings.md`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `packages/agentic-workflow/README.md`, `packages/agentic-workflow/src/provision/rg.mjs`, `packages/pi-agentic-workflow/scripts/projection.mjs`, `template/docs/features/_TEMPLATE/SPEC.md`, `template/docs/fix/_TEMPLATE/SPEC.md`, `docs/features/80-efficient-context-targeting/external-verify.md`, `.agentic-workflow/journal/20261111T205204Z-feat-269-efficient-context-targeting-narrative-local.md`. Re-run after staging: `bun scripts/relevant-files.mjs docs/features/80-efficient-context-targeting/SPEC.md --base origin/main` · exit 0 · `RELEVANT FILES pass — covered 7, logged 27, unlogged 0 (35 changed)` (receipt RED: exit 1 · 21 unlogged, A4; the two carriers above were untracked at the RED).
 
-## Next
-
-Owner verdict on the diff (the external verifier): the diff summary, the
-obligations ledger (13 rows × status), the verification block, the docs state
-and the disclosed items are in the closing hand-off. After the verdict: settle
-and merge PR #506 (`Closes #269`); the RH delta review of the parallel
-correction unit's receipt runs next if the owner orders it.
-
 ## References
 
 - Issue [#269](https://github.com/gtrabanco/agentic-workflow/issues/269) · roadmap row 80 (annotated 2026-11-10)
@@ -467,6 +366,48 @@ correction unit's receipt runs next if the owner orders it.
 - Author of the consumed lines: feature [#434](https://github.com/gtrabanco/agentic-workflow/issues/434) (PR #511)
 - Grammar owners: `skills/phase-contract/SKILL.md` (sub-section + never-authority), `skills/unit-lane/references/PLAN.md` (plan-time write)
 - Parallel unit: `docs/fix/269-external-verify-findings/` (PR #506's external-verify correction batch — same branch, separate unit doc)
+
+## Issue
+
+`#269` — tracked issue in the project's forge. The PR closes it via `Closes #269`
+in the body.
+
+## Retirements
+
+none — the change only attaches consumption to surfaces that already exist; the
+issue's own retired half (the duplicated `bump-skill` naming) was retired by
+D-40-14 in a prior unit, and nothing in this change supersedes a shipped helper.
+
+## Risk tier
+
+- **Tier** — `high` · **Task Size** — understood, contained risk named, resumable
+  from diff (ceremony: unit-doc+review-change; verification: review-change)
+- **Named high-risk item** — "1 path(s) touch a named high-risk surface:
+  destructive (packages/agentic-workflow/bin/agentic-workflow.mjs ·
+  ../src/doc/retrieval.mjs · (module-level))"
+
+## Future
+
+- `<open>` — a wizard `init`/`setup` command in the runner crate that runs this
+  bootstrap with the other tools (shared provisioning module with #219's
+  pattern). Recorded in issue #269; out of scope here.
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `bun scripts/unit-route.mjs --triage
+> <slug>` here verbatim. This block is the machine's authoritative step list;
+> the lane never re-derives or reorders it.
+
+```text
+TRIAGE — 80-efficient-context-targeting (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+```
+
+(The `relay:` advisory lines are omitted as inert: the owner's local workflow
+forbids Relay on the repo's own surgery (S1), so no packet is created.)
 
 ## Branch
 

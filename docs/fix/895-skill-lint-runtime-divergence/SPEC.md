@@ -14,10 +14,10 @@ ac-hash: b7c103130164df79ed84dd40112191ff7daee9407fc5b3f4fe1a078c5f3e97af
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -44,12 +44,6 @@ architecture-notes.md | kept
 sources.md | kept
 research.md | kept
 ```
-
-## Issue
-
-`#895` — tracked issue in the project's forge, label `bug`, severity recorded as
-`medium (functional but degraded — the remote gate is dead under its own runtime;
-nothing requires it green today)`. The PR closes it via `Closes #895`.
 
 ## Specs
 
@@ -107,102 +101,6 @@ quote | > <the requester's words, verbatim> | the requirement's own text, unedit
 correction | **S<n><letter> — <title>.** | an appended amendment to requirement S<n>; never an edit of it
 ```
 
-## Impact
-
-- `scripts/skill-lint.mjs` — the CLI over the crate's screen engine. `main`
-  returns the exit code instead of exiting, `usage` returns `2` instead of
-  `process.exit(2)`, and the entry point installs an EPIPE no-op on stdout and
-  stderr and assigns `process.exitCode`. Every report byte and every exit code
-  (`0`/`1`/`2`) is unchanged; what changes is that the block reaches a pipe that
-  is still draining.
-- `scripts/skill-lint.test.mjs` — the sibling suite. Two new cases (a block
-  larger than the pipe buffer, and an early-closing pipe consumer) and their
-  helpers; the 25 pre-existing cases keep their assertions byte for byte.
-- No change to `packages/agentic-workflow/src/skills/screen.mjs` — the engine is
-  the same code on both runtimes (PE-002); nothing under `skills/` is touched
-  (S2: the tree is never the cause).
-- No change to `.github/workflows/root-suite.yml` — the runtime it names stays
-  the runtime it names; the node leg becomes able to pass (S2).
-- `docs/ROADMAP.md` `## Fixes` row via the writer, `docs/generated/**` via
-  `runner docs-generate`, `.agentic-workflow/journal/` fragment via
-  `runner journal write`.
-- **The class, measured and not swept.** The same call form
-  (`process.exit(`) exists at 188 lines under `scripts/` and the crate's
-  `src/` at this head — 189 at the branch base, this unit's three removed call
-  sites less its two prose mentions — measured by `rg -c 'process\.exit\(' scripts
-  packages/agentic-workflow/src -g '*.mjs'`. It is live only where a command's
-  stdout exceeds the pipe buffer, and the census measured one such command on
-  this tree: `scripts/skill-lint.mjs`. `runner skill-context` (1903 B),
-  `runner skill-context --documents` (693 B), `runner test-obligation-tags`
-  (70 B) and `runner docs-generate --check` (160 B) sit two orders of magnitude
-  below the buffer on both runtimes. The rest of the class is recorded under
-  Known pre-existing issues as a latent defect — repairing all 188 lines is not
-  what S1–S7 ask, and a sweep of that size would change commands this unit cannot
-  verify. The slice boundary this raises is stated to the owner in the hand-off.
-
-## Surfaces
-
-- `scripts`
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `skills/skill-lint/SKILL.md` § Portability — "The fallback is `node scripts/skill-lint.mjs`: same argv, same block." | the claim becomes true: the node leg emits the complete block (the new pipe case runs under `process.execPath` in both legs) | delivered — no edit needed, the sentence already says what the code now does |
-| `scripts/local-gate.mjs` step `skill-lint` (and every gate step that reads its block) | unchanged invocation; the block it reads is complete under the gate's own runtime | delivered — E9 proves the gate |
-| `.github/workflows/root-suite.yml` (the node runtime, `node scripts/run-root-suite.mjs`) | no wiring change; the node leg of `scripts/skill-lint.test.mjs` exits 0 where it exited 1 | delivered — E6 runs the suite under node |
-| `scripts/skill-lint.test.mjs` (the suite the gate inventory and `skill-lint` SKILL.md name) | the new cases land in the declared carrier, not a second file | delivered — `skills/skill-lint/SKILL.md:98` names the same file |
-
-## Non-functional requirements
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| Error states | a usage error still exits `2` with one stderr usage line and an empty stdout; `FAIL` still exits `1`, `PASS` still `0` | covered — O6, and the pre-existing `--json` case |
-| Observability | the block is complete whenever the consumer reads it to the end — `warnings:`, `skill-lint:` and `verdict:` never go missing | covered — O3 |
-| Performance | one `stream.on("error")` per stream and one `process.exitCode` assignment; the suite gains two cases, no scan | covered — the measured suite wall clock (E5) stays within the declared budget |
-| Security | no new input, no path, no network; the handler swallows only `EPIPE` and rethrows anything else | covered — O4 |
-| Accessibility, i18n-and-copy | not applicable — a CLI report block, English-only per the repository's standing rule | n/a — no user-facing rendering surface |
-
-## Retirements
-
-None — strictly additive. No token, flag, finding code, grammar id or exit code
-is removed: `SL-01`…`SL-09` keep their ids, the `FINDING`/`REPORT` line shapes and
-the `--root`/`--skill`/`--json` argv are untouched, and `process.exit` was a
-mechanism, never a published surface.
-`rg -c 'process\.exit\(' scripts/skill-lint.mjs` → 1 after this unit (it was 3):
-the one remaining line is this header's own sentence naming the mechanism, and
-`rg -c '^[[:space:]]*process\.exit\(' scripts/skill-lint.mjs` prints nothing
-(exit 1) — no call site survives, so it is still a deleted mechanism with no
-consumer, not a retired surface. Amended 2026-12-09: the earlier `→ 0` was
-falsified by the P4 header sentence (external-verify advisory A1).
-
-## Non-goals
-
-- **The `process.exit(`-after-write exit class.** See `## Impact`; the measurement is recorded and the
-  slice is stated to the owner. S7 asks for skill-lint's suite, not a repo-wide
-  rewrite of every `process.exit()`.
-- **`SL-09`'s volume.** 988 `REPORT` lines on the shipped tree is what makes the
-  block exceed the pipe buffer, but #834 owns that check's contract and its
-  report-only pane. Suppressing, capping or summarising the pane would change
-  #834's surface and is not asked for by S1–S7; the block is delivered whole.
-- **The two SL-09 sources** (`skills/init-workspace/SKILL.md`,
-  `skills/log-session/SKILL.md`) that S5 lists. They are where the warnings come
-  from, never why the runtimes disagree (S2), so no skill prose is edited here.
-- **Issue #885** (the sibling instance of the family, "the gate fails for
-  environment/runtime reasons, never content"). It has its own issue and its own
-  unit; this one neither fixes nor re-triages it.
-
-## Risk tier
-
-Computed by the crate's own classifier over this unit's declared paths at cut:
-
-- `runner ceremony tier classify --paths scripts/skill-lint.mjs,scripts/skill-lint.test.mjs`
-  — `tier | standard`, `reason_kind | executable-content`, `reason | 2 path(s)
-  carry executable content` · **task_size** — `understood: true` ·
-  `contained_risk: contained` · `resumable_from_diff: true` ·
-  `ceremony: unit-doc` · `verification: gates` · **signals** — `[]` (E2)
-- **Named high-risk item** — none — not a high-tier unit
-
 ## Acceptance criteria
 
 - **AC1 (S1, S7)** — the two runtimes answer the same on the same tree:
@@ -243,28 +141,54 @@ Computed by the crate's own classifier over this unit's declared paths at cut:
 - **AC13 (S10)** — the aggregator drops a superseded shared fragment instead of
   appending it, and `bun scripts/log-immutability.mjs` stays `PASS` (O16).
 
-## Future
+## Impact
 
-none — nothing was deferred. The exit class is not deferred to a
-follow-up issue: it is measured, recorded under Known pre-existing issues with a
-`does-not-affect` verdict for this unit, and stated to the owner in the hand-off.
+- `scripts/skill-lint.mjs` — the CLI over the crate's screen engine. `main`
+  returns the exit code instead of exiting, `usage` returns `2` instead of
+  `process.exit(2)`, and the entry point installs an EPIPE no-op on stdout and
+  stderr and assigns `process.exitCode`. Every report byte and every exit code
+  (`0`/`1`/`2`) is unchanged; what changes is that the block reaches a pipe that
+  is still draining.
+- `scripts/skill-lint.test.mjs` — the sibling suite. Two new cases (a block
+  larger than the pipe buffer, and an early-closing pipe consumer) and their
+  helpers; the 25 pre-existing cases keep their assertions byte for byte.
+- No change to `packages/agentic-workflow/src/skills/screen.mjs` — the engine is
+  the same code on both runtimes (PE-002); nothing under `skills/` is touched
+  (S2: the tree is never the cause).
+- No change to `.github/workflows/root-suite.yml` — the runtime it names stays
+  the runtime it names; the node leg becomes able to pass (S2).
+- `docs/ROADMAP.md` `## Fixes` row via the writer, `docs/generated/**` via
+  `runner docs-generate`, `.agentic-workflow/journal/` fragment via
+  `runner journal write`.
+- **The class, measured and not swept.** The same call form
+  (`process.exit(`) exists at 188 lines under `scripts/` and the crate's
+  `src/` at this head — 189 at the branch base, this unit's three removed call
+  sites less its two prose mentions — measured by `rg -c 'process\.exit\(' scripts
+  packages/agentic-workflow/src -g '*.mjs'`. It is live only where a command's
+  stdout exceeds the pipe buffer, and the census measured one such command on
+  this tree: `scripts/skill-lint.mjs`. `runner skill-context` (1903 B),
+  `runner skill-context --documents` (693 B), `runner test-obligation-tags`
+  (70 B) and `runner docs-generate --check` (160 B) sit two orders of magnitude
+  below the buffer on both runtimes. The rest of the class is recorded under
+  Known pre-existing issues as a latent defect — repairing all 188 lines is not
+  what S1–S7 ask, and a sweep of that size would change commands this unit cannot
+  verify. The slice boundary this raises is stated to the owner in the hand-off.
 
-Amended 2026-12-09 (P7, S8): the class is now repaired where it lives. The
-crate's half is one seam — the bin writes stdout synchronously before any exit —
-so `out`, `fail`, `block` and the twenty-five modules that write their own
-report all deliver a whole answer. What remains uncovered is `scripts/`, whose
-CLIs never pass through the bin (104 lines in 45 files, 10 of them suites), and
-that stays in Known pre-existing issues rather than a follow-up unit. The
-journal writer's `--supersedes` dead-end for a fragment written under the shared
-`local` slug is **not** scope here: it needs an owner decision (forbid the write,
-or let a correction name it) that neither S8 nor S9 supplies.
+## Non-goals
 
-Amended again 2026-12-09 (S10, P8): the owner answered **B**, so the door is now
-part of this PR — a correction may name a shared-slug fragment, scoped to its
-branch and kind, and the aggregator consumes it instead of appending it as
-current text. The stale shared entry this session could not repair earlier today
-was corrected through the new door in the same run (E19), which is the proof the
-door is the one that was missing rather than a second way to write prose.
+- **The `process.exit(`-after-write exit class.** See `## Impact`; the measurement is recorded and the
+  slice is stated to the owner. S7 asks for skill-lint's suite, not a repo-wide
+  rewrite of every `process.exit()`.
+- **`SL-09`'s volume.** 988 `REPORT` lines on the shipped tree is what makes the
+  block exceed the pipe buffer, but #834 owns that check's contract and its
+  report-only pane. Suppressing, capping or summarising the pane would change
+  #834's surface and is not asked for by S1–S7; the block is delivered whole.
+- **The two SL-09 sources** (`skills/init-workspace/SKILL.md`,
+  `skills/log-session/SKILL.md`) that S5 lists. They are where the warnings come
+  from, never why the runtimes disagree (S2), so no skill prose is edited here.
+- **Issue #885** (the sibling instance of the family, "the gate fails for
+  environment/runtime reasons, never content"). It has its own issue and its own
+  unit; this one neither fixes nor re-triages it.
 
 ## Future cost
 
@@ -273,26 +197,6 @@ door is the one that was missing rather than a second way to write prose.
 | A CLI that writes a block and controls its exit code sets `process.exitCode` and never calls `process.exit()` after a stdout write — a POSIX pipe write is asynchronous under `node`, so the exit discards whatever is still queued | every new command in `scripts/` and every crate CLI over a block larger than a few KiB |
 | An early-closing pipe consumer is the normal way to read a report: a block writer installs the `EPIPE` no-op or inherits the crash on `head -1` | same |
 | A suite whose output can exceed the pipe buffer asserts the block's tail through a pipe, not only that the child's exit code was right | every suite that spawns a CLI and reads its stdout |
-
-## Applicable tests
-
-The set is derived, never guessed: `runner test-impact --paths
-scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
-`sources: path, sibling` (E3).
-
-- `scripts/skill-lint.test.mjs` — the only suite. It gains the two pipe cases and
-  keeps its 25 pre-existing cases unchanged.
-- No other suite is derived: the touched script is the CLI over
-  `packages/agentic-workflow/src/skills/screen.mjs`, which this unit does not
-  change, and no other path in the tree names `scripts/skill-lint.mjs`
-  (`rg -l 'skill-lint\.mjs' scripts packages --glob '*.test.mjs'` → 1).
-- `packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` — P6's suite
-  (amended 2026-12-09, S8): it already owned `roadmap`'s ceremony operations
-  against a throwaway repository, so the fix-row case joins the fixture that
-  carries a `## Fixes` link key.
-- `packages/agentic-workflow/test/runner.exit-drain.test.mjs` — P7's suite
-  (amended 2026-12-09, S8): new, because the property spans the write/exit
-  boundary and no in-process assertion can observe it.
 
 ## Known pre-existing issues
 
@@ -378,105 +282,6 @@ scripts/skill-lint.mjs` answers `TEST IMPACT — targeted`, 1 suite,
   (`root-suite`) passed remotely (G7). It is issue #885's family — the gate fails
   for environment reasons, never content — recorded for the owner rather than
   repaired here.
-
-## Tasks
-
-- P1 — Cut this unit doc with its embedded planning ledgers and flip the `## Fixes` row to `in-progress` through the writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/895-skill-lint-runtime-divergence/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2, S3, S4, S5, S6, S7)
-  - Relevant files: docs/fix/895-skill-lint-runtime-divergence/SPEC.md, docs/ROADMAP.md
-- P2 — Land the two pipe cases alone and observe the block case red under `node` (validator: `node --test scripts/skill-lint.test.mjs` exits 1 with `a report larger than the pipe buffer reaches the reader` named in the failure output)
-  (Implements: S1, S3)
-  - Relevant files: scripts/skill-lint.test.mjs
-- P3 — Drain before exit: `main`/`usage` return their code, the entry point sets `process.exitCode` and installs the `EPIPE` no-op (validator: `bun test scripts/skill-lint.test.mjs` exits 0 and `node --test scripts/skill-lint.test.mjs` exits 0)
-  (Implements: S1, S2, S7)
-  - Relevant files: scripts/skill-lint.mjs
-- P4 — Ship the prose currency: the script header states the block/exit contract the repair makes true, including the pipe and early-close rules (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS`)
-  (Implements: S2, S7)
-  - Relevant files: scripts/skill-lint.mjs
-- P5 — Verify and settle: the base/head differential, the gate, the projections, the roadmap status and the journal fragment (validator: `bun scripts/local-gate.mjs` prints `PASS`)
-  (Implements: S4, S5, S6)
-  - Relevant files: docs/ROADMAP.md, docs/generated/units.md, .agentic-workflow/journal/
-- P6 — The `## Fixes` key: land the ceremony case alone and observe it red, then key the row through the fixes writer's own locator (validator: `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` and `node --test` the same file both exit 0)
-  (Implements: S8, S9)
-  - Relevant files: packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs, packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/src/runner/ceremony/roadmap.mjs, .changeset/roadmap-check-fixes-key.md
-- P8 — The shared-slug errata door: land the three cases alone and observe the branch-scoping one red, then let a correction name a shared entry and have the aggregator consume it (validator: `bun test packages/agentic-workflow/test/journal.write.test.mjs packages/agentic-workflow/test/journal.test.mjs` exits 0)
-  (Implements: S10)
-  - Relevant files: packages/agentic-workflow/src/journal/write.mjs, packages/agentic-workflow/src/journal/aggregate.mjs, packages/agentic-workflow/test/journal.write.test.mjs, packages/agentic-workflow/test/journal.test.mjs, .changeset/journal-shared-slug-errata.md
-- P7 — The exit seam: land the pipe case alone and observe it red on both runtimes, then make the bin's stdout synchronous so no emitter can truncate (validator: `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` and `node --test` the same file both exit 0, and the piped byte count of `ceremony roadmap read` equals the file's)
-  (Implements: S8, S9)
-  - Relevant files: packages/agentic-workflow/test/runner.exit-drain.test.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, .changeset/runner-stdout-drain.md
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | the divergence is not the tree: `scripts/skill-lint.mjs` is the CLI over the crate's screen engine, so both runtimes run the same checks over the same bytes | `scripts/skill-lint.mjs` imports `screenSkillTree` from `packages/agentic-workflow/src/skills/screen.mjs`; `git diff --name-only main...HEAD` (E1) | current | O2, O7 |
-| PE-002 | measurement | the block is truncated only under `node`, only when stdout is a pipe, and by a variable amount: five consecutive `spawnSync(node, [SCANNER])` runs measured 52641 / 170028 / 161279 / 167302 / 170028 bytes, with `^verdict: ` present in 2 of 5 (E4) — the whole block is 170028 bytes / 993 lines | probe under the pinned node v26.13.0 and bun 1.4.6 (`node --version`, `bun --version`) | current | O1, O3, O8 |
-| PE-003 | tool-behaviour | on POSIX, node's `process.stdout` write to a **pipe** is asynchronous (files and POSIX TTYs are synchronous), and the kernel pipe buffer is 64 KiB, so a block larger than that is queued in the JS stream when `process.exit()` runs — and `process.exit()` discards the queue | node's documented stream-synchronousness table (`process` docs, "Process I/O"); measured: the truncated runs all stop below 64 KiB of tail loss and the complete ones show 170028 B (E4) | current | O3, D1 |
-| PE-004 | repository | the repair is already owned by a precedent this repository paid for twice: feature 37's F22 fixed `scripts/phase-lint.mjs` with `process.exitCode` instead of `process.exit()` ("so piped stdout drains"), and its F25 added the `EPIPE` no-op the F22 repair exposed on `| head -1` | `docs/features/37-phase-lint-script/review-findings.md:76-79`; `packages/agentic-workflow/src/runner/sensors/phase-lint.mjs:1078-1102`; `docs/LOGS.md` F22/F25 entries | current | D1, O1, O4 |
-| PE-005 | repository | the skill already publishes the claim this unit makes true — "The fallback is `node scripts/skill-lint.mjs`: same argv, same block" — which the truncation falsifies today | `skills/skill-lint/SKILL.md:110-113` | current | O5, AC3 |
-| PE-006 | repository | the class is latent elsewhere, not live: the four heaviest read-only reporters the runner exposes measure 1903 / 693 / 70 / 160 bytes on both runtimes, two orders of magnitude below the pipe buffer | probe over `runner skill-context`, `runner skill-context --documents`, `runner test-obligation-tags`, `runner docs-generate --check` under node and bun (E4b) | current | D2, O9 |
-| PE-007 | repository | `SL-09` is a line-based, uncapped, report-only check, so a fixture can be made to emit a block of any size without touching a shipped skill | `packages/agentic-workflow/src/skills/screen.mjs:254-280` (`add("SL-09", …, { report: true })` per matching line, no cap) | current | O3 |
-| PE-008 | environment | the worktree installs the workspace bun-first with a frozen lockfile; the suite runs bun-first with the node fallback the gate pins | `bun install --frozen-lockfile` → 169 packages; `bun --version` → 1.4.6 (E0) | current | O1, O10 |
-| PE-009 | repository | `runner test-impact` derives exactly one suite for the touched script, and no other suite names it | `runner test-impact --paths scripts/skill-lint.mjs` → `targeted`, 1 suite, `sources: path, sibling` (E3); `rg -l 'skill-lint\.mjs' scripts packages --glob '*.test.mjs'` → 1 | current | O9, O10 |
-| PE-010 | tool-behaviour | the reopened-`EPIPE` risk is real on this command because its block is what makes early-closing consumers natural (`| head`, `| grep -m1`), and the pre-repair `process.exit()` masked it by killing the process before the error event fired | feature 37 F25's finding text (`docs/features/37-phase-lint-script/review-findings.md:79`) plus the pre-repair behaviour measured in E8 (base, `| head -1` → exit 0, no stderr) | current | O4 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1, S7 | the suite answers identically on both runtimes: same tree, same case count, exit 0 each | P1 | P3 | execute-phase | `bun test scripts/skill-lint.test.mjs` exits 0 with 0 fail and `node --test scripts/skill-lint.test.mjs` exits 0 with 0 fail, both reporting the same case count | both run's pass/fail readout in an E line (E5, E6) | verified |
-| O2 | S2 | the tree is never the repair: no path under `skills/`, `packages/` or `.github/workflows/` changes, and the three SL-09 cases keep passing | P1 | P5 | execute-phase | `git diff --name-only main...HEAD` lists no path under those three roots, and `bun test scripts/skill-lint.test.mjs` exits 0 with `SL-09 reports the anchorless rule`, `SL-09 carries a warnings pane`, `REPORT lines do not disturb the hard FINDING block` passing | the path list and the three case names in an E line (E9) | verified |
-| O3 | S1, S2 (S3 steps 1–2) | the block survives a pipe larger than the buffer: `warnings:`, `skill-lint:` and `verdict:` reach the reader — the invariant the sweep case implicitly demands | P1 | P2 | execute-phase | `node --test scripts/skill-lint.test.mjs` exits 0 and the case `a report larger than the pipe buffer reaches the reader` is reported passing | the case name and the measured block size in an E line (E5, E7) | verified |
-| O4 | S7, PE-010 | an early-closing pipe consumer keeps the intended exit code and prints no stack trace once the exit path drains | P1 | P2 | execute-phase | `node --test scripts/skill-lint.test.mjs` exits 0 and the case `an early-closing pipe consumer keeps the exit code` is reported passing | the case name in an E line (E5, E7) | verified |
-| O5 | S7, PE-005 | the published claim holds on both runtimes: same argv, same block — the node leg's block equals the bun leg's, byte for byte | P1 | P4 | execute-phase | `bun scripts/skill-lint.mjs --root <fixture>` and `node scripts/skill-lint.mjs --root <fixture>` (spawned through `process.execPath` in the suite) produce identical stdout, and `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` prints `PASS` | the byte-equal comparison and the `PASS` line in an E line (E5, E11) | verified |
-| O6 | S2, S7 | the exit contract is unchanged: `PASS` 0, `FAIL` 1, usage error 2 with one stderr usage line and empty stdout | P1 | P3 | execute-phase | the pre-existing `--json carries the same findings and the scanner writes nothing` case exits 0 on PASS and 1 on FAIL, and `bun scripts/skill-lint.mjs --nope` exits 2 writing only stderr | the three observed codes in an E line (E4, E10) | verified |
-| O7 | S1, AC7 | no test is weakened or deleted: the 25 pre-existing cases keep their assertions and the suite only grows | P1 | P2 | execute-phase | `git diff main...HEAD -- scripts/skill-lint.test.mjs` removes no `test(` line and no assertion line of a pre-existing case, and both runtimes report the same, larger, case count | the diff's removed-line count (0) and the case counts in an E line (E5, E6) | verified |
-| O8 | S3 | the frozen reproducer is honoured: the same new case is red on the base commit's CLI and green on this one, under the same runtime, in the same `mktemp -d` copy | P1 | P2 | execute-phase | the base copy of `scripts/skill-lint.mjs` (`git show main:scripts/skill-lint.mjs`) under the new case exits 1, and the head CLI exits 0 | both runs in an E line (E7, E8) | verified |
-| O9 | S5, S7 | the change is local to the two declared script paths, the unit folder, the roadmap row, the generated projection and the journal fragment | P1 | P5 | execute-phase | `git diff --name-only main...HEAD` lists only those paths | the path list in an E line (E9) | verified |
-| O10 | S4 | the deterministic gate reports no red this unit introduces — every red it prints on this box is reproduced without the unit's commits | P1 | P5 | execute-phase | `bun scripts/local-gate.mjs` prints `PASS`; failing that, `bun scripts/run-root-suite.mjs` at this head and the same suites at `main` (`75d0a026a`, which carries none of this unit's commits) fail identically, and the load-bound suites pass alone | the gate's verdict with its red set, and the base-identity runs in E lines (E12, E13, E14, G1–G4) — **observed `VERDICT: FAILED` on this box**, so the row reads `n/a` with this evidence rather than `verified` (D3) | n/a |
-| O11 | S4, D2 | the class is reported, never swept or hidden: the census and the slice decision are written in this document and stated in the hand-off | P1 | P5 | execute-phase | `rg -n 'exit class\|after-a-write class' docs/fix/895-skill-lint-runtime-divergence/SPEC.md` matches at least 4 AND `awk '/^## Next/,/^## References/' docs/fix/895-skill-lint-runtime-divergence/SPEC.md \| rg -c 'exit class'` matches 1 (the hand-off names the slice) | the matched lines and the hand-off text in an E line (E16) | verified |
-| O12 | S8, S9 | `ceremony roadmap check --slug` resolves a `## Fixes` row keyed by its issue link, and an absent row still blocks | P6 | P6 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` and `node --test` the same file both exit 0 with the new case passing, and `bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony roadmap check --slug 895-skill-lint-runtime-divergence` exits 0 carrying `nn: 895` | the two runtimes' readout and the live answer in E lines (E17, E18) | verified |
-| O13 | S8, S9 | an answer larger than the 64 KiB pipe buffer reaches the reader whole on both runtimes, through the one seam every command writes with | P7 | P7 | execute-phase | `bun test packages/agentic-workflow/test/runner.exit-drain.test.mjs` and `node --test` the same file both exit 0, and `node <bin> ceremony roadmap read \| wc -c` equals the byte count the same command writes to a file | the readout and the byte-for-byte comparison in E lines (E17, E18) | verified |
-| O14 | S9, AC9–AC11 | nothing else breaks: the crate's whole suite stays green and no pre-existing case is weakened by the two repairs | P6 | P7 | execute-phase | `bun run test` in `packages/agentic-workflow` exits 0 across its 101 suites, and `git diff` of the two touched suites removes no assertion of a pre-existing case | the suite's exit and suite count in an E line (E18) | verified |
-| O15 | S10 | a correction may name a fragment written under the shared `local` slug, scoped to its own branch and kind, while the shared slug itself still corrects nothing | P8 | P8 | execute-phase | `bun test packages/agentic-workflow/test/journal.write.test.mjs` exits 0 with the three new cases passing, and the live carrier accepted the correction of `20261209T034508Z-…-narrative-local.md` | the suite readout and the live receipt in an E line (E19) | verified |
-| O16 | S10 | the aggregator consumes a superseded shared fragment instead of appending it as current text, and the carrier lint accepts the link | P8 | P8 | execute-phase | `bun test packages/agentic-workflow/test/journal.test.mjs` exits 0 with the aggregation case passing, and `bun scripts/log-immutability.mjs` prints `PASS` | the suite readout and the gate's verdict in an E line (E19) | verified |
-
-## Triaged steps
-
-> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
-> --triage 895-skill-lint-runtime-divergence` after the doc was cut:
-
-```text
-TRIAGE — 895-skill-lint-runtime-divergence (fix)
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/895-skill-lint-runtime-divergence
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .agentic-workflow/relays/895-skill-lint-runtime-divergence/ (charter → docs/fix/895-skill-lint-runtime-divergence/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 895-skill-lint-runtime-divergence P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/895-skill-lint-runtime-divergence/status.md then dispatch_relay(packet: ".agentic-workflow/relays/895-skill-lint-runtime-divergence", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
-```
-
-The lane runs the owner's local inline apply workflow: no `review-change`, no
-`audit-pr`, no fold cycle. The deterministic readers (`phase-lint`,
-`unit-lineage`, `scaffold-contract`, `roadmap-settle`, `docs-generate --check`)
-still run over the document, and the owner is the external verifier.
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`, no fold cycle), so neither writer of the
-`review-findings` truth class ran over it. The owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -567,49 +372,6 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **E19** — 2026-12-09, P8 red-first and green · `bun test packages/agentic-workflow/test/journal.write.test.mjs` before the door · `34 pass / 2 fail` · `bun test packages/agentic-workflow/test/journal.test.mjs` · `43 / 1` · after the two refinements the branch-scoping case alone was red (`36 pass / 1 fail`, reverting the `slug(branch)` bound) · both suites green after · `81 pass / 0 fail` under `bun test`, `80 / 0` under `node --test` · the live carrier · `journal write --session 01a2589b… --supersedes 20261209T034508Z-fix-895-skill-lint-node-bun-divergence-narrative-local.md` · exit 0 · `20261209T050913Z-fix-895-skill-lint-node-bun-divergence-narrative-01a2589b….md` (the same call was refused twice before this phase) · `bun scripts/log-immutability.mjs` · `PASS`, 0 violations · base `755965b33`, range 2 commits.
 - **D7** — 2026-12-09, P8's two design points, both measured rather than assumed. (1) The shared chain is scoped **per branch and kind**, not globally: the first implementation grouped every `local` fragment into one chain, and the live correction was then refused because a concurrent unit's newer shared entry (`fix-894-…`) sat in front of it — the composed log is per branch, so the chain is too. (2) The branch key is the **slug**, not the branch text: `fix/895-…` never equals the `fix-895-…` the filename carries, so the filter compared two different alphabets and the target read as absent. Both are pinned by the new branch-scoping case.
 
-## Next
-
-The owner is the external verifier: the diff is the open PR against `main`
-(#900, 6 files / +586 −12 — the link lives in the row's summary cell until the
-merge, because this section may not carry it). **The remote gate's root-suite
-passed** (G7: `exit 0 in 184s`, `PASS scripts/skill-lint.test.mjs`), which is the
-outcome #895 said was impossible; the run's only red is a missing `rg` on the
-runner, in a crate suite this unit never touches. The local gate's red set is
-documented as base-identical (G1–G6). The session journal fragment was written
-before the last gate runs and records the earlier five-red snapshot; G4–G7 are
-the closed receipts and supersede it.
-
-Two owner actions are queued: a verdict on the PR, and the corpus gate's own
-remedy — a carrier base re-freeze (the carrier README's compaction) or a
-re-measured bound in `scripts/test-timeout-allowlist.json`; `git fetch --unshallow`
-is withdrawn by the 2026-12-09 amendment (F2), because it addresses a cause that
-does not reproduce. The slice this unit deliberately did not take is named here
-for the owner: the `process.exit(`-after-write exit class — 188 lines at this
-head — stays measured and recorded under Known pre-existing issues, never
-swept, and becomes its own unit on the owner's word. The roadmap row stays
-`in-progress` until the merge; `ceremony roadmap settle` promotes it then.
-
-Amended 2026-12-09 (S8, S9): the owner ordered the slice taken here instead of a
-separate branch, so this PR now carries two more repairs — P6 (`ceremony roadmap
-check --slug` keys a fix row by its issue link, through the fixes writer's own
-locator) and P7 (the bin writes stdout synchronously, so no command can truncate
-an answer at the pipe buffer; the crate's emitters and the twenty-five modules
-that write their own report all pass through it). Both landed test-first with the
-red runs recorded in E17. One finding is deliberately **not** in this diff and
-needs the owner's answer before anyone writes code: the journal writer refuses a
-correction for a fragment written under the shared `local` slug — both sanctioned
-routes reject it, so such an entry can never be marked stale (this session hit it
-and recorded the correction as a new entry instead). The decision is whether to
-forbid narrative writes under `local`, or to let a correction name one; the
-explanation and its blast radius (10 of 56 fragments on this tree) go to the
-owner with this hand-off, not into a silent default.
-
-Amended 2026-12-09 (S10): the owner answered **B**, and P8 landed in this PR — a
-correction may now name a shared-slug fragment of its own branch, the aggregator
-drops it instead of appending it as current text, and the stale entry from
-earlier today was corrected through that door (E19). Nothing is left waiting on
-a decision: the remaining work is the owner's recheck and the merge.
-
 ## References
 
 - Issue #895 — `Closes #895`.
@@ -622,6 +384,103 @@ a decision: the remaining work is the owner's recheck and the merge.
 - Feature 37 — `docs/features/37-phase-lint-script/review-findings.md` F22/F25,
   the owner of the exit-path shape this unit mirrors.
 - `docs/ROADMAP.md` `## Fixes` row `[#895]`.
+
+## Issue
+
+`#895` — tracked issue in the project's forge, label `bug`, severity recorded as
+`medium (functional but degraded — the remote gate is dead under its own runtime;
+nothing requires it green today)`. The PR closes it via `Closes #895`.
+
+## Surfaces
+
+- `scripts`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `skills/skill-lint/SKILL.md` § Portability — "The fallback is `node scripts/skill-lint.mjs`: same argv, same block." | the claim becomes true: the node leg emits the complete block (the new pipe case runs under `process.execPath` in both legs) | delivered — no edit needed, the sentence already says what the code now does |
+| `scripts/local-gate.mjs` step `skill-lint` (and every gate step that reads its block) | unchanged invocation; the block it reads is complete under the gate's own runtime | delivered — E9 proves the gate |
+| `.github/workflows/root-suite.yml` (the node runtime, `node scripts/run-root-suite.mjs`) | no wiring change; the node leg of `scripts/skill-lint.test.mjs` exits 0 where it exited 1 | delivered — E6 runs the suite under node |
+| `scripts/skill-lint.test.mjs` (the suite the gate inventory and `skill-lint` SKILL.md name) | the new cases land in the declared carrier, not a second file | delivered — `skills/skill-lint/SKILL.md:98` names the same file |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| Error states | a usage error still exits `2` with one stderr usage line and an empty stdout; `FAIL` still exits `1`, `PASS` still `0` | covered — O6, and the pre-existing `--json` case |
+| Observability | the block is complete whenever the consumer reads it to the end — `warnings:`, `skill-lint:` and `verdict:` never go missing | covered — O3 |
+| Performance | one `stream.on("error")` per stream and one `process.exitCode` assignment; the suite gains two cases, no scan | covered — the measured suite wall clock (E5) stays within the declared budget |
+| Security | no new input, no path, no network; the handler swallows only `EPIPE` and rethrows anything else | covered — O4 |
+| Accessibility, i18n-and-copy | not applicable — a CLI report block, English-only per the repository's standing rule | n/a — no user-facing rendering surface |
+
+## Retirements
+
+None — strictly additive. No token, flag, finding code, grammar id or exit code
+is removed: `SL-01`…`SL-09` keep their ids, the `FINDING`/`REPORT` line shapes and
+the `--root`/`--skill`/`--json` argv are untouched, and `process.exit` was a
+mechanism, never a published surface.
+`rg -c 'process\.exit\(' scripts/skill-lint.mjs` → 1 after this unit (it was 3):
+the one remaining line is this header's own sentence naming the mechanism, and
+`rg -c '^[[:space:]]*process\.exit\(' scripts/skill-lint.mjs` prints nothing
+(exit 1) — no call site survives, so it is still a deleted mechanism with no
+consumer, not a retired surface. Amended 2026-12-09: the earlier `→ 0` was
+falsified by the P4 header sentence (external-verify advisory A1).
+
+## Risk tier
+
+Computed by the crate's own classifier over this unit's declared paths at cut:
+
+- `runner ceremony tier classify --paths scripts/skill-lint.mjs,scripts/skill-lint.test.mjs`
+  — `tier | standard`, `reason_kind | executable-content`, `reason | 2 path(s)
+  carry executable content` · **task_size** — `understood: true` ·
+  `contained_risk: contained` · `resumable_from_diff: true` ·
+  `ceremony: unit-doc` · `verification: gates` · **signals** — `[]` (E2)
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none — nothing was deferred. The exit class is not deferred to a
+follow-up issue: it is measured, recorded under Known pre-existing issues with a
+`does-not-affect` verdict for this unit, and stated to the owner in the hand-off.
+
+Amended 2026-12-09 (P7, S8): the class is now repaired where it lives. The
+crate's half is one seam — the bin writes stdout synchronously before any exit —
+so `out`, `fail`, `block` and the twenty-five modules that write their own
+report all deliver a whole answer. What remains uncovered is `scripts/`, whose
+CLIs never pass through the bin (104 lines in 45 files, 10 of them suites), and
+that stays in Known pre-existing issues rather than a follow-up unit. The
+journal writer's `--supersedes` dead-end for a fragment written under the shared
+`local` slug is **not** scope here: it needs an owner decision (forbid the write,
+or let a correction name it) that neither S8 nor S9 supplies.
+
+Amended again 2026-12-09 (S10, P8): the owner answered **B**, so the door is now
+part of this PR — a correction may name a shared-slug fragment, scoped to its
+branch and kind, and the aggregator consumes it instead of appending it as
+current text. The stale shared entry this session could not repair earlier today
+was corrected through the new door in the same run (E19), which is the proof the
+door is the one that was missing rather than a second way to write prose.
+
+## Triaged steps
+
+> Verbatim from `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-route
+> --triage 895-skill-lint-runtime-divergence` after the doc was cut:
+
+```text
+TRIAGE — 895-skill-lint-runtime-divergence (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/895-skill-lint-runtime-divergence
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .agentic-workflow/relays/895-skill-lint-runtime-divergence/ (charter → docs/fix/895-skill-lint-runtime-divergence/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 895-skill-lint-runtime-divergence P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/895-skill-lint-runtime-divergence/status.md then dispatch_relay(packet: ".agentic-workflow/relays/895-skill-lint-runtime-divergence", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
+```
+
+The lane runs the owner's local inline apply workflow: no `review-change`, no
+`audit-pr`, no fold cycle. The deterministic readers (`phase-lint`,
+`unit-lineage`, `scaffold-contract`, `roadmap-settle`, `docs-generate --check`)
+still run over the document, and the owner is the external verifier.
 
 ## Branch
 

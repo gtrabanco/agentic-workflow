@@ -17,10 +17,10 @@ roadmap_summary: Issue [#1004](https://github.com/gtrabanco/agentic-workflow/iss
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.2
-schema: @gtrabanco/agentic-workflow-schema@5.0.2
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"xhigh"}
 ```
 
@@ -47,18 +47,6 @@ architecture-notes.md | kept
 sources.md | kept
 research.md | kept
 ```
-
-## Issue
-
-`#1004` — "nan-preset recut: fixture-validated profile adjustments
-(deepseek-1214 heads, opus executor demotion, glm5.4 price-led planner, haiku
-rejection)". The PR closes it via `Closes #1004`.
-
-Carrier: the fix's own folder. The issue carries no `## Dependencies` section
-and no native `blocked-by` relationship. The issue's own evidence pack
-(`docs/research/2026-12-15-model-capability-fixture/`) is committed here
-(identical to the copy on `origin/fix/991-delivery-conditions-exit-contract`)
-so the cross-link resolves in this tree.
 
 ## Specs
 
@@ -108,128 +96,6 @@ so the cross-link resolves in this tree.
 
 **S15 — Owner follow-up: the mechanical rows use the unlimited `qwen4-35b-a3b`, and every paid row that needs no credits is verified out.**
 > "For the mechanical ones use the unlimited model qwen4-35b-a3b — for example I think discover-repository-state is mechanical along with some more commands. Verify because I may be wrong, but there are surely other cases where we have a credits model where it isn't necessary. Otherwise fine." (owner, translated from Spanish)
-
-## Impact
-
-- **The preset's data (`src/preset.ts`)**: five posture ladders, the demote set
-  (`ROUTING_DEMOTE_COMMANDS`), and the doc comments that state the pairing rules.
-  Consumers: `deriveCommandRoute`, `resolvePresetProfile`, `resolveTaskRoute`,
-  `command-routes` (`/nan-command-routes` reads the selected posture's
-  `execute-phase` / `review-change` rows), and the phase-batching record (reads
-  `NAN_MODELS` as the routed fleet).
-- **The catalog snapshot (`catalog/nan-catalog-2026-12.jsonc`)**: glm5.3 gains
-  `routing: "catalog-only"` + a reason (it lost every rung), glm5.4 and haiku
-  gain their re-quoted portal typicals, the deepseek row names the 1214
-  snapshot, the opus/haiku notes carry the measured-live runs.
-- **The capability record generator (`scripts/derive-model-facts.mjs`)**: gains
-  the local measured-source registry; `src/model-capabilities.generated.ts` is
-  rewritten by `bun run derive:model-facts`, never hand-edited.
-- **Docs that stop being true when the ladders move**: the companion README's
-  fleet table, catalog-only table, "why these picks" list, rule-3 pairing
-  paragraph, preferred-ladders table, tier-routing section, capability-record
-  provenance bullet, sources section; the preset's own profile comments.
-- **The four suites** that pin the ladders, the snapshot, the record and the
-  docs (`tier-routing`, `catalog-parity`, `model-facts`, `docs-parity`).
-- **State surfaces**: the fix's roadmap row (via `ceremony roadmap row-upsert`),
-  the changeset, the session journal fragment, the generated docs projection.
-
-## Surfaces
-
-- packages
-- docs
-- .changeset
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| `derive-model-facts.mjs` local measured provenance | the generator validates and renders a local `measured-live` source id beside the provider's ids; the artifact's `MODEL_CAPABILITY_PROVENANCE` carries the resolved local source table | landed |
-| `ROUTING_DEMOTE_COMMANDS` demote policy | `discover-repository-state` and `resolve-repository-state` join `log-session` / `workflow-status` / `audit-docs`, so a user profile overriding a mechanical row still demotes under routing-on | landed |
-| catalog-parity hold set | the snapshot's `routing: "catalog-only"` + `routing_reason` verdict covers `glm5.3`, and `HELD_MODELS` in the parity suite names it | landed |
-| roadmap row | `docs/ROADMAP.md` `## Fixes` row for #1004 written through `ceremony roadmap row-upsert` (fix arm) with the CAS `--expect` | landed |
-
-## Non-functional requirements
-
-The project charter names no `Standing requirements` list; the rows below are answered from the request and the repo's own conventions.
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| security-by-default | the whole change | n/a — data + docs only, no runtime input, no credential surface |
-| error states | `derive-model-facts.mjs` local source registry | covered — a measured-provenance override naming an unknown cell or an undeclared local source id throws a named `TypeError` (fail closed, never a silent cell) |
-| observability | generator | covered — `derive-model-facts` reports each moved cell as `slug.cell: old → new` |
-| i18n-and-copy | committed artifacts | covered — every committed artifact is English (the owner's Spanish quote lives only in the unit doc's verbatim request block) |
-| a11y | none | n/a — no user-facing UI |
-
-## Retirements
-
-| Surface retired | Replacement | No-consumer evidence |
-|---|---|---|
-| `claude-opus-5-5` as `max`'s executor head | `kimi-k3.1-pro` (then `glm5.4`, opus itself the 3rd rung) | `rg -c '"claude-opus-5-5", "kimi-k3.1-pro"' packages/pi-nan-agentic-workflow/src/preset.ts` → 0 |
-| `glm5.3` as a ladder rung (every posture) | `glm5.4` (judgment) and `glm5.3-flash` (fast-tier slots) | `rg -c 'glm5\.3"' packages/pi-nan-agentic-workflow/src/preset.ts` → 1 (the tier-map key at `src/preset.ts:90` alone — `glm5.3-flash` never matches the pattern and no ladder names the model) |
-| `glm5.3`'s hold-less catalog row | `routing: "catalog-only"` + reason | `rg -c 'catalog-only' packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc` rises with the new verdict row |
-| the README sentence naming opus `max`'s executor | the fleet note's measured-live warning | `rg -c "max's executor only" packages/pi-nan-agentic-workflow/README.md` → 0 |
-
-## Non-goals
-
-Verbatim from the issue (S14): no model id changes anywhere (1214 rides the
-same `deepseek-v4-flash` id; zero user config churn); no
-`no-credits-continue-working` changes beyond the mechanical rows S15 moves to
-the free chain (its anti-402 exception stays); no ladder change rides a
-vendor/self-reported capability claim (glm5.4's promotion is price-led, its
-capability rows await the next fixture run); haiku takes no rung today.
-
-## Risk tier
-
-```text
-risk-tier-verdict@1
-tier: standard
-reason_kind: executable-content
-reason: 8 path(s) carry executable content — packages/pi-nan-agentic-workflow/src/preset.ts, src/model-capabilities.generated.ts, scripts/derive-model-facts.mjs, catalog/nan-catalog-2026-12.jsonc, test/tier-routing.test.mjs, test/catalog-parity.test.mjs, test/model-facts.test.mjs, test/docs-parity.test.mjs
-task_size: understood true · contained_risk contained · resumable_from_diff true · ceremony unit-doc · verification gates
-signals: none
-```
-
-Computed by `ceremony tier classify --paths <the planned set>` at the resolved
-canary pin before the ledgers froze; never chosen.
-
-- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff
-- **Named high-risk item** — none — not a high-tier unit
-
-## Future
-
-none
-
-## Future cost
-
-- The next fixture run owes `glm5.4` a capability datapoint: its planner/judgment
-  promotion is price-led and the catalog + README mark it so until that run.
-- Haiku's re-entry trigger: re-measure the route's cache before any rung decision
-  (the portal typical assumes automatic cache; today's runs show `cacheRead: 0`).
-- `mimo-v2.6-flash`'s executor smoke is still pending — the one routed model with
-  no fixture datapoint.
-
-## Applicable tests
-
-- `bun run --cwd packages/pi-nan-agentic-workflow test` (runs `tsc`, the 11
-  suites, and `check:model-facts`) — the ladder, snapshot, record and docs pins.
-- The differential (§6): `packages/pi-nan-agentic-workflow` suites at the base
-  commit vs the change, plus the root gate (`bun scripts/local-gate.mjs`).
-
-## Known pre-existing issues
-
-- `workflow-status` reports a long list of pre-existing fix-now findings from
-  other units (docs/features/20, template hooks, skills/review-change).
-  `does-not-affect` this unit.
-- `docs/features/942-*` and `docs/fix/873-*` are frozen unit records that name
-  the pre-recut ladders; they are history and are not rewritten.
-  `does-not-affect` this unit.
-- **The crate suite was red at the base commit** (`908a05bf1`):
-  `packages/agentic-workflow/test/runner.exports.test.mjs` EXP-4 failed because
-  `src/journal/fragment.d.mts` lacked the three names `src/journal/fragment.mjs`
-  exports (`compareNewestFirst`, `isSharedAnchor`, `sharedChain`, added by
-  `fix #1001`) — reproduced on a clean base copy (`/tmp`, 7 pass / 1 fail at
-  `908a05bf1`). **Repaired in this unit at the owner's direction (D8)**: the
-  type twin gains the three declarations and the crate suite turns green.
 
 ## Acceptance criteria
 
@@ -305,52 +171,63 @@ none
   `bun run --cwd packages/pi-nan-agentic-workflow test` exits 0 ·
   `bun scripts/local-gate.mjs` exits 0 (network steps skipped and disclosed).
 
-## Tasks
+## Impact
 
-- P1 — Cut this unit doc, the two planning ledgers and the decision record; every
-  obligation row `planned` at freeze. (validator: `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261215.1 unit-doc 1004-nan-preset-recut validate` exits 0)
-  (Implements: S1)
-  - Relevant files: docs/fix/1004-nan-preset-recut/SPEC.md, planning-evidence.md, planning-obligations.md, decisions.md
-- P2 — Land the frozen-failure reproducers red: the new ladders, the mechanical
-  rows on the free chain, the held `glm5.3`, the re-quoted tariffs, the
-  measured-live provenance and the README/record matches are asserted before the
-  data lands. (validator: `bun run --cwd packages/pi-nan-agentic-workflow test` exits 1 on the red commit)
-  (Implements: S2, S3, S4, S5, S7, S8, S9, S11, S15)
-  - Relevant files: packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs, catalog-parity.test.mjs, model-facts.test.mjs, docs-parity.test.mjs
-- P3 — Re-cut the preset's ladders, the demote set and the profile comments. (validator: `bun test packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S5, S15)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/preset.ts
-- P4 — Re-capture the catalog snapshot: glm5.3 held with a reason, the 1214
-  deepseek snapshot, the re-quoted glm5.4/haiku typicals, the measured-live
-  notes. (validator: `bun test packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` exits 0)
-  (Implements: S6, S8, S9, S10, S14)
-  - Relevant files: packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc
-- P5 — Add the generator's local measured-source registry and re-derive the
-  capability record. (validator: `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` exits 0)
-  (Implements: S7)
-  - Relevant files: packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs, src/model-capabilities.generated.ts, test/model-facts.test.mjs
-- P6 — Re-cut the README (fleet, catalog-only table, why-these-picks, rule 3,
-  ladders table, tier routing, capability provenance, sources) and land the
-  research pack. (validator: `bun test packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs` exits 0)
-  (Implements: S11, S12, S13, S15)
-  - Relevant files: packages/pi-nan-agentic-workflow/README.md, docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md, RUN_LOG.md
-- P7 — Close the state and verify: the roadmap row through the writer, the
-  changeset, the journal fragment, the evidence rows in this doc, the package
-  suite, the differential and the root gate. (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S16, S17)
-  - Relevant files: docs/ROADMAP.md, .changeset/1004-nan-preset-recut.md, docs/fix/1004-nan-preset-recut/planning-obligations.md
+- **The preset's data (`src/preset.ts`)**: five posture ladders, the demote set
+  (`ROUTING_DEMOTE_COMMANDS`), and the doc comments that state the pairing rules.
+  Consumers: `deriveCommandRoute`, `resolvePresetProfile`, `resolveTaskRoute`,
+  `command-routes` (`/nan-command-routes` reads the selected posture's
+  `execute-phase` / `review-change` rows), and the phase-batching record (reads
+  `NAN_MODELS` as the routed fleet).
+- **The catalog snapshot (`catalog/nan-catalog-2026-12.jsonc`)**: glm5.3 gains
+  `routing: "catalog-only"` + a reason (it lost every rung), glm5.4 and haiku
+  gain their re-quoted portal typicals, the deepseek row names the 1214
+  snapshot, the opus/haiku notes carry the measured-live runs.
+- **The capability record generator (`scripts/derive-model-facts.mjs`)**: gains
+  the local measured-source registry; `src/model-capabilities.generated.ts` is
+  rewritten by `bun run derive:model-facts`, never hand-edited.
+- **Docs that stop being true when the ladders move**: the companion README's
+  fleet table, catalog-only table, "why these picks" list, rule-3 pairing
+  paragraph, preferred-ladders table, tier-routing section, capability-record
+  provenance bullet, sources section; the preset's own profile comments.
+- **The four suites** that pin the ladders, the snapshot, the record and the
+  docs (`tier-routing`, `catalog-parity`, `model-facts`, `docs-parity`).
+- **State surfaces**: the fix's roadmap row (via `ceremony roadmap row-upsert`),
+  the changeset, the session journal fragment, the generated docs projection.
 
-## Triaged steps
+## Non-goals
 
-The owner's local workflow (`aw-apply`, `local-minimal` arm) replaces the lane
-run; `## Tasks` above is the authoritative step list. Routing evidence: the
-resolved canary pin's `ceremony tier classify` answered `standard` over the
-planned path set, so one-shot was disqualified and no lane triage ran.
+Verbatim from the issue (S14): no model id changes anywhere (1214 rides the
+same `deepseek-v4-flash` id; zero user config churn); no
+`no-credits-continue-working` changes beyond the mechanical rows S15 moves to
+the free chain (its anti-402 exception stays); no ladder change rides a
+vendor/self-reported capability claim (glm5.4's promotion is price-led, its
+capability rows await the next fixture run); haiku takes no rung today.
 
-## Findings
+## Future cost
 
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
+- The next fixture run owes `glm5.4` a capability datapoint: its planner/judgment
+  promotion is price-led and the catalog + README mark it so until that run.
+- Haiku's re-entry trigger: re-measure the route's cache before any rung decision
+  (the portal typical assumes automatic cache; today's runs show `cacheRead: 0`).
+- `mimo-v2.6-flash`'s executor smoke is still pending — the one routed model with
+  no fixture datapoint.
+
+## Known pre-existing issues
+
+- `workflow-status` reports a long list of pre-existing fix-now findings from
+  other units (docs/features/20, template hooks, skills/review-change).
+  `does-not-affect` this unit.
+- `docs/features/942-*` and `docs/fix/873-*` are frozen unit records that name
+  the pre-recut ladders; they are history and are not rewritten.
+  `does-not-affect` this unit.
+- **The crate suite was red at the base commit** (`908a05bf1`):
+  `packages/agentic-workflow/test/runner.exports.test.mjs` EXP-4 failed because
+  `src/journal/fragment.d.mts` lacked the three names `src/journal/fragment.mjs`
+  exports (`compareNewestFirst`, `isSharedAnchor`, `sharedChain`, added by
+  `fix #1001`) — reproduced on a clean base copy (`/tmp`, 7 pass / 1 fail at
+  `908a05bf1`). **Repaired in this unit at the owner's direction (D8)**: the
+  type twin gains the three declarations and the crate suite turns green.
 
 ## Log
 
@@ -588,3 +465,79 @@ None — independent of the open branches.
 | the `no-credits-continue-working` posture keeps a pure unlimited chain on every row and its judgment thinking levels | `test/tier-routing.test.mjs`'s no-credits assertions |
 | the capability record stays derivable from the pinned provider: `check:model-facts` reports the committed artifact current | `bun run --cwd packages/pi-nan-agentic-workflow check:model-facts` |
 | the crate keeps its surface: this unit's only movement is the `fragment.d.mts` type twin the owner directed (D8), and the main pi package is untouched by it | `git diff --stat 908a05bf1..a8ac532ef -- packages/agentic-workflow` prints only `fragment.d.mts` · `git diff --stat 908a05bf1..a8ac532ef -- packages/pi-agentic-workflow` prints nothing · `bun test packages/agentic-workflow/test/runner.exports.test.mjs` exits 0 |
+## Issue
+
+`#1004` — "nan-preset recut: fixture-validated profile adjustments
+(deepseek-1214 heads, opus executor demotion, glm5.4 price-led planner, haiku
+rejection)". The PR closes it via `Closes #1004`.
+
+Carrier: the fix's own folder. The issue carries no `## Dependencies` section
+and no native `blocked-by` relationship. The issue's own evidence pack
+(`docs/research/2026-12-15-model-capability-fixture/`) is committed here
+(identical to the copy on `origin/fix/991-delivery-conditions-exit-contract`)
+so the cross-link resolves in this tree.
+
+## Surfaces
+
+- packages
+- docs
+- .changeset
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `derive-model-facts.mjs` local measured provenance | the generator validates and renders a local `measured-live` source id beside the provider's ids; the artifact's `MODEL_CAPABILITY_PROVENANCE` carries the resolved local source table | landed |
+| `ROUTING_DEMOTE_COMMANDS` demote policy | `discover-repository-state` and `resolve-repository-state` join `log-session` / `workflow-status` / `audit-docs`, so a user profile overriding a mechanical row still demotes under routing-on | landed |
+| catalog-parity hold set | the snapshot's `routing: "catalog-only"` + `routing_reason` verdict covers `glm5.3`, and `HELD_MODELS` in the parity suite names it | landed |
+| roadmap row | `docs/ROADMAP.md` `## Fixes` row for #1004 written through `ceremony roadmap row-upsert` (fix arm) with the CAS `--expect` | landed |
+
+## Non-functional requirements
+
+The project charter names no `Standing requirements` list; the rows below are answered from the request and the repo's own conventions.
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the whole change | n/a — data + docs only, no runtime input, no credential surface |
+| error states | `derive-model-facts.mjs` local source registry | covered — a measured-provenance override naming an unknown cell or an undeclared local source id throws a named `TypeError` (fail closed, never a silent cell) |
+| observability | generator | covered — `derive-model-facts` reports each moved cell as `slug.cell: old → new` |
+| i18n-and-copy | committed artifacts | covered — every committed artifact is English (the owner's Spanish quote lives only in the unit doc's verbatim request block) |
+| a11y | none | n/a — no user-facing UI |
+
+## Retirements
+
+| Surface retired | Replacement | No-consumer evidence |
+|---|---|---|
+| `claude-opus-5-5` as `max`'s executor head | `kimi-k3.1-pro` (then `glm5.4`, opus itself the 3rd rung) | `rg -c '"claude-opus-5-5", "kimi-k3.1-pro"' packages/pi-nan-agentic-workflow/src/preset.ts` → 0 |
+| `glm5.3` as a ladder rung (every posture) | `glm5.4` (judgment) and `glm5.3-flash` (fast-tier slots) | `rg -c 'glm5\.3"' packages/pi-nan-agentic-workflow/src/preset.ts` → 1 (the tier-map key at `src/preset.ts:90` alone — `glm5.3-flash` never matches the pattern and no ladder names the model) |
+| `glm5.3`'s hold-less catalog row | `routing: "catalog-only"` + reason | `rg -c 'catalog-only' packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-12.jsonc` rises with the new verdict row |
+| the README sentence naming opus `max`'s executor | the fleet note's measured-live warning | `rg -c "max's executor only" packages/pi-nan-agentic-workflow/README.md` → 0 |
+
+## Risk tier
+
+```text
+risk-tier-verdict@1
+tier: standard
+reason_kind: executable-content
+reason: 8 path(s) carry executable content — packages/pi-nan-agentic-workflow/src/preset.ts, src/model-capabilities.generated.ts, scripts/derive-model-facts.mjs, catalog/nan-catalog-2026-12.jsonc, test/tier-routing.test.mjs, test/catalog-parity.test.mjs, test/model-facts.test.mjs, test/docs-parity.test.mjs
+task_size: understood true · contained_risk contained · resumable_from_diff true · ceremony unit-doc · verification gates
+signals: none
+```
+
+Computed by `ceremony tier classify --paths <the planned set>` at the resolved
+canary pin before the ledgers froze; never chosen.
+
+- **Tier** — `standard` · **Task Size** — understood / contained / resumable-from-diff
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none
+
+## Triaged steps
+
+The owner's local workflow (`aw-apply`, `local-minimal` arm) replaces the lane
+run; `## Tasks` above is the authoritative step list. Routing evidence: the
+resolved canary pin's `ceremony tier classify` answered `standard` over the
+planned path set, so one-shot was disqualified and no lane triage ran.
+
