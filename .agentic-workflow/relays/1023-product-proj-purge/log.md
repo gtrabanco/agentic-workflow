@@ -237,3 +237,44 @@
     own `chore` content rode the same commit per machine-ledger-commit@1).
   - Next: leg 7 runs the coherence corrections (fold F1+F2, red-first case
     commit for F1 separate from its fix) and the cycle-2 review.
+
+## Leg 7 (coherence corrections)
+
+- 2026-12-26 — leg 7 folded F1+F2 and repaired the corpus-delta pin the cycle-1
+  review left undeclared.
+  - F1 first, with a corrected contract: the SL-10 escape check now resolves
+    each relative href against the file's own depth below `skills/`
+    (`skillDepth` + `escapingHrefs`), so a `SKILL.md`'s two-level href and a
+    `references/` file's three-level href are flagged, a two-level href from
+    `references/` (lands on a sibling skill) stays clean. The cycle-1 F1 wording
+    was off by one on the `references/` case; the arithmetic (and the shipped
+    tree's valid sibling links) decided the contract. Red-first cases landed
+    alone: `60ed8a092` (first case), `546352e03` (corrected to the true depth
+    contract — suite-only commits, red observed against the old `{3,}` floor),
+    then the fix `57d03f0b6`. The sweep's first run named five pre-existing
+    leaks (init-workspace/SKILL.md ×3, unit-lane/SKILL.md, orchestration-envelope/SKILL.md)
+    — each converted to a plain doc/package citation; `CHECKS.md`'s SL-10 row
+    states the depth rule.
+  - F2: one `resolveUnitDoc()` helper in `bin/agentic-workflow.ts` owns the
+    two-home candidate/target/refuse block for `validate`, `section-hash`,
+    `provenance` — `cef6f4f17`.
+  - Ledger `8e2e58806`: F1/F2 rows left `## Findings`, F lines landed, `## Next`
+    re-cut; `ac-hash` unchanged `867c2151…`; `unit-doc validate` ok;
+    phase-lint PASS 6/6.
+  - Corpus-delta pin repaired (`e57385f9d`): the cycle-1 persist at `f9fc81578`
+    (+3 findings, +1 reviewMark) and this leg's fold (cef6f4f17 → 8e2e58806,
+    −2 findings) had no declared delta, so `findings-corpus` and
+    `corpus-delta-check` were red at leg 6's head. Two deltas landed
+    (`20261226-1023-product-proj-purge-review-1.json` /
+    `…-fold-1.json`); `corpus-delta-check --check` PASS · findings 1171 ·
+    reviewMarks 262.
+  - Environmental: a stray `/tmp/package.json` broke
+    `test/aot-compiled-surface.test.ts` (walked up from `/tmp` scratch dirs);
+    moved aside. `bun run build:compile` in `packages/agentic-workflow` keeps
+    `bench-aot` green in a fresh worktree.
+  - Checks at e57385f9d: gate receipt current · pass · 21/21 (394s); skill-lint
+    suite 34/0; `bun scripts/skill-lint.ts` PASS (0 findings / 134 files);
+    `red-first` PASS; crate suite 213 PASS; pi package 1421/0; AC1/AC2 rg exit 1.
+  - Next: leg 8 performs the cycle-2 coherence review at e57385f9d (final
+    review pending; attempt 2 of 3); on REVIEW-PASS the delivery close follows
+    (push, PR with `Closes #1023`, receipt at the PR head, relay check, Complete).

@@ -1,57 +1,72 @@
 # Baton — 1023-product-proj-purge
 
 State: Active
-Legs: 6 → 7
+Legs: 7 → 8
 Phase: P6
-Location: branch `fix/1023-product-proj-purge` @ f9fc81578 (base ee1e4bd7b)
-Progress: leg 6 ran the coherence review (review-change default route, fresh
-context). VERDICT: **REVIEW-FAIL** — cycle 1, two fix-now findings folded
-pending:
-- **F1** (S5 · `scripts/skill-lint.ts:112`) — the new SL-10
-  `REPO_ESCAPING_HREF` floor `(\.\./){3,}` misses 2-level escapes: from
-  `skills/<name>/references/` two `../` leave the skills root (dead on target),
-  from a SKILL.md they reach the repo root. Live unflagged example:
-  `skills/init-workspace/SKILL.md:408`. Fix red-first (the suite case lands in
-  its own commit — the red-first case rule counts any changed assertion line).
-- **F2** (S2 · `bin/agentic-workflow.ts:2050-2053`) — the diff added a third
-  verbatim copy of the identical 6-line unit-doc candidate/target/refuse block
-  (validate `:2011`, provenance `:2066`); extract one `resolveUnitDoc(slug)`.
-Dispositions: C1 (op arity) C3 (SectionHashReceipt) C5 (owner citation)
-REFUTED with reproducer/read evidence (V3/V4/V5); C6 (whole-line SL-10
-exemption) SUGGESTION report-only; C7 (memoize isInternalSkill) premature,
-ignored; F3 coverage report-note records the skipped axes (no UI/web surface).
-R1 full record + V1–V7 in the SPEC `## Log`.
-- Gate receipt at review head: `gate-receipt verify` exit 0 · current · pass
-  · 21 steps (leg 5's bench-aot environmental red was repaired by building the
-  AOT binary: `bun run build:compile` in `packages/agentic-workflow` — do this
-  once in any fresh worktree before the gate). Gate citation
-  `review-citation@1` **pass** (17 rows, 0 rerun). `ac-hash` `867c2151…`
-  matches; `unit-doc validate` ok; phase-lint PASS. Self-supervising-diff: 15
-  typed findings, each hunk read — all N3/N4 citation conversion lines, no
-  judged token moved (1042-R1 disposition precedent).
-- No PR receipt yet (`n/a: no PR`); review-change ends at the report on FAIL.
-Gaps: fold F1+F2 (atomic, red-first case commit separate from its fix) →
-cycle-2 review-change at the changed HEAD (attempt 2 of 3; delta-mode rules)
-→ on REVIEW-PASS: push the branch, open the PR with `Closes #1023` and the
-unit doc as verification record, post the `/review-change` receipt at the PR
-head (`runner review-receipt emit --pr <N> --head "$(git rev-parse HEAD)"
---scope-base main`), record `Review: receipt current at <40-hex>[ · pr
-<url>]` here, run `runner relay check 1023-product-proj-purge` to PASS, write
-`State: Complete`. If cycle 2 also fails, fold + cycle 2 is the cap — a third
-full review needs the owner (skill's two-cycle rule + the relay's 3-attempt
-review budget).
-Checks (at f9fc81578): full gate PASS 21/21 (exit 0, 408s) via
-`gate-receipt run` at the pre-review head; citation PASS; `bun test
-tests/skill-lint.test.ts tests/lint-changeset.test.ts` 54/0; op suite 5/0;
-AC1–AC6 re-run at the head by review-verify — all hold; residual-classify
-E18 matches. Post-review docs invariants re-validated after the SPEC edits.
-Review: REVIEW-FAIL cycle 1 at 6865c680169e (record R1; corrections leg next)
+Location: branch `fix/1023-product-proj-purge` @ e57385f9d (base ee1e4bd7b)
+Progress: leg 7 folded the two cycle-1 fix-now findings and repaired the
+corpus-delta pin the cycle-1 review had left undeclared.
+- **F1** folded · `57d03f0b6` in `scripts/skill-lint.ts` — the SL-10
+  escape check is now depth-aware: a relative href escapes when its `../` hop
+  count exceeds the file's own depth below `skills/` (`skillDepth` +
+  `escapingHrefs`). Red-first case commits: `60ed8a092` (the first case) and
+  `546352e03` (corrected to the true depth contract — the cycle-1 F1 text's
+  "two `../` from a `references/` file leaves the skills root" was off by one;
+  two lands on a sibling skill, three leaves). The sweep's first run named five
+  pre-existing leaks (init-workspace/SKILL.md ×3, unit-lane/SKILL.md ×1,
+  orchestration-envelope/SKILL.md ×1) — converted to plain doc/package
+  citations. `CHECKS.md` SL-10 row states the depth rule.
+- **F2** folded · `cef6f4f17` in `packages/agentic-workflow/bin/agentic-workflow.ts`
+  — one `resolveUnitDoc()` helper owns the two-home candidate/target/refuse
+  block for `validate`, `section-hash` and `provenance` (3 call sites).
+- Ledger `8e2e58806`: F1/F2 rows left `## Findings` (F3 stays), `## Log` F lines
+  landed, `## Next` re-cut. `ac-hash` unchanged `867c2151…`; `unit-doc validate`
+  ok; phase-lint PASS 6/6 (`8d81667b…`).
+- Corpus-delta pin repaired `e57385f9d`: the cycle-1 review's persist
+  (f9fc81578: findings +3, reviewMarks +1) and this leg's fold
+  (cef6f4f17→8e2e58806: findings −2) had no declared delta → the
+  `findings-corpus` suite and `corpus-delta-check` were red at leg 6's head.
+  Two deltas landed under `.agentic-workflow/corpus-deltas/deltas/`
+  (`20261226-1023-product-proj-purge-review-1.json`,
+  `20261226-1023-product-proj-purge-fold-1.json`); `corpus-delta-check --check`
+  PASS · findings 1171 · reviewMarks 262 · swept 1103 commits.
+Checks (at e57385f9d): gate receipt `current` · pass · 21/21 (394s) ·
+`bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run`;
+`bun test tests/skill-lint.test.ts` 34/0; `bun scripts/skill-lint.ts` PASS ·
+0 findings over 134 files; `bun scripts/red-first.ts` PASS (49 pairs · 0
+findings); crate suite 213 suites PASS (exit 0); pi package 1421 pass / 0 fail;
+`bun test tests/lint-changeset.test.ts` ok; AC1 `rg 'docs/workflow/CONFIG.md'
+skills/init-workspace/` exit 1; AC2 `rg 'unit-doc-phases\.mjs' skills/` exit 1;
+`unit-doc validate` `violations: []`; phase-lint PASS 6/6.
+Environment notes for the successor:
+- Before the gate in a fresh worktree: `bun run build:compile` in
+  `packages/agentic-workflow` (else `tests/bench-aot.test.ts` reds).
+- A stray `/tmp/package.json` (junk from a `bun init`) broke
+  `test/aot-compiled-surface.test.ts` by being walked up from `/tmp` scratch
+  dirs; it was moved aside this leg (`/tmp/package.json` now absent). If it
+  reappears, delete it before the gate.
+- `gate-receipt run` goes through
+  `bun packages/agentic-workflow/bin/agentic-workflow.ts` (the local wrapper
+  refuses the repo's gate path in this worktree).
+Gaps: **final review pending (coherence cycle 2 of 2; relay attempt 2 of the 3
+allowed)** at the changed HEAD e57385f9d → on REVIEW-PASS: push the branch,
+open the PR with `Closes #1023` and the unit doc as verification record, post
+the `/review-change` receipt at the PR head
+(`runner review-receipt emit --pr <N> --head "$(git rev-parse HEAD)"
+--scope-base main`), record `Review: receipt current at <40-hex>[ · pr <url>]`
+here, run `runner relay check 1023-product-proj-purge` to PASS, write `State:
+Complete`. If cycle 2 also fails, a third full review needs the owner (the
+skill's two-cycle rule + the relay's 3-attempt budget).
+Review: REVIEW-FAIL cycle 1 at 6865c680169e (record R1); cycle 2 pending —
+review the whole relay result at e57385f9d, carrying R1's dispositions
+(C1/C3/C5 refuted, C6 suggestion report-only, C7 ignored, F3 report-only).
 Blockers: none
-Note: commit with `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage only
-your own paths; `docs/workflow/TIER_COST.md` and `.pi/.telemetry/
-sessions.jsonl` are machinery-owned (machine-ledger-commit@1, exempt) —
-do not revert or review them. `ceremony review set-verdict` had a writer
-defect (duplicated the doc tail sections) — repaired by hand this leg; if it
-recurs on cycle 2, fix the duplicated tail and re-validate, or file it.
-`gate-receipt run` through `bun packages/agentic-workflow/bin/agentic-workflow.ts`
-(the local wrapper refuses the repo's gate path in this worktree).
+Note: commit with `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` and stage only your
+own paths; `docs/workflow/TIER_COST.md` and `.pi/.telemetry/sessions.jsonl` are
+machinery-owned (machine-ledger-commit@1, exempt) — do not revert or review
+them. `ceremony review set-verdict` had a writer defect in leg 6 (duplicated the
+doc tail sections) — if it recurs, repair the duplicated tail and re-validate.
+Corpus rule: any commit that changes a `## Findings` row count or a review mark
+needs a delta under `.agentic-workflow/corpus-deltas/deltas/`
+(`<YYYYMMDD>-<unit>-<event>-<n>.json`), and `corpus-delta-check --check` must
+pass at HEAD.
