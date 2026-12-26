@@ -278,3 +278,48 @@
   - Next: leg 8 performs the cycle-2 coherence review at e57385f9d (final
     review pending; attempt 2 of 3); on REVIEW-PASS the delivery close follows
     (push, PR with `Closes #1023`, receipt at the PR head, relay check, Complete).
+
+## Leg 8 (cycle-2 review + delivery close)
+
+- 2026-12-26 — leg 8 ran the cycle-2 coherence review (delta mode, attempt 2 of
+  3) and closed the delivery.
+  - Obligation ledger closed `6a9da88f3`: OB1–OB7 were still `planned`, so
+    `unit-lineage` and `relay obligations` refused (a real closure gap the
+    cycle-1/2 review had left). Each row set `verified` naming the validator
+    that re-ran green here; `unit-lineage` → `LINEAGE OK — lane-era ·
+    obligations closed (7)`; `relay obligations` PASS · open 0. `ac-hash`
+    unchanged `867c2151…`; phase-lint PASS 6/6 fingerprint `8d81667b…`
+    unchanged.
+  - Cycle-2 review **R2** recorded in the SPEC `## Log` (`cd401345f`): delta
+    mode over the fold diff and the ledger close — 5 code files · ~74 changed
+    lines, below the ≤15-file / ≤200-line escalation triggers. F1 re-verified
+    at `scripts/skill-lint.ts:123-146` by an independent scratch probe (2-hop
+    from a `SKILL.md` flags, 2-hop from `references/` clean, 3-hop flags; 4
+    SL-10 findings emitted); F2 re-verified at `agentic-workflow.ts:1960`
+    (`resolveUnitDoc`, 3 call sites). 0 new fix-now rows; F3 report-only
+    carried; R1's dispositions carried forward. Corpus delta
+    `20261226-1023-product-proj-purge-review-2.json` (findings 0 ·
+    reviewMarks 1); `corpus-delta-check` PASS (findings 1171 · reviewMarks
+    263).
+  - Integrated `origin/main` (`26ae4cd86`): the telemetry ledger rows unioned
+    (main's two rewritten rows take their later sink values; ours' appended
+    rows kept), `LEDGERS.md` merge clean. Rebuilt `packages/agentic-workflow-schema`
+    dist (the merge removed `dist/doc-provenance.js`) and the AOT binary.
+  - Push-hook `dimension-regression` refused the range (12 review surfaces
+    touched) until the `## Log` E19 receipt landed in the strict `- **E19** —`
+    shape the gate's reader matches; after it `verdict | clean`, evidence
+    `docs/fix/1023-product-proj-purge/SPEC.md`.
+  - Delivery: branch pushed (`origin/fix/1023-product-proj-purge`), PR **#1128**
+    open (https://github.com/gtrabanco/agentic-workflow/pull/1128) with `Closes
+    #1023`; receipt posted at the PR head 13522494e
+    (`review-receipt emit --pr 1128 --head 13522494e… --scope-base main` →
+    `current`; `verify --pr 1128` → `status: current`).
+  - Checks at head 13522494e: gate receipt `current` · pass · 21/21 (463s);
+    push-hook local gate PASS · 20 steps (867s); `unit-lineage` LINEAGE OK;
+    `unit-doc validate` `violations: []`; phase-lint PASS 6/6;
+    `skill-lint.ts` PASS · 0 findings / 134 files; `skill-lint.test.ts` 34/0;
+    `lint-changeset.test.ts` 21/0; `unit-doc-section-hash.test.ts` 5/0;
+    `corpus-delta-check` PASS; `red-first` PASS; `docs-generate --check` PASS;
+    `invocation-drift` PASS; `restatement-sweep` PASS; `skill-context` PASS
+    (40 skills · 15 routes · 9 documents); AC1/AC2 rg exit 1.
+  - Next: merge PR #1128 (owner). State: Complete.
