@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "651-doc-retention",
+  "event": "fold",
+  "before": "5bf0669bea2bf975d4fe11c0f2b0ef796363a3fe",
+  "after": "3853c22653f2ab2eca5731fb5271d6987c6ad561",
+  "counts": { "findings": -7, "reviewMarks": 0 },
+  "rationale": "doc archive --all-eligible (2026-12-26, owner-directed sweep): 53 merged units settled into the settled carrier — each trim removed the unit's ## Findings table from its SPEC, so 7 open finding rows left the findings-corpus pin; the settle commit 3853c2265 carries the movement. reviewMarks unchanged."
+}
