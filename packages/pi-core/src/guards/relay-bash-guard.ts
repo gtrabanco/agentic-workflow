@@ -142,16 +142,22 @@ function tokenAt(text: string, start: number): string {
 function patternHits(command: string): PatternHit[] {
   const hits: PatternHit[] = [];
 
-  // `sed -i` in every spelling the flag takes: `-i`, `-i.bak`, `-ni`, `-i ''`.
-  // The match runs up to the script argument, so the target token is the one
-  // after the last flag/argument span the form consumes.
-  for (const match of command.matchAll(/\bsed\b[^;&|>\n]*\s-[a-zA-Z]*i[a-zA-Z]*(?:\.\S+)?\s+(?:'[^']*(?:\\'[^']*)*'|"[^"]*"|\S+)\s+/gu)) {
+  // `sed -i` — the short form in every spelling the flag takes (`-i`, `-i.bak`,
+  // `-ni`, `-i ''`) and the GNU long form `--in-place` (optionally `=SUFFIX`),
+  // the same in-place edit under either spelling (F2). The match runs up to the
+  // script argument, so the target token is the one after the last flag/argument
+  // span the form consumes.
+  for (const match of command.matchAll(
+    /\bsed\b[^;&|>\n]*\s(?:(?:-[a-zA-Z]*i[a-zA-Z]*(?:\.\S+)?)|--in-place(?:=\S+)?)\s+(?:'[^']*(?:\\'[^']*)*'|"[^"]*"|\S+)\s+/gu,
+  )) {
     hits.push({ id: "sed-i", target: tokenAt(command, (match.index ?? 0) + match[0].length) });
   }
 
-  // `>` and `>>`: a file redirect. A device sink (`/dev/…`) never reaches the
-  // filter (#606) and `2>` / `&>` are the same device class.
-  for (const match of command.matchAll(/(?<![0-9&])>{1,2}\s+/gu)) {
+  // `>` and `>>`: a file redirect. The target token starts at the first
+  // non-spacing character after the operator (F2): `>/path` is the same direct
+  // write as `> /path`. The digit stream forms (`2>`, `&>`) are the device
+  // class — a stream redirection, never a plain file write (#606).
+  for (const match of command.matchAll(/(?<![0-9&])>{1,2}\s*/gu)) {
     const target = tokenAt(command, (match.index ?? 0) + match[0].length);
     if (target === "" || DEVICE_SINKS.test(target)) continue;
     hits.push({ id: match[0].startsWith(">>") ? "append" : "redirect", target });

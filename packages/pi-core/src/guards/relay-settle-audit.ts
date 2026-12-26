@@ -113,11 +113,27 @@ export function packetSlugOf(path: string, cwd?: string): string | null {
   return slug;
 }
 
-/** Two path spellings name the same file: an exact match or a trailing segment. */
-function samePath(a: string, b: string): boolean {
-  const left = a.replaceAll("\\", "/");
-  const right = b.replaceAll("\\", "/");
-  return left === right || left.endsWith(`/${right}`);
+/**
+ * Do two path spellings name the same file: separator-normalized path equality
+ * — never a suffix comparison (F1), which let an embedded copy of a packet path
+ * (`backup/.agentic-workflow/…`) or an unrelated same-basename file answer the
+ * audit for a document its record never touched. An absolute path is resolved
+ * against its own `cwd` before the comparison; a path left absolute (no cwd, or
+ * outside it) never equals a relative snapshot path.
+ */
+function samePath(a: string, b: string, cwdOf: (path: string) => string | undefined): boolean {
+  return normalPathOf(a, cwdOf) === normalPathOf(b, cwdOf);
+}
+
+/** The workspace-relative, separator-normalized spelling of a record path. */
+function normalPathOf(path: string, cwdOf: (path: string) => string | undefined): string {
+  let resolved = path.replaceAll("\\", "/");
+  if (resolved.startsWith("/")) {
+    const cwd = cwdOf(path)?.replace(/\/+$/u, "");
+    if (!cwd || cwd === "" || !resolved.startsWith(`${cwd}/`)) return resolved;
+    resolved = resolved.slice(cwd.length + 1);
+  }
+  return resolved;
 }
 
 /**
@@ -139,7 +155,9 @@ export function auditRelaySettle(
     const legit = attributions.some(
       (entry) =>
         LEGITIMATE_WRITERS.includes(entry.toolName) &&
-        samePath(entry.path, snapshot.path) &&
+        samePath(entry.path, snapshot.path, (path) =>
+          attributions.find((candidate) => candidate.path === path)?.cwd,
+        ) &&
         (packetSlugOf(snapshot.path) === snapshot.slug || packetSlugOf(snapshot.path) === null),
     );
     if (!changed.includes(snapshot.slug)) changed.push(snapshot.slug);
