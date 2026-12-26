@@ -395,4 +395,4 @@ trailing prose would land outside it.
 | 1023-product-proj-purge | null | null | deepseek-v4-flash | 0 | 39151973 | 256 | 252422 | 59743 | 38839808 | 0 | 0 | 811706 | 3196882 | 2026-12-26 | pi:reconstruct=01a2afe5-82cb-7418-9480-a2ba2f93010c |
 | 1023-product-proj-purge | log-session | 5.1.0-canary.20261225.1 | unlimited:z.ai/glm-5.3-flash | 13 | 3930466 | 21 | 190962 | 2800 | 3736704 | 0 | 0 | 98380 | 29275 | 2026-12-26 | pi:session=01a2afa8-2055-7418-9480-a2acc82c069c#log-session |
 | 1023-product-proj-purge | null | 5.1.0-canary.20261225.1 | deepseek-v4-flash | 15 | 49034582 | 250 | 362382 | 51528 | 48620672 | 0 | 0 | 1047214 | 4481213 | 2026-12-26 | pi:session=01a2b022-d500-7418-9480-a2cd5e5c7473 |
-| 1023-product-proj-purge | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 34652147 | 285 | 383986 | 94721 | 34173440 | 0 | 0 | 1399609 | 1354047 | 2026-12-26 | pi:reconstruct=01a2b0af-b451-7418-9480-a2f1c26fc222 |
+| 1023-product-proj-purge | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 34652147 | 285 | 383986 | 94721 | 34173440 | 0 | 0 | 1399609 | 1360473 | 2026-12-26 | pi:reconstruct=01a2b0af-b451-7418-9480-a2f1c26fc222 |
