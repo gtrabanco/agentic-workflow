@@ -418,4 +418,4 @@ trailing prose would land outside it.
 | 1037-guard-relay-packet-writes | null | null | deepseek-v4-flash | 0 | 45963346 | 283 | 492198 | 68140 | 45403008 | 0 | 0 | 1265548 | 1331472 | 2026-12-26 | pi:reconstruct=01a2b2dd-17a3-7418-9480-a33ade1aece2 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 60940110 | 384 | 301164 | 111074 | 60527872 | 0 | 0 | 1726577 | 15159183 | 2026-12-26 | pi:reconstruct=01a2b2fc-8d1e-7418-9480-a342c0a5ae26 |
 | 1037-guard-relay-packet-writes | log-session | 5.1.0-canary.20261225.1 | unlimited:z.ai/glm-5.3-flash | 27 | 5887964 | 26 | 222471 | 3925 | 5661568 | 0 | 0 | 84602 | 446325 | 2026-12-26 | pi:session=01a2b2dd-17a3-7418-9480-a33ade1aece2#log-session |
-| 1037-guard-relay-packet-writes | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 13249937 | 145 | 129043 | 119934 | 13000960 | 0 | 0 | 1527070 | 128352 | 2026-12-26 | pi:reconstruct=01a2b3fe-b594-7418-9480-a38ab073ce38 |
+| 1037-guard-relay-packet-writes | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 13509534 | 147 | 129550 | 120208 | 13259776 | 0 | 0 | 1533509 | 130333 | 2026-12-26 | pi:reconstruct=01a2b3fe-b594-7418-9480-a38ab073ce38 |
