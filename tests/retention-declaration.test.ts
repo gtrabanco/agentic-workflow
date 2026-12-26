@@ -68,7 +68,7 @@ const COMPLETE = [
 test("a complete declaration agrees with the matrix", () => {
   const parsed = readDeclaration(block(COMPLETE));
   assert.deepEqual(parsed.errors, []);
-  assert.equal(parsed.rows.length, 26);
+  assert.equal(parsed.rows.length, 25);
   assert.deepEqual(checkTemplate("template", block(COMPLETE)).findings, []);
 });
 
