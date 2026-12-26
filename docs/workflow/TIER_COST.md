@@ -417,6 +417,6 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 31666627 | 179 | 433924 | 177215 | 31055488 | 0 | 0 | 2418647 | 37409 | 2026-12-26 | pi:reconstruct=01a2b125-b086-7418-9480-a3225768a192 |
 | 1129-telemetry-session-row-pingpong | null | null | deepseek-v4-flash | 0 | 9092172 | 91 | 139626 | 23010 | 8929536 | 0 | 0 | 397750 | 92827 | 2026-12-26 | pi:reconstruct=01a2b2dc-ccc9-7418-9480-a33846ff5057 |
 | 1129-telemetry-session-row-pingpong | null | 5.1.0-canary.20261225.1 | deepseek-v4-flash | 9 | 15473214 | 119 | 107058 | 51980 | 15314176 | 0 | 0 | 597522 | 1315427 | 2026-12-26 | pi:session=01a2b2e4-4507-7418-9480-a33f8c925bc8 |
-| 1129-telemetry-session-row-pingpong | null | null | deepseek-v4-flash | 0 | 11796664 | 110 | 109150 | 31322 | 11656192 | 0 | 0 | 417737 | 1485819 | 2026-12-26 | pi:reconstruct=01a2b302-a6fe-7418-9480-a344620ca34e |
+| 1129-telemetry-session-row-pingpong | null | null | deepseek-v4-flash | 0 | 12322784 | 114 | 204328 | 32056 | 12086400 | 0 | 0 | 543643 | 1526016 | 2026-12-26 | pi:reconstruct=01a2b302-a6fe-7418-9480-a344620ca34e |
 | 1129-telemetry-session-row-pingpong | null | null | deepseek-v4-flash | 0 | 34008425 | 207 | 431733 | 61812 | 33514880 | 0 | 0 | 871040 | 358512 | 2026-12-26 | pi:reconstruct=01a2b31f-862b-7418-9480-a34b7212dd28 |
 | 1129-telemetry-session-row-pingpong | null | null | deepseek-v4-flash | 0 | 500708 | 9 | 34672 | 1396 | 464640 | 0 | 0 | 20741 | 335769 | 2026-12-26 | pi:reconstruct=01a2b32e-2e02-7418-9480-a3509ddd8aff |
