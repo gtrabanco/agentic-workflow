@@ -16,8 +16,8 @@ roadmap_summary: explicit per-command/profile routes always stay probed and win 
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"medium"}
 ```
 
@@ -166,6 +166,7 @@ none
   durable-routing decision that needs more state must update the settings
   visibility/clear contract with it, never add an opaque silent key.
 
+<<<<<<< HEAD
 ## Applicable tests
 
 - `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs` — explicit-route specificity under demotion, failed-explicit no-thrash restart behavior, `persist: false` memory-only demotion, and `persist` schema cases.
@@ -174,6 +175,8 @@ none
 - `bun run test` in `packages/pi-agentic-workflow` — whole package suite.
 - `bun scripts/local-gate.mjs --skip-network --jobs auto` — repository gate.
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Known pre-existing issues
 
 - `profileFallback.retryAfterSeconds` keeps its shipped `86400` default; the
@@ -182,6 +185,7 @@ none
 - `recommendedModels` keeps its shipped `true` default; the `#388`
   surface-complement is **not** applied (recorded in `## Non-goals`).
 
+<<<<<<< HEAD
 ## Tasks
 
 - P1 — Cut this unit doc with embedded planning evidence and obligations, the frozen acceptance criteria and the computed risk tier, and register the `## Fixes` row through the roadmap writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/1032-profile-demotion-routes/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1032-profile-demotion-routes validate` exits 0)
@@ -229,6 +233,8 @@ link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; meta
 | O6 | S1 · S2 · S3 · S4 · PE-006 | no existing routing/config/console behavior regresses: the whole `@gtrabanco/pi-agentic-workflow` suite stays green | P5 | P5 | direct application (this session) | `bun run test` in `packages/pi-agentic-workflow` exits 0 | the G line naming the package suite | verified |
 | O7 | S1 · S2 · S3 · S4 | the repository's deterministic gate passes with the change applied | P5 | P5 | direct application (this session) | `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0 | the G line naming the gate command and exit code | verified |
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Triaged steps
 
 > `runner unit-route --triage 1032-profile-demotion-routes` at cut (local inline apply; the relay line is the sensor's standing answer, not this session's route):
@@ -242,11 +248,6 @@ Budget: strong
 relay: bootstrap-needed — no packet at .agentic-workflow/relays/1032-profile-demotion-routes
 relay-seam: ask (relay.seam; absent = relays) — the question stays open
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -336,10 +337,6 @@ Part of the 5.1.0 train — sub-issue of #1024.
 - **D2** — 2026-12-17, owner correction direction ("triage and fix those that deserve to fix, check you haven't broke another thing"): the receipt's advisory does **not** deserve a tree fix — triage re-read the cited lines and checked them against the live forge body (`gh issue view 1032`): quoted spellings (`resolvia`, `explicitaprobeada`, `declaradas`, `probean`, `explicita` — Spanish/French typos in the source, cited with accents dropped to keep the doc ASCII) occurs **inside verbatim quotes of the forge issue's own body** — L62 is the `spec-requirement@1` quote cell ("the requirement's own text, unedited") and L279/290/310 sit inside the `## Log` L1 verbatim block — so correcting them would falsify a faithful quotation and diverge the unit doc from the issue it quotes. The typo lives upstream in issue #1032's body, not in the tree; no tree byte changes for it. The correction shipped instead is this receipt-erratum line and the superseding journal fragment, plus the advisory's retraction in `external-verify.md`'s erratum note.
 - **E6** — 2026-12-17, quote-fidelity check: `gh issue view 1032 --repo gtrabanco/agentic-workflow --json body -q .body | rg 'resolvia|explicitaprobeada|declaradas|probean|explicita'` · matches at the issue's lines 23/34/54 — the unit-doc quotes reproduce the source bytes exactly, so the L1 quote block and the S2 quote are verified faithful (this line is the advisory's counter-evidence).
 - **E7** — 2026-12-17, no-regression re-run after the correction batch (unit-owned prose typo scan outside both quote blocks: zero matches; the only tree write of this batch is this `## Log` append): `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs packages/pi-core/test/model-profiles.test.ts packages/pi-core/test/config-extension.test.ts packages/pi-agentic-workflow/test/default-inherit.test.mjs` · exit 0 · 140 pass / 0 fail.
-
-## Next
-
-Correction batch closed: the receipt's sole actionable finding was triaged to no-fix with evidence (D2/E6); nothing is deferred and no blocker remains. The unit awaits the owner's merge of PR #1041.
 
 ## References
 

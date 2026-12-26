@@ -18,8 +18,8 @@ roadmap_summary: Issue [#1057](https://github.com/gtrabanco/agentic-workflow/iss
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -164,14 +164,6 @@ none — nothing deferred.
 | A suite candidate must match an actual test-file naming convention; location under a test directory alone never qualifies | every future `test-impact` candidate-set change |
 | Suite argv producers reuse the shared `isTestFile` predicate rather than handing verdict suites directly to a runner | every future local-gate selection change |
 
-## Applicable tests
-
-- `packages/agentic-workflow/test/test-impact.test.mjs` — the hint's pure rules
-  and CLI block, including the frozen-failure fixture cases.
-- `tests/local-gate.test.mjs` — the gate's targeted selection and argv plan.
-- The package suite (`bun run --cwd packages/agentic-workflow test`) and the
-  repository deterministic gate (`bun scripts/local-gate.mjs`).
-
 ## Known pre-existing issues
 
 - The original JSON-fixture reproducer is already covered by `c9e788825`
@@ -179,6 +171,7 @@ none — nothing deferred.
   this unit: a non-test-named `.mjs` fixture under a test directory still passes
   the location pattern and still reaches `bun test` through `local-gate`.
 
+<<<<<<< HEAD
 ## Tasks
 
 - P1 — Cut this unit doc with its embedded planning ledgers, acceptance criteria and computed risk tier; update the existing crate changeset (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/1057-test-impact-fixture-selection/SPEC.md` prints `verdict PASS`)
@@ -213,6 +206,8 @@ none — nothing deferred.
 | O3 | S1, S2, PE-004 | no regression: existing test-impact verdicts, test-file conventions and gate selection behavior stay green, and the change stays in `.mjs` (no TypeScript conversion) | P3 | P2, P3 | execute-phase | `bun test packages/agentic-workflow/test/test-impact.test.mjs tests/local-gate.test.mjs` exits 0 AND `git diff --name-only 02819a2a0..HEAD -- '*.ts' '*.tsx'` prints no converted source path | suite readouts and diff output in E lines | verified |
 | O4 | S2, PE-005 | documentation and repository state ship in the same change: the unit doc validates, the changeset lints clean, the projection stays current and the deterministic gate passes | P4 | P1, P4 | execute-phase | `bun scripts/local-gate.mjs --skip-network --jobs 2` prints PASS | gate readout and unit-doc/changeset checks in E lines | verified |
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Triaged steps
 
 > Local-minimal apply route (owner-ordered); the router block is pasted after the
@@ -228,14 +223,6 @@ relay: bootstrap-needed — no packet at .agentic-workflow/relays/1057-test-impa
 relay-seam: ask (relay.seam; absent = relays) — the question stays open
 relay-next: create .agentic-workflow/relays/1057-test-impact-fixture-selection/ (charter → docs/fix/1057-test-impact-fixture-selection/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1057-test-impact-fixture-selection P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1057-test-impact-fixture-selection/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1057-test-impact-fixture-selection", leg: "1") as the final action · legs: 5 = 4 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1057-test-impact-fixture-selection` to PASS before writing `State: Complete`
 ```
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`); the owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -273,10 +260,6 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **P4** — 2026-12-19, documentation and state landed in `8f472e63e`: fixture evidence and obligations recorded, the `## Fixes` row slug reconciled through `ceremony roadmap row-upsert --slug 1057-test-impact-fixture-selection` with CAS, and `docs-generate` re-emitted the units projection and roadmap summary.
 - **E5** — 2026-12-19, unit and state validators: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1057-test-impact-fixture-selection validate docs/fix/1057-test-impact-fixture-selection/SPEC.md` · exit 0 · `{"ok": true, "violations": []}`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/1057-test-impact-fixture-selection/SPEC.md` · exit 0 · `verdict PASS` (6/6 per phase); `bun scripts/lint-changeset.mjs .changeset/test-impact-fixture-never-suite.md` · exit 0 · `ok`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` · exit 0 · `verdict: PASS`; `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` · exit 0 · `verdict: PASS` · 393 unit docs, 0 violations; `bun scripts/red-first.mjs` · exit 0 · `verdict: PASS` · 0 findings (O1-O4).
 - **G1** — 2026-12-19, `bun scripts/local-gate.mjs --skip-network --jobs 2` at `8f472e63e` · exit 0 · `local-gate: PASS — 16 step(s) in 726s` (including the full `crate-suite-bun` corpus: 286 suites PASS).
-
-## Next
-
-Owner external verification of the local-minimal diff and the obligation validators.
 
 ## References
 

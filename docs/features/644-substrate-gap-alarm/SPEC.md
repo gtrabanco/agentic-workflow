@@ -15,10 +15,10 @@ ac-hash: 3e65a693b661f0cf2211335fd31e155146ba01df
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -137,19 +137,6 @@ the `init-workspace` done-when gate, the normative-surface rows), so no row is
   reported `absent` for a section the scaffold does not ship.
 - `init-workspace` pays one `substrate check` run per install from now on.
 
-## Applicable tests
-
-- `scripts/substrate.test.mjs` — the census and the coverage gate (red first).
-- `scripts/needs-input.test.mjs` — the new route cases beside the existing corpus
-  (red first).
-- `packages/agentic-workflow/test/cli.surface.test.mjs` — the bin's usage line
-  and the README's Commands row (red first).
-- `packages/agentic-workflow/test` and `packages/agentic-workflow-schema`'s
-  `bun run test` — the crate suites.
-- `bun scripts/normative-drift.test.mjs`, `bun scripts/residue-dimensions.test.mjs`,
-  `bun scripts/check-skill-context.mjs` — the prose/drift/budget gates.
-- `bun scripts/local-gate.mjs` — the full gate at the head.
-
 ## Known pre-existing issues
 
 - `packages/agentic-workflow/src/runner/unit-doc-phases.mjs:451` — the in-flight rule matches the legacy `Progress
@@ -175,93 +162,6 @@ the `init-workspace` done-when gate, the normative-surface rows), so no row is
   non-substrate cell's behavior byte-identical. *Does not affect* delivery:
   repairing the type guard belongs to the elicitation layer's own unit, not to
   this correction batch (reported to the owner as an advisory).
-
-## Tasks
-
-- P1 — Audit every stage skill's fact-needing decision point and record the
-  binding (or its reason) in the unit doc (validator:
-  `rg -c '^\| [^|]+ \| [^|]+ \| (bound|bound-by-reference|\*\*unbound\*\*) \|' docs/features/644-substrate-gap-alarm/SPEC.md`
-  matches 35)
-  (Implements: S2)
-  - Relevant files: docs/features/644-substrate-gap-alarm/SPEC.md
-- P2 — Land the red suites first: the census/coverage-gate corpus, the new
-  needs-input route cases, and the CLI surface red (validator:
-  `bun test scripts/substrate.test.mjs` exits 1 before the implementation and
-  `bun test scripts/needs-input.test.mjs` exits 1 for the new cases)
-  (Implements: S3, S4, S6)
-  - Relevant files: scripts/substrate.test.mjs, scripts/needs-input.test.mjs
-- P3 — Implement the substrate census and the `substrate check` command, and
-  register it in the closed dispatch table (validator:
-  `bun test scripts/substrate.test.mjs` exits 0)
-  (Implements: S4, S6)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/substrate.mjs,
-    packages/agentic-workflow/src/runner/cli.mjs,
-    packages/agentic-workflow/bin/agentic-workflow.mjs,
-    packages/agentic-workflow/README.md
-- P4 — Extend `needs-input` with the substrate route: publish the route and
-  class vocabularies, verify the claim against the census, add the refused cases
-  (validator: `bun test scripts/needs-input.test.mjs` exits 0)
-  (Implements: S3, S6)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts,
-    packages/agentic-workflow/src/runner/sensors/needs-input.mjs
-- P5 — Move the published grammars and wire the consumers: the
-  `open-questions@1` block, the template's ledger example and prose, the lane's
-  needs-input guard and resolution order, and `init-workspace`'s coverage gate on
-  both routes (validator:
-  `rg -o 'substrate check' skills/init-workspace | wc -l` matches 3 and
-  `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S3, S4)
-  - Relevant files: skills/orchestration-envelope/references/TURN_CONTRACT.md,
-    template/AGENTS.md, skills/unit-lane/references/DESIGN.md,
-    skills/unit-lane/SKILL.md, skills/init-workspace/SKILL.md,
-    skills/init-workspace/references/UPGRADE.md, AGENTS.md
-- P6 — State the evidence-staleness rule once, register it, and record its
-  re-trigger condition (validator:
-  `rg -c 'evidence-staleness@1' skills/unit-lane/references/DESIGN.md` matches 1
-  and `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S5)
-  - Relevant files: skills/unit-lane/references/DESIGN.md, AGENTS.md
-- P7 — Register the unit's state through its owners: the gate inventory row, the
-  roadmap status cell, the budget re-pins, the changeset and the journal entry
-  (validator: `bun scripts/docs-generate.mjs --check` exits 0 and
-  `bun scripts/log-immutability.mjs` exits 0)
-  (Implements: S4, S5)
-  - Relevant files: docs/workflow/GATE_INVENTORY.md, docs/ROADMAP.md,
-    docs/workflow/SKILL_CONTEXT_BUDGETS.json, .changeset/,
-    docs/LOGS.md
-- P8 — Verify the whole change and the differential against the base commit
-  (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S2, S3, S4, S5, S6)
-  - Relevant files: scripts/needs-input.test.mjs, scripts/substrate.test.mjs
-- P9 — Correction batch (external-verify blocker 1): route the pre-spec's
-  route-cell check through the dispatcher's own `parseRoute`, so the linter
-  accepts exactly the cells the dispatcher accepts (validator:
-  `bun test packages/agentic-workflow/test/elicitation.test.mjs` exits 0 — the
-  two `#644` route cases)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/src/elicitation/prespec.mjs,
-    packages/agentic-workflow/test/elicitation.test.mjs
-- P10 — Correction batch (external-verify blocker 2): state the third route and
-  the current usage on the lane tutorial's needs-input section, pinned by the
-  unit's route-vocabulary suite (validator:
-  `bun test scripts/substrate.test.mjs` exits 0 and
-  `rg -o 'init-workspace:<class>' docs/workflow/LANE_FLOW.md | wc -l` matches 1)
-  (Implements: S3)
-  - Relevant files: docs/workflow/LANE_FLOW.md, scripts/substrate.test.mjs
-
-The task-to-phase order is dependency-topological: the red corpus precedes the
-implementation (S6), the census precedes the route that verifies against it, and
-the state registration follows the code it registers.
-
-### Planning evidence
-
-Frozen in [`planning-evidence.md`](planning-evidence.md) — M scope keeps the
-ledger beside the unit doc, never both here and there.
-
-### Obligations
-
-Frozen in [`planning-obligations.md`](planning-obligations.md) — M scope keeps
-the nine-column ledger beside the unit doc.
 
 ## The audit
 
@@ -310,10 +210,6 @@ this unit). The rule itself is not restated here: its owner is
 | runner: `forge-read` | host facts | bound | `skills/triage-issue/SKILL.md` — the forge is read through one carrier | none |
 | runner: `doc` | a retrieval answer | bound-by-reference | `packages/agentic-workflow/README.md` — citations, never synthesis | none |
 | `substrate check` (new) | whether a class is present, declined or absent | bound | this unit: a recorded decline is ask-first, never a silent skip (S4) | added by P3 |
-
-## Findings
-
-None open — F2 and F3 folded in the 2026-11-19 correction batch (the `## Log` F lines carry the fixes `01d3692f0` and `cf0be4a0d`); the rows left the table 2026-12-21 in the corpus ledger-closure sweep.
 
 ## Log
 
@@ -405,12 +301,6 @@ None open — F2 and F3 folded in the 2026-11-19 correction batch (the `## Log` 
   corpus pin bumped) · exit 0 · `PASS — 19 step(s) in 488s`. This line is the
   append-only record written after it; the only bytes after the gate ran are
   this `## Log` append.
-
-## Next
-
-The owner's verdict on the diff (external verification). Nothing in this unit is
-self-approved: the obligation rows record the validators that ran, and the
-verdict is the owner's.
 
 ## References
 

@@ -10,10 +10,10 @@ roadmap_summary: Issue [#553](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -173,21 +173,6 @@ none
   surfaces (router, usage string, README); until then a new command is three
   edits and the coverage suite is what keeps them together.
 
-## Applicable tests
-
-- `scripts/cli-coverage.test.mjs` — the unit's own corpus: citation scan, router
-  coverage, documentation rows, repo-only exemptions (new).
-- Every migrated command's sibling suite under `scripts/<cmd>.test.mjs` —
-  unmodified, run against the shim; they are the parity net.
-- `packages/agentic-workflow/test/cli.surface.test.mjs` — the crate's own usage
-  surface grows with each subcommand.
-- `packages/pi-agentic-workflow/test/log-session-invocation.test.mjs` — the
-  writer resolution (S5).
-- `scripts/release-workflows.test.mjs` — the `local-gate` step-id set (S8).
-- `scripts/run-root-suite.mjs`, `bun run --cwd packages/agentic-workflow test`,
-  `bun scripts/check-skill-context.mjs`, `bun scripts/normative-drift.test.mjs`,
-  `bun scripts/docs-generate.mjs --check`.
-
 ## Known pre-existing issues
 
 - `scripts/check-skill-context.mjs` has no gate caller (the issue's own finding,
@@ -202,54 +187,12 @@ none
   sections (three internal CLI-maintenance skills the issue never asked for) are
   dropped rather than carried.
 
-## Tasks
-
-- P1 — Land the unit's own corpus as a red suite: `scripts/cli-coverage.test.mjs` derives the cited-script set from `skills/`, exempts `metadata.internal` skills, and refuses a citation whose command has no router case, RUNNER row and README row; it also refuses a shipped skill naming a launcher, a pin, a repo-authoring script or the placeholder. (validator: `bun test scripts/cli-coverage.test.mjs` exits 1 at cut, naming the unmigrated commands) (Implements: S1, S2, S6, S7)
-  - Relevant files: scripts/cli-coverage.test.mjs, skills/, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md, skills/runner-contract/references/RUNNER.md
-- P2 — Write the pattern down: `docs/workflow/CLI.md` (why the CLI is the distribution, the router, how to add a subcommand, how to migrate a script red-first, how a skill cites it) and the `SKILL_AUTHORING.md` rule that a runtime command is a subcommand, never a script. (validator: `rg -c 'runner <subcommand>' docs/workflow/CLI.md` prints a positive count and `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/553-universal-cli-coverage/SPEC.md` exits 0) (Implements: S1, S2)
-  - Relevant files: docs/workflow/CLI.md, docs/workflow/SKILL_AUTHORING.md, docs/workflow/README.md
-- P3 — Migrate the lane/docs family and re-point its citations: `relevant-files`, `roadmap-settle`, `docs-generate`, `docs-generated-merge`, `shared-merge`, `test-impact`, `session-close`. (validator: `bun test scripts/relevant-files.test.mjs scripts/roadmap-settle.test.mjs scripts/docs-generate.test.mjs scripts/docs-generated-merge.test.mjs scripts/shared-doc-merge.test.mjs scripts/test-impact.test.mjs scripts/session-close.test.mjs` exits 0) (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: packages/agentic-workflow/src/{relevant-files,roadmap-settle,docs-generate,docs-generated-merge,shared-merge,test-impact,session-close,}/, packages/agentic-workflow/bin/agentic-workflow.mjs, scripts/{relevant-files,roadmap-settle,docs-generate,docs-generated-merge,shared-doc-merge,test-impact,session-close}.mjs, skills/
-- P4 — Migrate the receipts family and re-point its citations: `review-receipt`, `gate-receipt`, `correction-budget`, `differential-baseline`, `review-state`, `scope-manifest`, `adversarial-verdict`. (validator: `bun test scripts/review-receipt.test.mjs scripts/gate-receipt.test.mjs scripts/correction-budget.test.mjs scripts/differential-baseline.test.mjs scripts/review-state.test.mjs scripts/scope-manifest.test.mjs scripts/adversarial-verdict.test.mjs` exits 0) (Implements: S1, S2)
-  - Relevant files: packages/agentic-workflow/src/{review-receipt,gate-receipt,correction-budget,differential-baseline,review-state,scope-manifest,adversarial-verdict}/, packages/agentic-workflow/bin/agentic-workflow.mjs, scripts/, skills/
-- P5 — Migrate the audit and lane-graph family and re-point its citations: `audit-pr-gate`, `dependency-advisory-pass`, `unit-lineage`, `batch-scheduler`, `promise-coherence`. (validator: `bun test scripts/audit-pr-gate.test.mjs scripts/dependency-advisory-pass.test.mjs scripts/unit-lineage.test.mjs scripts/batch-scheduler.test.mjs scripts/promise-coherence.test.mjs` exits 0) (Implements: S1, S2)
-  - Relevant files: packages/agentic-workflow/src/{audit-pr-gate,dependency-advisory-pass,unit-lineage,batch-scheduler,promise-coherence}/, packages/agentic-workflow/bin/agentic-workflow.mjs, scripts/, skills/
-- P6 — Migrate the product-audit family and re-point its citations: `coverage-gap`, `decision-promotion`, `dimension-regression`, `journal-corpus`, `restatement-sweep`, `retention-debt`, `repository-state`, `test-obligation-tags`, each carrying its seeded fixture as a `--fixture <dir>` mode so no shipped skill names a fixture script. (validator: `bun test scripts/coverage-gap.test.mjs scripts/decision-promotion.test.mjs scripts/dimension-regression.test.mjs scripts/journal-corpus.test.mjs scripts/restatement-sweep.test.mjs scripts/retention-debt.test.mjs scripts/repository-state.test.mjs scripts/test-obligation-tags.test.mjs` exits 0) (Implements: S1, S2)
-  - Relevant files: packages/agentic-workflow/src/{coverage-gap,decision-promotion,dimension-regression,journal-corpus,restatement-sweep,retention-debt,repository-state,test-obligation-tags}/, packages/agentic-workflow/bin/agentic-workflow.mjs, scripts/, skills/product-audit/
-- P7 — Migrate the platform family and give `check-skill-context` its carrier: `skill-context`, `setup-env`, `test-route`, plus the `local-gate` step that runs the live sweep. (validator: `bun test scripts/check-skill-context.test.mjs scripts/setup-env.test.mjs scripts/test-route.test.mjs scripts/release-workflows.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs skill-context` exits 0) (Implements: S1, S2, S8)
-  - Relevant files: packages/agentic-workflow/src/{skill-context,setup-env,test-route}/, packages/agentic-workflow/bin/agentic-workflow.mjs, scripts/local-gate.mjs, scripts/release-workflows.test.mjs, scripts/{check-skill-context,setup-env,test-route}.mjs
-- P8 — Sweep the citations the script migrations do not own: `template/AGENTS.md`, `skills/orchestration-envelope/references/TURN_CONTRACT.md`'s placeholder, `TEST_IMPACT.md`'s seam prose, and every remaining shipped `bun scripts/` reference, each to the symbolic form. (validator: `bun test scripts/cli-coverage.test.mjs` exits 0) (Implements: S2, S3, S6, S7)
-  - Relevant files: template/AGENTS.md, skills/, skills/execute-phase/references/TEST_IMPACT.md, skills/orchestration-envelope/references/TURN_CONTRACT.md
-- P9 — Publish the surfaces: `RUNNER.md`'s subcommand table, `MIGRATION.md`'s mapping table, the crate README's `## Commands` rows, the roadmap row and the fix row through the emitters, and the session log entry. (validator: `bun scripts/docs-generate.mjs --check` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check docs/features/553-universal-cli-coverage/SPEC.md` exits 0) (Implements: S1, S2)
-  - Relevant files: skills/runner-contract/references/RUNNER.md, docs/workflow/MIGRATION.md, packages/agentic-workflow/README.md, docs/ROADMAP.md, docs/LOGS.md
-- P10 — Verification: the unit's corpus green, the whole gate green, the budgets inside their ceilings, the projection current, and every obligation row closed with its validator run in the foreground. (validator: `bun scripts/local-gate.mjs` exits 0) (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-  - Relevant files: scripts/local-gate.mjs, docs/features/553-universal-cli-coverage/planning-obligations.md
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-M/L unit: the ledger is the unit folder's `planning-evidence.md`.
-
-### Obligations
-
-M/L unit: the ledger is the unit folder's `planning-obligations.md`.
-
 ## Triaged steps
 
 > The lane's `plan` step for a local, unpublished change is this document's own
 > `## Tasks` list plus the two frozen ledgers; the runner's `unit-route --triage`
 > block is not generated for this unit (the owner's local flow substitutes for
 > it, and a pasted copy would be a second, drifting owner).
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 

@@ -12,10 +12,10 @@ roadmap_summary: Issue [#610](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -211,17 +211,6 @@ Verdict copied from the crate's classifier over the planned paths
   intercept pipe-fed filters has to move the classification in the policy
   module and the carrier's cases together. Binds the next carrier change.
 
-## Applicable tests
-
-- `bun test packages/agentic-workflow/test/tool-choice.policy.test.mjs` — the
-  classifier, the shared allowlist and the measured drift corpus.
-- `bun test packages/pi-agentic-workflow/test/tool-choice-guard.test.mjs` — the
-  carrier decisions, both modes, both unavailability postures.
-- `bun test scripts/tool-choice-parity.test.mjs` — the parity pin.
-- `bun test scripts/invocation-drift.test.mjs` — the gate's previous behaviour.
-- `cd packages/pi-agentic-workflow && bun run test` — the package gate.
-- `node scripts/run-root-suite.mjs` — the whole deterministic gate.
-
 ## Known pre-existing issues
 
 - **The `tool_call` inbox is a queue, not a bus** — several guards can want the
@@ -243,6 +232,7 @@ Verdict copied from the crate's classifier over the planned paths
   dependants' declared unit, never a silent edit here. *Does not affect* this
   unit's behaviour or its verification: every other gate step is green.
 
+<<<<<<< HEAD
 ## Tasks
 
 - P1 — The crate's policy module: segment splitting that keeps each segment's
@@ -293,6 +283,8 @@ M/L shape, so the ledger lives in its own file and this section only names it.
 Frozen beside this document in [`planning-obligations.md`](planning-obligations.md) —
 the 9-column shape, ids `O1`–`O12`, every row `planned` at cut.
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Triaged steps
 
 The owner's local workflow substitutes this document for the lane's plan step
@@ -308,11 +300,6 @@ list is the frozen task list above, in dependency-topological order:
 7. P7 declared surfaces
 8. P8 dogfooding step and before/after capture
 9. P9 verification
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -589,12 +576,6 @@ list is the frozen task list above, in dependency-topological order:
   **`dependency-pin-gate` exit 1 on the pre-existing registry drift**
   (`pi-extensible-workflows` 6.3.0 pinned, 6.4.0 published; this batch changes
   no manifest — same known issue as E18, not this batch's).
-
-## Next
-
-The owner's external verify. Then the PR (`Closes #610`), then the published
-canary cut + `pi install` refresh that puts the carrier into the owner's own
-sessions (`O14`).
 
 ## References
 

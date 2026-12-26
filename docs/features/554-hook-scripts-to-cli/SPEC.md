@@ -12,10 +12,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -218,26 +218,6 @@ section and the full review pass.
   table, which `packages/agentic-workflow/test/cli.surface.test.mjs` pins
   token-for-token.
 
-## Applicable tests
-
-- `packages/agentic-workflow/test/hook-shims.test.mjs` (new — the shim corpus,
-  absent-CLI degradation, the zero-logic pin)
-- `packages/agentic-workflow/test/guard.command.test.mjs`,
-  `guard.payload.test.mjs`, `forge.test.mjs`, `temp.test.mjs`,
-  `git-identity.hook.test.mjs`, `fullauto-merge.test.mjs` (new — the moved rules)
-- `packages/agentic-workflow/test/turn-contract.engine.test.mjs` and
-  `turn-contract.parity.test.mjs` (carried — the engine and the shim must stay
-  byte-identical, now over a shim that delegates)
-- `scripts/identity-hook-parity.test.mjs` (carried — the two Layer-2 carriers)
-- `scripts/push-identity-check.test.mjs`, `scripts/rigidity-review.test.mjs`,
-  `scripts/git-config-writes.test.mjs` (carried — the consumers of the moved
-  files)
-- `template/.agentic-workflow/hooks/tests/test-turn-contract.sh`,
-  `test-command-guard.sh`, `test-git-identity-check.sh`, `test-fullauto-merge.sh`,
-  `test-index-sync.sh`, `test-opencode-guard.sh`, `test-init-workspace-contract.sh`
-  (carried — the template corpus, now driving the shims)
-- `packages/pi-agentic-workflow`'s suite (carried — the pi guard's own cases)
-
 ## Known pre-existing issues
 
 - `scripts/local-gate.mjs`'s pre-push hook and the root suite both spawn the
@@ -248,6 +228,7 @@ section and the full review pass.
 - `docs/fix/546-review-guards-flexibility-portability/` records that a Windows
   host cannot run the sh hooks at all. `does-not-affect` — out of scope above.
 
+<<<<<<< HEAD
 ## Tasks
 
 - P1 — freeze the ledgers, the acceptance criteria and the roadmap state
@@ -294,17 +275,14 @@ Frozen at cut in the unit folder's
 [`planning-obligations.md`](planning-obligations.md) — M/L-sized unit: the ledger
 is a separate file, never both.
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Triaged steps
 
 `n/a — this unit is applied under the owner's local, unpublished workflow: the
 frozen planning ledgers substitute for the lane's plan step, so no
 `unit-route --triage` block exists for this cut.` The phase cut above is the
 declared step list (P1–P7, dependency-topological, smallest ready task first).
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Domain separation
 
@@ -380,10 +358,6 @@ this repository?*
 - **E30** — 2026-11-17, the second pass on the same blocker (B4/O17): the moment F1 and E29 landed quoting the earlier anchor token, that anchor answered **3** — the E26 class, reproduced by the correction record itself. The validator now anchors on E24's distinguishing tail (the phrase followed by its `guard-command` citation), which no other line of this document satisfies, and answers **1** in the foreground; the record lines are kept as written, never rewritten.
 - **E31** — 2026-11-17, the S3 loop caught this batch's own breakage: the open-finding row this receipt's carrier briefly put in `## Findings` (F6) lifted the tree's harvest count to 1154 against `scripts/findings-corpus.test.mjs`'s frozen 1153, so that suite failed its first run over the records commit. The row is removed — the findings table's writer contract belongs to `review-change`/`triage-issue`, never to an external verify — and B10's carrier is the receipt `external-verify.md` alone. Recheck: `node --test scripts/findings-corpus.test.mjs` → **14/14**; the default-pool root re-run then exited 1 only on `scripts/phase-lint.test.mjs`'s 120 s suite bound under load 8–10.8 (the G2 disclosed class, suite untouched, standalone **162/0**), and the serialized gate re-run over the records bytes → **exit 0 · 118/118**; `verify` and `phase-lint` re-run green with this line present.
 - **F6** — 2026-11-17, external-verify blocker B10 folded under the owner's recorded approval: the `path-protection-records@1` block in `decisions.md` carries both rows (justification + human-owner approval, P4, 2026-11-17) and the `identity-hook-parity` header now states one implementation with two carriers — comment-only, no assertion touched. Recheck: `node --test scripts/identity-hook-parity.test.mjs` → **15/0** · `findings-corpus` → **14/14** · `git-config-writes` → **9/0** · `verify` → **exit 0** · `phase-lint` → **PASS**.
-
-## Next
-
-`P2` — land `temp.mjs` and `forge.mjs` with their red corpus.
 
 ## References
 

@@ -16,10 +16,10 @@ ac-hash: 776d1e004ddd90c861ff9a3626c5ab9b4f52dc14301fd20e6e3aec25c9acb302
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"2026-12-09"},"reasoning_effort":"high"}
 ```
 
@@ -230,14 +230,6 @@ none
   parity set or is refused by `scripts/identity-hook-install.test.mjs`. Binds
   whoever adds the writer.
 
-## Applicable tests
-
-`bun test scripts/identity-hook-install.test.mjs` (new — the Red-first corpus:
-the issue's reproducer, the body's resolution, the carriers' parity, and the
-fail-closed refusal), plus the preserved suites:
-`bun test scripts/local-gate.test.mjs`, `bun test scripts/identity-hook-parity.test.mjs`,
-`bun test packages/agentic-workflow/test/git-identity.hook.test.mjs`.
-
 ## Known pre-existing issues
 
 - **The tracked scripts under `scripts/` have no writer for the pre-commit
@@ -277,77 +269,6 @@ fail-closed refusal), plus the preserved suites:
   (`## Log` `E9`). No relation to this change: neither suite reads the hook body,
   the annex or the store README.
 
-## Tasks
-
-P1…P4, dependency-topological, smallest within a ready set.
-
-- [x] P1 — Cut the unit doc and both planning ledgers embedded, and register the
-  `## Fixes` row state (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 894-precommit-hook-worktree-path validate` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6)
-  - Relevant files: docs/fix/894-precommit-hook-worktree-path/SPEC.md, docs/ROADMAP.md
-- [x] P2 — RED: land the suite alone and observe it fail on the base body
-  (validator: `bun test scripts/identity-hook-install.test.mjs` exits 1 with the
-  worktree case failing on the missing-file error the issue reports)
-  (Implements: S2, S3)
-  - Relevant files: scripts/identity-hook-install.test.mjs
-- [x] P3 — The canonical body and its three carriers, the README reduced to a
-  pointer, and this checkout's live hook rewritten after the scratch run
-  (validator: `bun test scripts/identity-hook-install.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S6)
-  - Relevant files: docs/workflow/GIT_IDENTITY_HARDENING.md, template/docs/workflow/GIT_IDENTITY_HARDENING.md, template/.agentic-workflow/hooks/README.md, .git/hooks/pre-commit
-- [x] P4 — Verification: the declared suites, the sibling writers' suites and the
-  full gate in the foreground
-  (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S4, S5, S6)
-  - Relevant files: scripts/
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-Column order and vocabularies are owned by
-`skills/pre-execution-review/references/LEDGERS.md` §1; this is the S carrier,
-so the embedded table below **is** the ledger.
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | known (measured this session) | in a linked worktree `git rev-parse --git-common-dir` answers the main checkout's absolute `.git`, while in the main checkout it answers the relative `.git` — so the main root is `dirname(dirname(common))` only after the relative form is anchored at `--show-toplevel` | probe in this worktree: `git rev-parse --git-common-dir` → `/home/agent/projects/agentic-workflow/.git`; main checkout → `.git`; `git --version` → 2.47.3; measured 2026-12-09 | current | O1, O2 |
-| PE-002 | known (read this session) | the store is gitignored in this repository (`.agentic-workflow/.gitignore` starts with `/*`), so a linked worktree has no `.agentic-workflow/` at all — `ls .agentic-workflow/hooks` in this worktree answers `No such file or directory` | `.agentic-workflow/.gitignore:14`; `ls` in this worktree 2026-12-09 | current | S2, S3, O1 |
-| PE-003 | known (read this session) | the scaffold ships the store as committed files (`template/.agentic-workflow/` carries no `.gitignore`), so a target project has the shim in every worktree; the fix must stay correct for both layouts, which is why the worktree root is the second candidate, never the only one | `ls -a template/.agentic-workflow/` → no `.gitignore`; `git ls-files template/.agentic-workflow/hooks` → shipped; read 2026-12-09 | current | O1, O2 |
-| PE-004 | known (read this session) | the guard reads the profile from the checkout root (`git rev-parse --show-toplevel`), and `.pi/agentic-workflow.jsonc` is tracked — so once the hook finds the store, the worktree commit is judged against the same approved identity | `packages/agentic-workflow/src/guard/git-identity.mjs:458`; `git ls-files .pi` → `agentic-workflow.jsonc`, `pi-agentic-workflow.jsonc`; read 2026-12-09 | current | O1, O3 |
-| PE-005 | known (read this session) | the sibling writer already resolves the hooks directory with `git rev-parse --git-path hooks` (`hooksDir()`), which is worktree-safe and returns the main checkout's directory from a linked worktree | `scripts/local-gate.mjs:1120-1128`; probe: `git rev-parse --git-path hooks` in this worktree → `/home/agent/projects/agentic-workflow/.git/hooks`; measured 2026-12-09 | current | S4, O5 |
-| PE-006 | known (read this session) | the hook bodies are documented in exactly three carriers, and only the annex carries the full body today; the store README duplicates a shortened form of the same chain line | `rg -l 'hooks/pre-commit' docs template skills` → `docs/workflow/GIT_IDENTITY_HARDENING.md`, `template/docs/workflow/GIT_IDENTITY_HARDENING.md`, `template/.agentic-workflow/hooks/README.md`; read 2026-12-09 | current | S4, O2 |
-| PE-007 | known (measured this session) | the installed hook of this checkout execs `$root/.agentic-workflow/hooks/git-identity-check.sh` with `root` from `--show-toplevel`, and the store is absent here, so a `git commit` in this worktree dies before the guard — the reproducer, reproduced | `.git/hooks/pre-commit` (main checkout, gitignored); `ls .agentic-workflow/hooks` in this worktree → absent; measured 2026-12-09 | current | S2, S3, O1, O3 |
-| PE-008 | known (read this session) | the shim forwards to the CLI and is fail-closed on an absent CLI, so the fix must not weaken it; the only new failure state it introduces is "no guard anywhere", which refuses with the path named | `template/.agentic-workflow/hooks/git-identity-check.sh:1-40`; `template/.agentic-workflow/hooks/README.md` §Degradation; read 2026-12-09 | current | O4 |
-
-### Obligations
-
-One row per normative behaviour, invariant, use case and required failure state.
-Every row is `planned` at the cut and flips only on a foreground validator run
-whose receipt lands where `required-evidence` says.
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S2 · S3 · PE-001 · PE-002 · PE-007 | **The frozen failure (issue #894's reproducer):** a commit in a linked worktree, whose store exists only in the main checkout, runs the identity guard — a leaked identity is refused with the guard's verdict, an approved one commits | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a linked worktree commit is judged by the guard, not killed by a missing file` | the `E` line naming the case and its exit | verified |
-| O2 | S2 · PE-001 · PE-003 · PE-006 | The hook body resolves the store from git's common directory (worktree root as the second candidate) and never roots it at `--show-toplevel` alone; the owner body and its scaffold mirror are byte-equal | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the cases `the documented body resolves the store from git's common directory` and `every carrier holds the same body` | the `E` line naming both cases | verified |
-| O3 | S3 | The issue's three steps are the corpus: `git worktree add`, the store absent inside it, `git commit` without `--no-verify` — and the outcome is a judged commit, not a dead hook | P3 | P3 | direct application (this session) | the same suite exits 0 with the reproducer case, and against the reverted body it fails with `No such file or directory` | the `E` line with both runs (red on the base body, green on the fix) | verified |
-| O4 | S4 · PE-008 | A checkout with no guard at all refuses the commit and names the missing path — the fix never converts a broken install into a silent pass | P3 | P3 | direct application (this session) | `bun test scripts/identity-hook-install.test.mjs` exits 0 with the case `a checkout with no guard refuses the commit and names the missing path` | the `E` line naming the case | verified |
-| O5 | S4 · S5 · PE-005 | No regression in the sibling writer: `--install-hook` still finds the hooks directory through `git rev-parse --git-path hooks` and still writes an executable `pre-push` | P4 | P4 | direct application (this session) | `bun test scripts/local-gate.test.mjs` exits 0 with the cases `--install-hook writes an executable pre-push that runs the offline subset` and `--install-hook is idempotent` | the `E` line with the suite exit and both case names | verified |
-| O6 | S4 · PE-004 · PE-006 | The existing guard carriers keep their behaviour: the shim and the engineering half of the guard are untouched, and their suites stay green | P4 | P4 | direct application (this session) | `bun test scripts/identity-hook-parity.test.mjs` exits 0 AND `bun test packages/agentic-workflow/test/git-identity.hook.test.mjs` exits 0 | the `E` line with both exits | verified |
-| O7 | S1 · S6 | This checkout's installed hook carries the fixed body, so the unit's own commits run the gate in the worktree | P3 | P3 | direct application (this session) | `rg -c 'rev-parse --git-common-dir' "$(git rev-parse --git-path hooks)/pre-commit"` matches 1 | the `E` line with the count and the scratch run that preceded the install | verified |
-| O8 | S1 · S4 | No regression of the whole gate: the repository's deterministic gate is green in the foreground with the new suite in it | P4 | P4 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict | planned |
-
-**O8 is deferred by the owner (2026-12-09, `decisions.md` `D7`).** Its validator's
-red is issue [#882](https://github.com/gtrabanco/agentic-workflow/issues/882)'s
-corpus-delta bound, tracked under `## Known pre-existing issues`; the owner chose
-to wait for that unit rather than amend the frozen cell, so the row stays
-`planned` and this unit does not claim a green full gate. It flips `verified`
-the day `bun scripts/local-gate.mjs` exits 0, with that `G` line as its receipt.
-
 ## Triaged steps
 
 > Pasted from `runner unit-route --triage 894-precommit-hook-worktree-path` after
@@ -367,17 +288,6 @@ relay-next: create .agentic-workflow/relays/894-precommit-hook-worktree-path/ (c
 
 The relay seam is answered by the owner's own instruction (`## Log` `L1`): this
 change is applied inline, no packet is created, and no leg dispatches.
-
-## Findings
-
-No OPEN row: this change is applied inline under the owner's local workflow
-(owner instruction, `## Log` L1), so no `review-change`/`audit-pr` cycle runs on
-it. The 2026-12-09 external verify's four blockers live in `external-verify.md`:
-B2–B4 were fixed by the owner-ordered correction batch (`## Log` L2, E10), and
-B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -494,17 +404,6 @@ B1 stays open as obligation O8 pending the owner's decision (`decisions.md` D5).
   `["scripts/run-root-suite.mjs"]` · both step call sites now pass
   `options.bail`, so the inner pool obeys the gate's own fail-fast decision
   instead of a constant.
-
-## Next
-
-The 2026-12-09 external verify already ran on this PR (receipt:
-`external-verify.md` — `NEEDS-DECISION`, 4 blockers); its correction batch landed
-under the owner's instruction (`## Log` L2, E10, `decisions.md` D6) and fixed
-B2–B4. **O8 is the one open row** (`decisions.md` `D5`): the full gate is red on
-suites that are red on the untouched base or pass standalone — you decide whether
-the row's validator is amended to the differential or the recorded environment
-reds are accepted. Nothing else in the unit is open; the next verify is a delta
-re-check of that row, and merging the PR closes `#894`.
 
 ## References
 

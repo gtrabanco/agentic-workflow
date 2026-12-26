@@ -19,10 +19,10 @@ scope: small
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"glm5.3-flash","version":"unknown"},"reasoning_effort":"high"}
 ```
 
@@ -179,57 +179,9 @@ Reviewed at unit close and on return; open rows are offered as plan-now / keep-d
 - **Every future unit** adding a machine-region row must name the row's consumers explicitly, or the eligibility classifier reports the row with zero proven consumers (`retirement-eligible`) — the row's consumer set is the removal evidence.
 - **The owner** holds a standing decision duty once rows start reporting eligible (removal is owner-decided, never silent).
 
-## Applicable tests
-
-Triage confirms the `tests` step (feature): the new report command ships its sibling suite red-first per IR4; the drift-gate and parity suites re-run for the vocabulary binding (AC4); the schema package's own suite covers its new export (P1).
-
 ## Known pre-existing issues
 
 - `n/a — none recorded in the tree at unit start that affects this unit.`
-
-## Tasks
-
-- P1 — publish the report's closed vocabulary: `packages/agentic-workflow-schema/src/machine-region-retirement.ts` with `MACHINE_REGION_VERDICTS` and `MACHINE_REGION_REASONS` as typed exports in the schema package (one home per AI-001); the package's suite covers the new export (validator: `bun run test` inside `packages/agentic-workflow-schema` exits 0)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow-schema/src/machine-region-retirement.ts
-- P2 — land the sibling suite red-first: `packages/agentic-workflow/test/machine-region-retirement.test.mjs` with its obligation tag and justification lines, committed alone and observed failing against the absent implementation (validator: `bun test packages/agentic-workflow/test/machine-region-retirement.test.mjs` exits 1 — the red commit; green comes with P3)
-  (Planned consumer: packages/agentic-workflow/src/machine-region-retirement/index.mjs)
-  - Relevant files: packages/agentic-workflow/test/machine-region-retirement.test.mjs
-- P3 — implement the eligibility classifier + the report: `packages/agentic-workflow/src/machine-region-retirement/index.mjs` (parse the guide's two machine-region tables, resolve `schema-export:`/`const:` sources through the schema runtime, count live consumers across the closed root set, collect consumers-last-touched via git, print the typed block; stdout receipt, stderr feedback) + the `machine-region-retirement` dispatch row in `packages/agentic-workflow/src/runner/cli.mjs` + help registry entry (validator: `bun test packages/agentic-workflow/test/machine-region-retirement.test.mjs` exits 0, and `bun test packages/agentic-workflow/test/feedback.test.mjs` exits 0)
-  (Implements: S1, S2, S3)
-  - Relevant files: packages/agentic-workflow/src/machine-region-retirement/index.mjs, packages/agentic-workflow/src/runner/cli.mjs, packages/agentic-workflow/src/runner/help.mjs
-- P4 — bind the vocabulary + register the service: the `normative-surfaces@1` row for the published vocabulary in `AGENTS.md` (schema-export row, `must-name: yes`) + the crate README service block + `skills/runner-contract/references/RUNNER.md` subcommand row + `skills/self-documenting-cli` recipe touch if the recipes index services (validator: `bun test scripts/normative-drift.test.mjs` exits 0; `bun test scripts/vocabulary-parity.test.mjs` exits 0; `bun test scripts/cli-coverage.test.mjs` exits 0)
-  (Implements: S1, S2)
-  - Relevant files: AGENTS.md, packages/agentic-workflow/README.md, skills/runner-contract/references/RUNNER.md
-- P5 — verification of the whole unit: run the report for real on this repository (its block lands in the unit doc's Evidence as the E-line) and run the local gate (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S2, S3)
-  - Relevant files: docs/features/808-machine-region-retirement/SPEC.md
-- P6 — release settle, when the unit opens a PR: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr URL>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
-  (Implements: S2)
-
-### Planning evidence
-
-Embedded (scope: small). Engineering claims the SPEC rests on:
-
-| id | claim | source | provenance | certainty |
-|---|---|---|---|---|
-| PE-001 | Both machine-region tables parse deterministically offline and each row's recompute source is resolvable from committed schema source (`schema-export:`/`const:` grammar cells) | sources.md INV-003, INV-004 (drift-gate mechanics) | repository | confirmed |
-| PE-002 | Live-consumer detection across the closed root set is a keyed grep with one git last-touched read per hit — no indexing, no network | sources.md D3 + RQ-004 probe | repository | confirmed |
-| PE-003 | The schema runtime the suites read is provided by `scripts/schema-runtime.mjs` (rebuilt when stale), not hand-built per suite | sources.md CLAIM-002 | repository | confirmed |
-| PE-004 | The red-first ordering is gate-enforced (`red-first-ordering` carrier), so P2-before-P3 is verified, not remembered | `AGENTS.md` Inviolable rules IR4 | repository | confirmed |
-| PE-005 | The local gate is the close-out verification: `bun scripts/local-gate.mjs` | sources.md CLAIM-007 | repository | confirmed |
-
-### Obligations
-
-Embedded (scope: small). Every row `planned` at cut time, `verified` (or evidenced `n/a`) before close:
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | charter API posture + AC2 | a row the classifier cannot prove zero-consumer is never `retirement-eligible` (fail closed upward) | P2/P3 | P3 | `agentic-workflow` crate module | suite refusal cases (P2 suite) | the suite's refusal-case output in Evidence | verified |
-| O2 | AC3 + IR12 | the report writes nothing; stdout is the receipt, progress stderr-only | P3 | P3 | same | P2 suite's no-write case + feedback suite | suite output in Evidence | verified |
-| O3 | AC4 + AI-001 token-change | the verdict/reason vocabulary is published once, bound into `normative-surfaces@1` with `must-name: yes`, same PR as the consumer | P1/P4 | P4 | schema package + normative bindings | vocabulary-parity + normative-drift suites | exits 0 logged in Evidence | verified |
-| O4 | IR4 | the sibling suite lands red before the implementation commit | P2 | P2 | unit lane | `bun scripts/red-first-ordering*` gate | gate output in Evidence | verified |
-| O5 | AC1/AC5 | the whole unit verified by its gate, the real report run recorded | P5 | P5 | unit lane | `bun scripts/local-gate.mjs` | gate exit + real-run E-line | verified |
 
 ## Triaged steps
 
@@ -246,25 +198,6 @@ relay-next: create .pi-web/relays/808-machine-region-retirement/ (charter → do
 ```
 
 _This block is the machine's authoritative step list; the lane never re-derives or reorders it._
-
-## Findings
-
-_OPEN rows only. Appended by `review-change` and `triage-issue` — the row a fold or log line cites, never a second ledger._
-
-```text
-findings-table@1
-column | shape | what it holds
-id | F<n> | the stable finding id a fold and a log line cite
-target | S<n> · <file>:<line> | the requirement or the location the finding names
-axis | <axis> | the review axis that found it
-severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
-impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
-class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
-route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
-```
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Review
 
@@ -436,10 +369,6 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **G7** — HEAD `c6704c1e0` (the `origin/main` integration) with the fold applied · 2026-12-05: the fold's own suites all exit 0 — the report suite 14 pass, the schema vocabulary suite 10 pass, `runner.dispatch` + `cli.surface` 19 pass, `vocabulary-parity` 38 pass, `normative-drift` 24 pass, `findings-corpus` 17 pass. `bun scripts/local-gate.mjs` (as `runner gate-receipt run`) still closes red on **two suites that are not this branch's**: `scripts/reading-coverage.test.mjs` (`[unrowed] docs/research/papers-sweep-2026-12-04.md`, a `main`-side file whose covering unit is the open #832) and the `S10` case in `scripts/single-repo-leaks.test.mjs` (a per-test 10 s budget it exceeds under load). Both reproduce identically with this fold stashed, and the first reproduces on a clean `origin/main` worktree. Recorded, not repaired here (IR3): they are their own units' work.
 - **R3** — HEAD `bfd12dcf4` · 2026-12-05, `/review-change` cycle 2, **delta mode** (the cycle-1 repair receipt carried `RE-REVIEW-REQUIRED`; the batch was `b710ff5a1`). `REVIEW-VERDICT: PASS` — 0 material findings. Scope: the two files the fold touched (`git diff 0516395a2..b710ff5a1` over the module and its suite); no delta escalation trigger fired (2 files, 94/46 changed lines, every hunk inside a cited file), and the merge commit `c6704c1e0` plus `scripts/index-document.test.mjs` were excluded as `main`'s content, not the correction batch. Every prior finding re-verified with an independently built reproducer: **F1** both directions (a zero-consumer fixture reports `retirement-eligible · verdict DEBT · exit 1`; the same tree with one planted importer vetoes back to `not-eligible`/`consumer-found`), **F2** (5 consumer records over 5 distinct files, no duplicate file on any of the 185 rows), **F3** (a header-less block refuses with `GUIDE_MISSING_TABLE` naming the expected grammar, and a well-formed fixture still reports its rows, so the refusal is genuinely header-triggered), **F4** (the pre-fold engine reconstructed from `0516395a2` and diffed per class: all eight `CONSUMER_ROOTS` globs select identical file sets, 0 mismatches; no second engine reintroduced). Suite integrity checked against `IR3`: the three re-pinned cases gained assertions (`verdict DEBT`, `tally`, `eligible`) and lost only sub-facts of the branch the fix removed — no net weakening. The one report-note the review raised (the `cleared` branch F1 left unreachable) was repaired rather than argued: `bfd12dcf4` removes the dead branch and the unused binding, and the verdict token stays published because retiring a published set is a schema change, not a fold.
 - **G8** — HEAD `0da75588d` · 2026-12-05, the closing gate run (the fold's producer run at the delivered head): `runner gate-receipt run` → exit 1, `checks: 15 passed, 1 failed, 5 skipped`, `manifest 6fc8f1923e7243f553039a507d40b52e6e5c6f3c7c62f4166240dcbb89cb963d`. The single red is `root-suite` on `scripts/reading-coverage.test.mjs` (`[unrowed] docs/research/papers-sweep-2026-12-04.md`), a `main`-side file whose covering unit is the open #832; it reproduces identically on a clean `origin/main` worktree and with this branch's fold stashed (`G7`). Every check this unit's own work touches is green. The `/review-change` pass receipt is current at this head.
-
-## Next
-
-All six phases are delivered. The coherence review passed (`R1`, `## Review`): the report runs on this repository, its vocabulary is published once and bound into the guide, and the fail-closed contract holds. P6 settled the roadmap row to `pending · [#846](…)` through the crate's writer (`E14`). Two things are the owner's: report-note R1a — AC4's literal `must-name: yes` against the machine-correct `must-name: no` the drift gate forces — and the PR's review receipt, which `/review-change` posts at the head (`runner relay closeout` prints the closing block once the baton reads `Complete`).
 
 ## References
 

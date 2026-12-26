@@ -13,10 +13,10 @@ roadmap_summary: Adopt `@gotgenes/pi-permission-system` as the pi-side guard lay
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## State resolution (cut at P1)
@@ -172,6 +172,7 @@ none
 - The renderer's baseline block binds whoever changes the plugin's published policy shape: `renderGuardPluginPolicy` is the one place that shape is written, so an upstream surface rename is one edit plus its fixture.
 - The retirement binds anyone tempted to add a first-party bash parser again: S4's six failures are the recorded cost of the last attempt, and `test/permission-layer.test.mjs` fails if a bash-gating module reappears under `src/guards/`.
 
+<<<<<<< HEAD
 ## Applicable tests
 
 - `packages/agentic-workflow-schema/test/guard-plugin.test.mjs` (new) — the contract, vocabulary and matcher.
@@ -182,11 +183,14 @@ none
 - `packages/agentic-workflow/test/provision.permissions.test.mjs` (new) — the renderer + the CLI operation.
 - `packages/pi-core/test/config-extension.test.ts`, `test/config-merge.test.mjs`, `test/config-schema-passes.test.mjs` — unchanged suites that must stay green with the new key.
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Known pre-existing issues
 
 - The plugin is not installed in this environment, so its runtime behaviour (prompt rendering over pi-web RPC, the TUI keybind dialog's session-grant option) cannot be observed here. `does-not-affect` the code this unit ships; `affects` S9's pi-web bullet, which ships as the operator checklist in `skills/init-workspace/references/PERMISSIONS.md` and is reported `pending` in this unit's evidence.
 - The verified plugin facts are read from its `main` branch today, not from the published `42.2.0` tarball (the issue names the version, the tarball is not vendored here). `does-not-affect` the seam's shape (it is ours); `affects` the documented policy skeleton, disclosed in `PE-002`.
 
+<<<<<<< HEAD
 ## Tasks
 
 - P1 — Freeze this unit doc and its two ledgers; record the path-protection justification rows for the paths this unit creates (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/654-guard-layer/SPEC.md` exits 0)
@@ -226,6 +230,8 @@ folder carries it, this section names it — never both).
 
 The ledger lives in [`planning-obligations.md`](planning-obligations.md) (M/L unit).
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Re-analysis (before the plan froze)
 
 | Issue element | Verdict | Evidence |
@@ -240,11 +246,6 @@ The ledger lives in [`planning-obligations.md`](planning-obligations.md) (M/L un
 | Pin/vendor provenance (S11 bullet 5) | confirmed | no dependency is added: the service is loaded through an injected dynamic import, and the docs name the install command + version — `PE-007`, `D5` |
 | The scratch asymmetry (S4 failure 5) | confirmed, and required on the surviving surface | Tier 2 blocks `/tmp` for `write`/`edit` exactly as the retired guard blocked it for bash; the plugin can only kill the asymmetry if Tier 2 stops blocking it — `D6`, `PE-008` |
 | The integration of `origin/main` (2026-11-20, units 632 + 650) | confirmed, no element superseded; the plan takes the new precedent | `origin/main` landed `phaseBatching` — the same extension-section pattern this unit uses for `guardPlugins` — through `types`/`schema`/`defaults`/`merge`/`extension` + the committed descriptor + the `default-inherit` expectation + a `CONFIG.md` row and section (`PE-005`). So the re-analysis gains one shape lesson, not a new requirement: `guardPlugins` joins `ROOT_KEYS` beside it, `P4` carries the merged file set, and `test/default-inherit.test.mjs`'s resolved-shape expectation grows the section exactly as #632's did. Nothing in the guard layer moved: `shell-path.ts`, the bash branch and the `TURN_CONTRACT.md` prose are unchanged at `8fc204abb`, and the four new `normative-surfaces@1` rows are phase-batching's, so this unit still adds none — `PE-011`, `D7`. |
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -310,13 +311,6 @@ The ledger lives in [`planning-obligations.md`](planning-obligations.md) (M/L un
 - **E8** — 2026-11-20, the corpus and its neighbours after the batch: provision suite · exit 0 · 12 pass / 0 fail; permission-layer + event-reliability-matrix · exit 0 · 16 pass / 0 fail; config-cli + cli.surface · exit 0 · 14 pass / 0 fail; provision.cli · exit 0 · 13 pass / 0 fail.
 - **F6** — 2026-11-20, extra diligence beyond the declared battery: `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/654-guard-layer/SPEC.md` · exit 2 · 28 violations on the batch's first run — every flagged construct pre-existing (the batch removed no heading, no Log line, no G-line, no PE row, no O23 cell; the flagged bytes are present at `6421b39e7`). Folded here because they deserve it: the doc had resolved to the **legacy** shape default for want of `## References` (the 11th required section of `spec-by-reference`, promised by `docs/features/_TEMPLATE/SPEC.md`, absent since the freeze `346ad2c4`) — added per template, clearing the 14 section violations; `O23`'s status cell used the dash form against the closed `n/a: <reason>` grammar (value, reason and evidence unchanged — amendment logged in the ledger); three own-prose retired-path citations re-pinned to `git show 346ad2c4:…` (precedent: unit 224's rev-pinned citations) so a reader can resolve a file this unit deleted. Re-run: exit 2 · **10 violations, reported to the owner, not fixed here**: G1–G8 receipts lack `HEAD <40-hex>` — the gate-ran grammar demands one while the log grammar forbids a correction from editing an earlier line (the truthful run head is `4d6524a3`, the last commit before the close bookkeeping); and the two remaining `shell-path.ts` hits are the spans inside `S4`/`S6`'s `spec-requirement@1` blockquotes — quote format the grammar mandates, so only a verifier exemption (its own comment already treats fenced Log quotes as "evidence, not a claim of the quoting doc") or an owner ruling can clear them.
 - **V2** — 2026-11-20, the correction batch verified in the foreground (after L2/F1–F5): obligation rows re-ran — `O12` suite · exit 0 · 12 pass / 0 fail (the amended invariant's three new CLI cases), `O1` phase-lint · exit 0 · PASS, fingerprint `d4770795f4bc…`, `O7` normative-drift · exit 0 · 22 pass / 0 fail, `O18` budgets · exit 0 · 30 skills + 6 documents PASS, `O21` full gate — root 130 suites PASS exit 0, schema 944 / 0, pi 1022 / 0, crate 1336 / 0, docs-generate 3 / 0 PASS, obligation-tags 130 / 0 PASS; `O23` unchanged (`n/a`, `PE-006`); changeset lint ok. Declared-command differential (old `6421b39e7` vs this batch, nine states in mktemp): zero unexpected stdout/stderr/exit differences — the only flips are the two asked-for refusals (declaring-but-unregistered 0→2, invalid-and-discovered 0→2). Still 22 `verified` + 1 `n/a`; no row `planned`, `in-progress`, blank or `deferred`.
-
-## Next
-
-The external verifier's verdict on the diff. Nothing is claimed done here: `O23`
-is `n/a` on evidence (the permission package is not installed in this
-environment), and the pi-web/RPC half of the issue's acceptance criteria stays the
-operator checklist `skills/init-workspace/references/PERMISSIONS.md` carries.
 
 ## References
 

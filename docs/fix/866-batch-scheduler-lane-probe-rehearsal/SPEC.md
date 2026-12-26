@@ -18,8 +18,8 @@ roadmap_summary: Issue [#866](https://github.com/gtrabanco/agentic-workflow/issu
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -296,15 +296,6 @@ none — nothing deferred.
 | The finding vocabulary stays owned by the schema package; the crate consumes and produces the member, never a second list | every future batch finding-code addition |
 | A new git read in the planner is bounded plumbing with a declared `unavailable-*` degradation | every future planner git read |
 
-## Applicable tests
-
-- `packages/agentic-workflow-schema/test/batch-scheduler.test.ts` — the cycle
-  corpus, the fixture-branch rehearsal cases and the CLI case.
-- `packages/agentic-workflow-schema/test/batch-plan.test.ts` — the closed
-  finding vocabulary and the JSON Schema twin.
-- `packages/agentic-workflow/test/prose-gate-inventory.test.ts` — the gate
-  inventory row.
-
 ## Known pre-existing issues
 
 - `git merge-tree --write-tree` (the parseable plumbing form) requires git
@@ -314,68 +305,6 @@ none — nothing deferred.
   degrades by name instead of misreading a failure as a conflict. Does not
   affect the change: the repository pins no git floor, and the degradation path
   is pinned by the suite.
-
-## Tasks
-
-- P1 — Cut this unit doc with its frozen planning ledgers, acceptance criteria and computed risk tier (validator: `bun packages/agentic-workflow/bin/agentic-workflow.ts phase-lint docs/fix/866-batch-scheduler-lane-probe-rehearsal/SPEC.md` prints `verdict PASS`)
-  (Implements: S1)
-  - Relevant files: docs/fix/866-batch-scheduler-lane-probe-rehearsal/SPEC.md, docs/fix/866-batch-scheduler-lane-probe-rehearsal/planning-evidence.md, docs/fix/866-batch-scheduler-lane-probe-rehearsal/planning-obligations.md
-- P2 — Land the RED corpus alone in one commit and observe it fail: the cycle matrix (linear wait, fan-in, long chain, genuine B↔C loop, mixed loop with in-flight, downstream, re-evaluation, diagnostics independence), the fixture-branch rehearsal cases (conflicting pair, clean pair, unresolvable tip, non-repository root, merge-tree failure, CLI read-only) and the schema vocabulary pin (validator: `bun test packages/agentic-workflow-schema/test/batch-scheduler.test.ts packages/agentic-workflow-schema/test/batch-plan.test.ts` exits 1 naming the new cases)
-  (Implements: S6, S13)
-  - Relevant files: packages/agentic-workflow-schema/test/batch-scheduler.test.ts, packages/agentic-workflow-schema/test/batch-plan.test.ts
-- P3 — Extend the finding vocabulary in the schema package (`BATCH_FINDING_CODES`, the JSON Schema finding enum, the pinned vocabulary test) and produce the member from the crate module (validator: `bun test packages/agentic-workflow-schema/test/batch-plan.test.ts` exits 0)
-  (Implements: S7, S8)
-  - Relevant files: packages/agentic-workflow-schema/src/batch-plan.ts, packages/agentic-workflow-schema/batch-plan.schema.json, packages/agentic-workflow-schema/test/batch-plan.test.ts, packages/agentic-workflow/src/batch-scheduler/index.ts
-- P4 — Fix the cycle pass: a wait that resolves once the in-flight unit lands (direct and transitive) is deferred, never reported as a cycle, while a genuine loop and its downstream stay reported and eligibility re-evaluates after the active work completes (validator: `bun test packages/agentic-workflow-schema/test/batch-scheduler.test.ts` exits 0 and the pre-existing `S7`/`B4` cycle cases stay green)
-  (Implements: S12, S13, S14)
-  - Relevant files: packages/agentic-workflow/src/batch-scheduler/index.ts
-- P5 — Implement the lane-probe rehearsal: the git-plumbing collector over co-live lane branches, the pure finding emission and degradation wiring in `buildBatchPlan`, the human-summary lines and the CLI wiring (validator: `bun test packages/agentic-workflow-schema/test/batch-scheduler.test.ts` exits 0 and the clean-pair case emits no `lane-probe` finding)
-  (Implements: S2, S3, S5, S7, S9, S15)
-  - Relevant files: packages/agentic-workflow/src/batch-scheduler/index.ts
-- P6 — Ship the documentation currency and state surfaces: PLAN.md, SKILL.md, README.md, docs/workflow/SKILLS.md, packages/agentic-workflow/README.md, the GATE_INVENTORY gate row, the TIER_COST measurement row and the changeset (validator: `bun test packages/agentic-workflow/test/prose-gate-inventory.test.ts packages/agentic-workflow/test/check-skill-context.test.ts` exits 0)
-  (Implements: S4, S10, S11)
-  - Relevant files: skills/batch-scheduler/references/PLAN.md, skills/batch-scheduler/SKILL.md, README.md, docs/workflow/SKILLS.md, packages/agentic-workflow/README.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/TIER_COST.md, .changeset/866-batch-scheduler-lane-probe-rehearsal.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P7 — Record the evidence lines, flip every obligation to `verified`, write the journal fragment, settle the roadmap row through its writer, regenerate the docs projection, run the deterministic gate and open the PR with `Closes #866` (validator: `bun scripts/local-gate.ts --skip-network --jobs 2` prints PASS)
-  (Implements: S1)
-  - Relevant files: docs/fix/866-batch-scheduler-lane-probe-rehearsal/SPEC.md, docs/fix/866-batch-scheduler-lane-probe-rehearsal/planning-obligations.md, docs/ROADMAP.md, docs/generated/units.md
-
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-The citation-closure grammar (`citation-closure@1`): the two cells the closed
-citation set adds beside the link grammar. A scaffold task cites its planned
-consumer on its own `(Planned consumer: <surface, surface…>)` line; every named
-surface resolves against the unit folder's `decisions.md` `residual-promise@1`
-rows, and an unresolved or quarantined one refuses the plan by name. A
-criterion no task serves records its skip on the requirement line as
-`(skip: <reason>)`; the reason must be present — a reasoned skip closes the
-`spec-unlinked` refusal, an empty reason refuses (`spec-skip-unreasoned`).
-
-```text
-citation-closure@1
-kind | shape | what it orders
-planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows, and an unresolved or quarantined surface refuses by name
-requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present — a reasoned skip closes the refusal, an empty reason refuses
-```
-
-### Planning evidence
-
-This is an M/L unit: the planning-evidences ledger is the separate file
-[`planning-evidence.md`](planning-evidence.md) beside this document, never both.
-
-### Obligations
-
-This is an M/L unit: the obligations ledger is the separate file
-[`planning-obligations.md`](planning-obligations.md) beside this document, never
-both.
 
 ## Triaged steps
 
@@ -390,14 +319,6 @@ Skipped: research: trivial scope, design: trivial scope, release: not a feature
 Budget: strong
 Route: local-minimal (owner-ordered /aw-apply) — the owner is the external verifier
 ```
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`); the owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -442,12 +363,6 @@ REVIEW-VERDICT: PASS
 ```
 
 Reproduction of the block's lines (outside the fixed block — the grammar owns its four lines only): the batch-scheduler/batch-plan suites re-run (161 pass / 0 fail), the four-carrier `lane-probe` count and the no-merge-call pin reproduced, the doc validators re-run green, `scaffold-contract authoring` re-derived `ACCEPTANCE MATCH`; skipped axes design / a11y / SEO / brand — no UI, no public web surface, no product copy; `review-debt` n/a (no findings to transform).
-
-## Next
-
-Owner external verification of PR [#1095](https://github.com/gtrabanco/agentic-workflow/pull/1095)
-(`Closes #866`): the unit doc, the two frozen ledgers and the evidence lines
-in `## Log` are the verification record.
 
 ## References
 

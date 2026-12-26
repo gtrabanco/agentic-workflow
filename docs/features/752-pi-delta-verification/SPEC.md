@@ -13,10 +13,10 @@ roadmap_summary: pi 1.6.1→1.7.0 delta — decision-model classifiers reach pi,
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -176,23 +176,13 @@ Standing obligations this unit imposes on future work.
 - The README's `Also verified against Pi` entry must stay single — no second dated entry allowed (verified-baseline test).
 - The `diagnostics` adoption must be consumed by at least one of: workflow-status envelope, orchestration-envelope drivers, or tool-doctor host dimension.
 
-## Applicable tests
-
-The tests this unit will run (triage-decided).
-
-- `bun test packages/pi-agentic-workflow/test/*`
-- `bun test packages/agentic-workflow/test/*`
-- `bun scripts/run-root-suite.mjs` (node-compatible subset)
-- `tsc --noEmit` for both packages
-- `runner unit-route --triage 752 --json` (triage sanity)
-- Verified-baseline test (README entry uniqueness)
-
 ## Known pre-existing issues
 
 - **#694** — the predecessor delta verification unit (same README entry pattern, merged). Affects: this unit must follow #694 in order to avoid conflicting with the same README entry.
 - **#705** — tool-doctor check unit (related consumer for `diagnostics`). Does not affect: this unit operates independently on the version adoption.
 - **#654** — guard-layer unit (related consumer for `blockedKind`). Does not affect: this unit adopts the capability; #654 consumes it.
 
+<<<<<<< HEAD
 ## Tasks
 
 P1…P7, dependency-topological first, smallest within a ready set. The frozen
@@ -241,6 +231,8 @@ closes.
   — closes `O1`, `O2`, `O10`, `O12`, `O14`.
   - Relevant files: docs/features/752-pi-delta-verification/
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Triaged steps
 
 ```text
@@ -258,13 +250,6 @@ The relay question this block leaves open is answered by the operator's own
 instruction for this local workflow: work inline, one direct application, no
 relay leg and none of the review machinery. The step list above is still the
 machine's, and the plan below keeps its shape.
-
-## Findings
-
-OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -430,12 +415,6 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `bun scripts/local-gate.mjs --jobs auto` with the session's four
   `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset · exit 0 ·
   `local-gate: PASS — 20 step(s) in 555s`.
-
-## Next
-
-The change is applied and the obligations ledger is closed; the next action is the
-owner's review of the diff and this ledger. Nothing is merged, pushed or
-self-approved before that verdict.
 
 ## References
 

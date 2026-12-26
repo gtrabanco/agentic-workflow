@@ -12,10 +12,10 @@ roadmap_summary: Issue #870 (M): an internal, repo-only performance-patterns ski
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"unknown"},"reasoning_effort":"xhigh"}
 ```
 
@@ -355,13 +355,6 @@ paths; the verdict is quoted, never chosen.
   update the row's `measured at` cell in the same commit. Binds the reviewer and the
   executor.
 
-## Applicable tests
-
-- `bun test scripts/perf-benchmarks.test.mjs` — the parity gate, the refusal matrix,
-  and the no-timing-assertion pin.
-- The root gate: `bun scripts/local-gate.mjs` (all suites, budgets, normative drift,
-  doc discipline).
-
 ## Known pre-existing issues
 
 - The skill-context budget check moved into the runner (`agentic-workflow
@@ -383,55 +376,6 @@ paths; the verdict is quoted, never chosen.
   branch point `ffc477f20` in a detached checkout (30 pass, 1 fail, 90 s timeout), so
   the cause is the range's size against the declared budget, not this change.
 
-## Tasks
-
-- P1 — Freeze the unit doc and both planning ledgers (this cut), with `S1..S10` verbatim, the acceptance manifest and the obligation rows (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 870-performance-patterns-skill validate` exits 0)
-  (Implements: S1, S8, S10)
-  - Relevant files: docs/features/870-performance-patterns-skill/SPEC.md, docs/features/870-performance-patterns-skill/planning-evidence.md, docs/features/870-performance-patterns-skill/planning-obligations.md
-- P2 — Land `scripts/perf-benchmarks.test.mjs` alone and observe it red against the absent module (validator: `bun test scripts/perf-benchmarks.test.mjs` exits non-zero, and the `## Log` records both SHAs)
-  (Implements: S5, S6)
-  - Relevant files: scripts/perf-benchmarks.test.mjs
-- P3 — Implement `scripts/perf-benchmarks.mjs`: the case catalogue, `--list`, `--check`, `--json`, `--smoke`, the usage contract and the refusal codes (validator: `bun test scripts/perf-benchmarks.test.mjs` exits 0)
-  (Implements: S5, S6, S8)
-  - Relevant files: scripts/perf-benchmarks.mjs
-- P4 — Run the bench on this head and write `references/PATTERNS.md`: 16 pattern rows, each with its evidence cell, the measured table, the before/after examples, the support matrix and the #867/#868 links (validator: `bun scripts/perf-benchmarks.mjs --check` exits 0)
-  (Implements: S2, S3, S4, S8, S9)
-  - Relevant files: skills/performance-patterns/references/PATTERNS.md, skills/performance-patterns/references/RULES.md
-- P5 — Write `skills/performance-patterns/SKILL.md` (internal marker, process, guardrails, closing hand-off) and `skills/execute-phase/references/PERFORMANCE.md` (validator: `bun scripts/skill-lint.mjs --skill performance-patterns` exits 0)
-  (Implements: S1, S5, S8)
-  - Relevant files: skills/performance-patterns/SKILL.md, skills/execute-phase/references/PERFORMANCE.md
-- P6 — Wire the pointers in `review-perf`, `skill-lint/references/CHECKS.md` and `unit-lane/references/DESIGN.md`; add the plugin-manifest entry, the budget ceiling, the rendered counts, the roadmap row and the changeset (validator: `bun test scripts/normative-drift.test.mjs scripts/doc-discipline.test.mjs` exits 0)
-  (Implements: S5, S8)
-  - Relevant files: skills/review-perf/SKILL.md, skills/skill-lint/references/CHECKS.md, skills/unit-lane/references/DESIGN.md, .claude-plugin/plugin.json, docs/workflow/SKILL_CONTEXT_BUDGETS.json, README.md, docs/workflow/SKILLS.md, docs/workflow/REPLICATE.md, docs/ROADMAP.md, .changeset/
-- P7 — Verify: the full root gate green at the final head, the journal fragment written through the carrier, and the PR opened (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S8, S9)
-  - Relevant files: .agentic-workflow/journal/, docs/LOGS.md
-
-### Planning evidence
-
-The plan's protected-path declaration (`path-protection-plan@1`, owner:
-`skills/orchestration-envelope/references/TURN_CONTRACT.md`): this unit freezes no
-phase, so a protected file is created or modified under the pre-freeze row, and the
-one post-freeze-shaped modification carries its record in `decisions.md`.
-
-```text
-path-protection-plan@1
-freeze-after: none
-kind | path | justification
-created | scripts/perf-benchmarks.test.mjs | the bench's sibling suite, authored alone as the P2 red commit
-created | scripts/perf-benchmarks.mjs | the measurer the catalogue's numbers cite
-```
-
-A `standard`-scope unit freezes its evidence ledger beside this document:
-[`planning-evidence.md`](planning-evidence.md) carries `PE-001`–`PE-013`. This
-section names it and never embeds a second copy.
-
-### Obligations
-
-[`planning-obligations.md`](planning-obligations.md) carries `O1`–`O13` in the
-nine-column shape; before the unit ships every row is `verified` or an evidenced
-`n/a`.
-
 ## Triaged steps
 
 > `agentic-workflow unit-route --triage 870-performance-patterns-skill`, pasted
@@ -448,15 +392,6 @@ Skipped: release: small scope
 Budget: strong
 Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-| F1 | S7 · docs/features/870-performance-patterns-skill/planning-obligations.md:23 | plan | BLOCKER | blocking | plan | decision-required — the owner rules on #882's bound, then O13 flips to `verified` — triage #870 2026-12-08 |
-| F2 | S2 · docs/features/870-performance-patterns-skill/SPEC.md:56 | docs | SUGGESTION | docs-only | plan | decision-required — SPEC amendment recording the seven S2 bullets with no catalogue row — triage #870 2026-12-08 |
-| F4 | P4, P5 · docs/features/870-performance-patterns-skill/SPEC.md:396 | plan | BLOCKER | blocking | plan | replan-in-unit — split P4 and P5 so each task creates one file — triage #870 2026-12-08 |
-| F7 | P7 · diff-guard --base a4663864b | plan | WARNING | blocking | plan | decision-required — the owner records the file-ceiling exception (9 > 8) — triage #870 2026-12-08 |
 
 ## Log
 
@@ -501,15 +436,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **F3** — 2026-12-08, folded F3 · `be7b65e56` — the published ranges of `references/PATTERNS.md`'s measured table were re-measured at load 0.5–1.2 (three full runs per runtime, `--samples 7`, `bun scripts/perf-benchmarks.mjs --json`) and republished in place: five bun ranges and four node ranges moved, `object-shape` and `group-by` stay "no reliable direction"; the table states the re-measure rule. Verified: `bun scripts/perf-benchmarks.mjs --check` · exit 0 · 16 rows / 10 cases / 6 rules.
 - **F5** — 2026-12-08, folded F5 · `be7b65e56` — this doc's `created_by` carried a `model` record with no `version`, which the schema refuses whenever the line is present; stamped `"unknown"` the way `docs/features/808-machine-region-retirement/SPEC.md` already does (the host publishes no version — the same degradation `docs/fix/854…/SPEC.md` records). Verified: `agentic-workflow verify` · the `provenance-invalid` violation gone.
 - **F6** — 2026-12-08, folded F6 · `be7b65e56` — the Known pre-existing issues bullet named the retired budget-check script path, which `verify` reads as a live path claim (`cited-path-missing`); re-pointed at the runner form without naming the dead one. Verified: `agentic-workflow verify` · the violation gone, refusal down from 3 to the open O13 row.
-
-## Next
-
-The PR is open for the owner's external verification. One row stays open: `O13`,
-whose second validator is the full root gate, red only on the pre-existing
-`scripts/corpus-delta-check.test.mjs` timeout (E15, reproduced at the branch
-point). The owner decides whether to re-base that suite's declared bound — its
-allowlist entry says the bound is re-measured, never widened to taste, and the
-swept range has grown from 106 to 187 commits since that measurement.
 
 ## References
 

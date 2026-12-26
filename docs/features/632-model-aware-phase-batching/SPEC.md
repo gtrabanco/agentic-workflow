@@ -15,10 +15,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -171,24 +171,6 @@ scope, not deferrals of this one.
   corpus: flipping it without the recorded ≥3-units-per-tier evidence at equal
   PASS parity breaks `docs/workflow/CONFIG.md`'s own statement.
 
-## Applicable tests
-
-- `bun test test/phase-batching.test.mjs` (in `packages/agentic-workflow-schema`)
-  — the envelope contract: closed vocabularies, the accept/refuse matrix, the
-  decision↔reason↔count consistency, the degradation grammar.
-- `bun test test/phase-batching.test.mjs` (in `packages/pi-nan-agentic-workflow`)
-  — the capability record, the derivation from the snapshot's facts, every
-  reason reachable, the fail-closed states, the command's flag parsing.
-- `bun test test/catalog-parity.test.mjs` (in `packages/pi-nan-agentic-workflow`)
-  — the record mirrored by the snapshot.
-- `bun test test/config-schema-phase-batching.test.mjs` (in
-  `packages/pi-agentic-workflow`) — the config key: default, refusal, resolution.
-- `bun test test/tier-routing.test.mjs` (in `packages/pi-nan-agentic-workflow`)
-  — the routing ladders are byte-identical (`S8`, `AC-8`).
-- `bun test scripts/normative-drift.test.mjs` and
-  `bun test scripts/prose-gate-inventory.test.mjs` — the new published
-  vocabularies are registered normative surfaces that resolve.
-
 ## Known pre-existing issues
 
 - `bun run test` in `packages/pi-nan-agentic-workflow` is not a step of
@@ -202,6 +184,7 @@ scope, not deferrals of this one.
   corpus is forward-only) — *does not affect* this unit: the policy reads no
   tier-cost row, and the trigger is recorded prose, not a wired read.
 
+<<<<<<< HEAD
 ## Tasks
 
 - P1 — Cut the envelope contract red in
@@ -284,17 +267,14 @@ The ledger lives beside this document:
 behaviour, compatibility invariant and required failure state (`O1…O16`). Before
 the unit ships every row is `verified`.
 
+=======
+>>>>>>> 3853c2265 (chore(retention): settle 53 merged units into the settled carrier (doc archive --all-eligible))
 ## Triaged steps
 
 > Local, unpublished workflow: this unit is applied inline by the owner's
 > instruction, so `runner unit-route` is not run and this block stays empty by
 > design, never by omission (the change is handed back as a diff, not as a lane
 > execution).
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -499,11 +479,6 @@ the unit ships every row is `verified`.
 - **P8** — 2026-11-19, the state settle: the roadmap row to `in-progress`, the
   obligation rows closed, this log, the journal fragment and the regenerated
   projection.
-
-## Next
-
-- The owner's external verification of the diff this unit's `## Log` records;
-  nothing else is open on this unit.
 
 ## References
 

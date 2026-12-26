@@ -13,10 +13,10 @@ roadmap_summary: Issue [#595](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -191,23 +191,6 @@ dogfooding estate sweep) are their own units, already in the roadmap.
   execution — a `fix-now (delete)` row is `/fold-findings`'s to execute, and #597
   owns registering that authority where deletions happen.
 
-## Applicable tests
-
-- `bun test scripts/product-audit-surplus.test.mjs` — the pin suite: the dimension
-  row, the three checks and their evidence standards, the receipt, the class and
-  route, the boundary, the registration, and the regression pins for the wording
-  that must not move.
-- `bun test scripts/normative-drift.test.mjs` and `bun scripts/prose-gate-inventory.mjs`
-  — the new normative surface resolves in both directions.
-- `bun test scripts/product-audit-rescope.test.mjs`, `bun test scripts/residue-dimensions.test.mjs`,
-  `bun test scripts/coverage-gap.test.mjs`, `bun test scripts/dimension-regression.test.mjs`
-  — the sibling suites that read the same two reference files: previous behaviour
-  still holds.
-- `bun scripts/skill-lint.mjs`, `bun scripts/check-skill-context.mjs --documents`,
-  `bun scripts/check-skill-context.mjs --skill product-audit` — the authoring and
-  budget gates.
-- `bun scripts/run-root-suite.mjs` — the whole root suite at the handoff head.
-
 ## Known pre-existing issues
 
 - **The workspace is uninstalled in this checkout** (`node_modules` absent at cut):
@@ -228,41 +211,6 @@ dogfooding estate sweep) are their own units, already in the roadmap.
   with it. **Does not affect** precedence: the reference owns the rule; the suite
   only proves it is still there.
 
-## Tasks
-
-- P1 — Cut the unit doc and both planning ledgers; record the intent resolution and
-  the tier run.
-  (validator: `bun test scripts/pre-execution-quality.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12)
-  - Relevant files: docs/features/595-test-surplus-audit/SPEC.md, docs/features/595-test-surplus-audit/planning-evidence.md, docs/features/595-test-surplus-audit/planning-obligations.md
-- P2 — Land the pin suite alone, observed failing on the assertions the prose does
-  not satisfy yet (the red commit); record the tier verdict.
-  (validator: `bun test scripts/product-audit-surplus.test.mjs` exits 1 with the surplus cases failing)
-  (Implements: S2, S3, S4, S5, S6, S8, S9)
-  - Relevant files: scripts/product-audit-surplus.test.mjs
-- P3 — Write the Tests dimension row, the surplus sweep section and its
-  `test-surplus@1` grammar in the dimensions reference.
-  (validator: `bun test scripts/product-audit-surplus.test.mjs` exits 0)
-  (Implements: S2, S3, S5, S8, S9)
-  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md
-- P4 — Write the receipt step and the deletion route in the process reference.
-  (validator: `bun test scripts/product-audit-surplus.test.mjs` exits 0)
-  (Implements: S3, S4, S7)
-  - Relevant files: skills/product-audit/references/AUDIT_PROCESS.md
-- P5 — Register the surface in the guide and the gate inventory; re-pin both budgets.
-  (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/prose-gate-inventory.mjs` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0)
-  (Implements: S6, S10)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P6 — Close documentation and state: changeset, regenerated projection, journal
-  fragment, and every obligation row closed on its own validator's evidence.
-  (validator: `bun scripts/lint-changeset.mjs .changeset/595-test-surplus-audit.md` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S10, S11, S12)
-  - Relevant files: .changeset/595-test-surplus-audit.md, docs/generated/, .agentic-workflow/journal/, docs/features/595-test-surplus-audit/SPEC.md
-
-The planning ledgers live beside this file, for a medium unit:
-[planning-evidence.md](planning-evidence.md) and
-[planning-obligations.md](planning-obligations.md).
-
 ## Triaged steps
 
 ```text
@@ -280,11 +228,6 @@ not be executed at the cut in this checkout (the workspace's CLI needs an instal
 rule set for `type: feature` + `scope: medium` (`packages/agentic-workflow/src/runner/catalog.json`),
 recorded as a transcription rather than passed off as a run. An owner-triggered
 `runner unit-route --triage 595-test-surplus-audit` re-derives it.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -440,15 +383,6 @@ recorded as a transcription rather than passed off as a run. An owner-triggered
   0 · `verdict: PASS`, 70 rows (script 44 · cli 12 · prose 14 · migrate 0),
   `test-surplus-grammar` claimed once — both re-run after the correction batch and
   the main integration.
-
-## Next
-
-Owner review of the correction batch (the `EXTERNAL VERIFY` A1–A5 triage, D-D) and
-of PR [#609](https://github.com/gtrabanco/agentic-workflow/pull/609) — the branch now
-integrates `origin/main` at `807d89f5`; the push and the merge stay the owner's,
-and the PR's `mergeable` state re-reports after the push. The observation half of
-AC-7 (a real audit pass recording the receipt) waits for the next owner-triggered
-audit.
 
 ## References
 
