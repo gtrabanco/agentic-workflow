@@ -62,7 +62,7 @@ Something forbidden looks necessary → stop, record it in `decisions.md` or
 The step completion gate verifies that the step's acceptance criteria have
 complete evidence in the unit's own carrier — the `## Evidence` table rows for a
 legacy-shape unit, `## Log` `E` lines (command, exit, ≤2 lines of output) for a
-re-cut one (#308) — that the unit doc is committed clean, and that the diff guard
+re-cut one — that the unit doc is committed clean, and that the diff guard
 (if applicable) passed. The mark's shape, ownership, and reuse rule are
 declared in `LEDGERS.md` (§gate-ran@1).
 
@@ -149,7 +149,7 @@ to discovery or resolution first. If no ledger exists, inspect the repository
 directly and record `n/a: no normalized repository state`; NRS is optional.
 Unit doc evidence is the single source of truth for step completion — the
 `## Evidence`/`## Progress log` sections of a legacy-shape doc, the `## Log` lines of
-a re-cut one (#308) — never a separate ACCEPTANCE.md, progress.md, or TASKS.md.
+a re-cut one — never a separate ACCEPTANCE.md, progress.md, or TASKS.md.
 
 ## Architectural invariants
 

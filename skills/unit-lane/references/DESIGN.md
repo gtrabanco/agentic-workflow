@@ -61,7 +61,7 @@ repository has been asked.
 
 A claim read out of tree prose — a comment, a doc paragraph, a sentence in the
 code that states a fact about the code — is evidence of the day it was written,
-never of the tree it currently sits in. It is the class that produced #643: a
+never of the tree it currently sits in. It is a class seen in practice: a
 header comment asserting *"this crate does not depend on the schema package"*
 stayed in the tree after the dependency landed, and its false premise kept
 justifying a mirror for weeks because nothing re-read the claim against the fact.
@@ -111,7 +111,7 @@ row, never a rival rule.
 tool flag, API version, shell syntax) verifies against the pinned version —
 before it may guide a task. The verification is a cheap one-fetch receipt in
 the research/design evidence row; where the check is deterministic, prefer a script
-(actionlint, schema validation, type-check) — an extension of #359's prose→script
+(actionlint, schema validation, type-check) — an extension of the prose→script
 migration. Until the script ships, the receipt is the floor, and the affected
 row cites what was fetched — a PE row, never memory.
 **Skipped research.** A descriptive question the repository answers does not
@@ -196,7 +196,7 @@ surface | consumer | date | owner
 promise the classifier cannot resolve refuses as `ambiguous` instead of
 guessing, and `orphan` is the only state in which a retirement is legitimate.
 
-### Precondition closure (#433)
+### Precondition closure
 
 The three directions close what this change *touches*; they never ask the
 question underneath them: *does the thing I consume exist at all — do you
@@ -230,7 +230,7 @@ One-shot units half-covered by this closure get their project-level answer
 from the project charter (soft-relate to the charter issue); the per-unit
 remainder still asks.
 
-### The project headlight (issue #743)
+### The project headlight
 
 Before the design's scope is cut, read the project's own two project-level
 answers out of the charter — the charter owns both; this section cites them and
@@ -263,7 +263,7 @@ neither path recurs — the plan phases never re-ask an alignment the design ste
 already asked or recorded ('always asked, never inferred' holds at design, not
 per phase).
 
-### Third-party before homemade (#340)
+### Third-party before homemade
 
 When the design reaches for code that solves a solved problem, a **widely
 community-supported library is the preferred option** over writing our own
@@ -272,7 +272,7 @@ where a comparable option exists. Own code for a solved problem carries a
 decision row) stating why no comparable community option fits. Owner-cited
 precedent: the substrate-reuse approach of pi-extensible-workflows.
 
-### Data-bearing requests (#929)
+### Data-bearing requests
 
 When the request shows a **data-bearing surface** — a dashboard, CRUD over
 records, a report — three patterns bind the `## Specs` cut, and never bind by
@@ -291,12 +291,13 @@ default: a request with no such surface owes none of them.
   realism and reset story are recorded as their own `S#` with a number, never
   as "example data".
 
-### The all-stages no-assumption rule (`ask-dont-infer@1`, #340)
+### The all-stages no-assumption rule (`ask-dont-infer@1`)
 
 This block is the **single normative owner** of the no-assumption rule for
 every stage — development, modification, deletion, planning, design, review,
 audit. Stage skills reference this block; they **never restate** it — a
-restatement is a defect (`tests/residue-dimensions.test.ts` counts them).
+restatement is a defect (the restatement sweep counts them: `runner
+restatement-sweep`).
 
 ```text
 ask-dont-infer@1
@@ -381,7 +382,7 @@ A cheap default taken in stage 2 goes to the file's `## Assumptions` as a dated
 row, correctable by the user. Then fill the unit doc's **Acceptance criteria**
 (induced from a concrete scenario, command-verified where possible, numbered).
 
-### Integration contracts are emitted, not promised (#746)
+### Integration contracts are emitted, not promised
 
 A contract **other future units must follow** — how to integrate with this unit
 (a registry entry, an internal API, a consumption example) — is closed here as
@@ -389,13 +390,13 @@ a **target-authored skill draft**, shaped per `docs/workflow/SKILL_AUTHORING.md`
 (cited, never restated here), living where the project's own skills live: the
 design step writes the draft instead of coining a prose promise in the unit doc,
 because a prose promise no later session loads is the observed leak. The unit
-doc's `## Integration surfaces` rows (owner: the SPEC templates, fix #744) keep
+doc's `## Integration surfaces` rows (owner: the SPEC templates) keep
 the declarative half — one row per surface — and name the emitted draft as the
 surface's carrier: the rows declare, the draft delivers. A draft the owner
 defers is out of scope for this unit: the deferral lands in `## Future` and
 records the named `internal` APIs the draft must contain, so the deferred
 authoring carries its content contract. The plan step orders the draft's tasks
-by its closed citation set (owner: `PLAN.md`, fix #745's landed guard), and an
+by its closed citation set (owner: `PLAN.md`'s landed guard), and an
 integration contract left as prose is a finding, classified through the existing
 ladder (owner: `skills/review-implementation/references/CLASSIFY.md`).
 
@@ -437,12 +438,15 @@ The unit doc's **Acceptance criteria** section, numbered and command-verified �
 then frozen: record the section's SHA-256 in the unit doc's frontmatter as
 `ac-hash: <64-hex>`, the at-triage value the review checklist (owner:
 `REVIEW.md`) and the relay coherence checklist's item (d) compare against.
-Recompute it with the section parser's own semantics (`sectionText` — the
-heading excluded, the next `## ` heading excluded):
+Recompute it with the runner's own op — the section body with the heading
+excluded and the next `## ` heading excluded, hashed with sha256:
 
 ```sh
-bun -e 'const {sectionText} = await import("./packages/agentic-workflow/src/runner/unit-doc-phases.mjs"), {createHash} = await import("node:crypto"); console.log(createHash("sha256").update(sectionText(await Bun.file("<unit-doc>/SPEC.md").text(), "Acceptance criteria")).digest("hex"))'
+runner unit-doc <slug> section-hash ["Acceptance criteria"]
 ```
+
+It prints the 64-hex digest for the committed unit doc's section, the same
+value a review compares against `ac-hash:`.
 
 An AC change after the freeze is a plan repair: this step recomputes and
 rewrites `ac-hash:` — review never edits either side.
@@ -475,8 +479,8 @@ that owner, never a restatement.
 - [ ] Every confirmed-absent prerequisite entered the batched ask with exactly the four options (a)–(d) — or the project charter settled the project-level half, the per-unit remainder still asked
 - [ ] Every integration contract other future units must follow is carried by the decide stage's emission rule: the target-authored skill draft is written, or `## Future` records the owner-deferred draft's named `internal` APIs — no prose promise instead
 - [ ] Retirements stated: each retired surface carries its replacement or no-consumer evidence, or the answer says why nothing can be removed
-- [ ] Third-party before homemade (#340): a solved problem prefers a widely community-supported library; own code for a solved problem carries a recorded justification in the design output
-- [ ] Data-bearing requests (#929): a request with a data-bearing surface answers the three patterns (anti-fake metrics, seed classes, quantified test data) in its `## Specs` cut — or records why none binds
+- [ ] Third-party before homemade: a solved problem prefers a widely community-supported library; own code for a solved problem carries a recorded justification in the design output
+- [ ] Data-bearing requests: a request with a data-bearing surface answers the three patterns (anti-fake metrics, seed classes, quantified test data) in its `## Specs` cut — or records why none binds
 - [ ] Deferrals landed in `## Future`, not in scope
 
 ## Forbidden

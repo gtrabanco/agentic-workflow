@@ -258,3 +258,69 @@ test("the shipped repository's own pending intents all lint clean (D-440-5a)", (
     `a committed .changeset/*.md is malformed or cites a path that does not exist:\n${result.stdout}${result.stderr}`,
   );
 });
+
+// S6 (owner decision OQ6, 2026-12-25): an internal improvement carries a
+// changeset whose body declares the nil user outcome with the literal
+// `doc-provenance: internal — no user-facing outcome` marker. Presence of the
+// marker is the ONLY classification switch — a body without it is an ordinary
+// release note, never heuristically judged. When the marker IS present its
+// shape is validated: the trailing phrase must state the nil outcome.
+const INTERNAL_WELL_FORMED = [
+  "---",
+  '"@gtrabanco/pi-agentic-workflow": patch',
+  "---",
+  "",
+  "fix(pi): the internal bookkeeping change.",
+  "",
+  "doc-provenance: internal — no user-facing outcome for a consumer of the workflow.",
+  "",
+].join("\n");
+
+test("accepts a well-formed internal changeset (the marker states the nil outcome)", () => {
+  const dir = fixtureDir({ "internal.md": INTERNAL_WELL_FORMED });
+  const result = run(["--changeset-dir", dir]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /ok internal\.md/);
+});
+
+test("refuses a doc-provenance: internal marker with no nil-outcome phrase", () => {
+  const dir = fixtureDir({
+    "internal-bare.md": [
+      "---",
+      '"@gtrabanco/pi-agentic-workflow": patch',
+      "---",
+      "",
+      "fix(pi): the internal bookkeeping change.",
+      "",
+      "doc-provenance: internal",
+      "",
+    ].join("\n"),
+  });
+  const result = run(["--changeset-dir", dir]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr || result.stdout, /internal-bare\.md/);
+});
+
+test("refuses an internal marker whose phrase does not state the nil user outcome", () => {
+  const dir = fixtureDir({
+    "internal-bad-shape.md": [
+      "---",
+      '"@gtrabanco/pi-agentic-workflow": patch',
+      "---",
+      "",
+      "fix(pi): the internal bookkeeping change.",
+      "",
+      "doc-provenance: internal — adds a new flag users can pass.",
+      "",
+    ].join("\n"),
+  });
+  const result = run(["--changeset-dir", dir]);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr || result.stdout, /internal-bad-shape\.md/);
+});
+
+test("accepts the doc-provenance: internal marker only when it declares the nil outcome", () => {
+  const dir = fixtureDir({ "internal.md": INTERNAL_WELL_FORMED });
+  const result = run(["--changeset-dir", dir]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+});

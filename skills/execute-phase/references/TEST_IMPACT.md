@@ -25,9 +25,8 @@ a tier never narrows what another found.
 
 ## The block
 
-Run the hint: `runner test-impact --base <rev>` (issue #553 decided the seam
-S4 left open — a CLI subcommand, never a project-local script, because the
-scaffold ships no `scripts/` tree). It prints this block, in this order (the
+Run the hint: `runner test-impact --base <rev>` (a CLI subcommand, never a
+project-local script, because the scaffold ships no `scripts/` tree). It prints this block, in this order (the
 trailing `fallback:` and `lsp:` lines appear only when they apply):
 
 ```text

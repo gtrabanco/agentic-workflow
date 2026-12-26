@@ -117,8 +117,8 @@ expensive-to-decide item the cost table in `skills/unit-lane/references/DESIGN.m
   `open-questions@1` block published by
   `skills/orchestration-envelope/references/TURN_CONTRACT.md`, with its search
   receipt and its researched options; the block's column set is imported from the
-  crate's reader (`packages/agentic-workflow/src/runner/sensors/needs-input.ts`),
-  so the layer cannot drift from the mechanism that consumes it.
+  crate's `runner needs-input` reader, so the layer cannot drift from the
+  mechanism that consumes it.
 - **Boundary.** Design-tier questions — scope, architecture, data model,
   deployment, security — stay `DESIGN.md`'s batched ask. This layer asks only
   what the pre-spec cannot be written without.
@@ -220,8 +220,8 @@ deterministic half: it validates the bank's cells against the table that carries
 them, then the pre-spec against the bank. It reads, writes nothing, and exits 0
 with `ELICITATION CHECK PASS` or 1 with a finding per refusal.
 
-The refusal codes are the implementation's (`packages/agentic-workflow/src/elicitation/prespec.ts`),
-which is their one home: the rules above are the contract, the codes are how it
+The refusal codes are the implementation's (`runner unit-route`'s pre-spec
+refusals), which is their one home: the rules above are the contract, the codes are how it
 is reported. A `2` exit is a usage or readability refusal — a missing file, a
 malformed argument — never a finding.
 

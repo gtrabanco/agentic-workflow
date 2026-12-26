@@ -77,7 +77,7 @@ mapping candidate evidence.
 - **Mandatory before every merge.** Review in a context that did not implement
   the change; if it did, stop and hand off to a fresh one. `execute-phase` may
   also recommend optional checkpoints at layer boundary, accumulation or
-  sensitivity (`#77`).
+  sensitivity.
 - Use when you need applicable reviews without irrelevant passes.
 
 ## Scope
@@ -170,7 +170,7 @@ runner ceremony review topology <unit>
 ```
 
 The receipt is `review-topology@1`. The per-tier **values** are machine config —
-`catalog.json`'s `reviewTopology` declaration (issue #823) — and this block owns
+`catalog.json`'s `reviewTopology` declaration — and this block owns
 only what each mode *means*. A second table is the defect `IR11` names.
 
 ```text
@@ -227,7 +227,7 @@ the tier's mode outright — the receipt's `adversarial_mode` says so — and
 `--synthesize` takes supplied tables, so neither reads the topology for a finder
 session it never runs.
 
-**Pass model routing (issue #201).** Resolve every pass's model **before**
+**Pass model routing.** Resolve every pass's model **before**
 spawning from the operator's approved table, not the session model:
 `runner resolve-passes` (the `resolve-passes@1` receipt) → launch
 each pass with its row's pinned `model` and record the row's `source` in the
@@ -271,7 +271,7 @@ Architectural invariants rules.
 Resources are one hop from this file. Fixed reviewer/synthesis/output contracts are
 literal. Missing required resource → stop; never approximate a review contract.
 
-## Reviewer anti-invention rule (S10, from #205)
+## Reviewer anti-invention rule (S10)
 
 After cycle 1, a *new* finding is admissible only when grounded in:
 1. **Provably-changed bytes** (git-computed diff between the reviewed state

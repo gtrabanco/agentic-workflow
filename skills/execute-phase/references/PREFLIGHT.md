@@ -124,7 +124,7 @@ block text, no-forgery and legacy detail:
 Consume `skills/verification-contract/SKILL.md`. For a current-format unit,
 the Evidence section in the unit doc **is** the acceptance manifest — each
 acceptance criterion has a corresponding Evidence row with command, exit/digest,
-and output. A re-cut unit (#308) has no Evidence section by design: its acceptance
+and output. A re-cut unit has no Evidence section by design: its acceptance
 manifest is `## Specs`, and each criterion's receipt is a `## Log` `E` line; the
 gate below reads that carrier instead, and never stops a migrated unit for lacking
 a section its own template retired. No sibling file; the unit doc's Evidence section header carries the
@@ -198,9 +198,10 @@ never the bare working tree (E-60-12) — a gate without `--base` always returns
 
 1. The unit doc's Progress log records each step's base ref (`git rev-parse
    HEAD` at step entry).
-2. At step `P<n>` (n ≥ 2) run
-   `bun packages/agentic-workflow/bin/path-guard.ts --unit <unit-dir> --phase P<n-1> --base <P<n-1> base ref>`
-   and paste its `PATH-GUARD` block. P1's checkpoint uses the planning-artifacts
+2. At step `P<n>` (n ≥ 2) run the package's path-guard entry
+   (`path-guard --unit <unit-dir> --phase P<n-1> --base <P<n-1> base ref>` — the
+   sibling binary `@gtrabanco/agentic-workflow` ships and the crate README
+   documents) and paste its `PATH-GUARD` block. P1's checkpoint uses the planning-artifacts
    range (`--phase P1 --base <unit base>`); the final step's own range is checked
    by the close-out gate (`--phase P<n> --base <P<n> base ref>`).
 3. Exit 0 → proceed. Exit 1 → STOP before any edit and print:

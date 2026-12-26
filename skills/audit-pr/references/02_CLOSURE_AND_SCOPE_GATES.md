@@ -48,7 +48,7 @@
 >    first:
 >    - **text match** — title/body mentions the feature/fix slug or issue
 >      number, or
->    - **`## Amendments` link** (`#89`) — the issue is linked from a row in
+>    - **`## Amendments` link** — the issue is linked from a row in
 >      the governing SPEC's `## Amendments` section (the same log
 >      `execute-phase`'s descope guard writes to — single source, see that
 >      skill's *Descope guard*), **regardless of the issue's own title/body
@@ -79,7 +79,7 @@
 >   approved `## Amendments` entry first. This gate is the **backstop** that
 >   catches what the primary control missed (a descope-filed issue from a
 >   session that bypassed the guard, or a hand-filed issue). The `## Amendments`
->   -link detection path (`#89`) widens this backstop's *coverage* only — it
+>   -link detection path widens this backstop's *coverage* only — it
 >   changes nothing about `execute-phase`'s own contract or precedence.
 
 ## Pre-execution lineage and obligation closure (feature and fix PRs)
@@ -97,7 +97,7 @@ verdict:
    author-controlled artifact (fix/285; the lane-era pipeline structurally never
    writes `progress.md` or `ACCEPTANCE.md`, so demanding them made the gate
    unsatisfiable for every lane-era unit; the post-feature 61 unit doc's `## Acceptance
-   criteria` is the canonical acceptance source — issue #285):
+   criteria` is the canonical acceptance source):
    - **Legacy path** — opened only when the unit's `progress.md` carries a
      `## Pre-execution review receipt v1 — plan` whose digest **re-derives**
      (`runner pre-execution-snapshot verify --stage plan` exits 0 over the

@@ -1,7 +1,7 @@
 # The runner — one invocation, one pin, one closed set
 
-> Owner of the runner's invocation contract (feature 91, issue #352; the closed
-> set and the symbolic citation are issue #555's). Every skill that runs a
+> Owner of the runner's invocation contract (the closed set and the symbolic
+> citation live here). Every skill that runs a
 > deterministic workflow command cites this file for the **launcher** and the
 > **version** and nothing else; the command itself it states with the symbolic
 > form below.
@@ -9,9 +9,9 @@
 ## The invocation
 
 Copy this line, replace `<subcommand>` with the command the skill names, and
-append its arguments. The pin is stamped at release time by this repository's release tool;
-`scripts/normative-drift.test.mjs` recomputes it against the crate's own
-`package.json` and fails closed on a mismatch.
+append its arguments. The pin is stamped at release time by the release tool;
+the drift gate recomputes it against the crate's own `package.json` and fails
+closed on a mismatch.
 
 ```text
 runner-pin@1
@@ -36,15 +36,14 @@ a standalone `pnpm` ships its own runtime, so the node floor binds it only when 
 node is present. `npx` carries `--yes` because a skill is non-interactive: the
 install prompt would be a hang, not a question.
 
-The same order is implemented **once**, in
-`packages/agentic-workflow/src/runner/resolve.ts`: `runner resolve` prints the answer a caller spawns, and
-`packages/agentic-workflow/test/runner.resolve.test.ts` refuses a drift between
+The same order is implemented **once**, in `runner resolve`: it prints the answer a
+caller spawns, and its sibling suite refuses a drift between
 this table and that module. A new candidate is one row here plus one entry there,
 in the same change — the set is a contract, not a list of habits.
 
 ### The compiled binary and the installer fallback
 
-The runner ships as an AOT-compiled, bun-only single executable (`bun compile --trim` — argv `bun build --compile --aot --trim`, #1046: plain `bun build --compile` is a JIT executable, not AOT — unit 1011): `runner resolve` answers the **installed binary first** — the caller's already-installed crate is tried before the closed set — then the package-installer set as the fallback (owner decision D2). The npm package ships a launcher that executes the matching optional platform package's compiled binary (selected by `os`/`cpu`/`libc`, so only the host package downloads) and falls back to its bundled JS CLI when that package is absent.
+The runner ships as an AOT-compiled, bun-only single executable (`bun compile --trim` — argv `bun build --compile --aot --trim`: plain `bun build --compile` is a JIT executable, not AOT): `runner resolve` answers the **installed binary first** — the caller's already-installed crate is tried before the closed set — then the package-installer set as the fallback (owner decision D2). The npm package ships a launcher that executes the matching optional platform package's compiled binary (selected by `os`/`cpu`/`libc`, so only the host package downloads) and falls back to its bundled JS CLI when that package is absent.
 
 ```text
 runner-bin@1
@@ -67,8 +66,8 @@ eligible, at the pin above". A skill never spells a launcher and never restates
 the order: the words live here, the choice lives in code, and the two cannot
 drift apart.
 
-The ban is enforced, not remembered (issue #710): `scripts/runner-launcher-drift.ts`
-reads the shipped pages under `skills/`, `template/` and `docs/workflow/`, and a
+The ban is enforced, not remembered: the repository's authoring gate reads the
+shipped pages under `skills/`, `template/` and `docs/workflow/`, and a
 code context that spells the scope-less launcher — a fenced line, an inline span,
 a line beginning with it — is a `bare-launcher` finding naming the file and the
 line. What the spelling names is the CLI's own registry (`HELP_REGISTRY`) and
@@ -80,8 +79,8 @@ spelling in **The invocation** (above) stays legal.
 
 `<pin>` is read from this file — never restated, never guessed, never replaced by
 `latest`. A skill that hard-codes a version re-opens the per-release maintenance
-this contract exists to remove, and `scripts/normative-drift.test.mjs` fails
-closed on a pin that drifts from the crate's own version.
+this contract exists to remove, and the drift gate fails closed on a pin that
+drifts from the crate's own version.
 
 ## The two-step resolution
 
@@ -141,7 +140,7 @@ Testing a local build never touches the pin. Set the override in the
 environment, in the same shape `AGENTIC_WORKFLOW_RUNTIME` uses:
 
 ```text
-AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/packages/agentic-workflow/bin/agentic-workflow.ts"
+AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/agentic-workflow/bin/agentic-workflow.ts"
 ```
 
 - The value is one command, tokenised on whitespace, so the spaced form above is
@@ -184,14 +183,14 @@ discovery | the tools are deferred; call `agentic_workflow_run` by name in codem
 outside-pi | outside pi, the launcher and pin come from `runner-contract/references/RUNNER.md`
 ```
 
-This block is the mapping's one owner (issue #696). A pi session that never opens
-this file still gets it: `packages/pi-agentic-workflow/scripts/bundle-skills.ts`
+This block is the mapping's one owner. A pi session that never opens
+this file still gets it: the pi package's skill bundler
 injects it after the frontmatter of every staged `SKILL.md` that cites the
 symbolic form, and the pi extension's bash seam answers a literal `runner …`
 shell call with the same bytes. Nothing else owns the wording — an edit here
 reaches the bundle at the next build, and a hand-edited copy fails its suite.
 
-The shape row is why a call body composes the way it does (issue #734): the
+The shape row is why a call body composes the way it does: the
 tool's `subcommand` is one argv token, so it carries the service and nothing
 else — `runner journal write --kind narrative` becomes `subcommand: "journal"`
 with `args: ["write", "--kind", "narrative"]`. A spaced `"journal write"` is a
@@ -224,56 +223,56 @@ shell fallback.
 | `quality-metrics [--window <days>] [--until <instant>] [--repo <dir>] [--out <path>]` | the project-quality sensor — the DORA four keys plus the reversion ratio as one `quality-metrics@1` document (definitions in the crate README) |
 | `forge-read <issue\|pr> <number> [--comments] [--reviews] [--json]` | the guarded forge read — one issue or pull request, its threads on request, every content field through the content guard and printed as the fenced delivery (or as the `forge-read@1` envelope with `--json`); `forge-read shim <install\|check\|exec>` is the ad-hoc `gh` interceptor the same route drives |
 | `unit-route <unit\|issue> [--triage <unit> [--json]]` | the unit router and the triage step list |
-| `flow <unit> [--stop-after plan] [--yes] [--retriage] [--record] [--json]` | the deterministic lane driver — sense the unit, decide the next closed-catalog step (or stop after the plan) and hand it over (issue #669) |
-| `skills <discover\|register\|inventory> [flags]` | the skill-discovery route's machine half — the screen, the consented install decision and the registration/decay inventory (issue #591; grammars in the crate README) |
-| `relevant-files <unit-doc> [--phase P<k>\|all] [--changed <a,b> \| --base <ref>]` | the phase read-set resolver and its changed-file discipline — the paths a phase must read, and the one failure it reports (issue #269) |
-| `scaffold-contract <check\|authoring> [<unit-doc>] [--workspace <dir>] [--json]` | the scaffold contract that travels — a project's exported unit-doc templates compared with the installed release's section contract, and the same check on a staged unit doc at emission (issue #701) |
-| `roadmap-settle [--root <dir>] [--json]` | the offline roadmap done-settle gate — a doc carrying a PR URL must have its row settled to `done` with the same link (issue #316) |
+| `flow <unit> [--stop-after plan] [--yes] [--retriage] [--record] [--json]` | the deterministic lane driver — sense the unit, decide the next closed-catalog step (or stop after the plan) and hand it over |
+| `skills <discover\|register\|inventory> [flags]` | the skill-discovery route's machine half — the screen, the consented install decision and the registration/decay inventory (grammars in the crate README) |
+| `relevant-files <unit-doc> [--phase P<k>\|all] [--changed <a,b> \| --base <ref>]` | the phase read-set resolver and its changed-file discipline — the paths a phase must read, and the one failure it reports |
+| `scaffold-contract <check\|authoring> [<unit-doc>] [--workspace <dir>] [--json]` | the scaffold contract that travels — a project's exported unit-doc templates compared with the installed release's section contract, and the same check on a staged unit doc at emission |
+| `roadmap-settle [--root <dir>] [--json]` | the offline roadmap done-settle gate — a doc carrying a PR URL must have its row settled to `done` with the same link |
 | `docs-generate [--root <dir>] [--check\|--dry-run]` | the generated documentation projection — the pages, plus the roadmap tables it keeps in sync, and the drift report `--check` prints |
 | `docs-generated-merge [--install [--repo <dir>]] \| <base> <ours> <theirs> [marker-size] [path]` | the generated-projection merge driver — the incoming side, or a fail-closed refusal on a path it does not cover |
 | `shared-merge [--install [--repo <dir>]] \| <class> <base> <ours> <theirs> [marker-size] [path]` | the shared-document merge drivers — one class registry for the roadmap, the budgets, the frozen repository state, the journal and the telemetry ledger |
-| `test-impact --base <rev> [--paths <p>…] [--references <file>]` | the test impact set — the suites a change can affect, or `empty`, with the reason (issue #356) |
+| `test-impact --base <rev> [--paths <p>…] [--references <file>]` | the test impact set — the suites a change can affect, or `empty`, with the reason |
 | `test-budget --base <rev> [--paths <p>…] \| --trend [--json]` | the test-economy ladder — a unit's added test LOC against its production LOC (≤10/15/20% ceilings, over → fix-now finding) plus the per-surface trend table (unit 840, D1 option C) |
-| `delivery-conditions --close-check <issue> \| --sweep [--issues-file <json>] [--repo <owner/name>] [--root <dir>] [--limit <n>] [--json]` | the delivery-condition carrier — the close-time guard that refuses covering an issue with one that is still open, and the sweep that re-judges every recorded condition against the issues it cites (issue #704; the report block is in the crate README) |
-| `session-close render \| close` | the session's mechanical half — the entry's facts, the append-only proof and the alone-commit (issue #182) |
-| `findings-corpus` | the retrospective findings corpus — the one join `coverage-gap` and `dimension-regression` build on (issue #437) |
-| `correction-budget` | the correction budget as a measurement — batch size, bounded budget and the typed stop (issue #437) |
-| `differential-baseline` | the differential baseline — the base revision materialized for a real comparison (issue #301) |
+| `delivery-conditions --close-check <issue> \| --sweep [--issues-file <json>] [--repo <owner/name>] [--root <dir>] [--limit <n>] [--json]` | the delivery-condition carrier — the close-time guard that refuses covering an issue with one that is still open, and the sweep that re-judges every recorded condition against the issues it cites (the report block is in the crate README) |
+| `session-close render \| close` | the session's mechanical half — the entry's facts, the append-only proof and the alone-commit |
+| `findings-corpus` | the retrospective findings corpus — the one join `coverage-gap` and `dimension-regression` build on |
+| `correction-budget` | the correction budget as a measurement — batch size, bounded budget and the typed stop |
+| `differential-baseline` | the differential baseline — the base revision materialized for a real comparison |
 | `review-state` | the per-unit review-state ledger — which axes ran, at which head (feature 32) |
 | `scope-manifest` | the digest-bound scope manifest — `sign` and `verify` (feature 25) |
 | `review-receipt` | the SHA-bound review receipt — `emit`, `verify`, `post` (feature 25) |
-| `repair-receipt <emit\|verify> [flags]` | the fold's typed repair receipt — `emit` derives and posts the encoded re-review route, `verify` re-derives every claim and answers merge currency (issue #698) |
-| `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it (fix #338) |
-| `staged-verification <plan|run|verify> [flags]` | the staged verification family — `plan <NN-slug>` freezes a unit's acceptance criteria into a verified `VerificationPlan v1` at `.agentic-workflow/verify/<unit>/plan.json`, `run --stage fast|full --unit <NN-slug>` executes that stage and emits a SHA-bound `VerificationReceipt v1` (verdict derived, never proposed), `verify --unit <NN-slug>` re-derives the newest receipt's freshness and names the reason code (issue #918) |
-| `adversarial-verdict` | the adversarial pass's checker over its record and the reviewed diff (issue #358) |
+| `repair-receipt <emit\|verify> [flags]` | the fold's typed repair receipt — `emit` derives and posts the encoded re-review route, `verify` re-derives every claim and answers merge currency |
+| `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it |
+| `staged-verification <plan|run|verify> [flags]` | the staged verification family — `plan <NN-slug>` freezes a unit's acceptance criteria into a verified `VerificationPlan v1` at `.agentic-workflow/verify/<unit>/plan.json`, `run --stage fast|full --unit <NN-slug>` executes that stage and emits a SHA-bound `VerificationReceipt v1` (verdict derived, never proposed), `verify --unit <NN-slug>` re-derives the newest receipt's freshness and names the reason code |
+| `adversarial-verdict` | the adversarial pass's checker over its record and the reviewed diff |
 | `audit-pr-gate <evaluate\|hygiene\|comment> [flags]` | the merge gate — the verdict from the review receipt, the gate receipt and the terminal hygiene, plus its one idempotent marker writer |
-| `unit-lineage (--unit <slug> \| --branch) [--stage plan\|close] [--json]` | the lineage gate — the triage re-derived from the facts and the obligations judged when the piece is due: `plan` (the ledger exists) is the push-time and producer-time verdict, `close` (every row `verified` or an evidenced `n/a`, the default) the merge gate's; `--branch` resolves the branch's unit (issue #305, #842) |
+| `unit-lineage (--unit <slug> \| --branch) [--stage plan\|close] [--json]` | the lineage gate — the triage re-derived from the facts and the obligations judged when the piece is due: `plan` (the ledger exists) is the push-time and producer-time verdict, `close` (every row `verified` or an evidenced `n/a`, the default) the merge gate's; `--branch` resolves the branch's unit |
 | `dependency-advisory-pass [--root <dir>] [--json]` | the dependency advisory scan — pins drifted from the registry, with a declared degradation when the registry cannot be read (feature 67) |
-| `skill-context [<skill>…] [--routes] [--documents] [--manifest-only] [--json]` | the context-budget sweep — every skill and reference measured against its declared ceiling (issue #471) |
+| `skill-context [<skill>…] [--routes] [--documents] [--manifest-only] [--json]` | the context-budget sweep — every skill and reference measured against its declared ceiling |
 | `guide-bytes [--root <dir>] [--guide <path>]... [--json]` | the always-loaded guide byte-ceiling guard — measures the guide against the declared host ceiling (whole-file, or the transfer prefix ahead of a `host-byte-split` marker) and fails closed (feature 807) |
-| `signal <run\|explain> [--template <id>] [--state <file\|->] [--shadow] [--json] [--root <dir>]` | the optional, config-gated SystemOne decision adapter — `run` asks one template's typed question over the resolved provider and records the call (fail-closed off), `explain <id>` prints the closed option set offline (issue #444) |
-| `promise-coherence [<path>…] [--json]` | the promise-coherence pass — a "measured at the head" claim re-measured, never assumed (issue #305) |
+| `signal <run\|explain> [--template <id>] [--state <file\|->] [--shadow] [--json] [--root <dir>]` | the optional, config-gated SystemOne decision adapter — `run` asks one template's typed question over the resolved provider and records the call (fail-closed off), `explain <id>` prints the closed option set offline |
+| `promise-coherence [<path>…] [--json]` | the promise-coherence pass — a "measured at the head" claim re-measured, never assumed |
 | `batch-scheduler [--root <dir>] [--issues-file <json>] [--json-only]` | the batch planner — the parallel-execution batches as the `batch-plan@4` envelope (feature 88) |
-| `test-route (--check <path> \| --list) [--map <path>]` | the bounded gate planner — which suites a changed path needs, or the full suite when it cannot prove less (issue #318) |
-| `prose-gate-inventory [--root <dir>] [--json]` | the gate-inventory reader — the carriers, reasons, tiers and priorities the audit joins over (issue #441) |
-| `coverage-gap [--root <dir>] [--json]` | the forward-looking coverage join — criterion, class and detector gaps as one typed receipt (issue #590) |
-| `decision-promotion [--root <dir>] [--json]` | the decision-promotion sweep — a cross-unit decision that names no owner doc is a finding (issue #650) |
-| `dimension-regression [--base <ref>] [--root <dir>] [--remote <name>]` | the dimension-regression gate — a review surface touched without a recorded run, where the receipt must be committed: the report names `none`, `uncommitted` or the carrying unit doc, and the receipt is its `## Log` entry's whole text, so a wrapped line counts and a fenced quote never does (issue #590, #886, #892) |
-| `journal-corpus [--root <dir>] [--json]` | the journal corpus reader — the session journal joined into the audit's corpus (issue #616) |
+| `test-route (--check <path> \| --list) [--map <path>]` | the bounded gate planner — which suites a changed path needs, or the full suite when it cannot prove less |
+| `prose-gate-inventory [--root <dir>] [--json]` | the gate-inventory reader — the carriers, reasons, tiers and priorities the audit joins over |
+| `coverage-gap [--root <dir>] [--json]` | the forward-looking coverage join — criterion, class and detector gaps as one typed receipt |
+| `decision-promotion [--root <dir>] [--json]` | the decision-promotion sweep — a cross-unit decision that names no owner doc is a finding |
+| `dimension-regression [--base <ref>] [--root <dir>] [--remote <name>]` | the dimension-regression gate — a review surface touched without a recorded run, where the receipt must be committed: the report names `none`, `uncommitted` or the carrying unit doc, and the receipt is its `## Log` entry's whole text, so a wrapped line counts and a fenced quote never does |
+| `journal-corpus [--root <dir>] [--json]` | the journal corpus reader — the session journal joined into the audit's corpus |
 | `repository-state [--root <dir>] [--json]` | the Normalized Repository State reader — what is frozen and what a contradiction is (feature 18) |
-| `residual-classify <surface> [--inventory --base <rev>] [--root <dir>] [--json]` | the residual classifier — consumed, promised, orphan or half-built, with the consuming line named (issue #340) |
-| `single-repo-leaks [--root <dir>] [--json]` | the single-repo-leak census — every subcommand declares the root it resolves against, and the read-only project rows are probed on a consumer-shaped tree (issue #717) |
-| `self-supervising-diff [--diff <file> | --base <rev> [--head <rev>] | --list] [--root <dir>] [--json]` | the judge-immunity detector — a diff touching a declared supervisory surface emits the mandatory typed finding itself, from the code-declared self-verifying list (issue #812 S2) |
-| `ceremony-re-measure [--root <dir>] [--previous <file>] [--json]` | the ceremony re-measure report — one verdict candidate per ceremony piece joining the telemetry rows, the gate receipt and the declared profile, `not-measured` when the telemetry cannot measure it, cadence keyed to the model generation, advisory only (issue #812 S1) |
-| `restatement-sweep [--root <dir>] [--json]` | the restatement sweep — a seeded rule worded a second time outside its owner (issue #646) |
-| `workflow-doctor <mine\|battery\|bundle\|route\|publish> [--root <dir>] [--json]` | the ceremony-failure doctor — the project's own record mined, anonymized and routed upstream with consent (issue #703) |
-| `test-obligation-tags [--root <dir>] [--sweep] [--json]` | the test-obligation tag gate — every suite declares what it protects and what it proves (issue #596) |
-| `retention-debt [--root <dir>] [--json]` | the retention debt sensor — proved-merged units still carrying the full carrier (issue #651) |
+| `residual-classify <surface> [--inventory --base <rev>] [--root <dir>] [--json]` | the residual classifier — consumed, promised, orphan or half-built, with the consuming line named |
+| `single-repo-leaks [--root <dir>] [--json]` | the single-repo-leak census — every subcommand declares the root it resolves against, and the read-only project rows are probed on a consumer-shaped tree |
+| `self-supervising-diff [--diff <file> | --base <rev> [--head <rev>] | --list] [--root <dir>] [--json]` | the judge-immunity detector — a diff touching a declared supervisory surface emits the mandatory typed finding itself, from the code-declared self-verifying list |
+| `ceremony-re-measure [--root <dir>] [--previous <file>] [--json]` | the ceremony re-measure report — one verdict candidate per ceremony piece joining the telemetry rows, the gate receipt and the declared profile, `not-measured` when the telemetry cannot measure it, cadence keyed to the model generation, advisory only |
+| `restatement-sweep [--root <dir>] [--json]` | the restatement sweep — a seeded rule worded a second time outside its owner |
+| `workflow-doctor <mine\|battery\|bundle\|route\|publish> [--root <dir>] [--json]` | the ceremony-failure doctor — the project's own record mined, anonymized and routed upstream with consent |
+| `test-obligation-tags [--root <dir>] [--sweep] [--json]` | the test-obligation tag gate — every suite declares what it protects and what it proves |
+| `retention-debt [--root <dir>] [--json]` | the retention debt sensor — proved-merged units still carrying the full carrier |
 | `machine-region-retirement [--root <dir>] [--json]` | the machine-region retirement report — which always-loaded `normative-surfaces@1`/`rendered-facts@1` row lost its last live consumer, with the evidence, as a recommendation the owner decides on (feature 808) |
-| `materialize-audit [<dir> \| --root <dir>] [--baseline <path>] [--json]` | the on-demand materialization-gap sweep — rung-classified candidates read from the target's own declarations, reporting not materializing (issue #1050); the guide is fixed to the target's `AGENTS.md` |
-| `setup-env [--check] [--root <dir>]` | the authoring toolchain check and its consent-gated install. It provisions bun, so it is the one command that cannot be launched by bun; its bootstrap form is the launcher at the pin, whose spelling and order this contract owns (§ What a skill cites) and whose route `docs/workflow/SETUP.md` documents — never a `scripts/` forwarder (issue #858 retired that class) |
+| `materialize-audit [<dir> \| --root <dir>] [--baseline <path>] [--json]` | the on-demand materialization-gap sweep — rung-classified candidates read from the target's own declarations, reporting not materializing; the guide is fixed to the target's `AGENTS.md` |
+| `setup-env [--check] [--root <dir>]` | the authoring toolchain check and its consent-gated install. It provisions bun, so it is the one command that cannot be launched by bun; its bootstrap form is the launcher at the pin, whose spelling and order this contract owns (§ What a skill cites) and whose route `docs/workflow/SETUP.md` documents — never a `scripts/` forwarder |
 | `ceremony <object> <op> [flags...]` | the closed ceremony CLI — `workspace`, `docs`, `findings`, `ledger`, `unit`, `plan`, `tier`, `passive`, `review`, `acceptance`, `refutation`, `fusion`, `delta`, `progress`, `evidence`, `commit`, `roadmap`, `pr` (see the crate README's ceremony row for the live object set) |
-| `unit-doc`, `roadmap`, `changelog`, `budgets`, `manifest`, `config` (including `config default`, the materialization the console and `init-workspace` run — issue #600), `doc`, `section`, `relay`, `memory`, `log`, `journal`, `resolve-passes`, `verify`, `resources`, `provision` | the typed file services and the other guards (see the crate README) |
+| `unit-doc`, `roadmap`, `changelog`, `budgets`, `manifest`, `config` (including `config default`, the materialization the console and `init-workspace` run), `doc`, `section`, `relay`, `memory`, `log`, `journal`, `resolve-passes`, `verify`, `resources`, `provision` | the typed file services and the other guards (see the crate README) |
 
 ## Exit codes
 

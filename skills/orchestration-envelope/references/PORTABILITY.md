@@ -24,6 +24,6 @@ satisfies nor needs to satisfy a product path.
 
 The same rule binds the product's own code: a shipped command names the
 **skill** (`the runner-contract skill`) or the **config key**, never a product
-path a consumer cannot resolve — a refusal that says
-`packages/agentic-workflow-schema/src/vocabularies.ts is absent` is a defect of
-the refusal, not of the project (issue #717, the sweep this rule came from).
+path a consumer cannot resolve — a refusal naming a source file the consumer cannot
+read (`…/vocabularies.ts is absent`) is a defect of the refusal, not of the
+project (the single-repo-leak sweep this rule came from).

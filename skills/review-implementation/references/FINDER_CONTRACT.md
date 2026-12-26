@@ -31,7 +31,7 @@ equals it. A count above the item count is fabricated and fails the pass by
 itself; a silently skipped item fails it too.
 
 **Why this stays inline in every pass instead of travelling by reference.** The
-2026-11-21 probe (issue #667) put the same content in front of the floor model in
+2026-11-21 probe put the same content in front of the floor model in
 four compositions: the one fabricated tally it produced (`28 evaluated` of 19
 items) happened in the cell that carried this protocol **only** as a pointer the
 model never dereferenced, and no fabrication occurred in the cells where the

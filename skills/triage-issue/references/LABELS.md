@@ -82,7 +82,7 @@ A **fix-now** verdict is unchanged by this section — it gets no disposition
 label (it is tracked via the fix index + its route, and its high-severity
 case already gets the urgency label above).
 
-**The two verdicts this vocabulary deliberately does not label (issue #441).**
+**The two verdicts this vocabulary deliberately does not label.**
 `one-shot` and `remove` apply **no disposition label** and no urgency label.
 `one-shot` is an inline action taken on the owner's explicit consent, and
 `remove` is work routed to the unit that performs the deletion; both are tracked
@@ -96,7 +96,7 @@ stay untouched — the issue's own Non-goals forbid otherwise.
 
 The label a file arrives with, and the one this skill takes off. Both halves are
 owned here: a label whose removal no surface defines keeps claiming "needs
-triage" on an issue three passes have already decided (issue #727).
+triage" on an issue three passes have already decided.
 
 | Label | Color | Meaning |
 |---|---|---|

@@ -237,7 +237,7 @@ test("#432 S3: deterministic verification prefers a script, as an extension of #
   const md = read(DESIGN);
   assert.match(md, /prefer a script/, "the script preference is stated");
   assert.match(md, /actionlint/, "the named deterministic checks are named");
-  assert.match(md, /#359/, "the migration the preference extends is cited");
+  assert.match(md, /prose→script\s+migration/, "the migration the preference extends is cited");
 });
 
 test("#432 S4: the research step carries the repo-answered exit with its receipt", () => {

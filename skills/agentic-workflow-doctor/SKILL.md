@@ -153,8 +153,8 @@ runner workflow-doctor route --bundle "$tmp/bundle.json" --search "<the defect i
 runner workflow-doctor route --bundle "$tmp/bundle.json" --candidate 698 --candidate 701
 ```
 
-Try the known corpus first, one `--candidate` each: **#170, #301, #260, #698,
-#701, #702** — or a `--search` phrase built from the class names and the defect
+Try the known corpus first, one `--candidate` each — the documented ceremony
+failures — or a `--search` phrase built from the class names and the defect
 shape. The receipt answers one line per class: `existing-issue #<n>` with the
 tokens that matched, or `new-issue`. A forge refusal is a named class
 (`unavailable-forge-*`) on stderr with exit 1 — report it; never re-run with a
@@ -208,7 +208,7 @@ with `no filing`.
   this skill is the anonymized, upstream-facing half.
 - `triage-issue` classifies one item at a time against this project's roadmap;
   the doctor classifies a whole corpus against the upstream tracker.
-- The ceremony rule's advisory (`#698`) may **suggest** running this skill. The
+- The ceremony rule's advisory may **suggest** running this skill. The
   invocation always stays the user's (`S9`).
 
 ## Done when

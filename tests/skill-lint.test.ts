@@ -116,7 +116,7 @@ test("a clean skill passes and the report names the scan scope (O10)", () => {
   withFixture({ "clean-skill": CLEAN_SKILL }, (root) => {
     const result = scan(root);
     assertClean(result);
-    assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 9 check\(s\) · root /m);
+    assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 10 check\(s\) · root /m);
     assert.match(result.stdout, /^skill-lint: 0 finding\(s\) in 0 file\(s\)$/m);
   });
 });
@@ -369,6 +369,104 @@ test("the report block orders merged FINDING and REPORT lines by path, then line
   );
 });
 
+// ── SL-10 prose leak: a project-particular citation (fix #1023) ─────────────
+
+/**
+ * Run the scanner over a throwaway tree whose one skill is `name`.
+ * The leak-pattern check walks the distributable set, so a fixture skill is
+ * distributable unless it declares `metadata.internal: true`.
+ */
+function leakFixture(skillName: string, text: string, run: (root: string) => void): void {
+  withFixture({ [skillName]: text }, run);
+}
+
+test("SL-10 flags a bare forge issue citation in distributable prose (fix #1023)", () => {
+  leakFixture("leaky-issue", CLEAN_SKILL + body("\nThe ownership filter is a gate (issue #1023).\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a bare forge citation is a leak:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+    assert.match(own[0], /^FINDING SL-10 \S+ .*skills\/leaky-issue\/SKILL\.md:\d+ — /, own[0]);
+    assert.match(result.stdout, /^verdict: FAIL$/m);
+  });
+});
+
+test("SL-10 flags a parenthesised forge number and a bare #N citation (fix #1023)", () => {
+  leakFixture("leaky-bare", CLEAN_SKILL + body("\nPer #437 the band is measured.\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a bare #N citation is a leak:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
+  leakFixture("leaky-paren", CLEAN_SKILL + body("\nReconcile the ledger (issue #591).\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a parenthesised forge reference is a leak:\n${result.output}`);
+  });
+});
+
+test("SL-10 flags a dev-tree citation and a repo-escaping relative href (fix #1023)", () => {
+  leakFixture("leaky-dev", CLEAN_SKILL + body("\nRead `packages/agentic-workflow/src/runner/help.ts` for the table.\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a dev-tree path resolves on no target:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
+  leakFixture("leaky-script", CLEAN_SKILL + body("\nThe drift is pinned by `scripts/normative-drift.test.mjs`.\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a repo gate script is a dev-tree path:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
+  leakFixture("leaky-href", CLEAN_SKILL + body("\nThe writer is [CONFIG.md](../../../docs/workflow/CONFIG.md).\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a repo-escaping href resolves on no target:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
+});
+
+test("SL-10 flags a two-level escape from a SKILL.md and a three-level escape from a references/ file (fix #1023)", () => {
+  leakFixture("leaky-two-up", CLEAN_SKILL + body("\nThe conventions are [WORKFLOW_CONVENTIONS.md](../../template/docs/workflow/WORKFLOW_CONVENTIONS.md).\n"), (root) => {
+    const result = scan(root);
+    assert.equal(result.status, 1, `a two-level href from a SKILL.md reaches the repo root:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
+  leakFixture("leaky-ref-three-up", CLEAN_SKILL, (root) => {
+    const refDir = path.join(root, "skills", "leaky-ref-three-up", "references");
+    fs.mkdirSync(refDir, { recursive: true });
+    fs.writeFileSync(path.join(refDir, "REF.md"), "# Ref\n\nSee [README.md](../../../other-skill/SKILL.md).\n");
+    const result = scan(root);
+    assert.equal(result.status, 1, `a three-level href from a references/ file leaves the skills root:\n${result.output}`);
+    const own = findings(result.stdout).filter((line: string) => line.startsWith("FINDING SL-10 "));
+    assert.equal(own.length, 1, `expected one SL-10 finding, got:\n${result.output}`);
+  });
+  leakFixture("leaky-ref-two-up", CLEAN_SKILL, (root) => {
+    const refDir = path.join(root, "skills", "leaky-ref-two-up", "references");
+    fs.mkdirSync(refDir, { recursive: true });
+    fs.writeFileSync(path.join(refDir, "REF.md"), "# Ref\n\nSee [SKILL.md](../../other-skill/SKILL.md).\n");
+    assertClean(scan(root));
+  });
+});
+
+test("SL-10 admits a fenced block, an internal skill and a product-surface citation (fix #1023)", () => {
+  const fencedLeak = CLEAN_SKILL + body("\n```text\n# the grammar is read by scripts/normative-drift.test.mjs (issue #834)\n```\n");
+  leakFixture("fenced-leak", fencedLeak, (root) => assertClean(scan(root)));
+  const internalSkill =
+    "---\nname: internal-skill\nuser-invocable: false\nmetadata:\n  internal: true\ndescription: >\n  An internal fixture skill.\n---\n\n## Process\n\n1. See issue #1023 and `packages/agentic-workflow/src/runner/help.ts`.\n";
+  leakFixture("internal-skill", internalSkill, (root) => assertClean(scan(root)));
+  const productCitation = CLEAN_SKILL + body("\nRun `runner unit-doc <slug> section-hash`, documented in the `@gtrabanco/agentic-workflow` README.\n");
+  leakFixture("product-citation", productCitation, (root) => assertClean(scan(root)));
+});
+
+test("SL-10 admits the declared external forge reference and the ordinal sentinel (fix #1023)", () => {
+  leakFixture(
+    "external-forge",
+    CLEAN_SKILL + body("\nUpstream cli/cli tracks it as cli/cli#10821; the first formatting bug is the #1 sentinel in prose.\n"),
+    (root) => assertClean(scan(root)),
+  );
+});
+
 // ── The shipped tree is clean, and stays clean as skills evolve (S12, O11) ──
 
 test("the shipped skills tree passes the sweep (S12, O11)", () => {
@@ -396,7 +494,7 @@ const oversizedSkill = (lines: number = 900): string =>
 /** The tail every reader of the block depends on, absent when a write is lost. */
 const assertBlockTail = (result: ScanResult, lines: number): void => {
   const last = JSON.stringify(result.stdout.slice(-120));
-  assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 9 check\(s\) · root /m, `the header line is missing; tail: ${last}`);
+  assert.match(result.stdout, /^skill-lint — 1 file\(s\) · 10 check\(s\) · root /m, `the header line is missing; tail: ${last}`);
   assert.match(result.stdout, new RegExp(`^warnings: ${lines} \\(report-only — they never fail the verdict\\)$`, "m"), `the warnings tally is missing; tail: ${last}`);
   assert.match(result.stdout, /^skill-lint: 0 finding\(s\) in 0 file\(s\)$/m, `the findings tally is missing; tail: ${last}`);
   assert.match(result.stdout, /^verdict: PASS$/m, `the verdict line is missing; tail: ${last}`);

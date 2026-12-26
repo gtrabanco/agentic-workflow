@@ -38,7 +38,7 @@ The markers and the routes they open, carried here from the body:
    had, offered like any other missing block; a project that tailored its
 template is a residual, never clobbered. An install that predates this
    release's three definition seeds is offered each one additively from the
-   same diff (issue #744) — the ROADMAP template's optional
+   same diff — the ROADMAP template's optional
    objectives/phases block and the SPEC templates' `## Integration surfaces`
    and `## Non-functional requirements` sections, every row `n/a`-able with
    each section naming its enforcement — a template that already carries one
@@ -63,15 +63,15 @@ template is a residual, never clobbered. An install that predates this
    `host-byte-split` marker after the transfer-relevant core, with the owner's
    consent and never a rewrite of content the project wrote (a no records the
    warning as a residual). The scaffold's
-   `.gitignore` **Secrets section** (issue #937) is offered the same way: a
+   `.gitignore` **Secrets section** is offered the same way: a
    project with no `# START: Secrets` block is asked where it stores its secrets
    and, on a yes, gets the block **appended** to its existing `.gitignore` —
    additive and idempotent, never a rewrite of an owner-written line, and a no
    leaves the file untouched. A project that declares canary use in its
-   charter/config round is also offered the `secretsScan.canaries` key (issue
-   #969) — constant prefixes only, written through `runner config set`; a no
+   charter/config round is also offered the `secretsScan.canaries` key —
+   constant prefixes only, written through `runner config set`; a no
    leaves the shipped default `[]` in force. The project
-   charter is offered the same way (issue #435): a missing `## Project charter`
+   charter is offered the same way: a missing `## Project charter`
    section in the guide, its two documentation-map rows, and a missing
    `docs/workflow/VERIFICATION_CRITERIA.md` are proposed **additively** — the
    identity slots are filled from repository evidence where it proves them and
@@ -85,7 +85,7 @@ template is a residual, never clobbered. An install that predates this
    never supplies a value — and a slot the project already filled is `kept`
    byte for byte. The two project-level
    slots the bank now carries are the **Active objective** and the **Standing
-   requirements** (issue #743); their default is `none — asking`, so a project
+   requirements**; their default is `none — asking`, so a project
    that never answered them keeps them unanswered instead of inheriting an
    objective it never chose. This is the
    diff-against-current-template contract; it is the only source of *what's
@@ -100,7 +100,7 @@ template is a residual, never clobbered. An install that predates this
    dated migration note so the proposal explains *why* the block exists and
    *what* it migrates. If `MIGRATION.md` is absent, proceed on the template
    diff alone and say so in the report — never block on a missing note.
-4. **Propose the consolidated location index (issue #319).** A project whose
+4. **Propose the consolidated location index.** A project whose
    roadmap still lives at `docs/features/ROADMAP.md`, or whose fix index is still
    a standalone `docs/fix/README.md`, is offered the move **additively**:
    `docs/ROADMAP.md` gained as a new file (the project's feature table plus a
@@ -156,21 +156,20 @@ template is a residual, never clobbered. An install that predates this
    platform hook config. A missing `path-policy.json` seed and its
    `path-protection.md` page are proposed from the template; an existing
    owner-written `path-policy.json` is never clobbered and is listed as a
-   residual instead. A missing subagent routing config (issue #260, S11 edge 4)
+   residual instead. A missing subagent routing config
    is **offered the same way, additive and ask-first**: seed the `pi-agentic-workflow` config
    with the recommended `passes` entries for the review family and the optional
    `subagents` key (caps shaped `"<n> of <m> <unit>"`, or the key omitted —
    absent means the self-detected envelope) only on an explicit yes; an existing
    owner-written file is never rewritten, and a declined offer is a residual.
-   The **generated-surfaces and shared-document merge drivers (fix #507 on the
-   #498 base)** ride the same additive contract: a `.gitattributes` missing
+   The **generated-surfaces and shared-document merge drivers** ride the same additive contract: a `.gitattributes` missing
    registry lines is proposed from `template/.gitattributes` (append-only,
    unrelated entries untouched — `docs/generated/** merge=docs-generated` and
    the five `agentic-shared-*` classes — roadmap, budgets, repo-state, logs,
    telemetry — whose six registry lines claim `docs/ROADMAP.md`,
    `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `docs/workflow/REPOSITORY_STATE.md`,
    `docs/LOGS.md`, and the telemetry pair `docs/workflow/TIER_COST.md` +
-   `.pi/.telemetry/sessions.jsonl` (issue #630) — each path claimed once), and both
+   `.pi/.telemetry/sessions.jsonl` — each path claimed once), and both
    driver families are armed — `runner docs-generated-merge --install`
    and `runner shared-merge --install` — with
    `git config --get merge.docs-generated.driver` and
@@ -178,7 +177,7 @@ template is a residual, never clobbered. An install that predates this
    other class keys arm in the same loop; the shared-driver suite pins them
    all) — an already-armed checkout reports `unchanged` and is never rewritten.
    Leave honest placeholders where the user skipped.
-   A missing **gate-receipt handshake script** (issue #954) is offered the same
+   A missing **gate-receipt handshake script** is offered the same
    additive way: a project whose `AGENTS.md` `gate receipt` line reads `none` or
    names no script that writes `local-gate-result@1` is asked — one yes/no
    question — whether to emit `scripts/local-gate.<ext>` speaking the
@@ -220,7 +219,7 @@ template is a residual, never clobbered. An install that predates this
    rule as the doc blocks; a pre-existing `urgent`/`fix-next` label the
    project recolored or redescribed is left exactly as-is).
 
-9. **Provision Serena, additively only (Refs #219).** Load
+9. **Provision Serena, additively only.** Load
    [SERENA](SERENA.md) and ask its single consent question — the tool install,
    the detected platform's MCP registration and the global trust append all ride
    on that one yes, and a refusal writes nothing. Then append the `.gitignore`

@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1023-product-proj-purge",
+  "event": "review",
+  "before": "6a9da88f317582e5616fa6d3076dfa665f579bfa",
+  "after": "cd401345f6ff6bcf9006a54d3d1f595af603130b",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "Leg 8 ran the cycle-2 coherence review (delta mode) at the reviewed head 6a9da88f3: it recorded the R2 review mark in docs/fix/1023-product-proj-purge/SPEC.md's ## Log (reviewMarks +1) and left the ## Findings table untouched (findings 0 — F3 report-only stays, no new fix-now row: F1/F2 closed at their folds). The link commit that lands the R2 line is 6a9da88f3 itself — the obligation-ledger close committed right before the review record."
+}

@@ -22,8 +22,8 @@ review → docs → release. The catalog returns a filtered, ordered subset.
 restated here: the review's session count follows the unit's recorded risk tier,
 and the one owner of what each mode means is `review-topology@1` in
 [`skills/review-change/SKILL.md`](../../review-change/SKILL.md) §Session topology
-(per-tier values: `packages/agentic-workflow/src/runner/catalog.json`
-`reviewTopology`; reader: `runner ceremony review topology <unit>`). A `standard`
+(per-tier values: the catalog's `reviewTopology`; reader: `runner ceremony
+review topology <unit>`). A `standard`
 tier fuses the finder axes into one session; `high` keeps one per pass; the
 `--adversarial N` route is isolated at every tier.
 
@@ -32,7 +32,7 @@ true per the catalog. A skipped step is recorded in the Evidence section as
 `n/a: <reason>`, not omitted entirely.
 
 **When the project declares a ceremony profile** (`ceremony-profile@1`, owned
-by the guide's `## Project charter` — issue #436): the triage block itself
+by the guide's `## Project charter`): the triage block itself
 applies it — a step whose piece the profile discards arrives in `Skipped`
 carrying the receipt (`<step>: ceremony-profile@1: <piece> discarded by project
 charter`). The receipt is a valid, recorded route: record it in Evidence as
@@ -54,12 +54,11 @@ restated here (IR11).
 
 ## The provenance stamp's `created_by`
 
-`created_by` (issue #747 — *who thought the unit*) is the one stamp field the
+`created_by` (*who thought the unit*) is the one stamp field the
 lane itself writes: at the doc's **first** provenance write — creation —
 replace the template's placeholder line with the host's own values, omitting
 any field the host did not report. Later writes are a re-cut only, and a
 re-cut preserves a carried value, so a placeholder left unreplaced at creation
 is never repaired afterwards. The field set's shape and its malformed-value
-refusals are owned by `packages/agentic-workflow-schema/src/doc-provenance.ts`,
-published at `packages/agentic-workflow-schema/README.md` (`doc-provenance@1`)
-— cited, never restated here (IR11).
+refusals are owned by `@gtrabanco/agentic-workflow-schema`'s `doc-provenance@1`
+contract — cited, never restated here (IR11).

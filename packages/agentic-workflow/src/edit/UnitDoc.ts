@@ -23,6 +23,7 @@ import {
   unitDocSectionsFor,
 } from "./schema.ts";
 import { stampDocument } from "./Provenance.ts";
+import { sectionText } from "../runner/unit-doc-phases.ts";
 
 /** The receipt every unit-doc writer answers. */
 export interface UnitDocReceipt {
@@ -499,6 +500,43 @@ export function progress_logEntry(doc: string, { ts, what, ref, next }: Progress
     shaPrefix(afterHash),
     ok,
   );
+}
+
+/**
+ * The section a digest defaults to when none is named: the one `ac-hash`
+ * freezes (owner: `skills/unit-lane/references/DESIGN.md`, digest step).
+ */
+export const DEFAULT_HASH_SECTION = "Acceptance criteria";
+
+/** The answer the `section-hash` op prints: the section name and its digest. */
+export interface SectionHashReceipt {
+  service: string;
+  op: string;
+  path: string;
+  section: string;
+  digest: string;
+  bytes: number;
+}
+
+/**
+ * sectionHash(doc, name?) — the `ac-hash` digest of one level-2 section of a
+ * unit doc, computed with `sectionText`'s semantics (the heading excluded, the
+ * next `## ` heading excluded). This is the one owner of the digest the retired
+ * inline `bun -e` recipe computed by importing monorepo source (fix 1023, S2).
+ *
+ * @param {string} doc — the absolute path to the unit doc (`SPEC.md`).
+ * @param {string} [name] — the section name; defaults to `Acceptance criteria`.
+ * @returns {{ service, op, path, section, digest, bytes }} the receipt.
+ * @throws {Error} when the document carries no such section.
+ */
+export function sectionHash(doc: string, name: string = DEFAULT_HASH_SECTION): SectionHashReceipt {
+  const content = readFileSync(doc, "utf8");
+  const body = sectionText(content, name);
+  if (body === null) {
+    throw new Error(`section "${name}" not found in ${doc}`);
+  }
+  const digest = createHash("sha256").update(body).digest("hex");
+  return { service: "unitDoc", op: "sectionHash", path: doc, section: name, digest, bytes: body.length };
 }
 
 /**

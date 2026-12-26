@@ -37,8 +37,8 @@ runner <subcommand> [args...]
 [RUNNER.md](references/RUNNER.md) — never spelled in a skill, never restated,
 never guessed, never replaced by `latest`. A skill that hard-codes a launcher or
 a version re-opens the per-release manual edit this contract exists to remove,
-and `scripts/normative-drift.test.mjs` fails closed on a pin that drifts from
-the crate's own version.
+and the drift gate fails closed on a pin that drifts from the crate's own
+version.
 
 When a reader outside pi must turn that form into a command, the contract's
 [The two-step resolution](references/RUNNER.md) section owns the route — resolve
@@ -56,12 +56,11 @@ ship, and no skill cites them.
 
 ## Authority
 
-- The bin's surface: `packages/agentic-workflow/bin/agentic-workflow.ts`.
-- The subcommand table: `packages/agentic-workflow/src/runner/cli.mjs`.
-- The launcher choice: `packages/agentic-workflow/src/runner/resolve.ts`,
-  printed by `runner resolve` and pinned to RUNNER.md's `runner-set@1` block by
-  `test/runner.resolve.test.ts`.
-- The crate's README: `packages/agentic-workflow/README.md` (one Commands row
-  per subcommand, asserted by `test/cli.surface.test.ts`).
+- The bin's surface: `@gtrabanco/agentic-workflow`'s `agentic-workflow` binary.
+- The subcommand table: `runner help` (the CLI's own registry).
+- The launcher choice: printed by `runner resolve` and pinned to RUNNER.md's
+  `runner-set@1` block by the crate's own suite.
+- The crate's README: `@gtrabanco/agentic-workflow`'s README (one Commands row
+  per subcommand, asserted by the crate's surface suite).
 - The pin: [RUNNER.md](references/RUNNER.md), stamped by
   this repository's release tool at cut time.

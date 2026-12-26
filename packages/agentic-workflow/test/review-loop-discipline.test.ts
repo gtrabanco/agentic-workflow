@@ -636,7 +636,7 @@ assert.match(sensorCore, /absent ledger emits a non-blocking substrate notice/);
 assert.match(classify, /Severity conversion \(canonical table\)/);
 assert.match(classify, /Producer scale.*→ BLOCKER.*→ CRITICAL.*→ WARNING.*→ SUGGESTION/s);
 assert.match(classify, /Retired ledger \(`review-findings\.md`, closed units\): `high`/);
-assert.match(classify, /Finder \(pre-#361 scale\): `critical`/);
+assert.match(classify, /Finder \(pre-ladder scale\): `critical`/);
 assert.match(classify, /Planning/);
 assert.match(classify, /`audit-docs`/);
 assert.match(classify, /Unknown scale.*fail closed/);

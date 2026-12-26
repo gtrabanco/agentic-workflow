@@ -5,7 +5,7 @@
 Proportional + materiality review. A finding blocks only when a user-visible
 outcome the ACs would miss, or a contract violation.
 
-## Receipt boundary (issue #291 AC1)
+## Receipt boundary
 
 The in-doc `REVIEW-VERDICT` is prose evidence, **not** the machine receipt
 `/audit-pr` consumes. The receipt's sole owner is `/review-change`

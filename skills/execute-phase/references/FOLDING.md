@@ -83,7 +83,7 @@ and commits every remaining step before the same final review.
 
 Every verification gate this cycle runs records a `GATE-RAN` mark at the head it
 actually ran — a row in the legacy `review-findings.md`, a `## Log` `G` line for a
-re-cut unit (#308):
+re-cut unit:
 `GATE-RAN | HEAD <40-hex sha> | <cmds> | exit <code>`. A green run is recorded;
 a red run is also recorded (exit code ≠ 0 is evidence, not silence). The run is
 also the receipt's run: the gate is executed as `runner gate-receipt run` and the
@@ -132,8 +132,8 @@ that names a commit, a count or a validator output is a machine claim:
 `runner promise-coherence` recomputes it at the head, and a claim it cannot
 recompute fails closed with a named reason, never a pass on the fold's word.
 This block is the grammar's owner; the engine mechanizes it, never redefines it
-(`packages/agentic-workflow/src/promise-coherence/index.ts`, `CLAIM_KINDS` /
-`REASON_CODES`, is the machine home).
+(`runner promise-coherence` is the machine home, with its `CLAIM_KINDS` /
+`REASON_CODES` vocabularies).
 
 ```text
 fold-citation@1

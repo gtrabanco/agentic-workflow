@@ -106,3 +106,17 @@ INTENT and still reach a reader: the stable cut copies `.changeset/*.md` into it
 release pull request before `release.mjs apply` consumes them, and the applied
 summaries stay in `CHANGELOG.md` and each package's changelog section. What the
 script owns is the plan — versions, pins, changelog rows — never prose.
+
+**Internal changesets declare the nil user outcome.** (owner decision
+2026-12-25, OQ6; the 2026-12-16 decision). An internal improvement — a
+repository-internal repair with no user-facing consequence, good or bad — still
+ships a `.changeset/*.md`: the version-parity gate stays fed. Its **body**
+states the nil outcome with the literal marker line `doc-provenance: internal —
+no user-facing outcome …` (a `doc-provenance: internal — no user-facing
+surface …` spelling is equally valid). `scripts/lint-changeset.ts` validates
+the marker's **shape** when the line is present — a bare
+`doc-provenance: internal` with no nil-outcome phrase, or a phrase claiming a
+user outcome, fails closed — and never heuristically classifies an ordinary
+release note: absence of the marker means an ordinary, user-facing change.
+The historical `CHANGELOG.md` companion rows were scanned detection-only
+(`CHANGELOG.md` is append-only and nothing was rewritten).

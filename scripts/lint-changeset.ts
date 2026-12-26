@@ -32,6 +32,17 @@
  * The `journal/` carrier is re-included rather than ignored, so its fragments
  * stay judged.
  *
+ * Internal-work marker (owner decision OQ6, 2026-12-25 — `docs/workflow/
+ * PACKAGES.md` owns the convention): an internal improvement still ships a
+ * changeset, and its body declares the nil user outcome with the literal
+ * `doc-provenance: internal — no user-facing outcome …` marker. The marker's
+ * PRESENCE is the only classification switch — a body without it is an
+ * ordinary release note and is never heuristically judged. When the marker
+ * line is present its shape is validated: the phrase after the dash must
+ * state the nil outcome (`no user-facing outcome` / `no user-facing surface`).
+ * A bare `doc-provenance: internal` line — or one whose phrase claims a user
+ * outcome — is malformed and fails closed.
+ *
  * Usage:
  *   node scripts/lint-changeset.ts [--changeset-dir DIR] [files...]
  *
@@ -143,10 +154,48 @@ export function lintChangesetFile(filePath: string, knownPackages: string[], kno
       return `unknown package: ${entry.pkg} (this repo ships: ${knownPackages.join(", ")})`;
     }
   }
+  const marker = internalMarkerError(parsed.body);
+  if (marker) return marker;
   for (const cited of citedRepoPaths(parsed.body.join("\n"))) {
     if (fs.existsSync(path.join(REPO_ROOT, cited))) continue;
     if (isIgnoredRuntimePath(cited)) continue;
     return `cites a repo path that does not exist: ${cited}`;
+  }
+  return null;
+}
+
+/** The literal prefix the internal-work marker line opens with. */
+const INTERNAL_MARKER_PREFIX = "doc-provenance: internal";
+
+/** The phrase that must follow the marker's dash for the shape to hold. */
+const INTERNAL_NIL_OUTCOME = /^no user-facing (outcome|surface)\b/;
+
+/**
+ * Validate the internal-work marker's shape when the body carries one. Returns
+ * an error string when the marker is malformed, or null when there is no
+ * marker (an ordinary release note — never heuristically judged) or the marker
+ * is well-formed. The marker is one body line opening with
+ * `doc-provenance: internal`, followed by a dash clause that states the nil
+ * user outcome.
+ */
+export function internalMarkerError(body: string[]): string | null {
+  for (const raw of body) {
+    const line = raw.trim();
+    if (!line.startsWith(INTERNAL_MARKER_PREFIX)) continue;
+    const rest = line.slice(INTERNAL_MARKER_PREFIX.length).trim();
+    if (!rest.startsWith("—") && !rest.startsWith("--") && !rest.startsWith("-")) {
+      return (
+        `malformed internal marker: "${line}" — the marker must read ` +
+        `\`doc-provenance: internal — no user-facing outcome …\``
+      );
+    }
+    const phrase = rest.replace(/^[—\-]+/, "").trim();
+    if (!INTERNAL_NIL_OUTCOME.test(phrase)) {
+      return (
+        `malformed internal marker: "${line}" — the phrase after the dash must state the nil user ` +
+        `outcome (\`no user-facing outcome\` or \`no user-facing surface\`)`
+      );
+    }
   }
   return null;
 }

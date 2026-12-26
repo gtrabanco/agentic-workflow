@@ -76,7 +76,7 @@ for in-scope work), then `proposal` for genuinely independent future
 capabilities. One pass — no per-pass or per-reviewer classification.
 
 Every classified row also carries an explicit `scope: in-unit | new-unit` cell
-(`#308` review, F33) filled from evidence — the row's `file:line` against the
+(F33) filled from evidence — the row's `file:line` against the
 unit's `## Impact` set and the files the unit's own commits touch — never from
 an impression of size or axis. Scope decides disposition (in-unit is always
 `fix-now`); size decides only whether that fix folds directly or needs

@@ -61,7 +61,7 @@ concrete `/triage-issue <numbers>` citing the listed issues.
 **Per-unit `review`/`closure`/`issues_born` (step 10–12) — carried on each
 `detail.features[]`/`detail.fixes[]` entry, not as new top-level keys.**
 `detail` is schema-unconstrained (`envelope.schema.json:170`, `"detail": {}`)
-— same precedent as `detail.urgent`/`detail.untriaged_issues` (fix `#52`), so
+— same precedent as `detail.urgent`/`detail.untriaged_issues`, so
 these need **no package change**:
 - `review: {last_checkpoint_sha, unreviewed_diff: {lines, files},
   terminal_done, adversarial: {ran, n}}` — step 10. `adversarial.ran`/`n` are
@@ -70,7 +70,7 @@ these need **no package change**:
 - `closure: {state}` ∈ `present | absent-legacy | blocked` (feature units)
   or `n/a` (fix units) — step 11, reusing `audit-pr`'s own grep verbatim.
 - `issues_born: {n, with_descope_amendment}` — step 12, reusing `audit-pr`'s
-  scope-bleed detection (widened by `#79`/`#89` to also match an issue
+  scope-bleed detection (widened to also match an issue
   linked from an `## Amendments` row).
 
 **Not yet mechanized (read this before consuming the three fields above).** The
