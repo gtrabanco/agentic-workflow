@@ -42,7 +42,9 @@ export const UNIT_DOC_TRIM_FILES = Object.freeze([
   "migration-census.md",
   "census-recount.ts",
   "backfill-sweep.md",
-  "planning-correction-notes.md",
+  "planning-correction-913-verify-advisories.md",
+  "planning-correction-873-dup-rows.md",
+  "planning-correction-916-verify-advisories.md",
 ] as const);
 
 /** Files a settle keeps in place: the permanent, decision-grade record. */

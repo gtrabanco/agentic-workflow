@@ -201,7 +201,9 @@ test("the trim and keep matrix is re-exported from its one owner", () => {
     "migration-census.md",
     "census-recount.ts",
     "backfill-sweep.md",
-    "planning-correction-notes.md",
+    "planning-correction-913-verify-advisories.md",
+    "planning-correction-873-dup-rows.md",
+    "planning-correction-916-verify-advisories.md",
   ]);
   assert.deepEqual([...UNIT_DOC_KEEP_FILES], [
     "SPEC.md",

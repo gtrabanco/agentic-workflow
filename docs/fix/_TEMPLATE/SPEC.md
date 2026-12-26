@@ -49,6 +49,13 @@ pr-body.md | trimmable
 external-verify.md | trimmable
 review-findings.md | trimmable
 planning-findings.md | trimmable
+estate.md | trimmable
+migration-census.md | trimmable
+census-recount.ts | trimmable
+backfill-sweep.md | trimmable
+planning-correction-913-verify-advisories.md | trimmable
+planning-correction-873-dup-rows.md | trimmable
+planning-correction-916-verify-advisories.md | trimmable
 SPEC.md | kept
 decisions.md | kept
 known-issues.md | kept
@@ -57,6 +64,7 @@ planning-evidence.md | kept
 architecture-notes.md | kept
 sources.md | kept
 research.md | kept
+adjudications.md | kept
 ```
 
 ## Issue

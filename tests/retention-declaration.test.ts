@@ -53,7 +53,9 @@ const COMPLETE = [
   "migration-census.md | trimmable",
   "census-recount.ts | trimmable",
   "backfill-sweep.md | trimmable",
-  "planning-correction-notes.md | trimmable",
+  "planning-correction-913-verify-advisories.md | trimmable",
+  "planning-correction-873-dup-rows.md | trimmable",
+  "planning-correction-916-verify-advisories.md | trimmable",
   "SPEC.md | kept",
   "decisions.md | kept",
   "known-issues.md | kept",
@@ -68,7 +70,7 @@ const COMPLETE = [
 test("a complete declaration agrees with the matrix", () => {
   const parsed = readDeclaration(block(COMPLETE));
   assert.deepEqual(parsed.errors, []);
-  assert.equal(parsed.rows.length, 25);
+  assert.equal(parsed.rows.length, 27);
   assert.deepEqual(checkTemplate("template", block(COMPLETE)).findings, []);
 });
 
