@@ -195,6 +195,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "docs-generated-projection",
     "corpus-delta-check",
     "unit-lineage",
+    "test-economy-diet",
     "skill-context-budgets",
     "journal-carrier-check",
     "log-immutability",
@@ -211,6 +212,25 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "machine-ledger-commit",
     "dependency-advisories",
   ]);
+});
+
+test("the test-economy-diet step judges the coverage clamp in the full gate and is skipped by the offline push subset", () => {
+  // The obligation this case covers: the coverage clamp runs on the tree the
+  // full gate judges (issue #1040 AC5, D8) and the pre-push offline subset
+  // (`--skip-network`) does not pay a full-tree coverage measurement; the step
+  // is tree-state (its input is the checkout) and never a test-gated step.
+  const step = STEPS.find((candidate) => candidate.id === "test-economy-diet");
+  assert.ok(step, "the test-economy-diet step exists in the table");
+  assert.equal(step.treeState, true, "its input is the checkout, so an empty impact verdict cannot stand it down");
+  assert.equal(step.tests, false, "it is not a test-bearing step — a suite skip must not stand the clamp down");
+  assert.equal(step.fullGateOnly, true, "the pre-push offline subset skips it — the coverage measurement rides the full gate");
+  assert.equal(typeof step.run, "function", "it composes its measurement and the `--check` call itself");
+  const offline = gate(["--dry-run", "--skip-network"]);
+  assert.equal(offline.status, 0, offline.stderr);
+  assert.ok(!plannedSteps(offline.stdout).includes("test-economy-diet"), "--skip-network drops the coverage step");
+  const full = gate(["--dry-run"]);
+  assert.equal(full.status, 0, full.stderr);
+  assert.ok(plannedSteps(full.stdout).includes("test-economy-diet"), "a full run plans it — the full gate is where it judges");
 });
 
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
@@ -975,14 +995,19 @@ test("940/S1: an empty impact verdict never skips the tree-state steps — they 
   }
 });
 
+/** The steps the pre-push offline subset (`--skip-network`) actually runs: the
+ *  registry-touching steps (`network`) and the full-gate-only steps
+ *  (`fullGateOnly`, the coverage clamp's measurement) both stand down. */
+const offlineIds = (): string[] => STEPS.filter((step) => !step.network && !step.fullGateOnly).map((step) => step.id);
+
 test("--push-base with a targeted verdict (or any non-empty answer) runs every step", () => {
-  const offlineIds = STEPS.filter((step) => !step.network).map((step) => step.id);
+  const offlineIdList = offlineIds();
   for (const verdict of ["targeted", "something-else"]) {
     const dir = impactSandbox(`process.stdout.write('verdict: ${verdict}\\n');\n`);
     try {
       const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
       assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(plannedSteps(result.stdout), offlineIds);
+      assert.deepEqual(plannedSteps(result.stdout), offlineIdList);
       assert.match(result.stdout, /test step/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1129,7 +1154,7 @@ test("with --push-base and an unmatched executable path the targeted plan fails 
     fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "unmapped.mjs"), "// changed\n");
     const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(plannedSteps(result.stdout), STEPS.filter((step) => !step.network).map((step) => step.id));
+    assert.deepEqual(plannedSteps(result.stdout), offlineIds());
     assert.match(result.stdout, /could not be proven empty/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -1163,7 +1188,7 @@ test("a refusing test-impact (non-zero exit) degrades to the full gate — never
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.fullGateOnly).map((step) => step.id),
     );
     assert.match(result.stdout, /could not be proven empty/, "the degrade says why the full gate ran");
   } finally {
@@ -1178,7 +1203,7 @@ test("a checkout with no crate entry at all degrades to the full gate", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.fullGateOnly).map((step) => step.id),
     );
     assert.match(result.stdout, /could not be proven empty/);
   } finally {
@@ -1193,7 +1218,7 @@ test("without --push-base no impact check runs and every offline step is planned
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network && !step.pushBase).map((step) => step.id),
+      offlineIds(),
       "the optimization only exists when a base proves it; a range-bound step has no range here",
     );
   } finally {
