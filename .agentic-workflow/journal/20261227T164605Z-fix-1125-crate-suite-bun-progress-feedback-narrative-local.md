@@ -1,0 +1,6 @@
+## 2026-12-27T16:46:05Z — fix/1125-crate-suite-bun-progress-feedback — narrative
+- **Commits:** 8 (`acb803bd…d8ac5876`)
+- **Files:** 8 files
+- **Summary:** Relay 1125 leg 2 (final): coherence review APPROVE + close-out — full gate PASS 21/21 (466s), SPEC triage-block/ledger repairs (unit-lineage + roadmap-settle green), IR4 history split (red-first 0 findings), projection re-emit through the branch crate, identity repair + push, PR #1134 opened (Closes #1125), review receipt current at d8ac5876d; relay packet state Complete.
+- **Decisions:** Pasted triage block verbatim inside its fence (unit-lineage reads the first fenced block only); split the done-tick test edit into its own red commit before the impl commit (never-pushed history, not a rewrite); re-emitted generated surfaces with the branch crate after the published-5.0.0 emit derived a stray 905b row; re-ran review-receipt at the final head after the evidence commit moved it (verify answered stale).
+- **Next:** Post-merge observations for the owner (not relay work): full gate exceeds the 180s wall budget on this box (report-only); red-first.test.ts standalone dies at bun's 5s per-test default (documented allowlist row). Relay is Complete — /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1134 is the owner's pre-merge gate.
