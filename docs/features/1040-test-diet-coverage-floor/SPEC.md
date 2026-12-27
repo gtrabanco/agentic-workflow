@@ -477,17 +477,17 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E9** — 2026-12-27, `runner phase-lint docs/features/1040-…/SPEC.md` ·
   PASS 6/6 across P1–P14 · fingerprint `430b44d19fe66bdcbddebcdc6796212e9c905e3e3c04a38c679e0b47e7fcb6fc`; `unit-doc validate` exit 0; ac-hash frozen
   `9934e7be…`.
-- **P1** — 2026-12-27, fused design/plan pass complete (one
-  investigate→orient→ask→decide loop) · sources.md (INV-001…016 + CLAIM-001…003),
-  decisions.md D5–D12 + residual-promise@1 + assumptions, tasks P1–P14 ·
-  commit: this one — next: execution hand-off (the relay seam answer or the
-  inline phase).
+- **P1(lane)** — 2026-12-27, relay seam answered: **relay legs** (owner, ask
+  form e93b0dcc — 1 of 1 answered). The baton is Active, leg 1 = P1. The
+  packet's cheap-tier route stays host-filled at dispatch (1109 precedent).
+- **D13(lane)** — 2026-12-27, execution route: relay legs for this unit's
+  14 phases (owner answer; supersedes nothing — the seam was unset at lane
+  start). Authority: unit decisions D1–D12 stand. *unit-only*
 
 ## Next
 
-The execution hand-off waits for the relay seam answer (relay legs or inline
-`/execute-phase 1040-test-diet-coverage-floor P1` at tier `cheap`) — the seam
-is the owner's; when answered, the plan routes per the triage addendum.
+Leg 1 = P1 dispatches (relay legs — owner answer recorded);
+the lane resumes after the last leg's coherence review.
 
 ## References
 
