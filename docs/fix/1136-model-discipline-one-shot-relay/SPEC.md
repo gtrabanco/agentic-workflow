@@ -165,6 +165,10 @@ Budget: strong
 
 `risk-tier-verdict@1` (P0, scoped to the skill+doc paths — the unit-doc ceremony is what this unit runs, so the tier routes the **change enforcement** prose): `passive` — every changed path is documentation or prose, `signals: []`, verification readback. P2's crate advisory is executable surface: its own red-first suite is the enforcement, and the unit keeps the standard ceremony this doc declares.
 
+## Diff-guard exception (2026-12-27)
+
+`runner diff-guard --base main --unit 1136` at review start: **BREACH — 1212 lines / 41 files (budget 400 / 8).** The accumulated delta carries the unit's full contract (doc surfaces + the crate advisory + red-first suites + this unit doc), which landed across the prior session's P0–P2 (7217a2af8 → 9e5ae8137) and this session's P3 — the branches are those recorded splits, so no honest split of the remaining close-out shrinks it below the budget. Nothing was deleted to fit (no comment, test or doc touched to shrink a line count); recorded as the exception per the guard's stop-and-report rule — the unit's triaged step list is fully executed.
+
 ## Findings
 
 | id | S# / file:line | axis | severity | impact | class | route |
