@@ -1,0 +1,16 @@
+# Planning evidence — unit 1040 test-diet-coverage-floor
+
+One row per Engineering claim (the closed column order and vocabularies are
+owned by `skills/pre-execution-review/references/LEDGERS.md`). Cut at the fused
+plan stage; completed by the design step's re-measure.
+
+| id | claim | authority-source | validator | status |
+|---|---|---|---|---|
+| PE-001 | The 2026-12-17 issue measurements are stale: the tree advanced (33+ commits to 2026-12-27), so the baseline re-registration must come from a live `bun test --coverage` run, never from the issue body | pre-spec IR10 receipt; scripts/coverage-baseline.json `measuredAt: 2026-12-15` | the P2 measured run's stdout recorded as an E-line | unknown (ASSUMPTION-UNVERIFIED until P2) |
+| PE-002 | `bun test --coverage` reports per-directory line/function coverage that can be attributed per package surface with `dist/` excluded from the denominator | #1008 baseline command contract (coverage-baseline.json `command` field) | the measurement suite runs the reader against a fixture tree | unknown (ASSUMPTION-UNVERIFIED until P2) |
+| PE-003 | `test-budget/index.ts` carries zero coverage logic today — the extension is additive, so the existing ratio verdict, envelope and suites stay valid | triage receipt (test-budget/index.ts read) | existing suites `bun test packages/agentic-workflow/test/test-budget.test.ts` stay green after each phase | unknown (ASSUMPTION-UNVERIFIED until P5) |
+| PE-004 | The schema package publishes closed vocabularies as schema-export consts consumed by parity + normative-drift gates, and envelope fields mirror into `envelope.schema.json` in the same PR | AGENTS.md normative-surfaces@1 rows (batch-*, delivery-condition-* precedents) | `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` + normative-drift exit 0 | unknown (ASSUMPTION-UNVERIFIED until P1) |
+| PE-005 | `local-gate.ts` is a bounded worker pool with a declared step list, and `pre-push-budget.json` carries per-step wall declarations — a new coverage step joins both as a declared step, not an ad-hoc spawn | AGENTS.md §Where the gate runs; pre-push-budget.json | `bun scripts/local-gate.ts --only <step>` exits 0 | unknown (ASSUMPTION-UNVERIFIED until P6) |
+| PE-006 | The refund posture: an exemption is validated against the tree at receipt time — a citation naming lines that no longer exist is stale evidence, refused, not silently accepted | issue #1040 Goal bullet 3 ("no coverage-coupon games") | the citation-resolution suite's stale-citation fixture refuses | unknown (ASSUMPTION-UNVERIFIED until P4) |
+| PE-007 | The 8 possibly-dead pi modules need a consumer sweep before remediation decides test-vs-delete; deletion rides the retirement rules (negative-capability pin + count evidence) | issue #1040 In-scope battery note; pre-spec IR10 item 4 | the consumer sweep's rg receipts recorded in decisions.md at plan time | unknown (ASSUMPTION-UNVERIFIED until plan) |
+| PE-008 | The product pin (`tests/test-economy-product.test.ts`) asserts template slots by regex; adding the diet slots extends that suite red-first, and `normative-surfaces@1` gains its rows in the same change | AGENTS.md normative-surfaces@1; tests/test-economy-product.test.ts read | `bun test tests/test-economy-product.test.ts` exits 0 at the P12 commit | unknown (ASSUMPTION-UNVERIFIED until P12) |
