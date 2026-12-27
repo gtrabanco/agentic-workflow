@@ -1,0 +1,62 @@
+{
+  "name": "@gtrabanco/pi-qdiv0-agentic-workflow",
+  "version": "5.0.3",
+  "description": "Pi companion package: the QDivZero preset for agentic-workflow model routing \u2014 provider profile, per-skill model ladder, and tier routing over the AI-Credits pool.",
+  "keywords": [
+    "pi-package",
+    "agentic-workflow",
+    "pi",
+    "model-routing",
+    "qdiv0"
+  ],
+  "license": "MIT",
+  "author": "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gtrabanco/agentic-workflow.git",
+    "directory": "packages/pi-qdiv0-agentic-workflow"
+  },
+  "homepage": "https://github.com/gtrabanco/agentic-workflow/tree/main/packages/pi-qdiv0-agentic-workflow#readme",
+  "type": "module",
+  "pi": {
+    "changelogPath": "./CHANGELOG.md",
+    "extensions": [
+      "./dist/extension.js"
+    ]
+  },
+  "files": [
+    "dist",
+    "package.json",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18",
+    "bun": ">=1.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bun ../../scripts/package-build.ts .",
+    "derive:model-facts": "bun scripts/derive-model-facts.ts --write",
+    "check:model-facts": "bun scripts/derive-model-facts.ts --check",
+    "test": "bun run build && bun test --timeout=60000 test/*.test.{mjs,ts} && bun scripts/derive-model-facts.ts --check"
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": ">=1.1.0"
+  },
+  "dependencies": {
+    "@gtrabanco/agentic-workflow": "5.0.3",
+    "@gtrabanco/agentic-workflow-schema": "5.0.3"
+  },
+  "devDependencies": {
+    "@gtrabanco/pi-core": "5.0.3",
+    "pi-qdiv0-unlimited": "1.11.4",
+    "@types/node": "26.6.12"
+  },
+  "embed": [
+    "@gtrabanco/pi-core"
+  ]
+}
