@@ -1622,3 +1622,19 @@ test("the gate's completion path writes the wall report to stderr, never to the 
   assert.match(run.stderr, /^wall: budget 180s — this run took \d+s$/mu, "the wall budget line is on stderr");
   assert.doesNotMatch(run.stdout, /^wall: budget/mu, "the machine receipt stdout carries no wall report");
 });
+
+/* ------------------------------------------------- gate-level step progress */
+
+test("a gate run announces each dispatched step on stderr with its duration, and stdout keeps only receipts", () => {
+  const run = gate(["--only", "version-parity-content", "--jobs", "1", "--skip-network"]);
+  assert.equal(run.status, 0, run.stderr);
+  // Issue #1125 B: the step's start is one stderr line naming the step...
+  assert.match(run.stderr, /^local-gate:.*start version-parity-content \(1\/1\)/mu, "the start line names the step and its position");
+  // ...and its completion names the elapsed seconds.
+  assert.match(run.stderr, /^local-gate: done version-parity-content · exit 0 · \d+(\.\d+)?s$/mu, "the done line carries the verdict and the duration");
+  // S2/IR12: stderr carries the progress; stdout keeps only the receipts it
+  // already printed (the dispatch banner and the step verdict).
+  assert.doesNotMatch(run.stdout, /local-gate: start/mu, "the start line never lands on stdout");
+  assert.doesNotMatch(run.stdout, /local-gate: done/mu, "the done line never lands on stdout");
+  assert.match(run.stdout, /\[1\/1\] version-parity-content/, "the dispatch banner stays on stdout");
+});
