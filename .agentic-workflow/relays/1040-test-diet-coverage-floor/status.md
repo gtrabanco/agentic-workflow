@@ -10,7 +10,27 @@ receipt at the PR head, records `Review: receipt current at <40-hex>[ · pr <url
 and runs `runner relay check 1040-test-diet-coverage-floor` to PASS before
 `State: Complete`).
 
-## Progress (leg 1 — P1 complete)
+## Leg discipline (binding — leg 1 stalled in a narration loop)
+
+Leg 1 completed every deliverable but never fired its hand-off: after its last
+gate ran it degraded into self-narration ("Let me … (Stopping.)" fragments,
+~60 turns) instead of dispatching. D15 (decisions.md) records the audit. Every
+leg obeys:
+
+1. **Work → verify → log → dispatch, in that order, once.** A leg's terminal
+   action is exactly one `dispatch_relay` call (or a visible stop with a stated
+   reason); re-deriving the hand-off is out of scope for the leg.
+2. **The dispatch note is informational.** At `relay check` PASS with
+   `dispatch: unresolved — … the cheap tier's route is not configured`,
+   dispatch with NO `model` field (inherit; the 1109 precedent). It is not an
+   open question, never a reason to read config files, never a reason to edit
+   the packet beyond the baton update.
+3. **Loop circuit-breaker.** If your own turn's text has already repeated a
+   "Let me … (Stopping.)"-style fragment more than twice without a settling
+   action: stop narrating, take the action or end leg reporting STOP and where
+   you stopped. A leg never narrates its way past its own closure boundary.
+
+## Progress (leg 1 — P1 complete, reconciled by the conductor)
 
 - P1 landed: `COVERAGE_EXEMPTION_GROUNDS` (sorted, frozen) + `COVERAGE_VERDICT_FIELDS`
   + `coverage-under-floor`/`exemption-ungrounded` in `GATE_REJECTION_TYPES`
@@ -33,6 +53,7 @@ and runs `runner relay check 1040-test-diet-coverage-floor` to PASS before
   (15) · red-first PASS (0 findings) · lint-changeset ok · version-parity
   --content PASS · phase-lint PASS (fingerprint `430b44d1…`) · unit-doc validate
   ok.
+- Conductor re-verified at the reconciliation head (all green; tree clean).
 
 ## Remaining gaps to the goal (P2–P14)
 
@@ -51,6 +72,11 @@ and runs `runner relay check 1040-test-diet-coverage-floor` to PASS before
 
 ## Facts every leg carries
 
+- `Deepseek` legs tend to narration loops at their closure boundary (leg 1,
+  reconciled): the Leg discipline section above is binding — work → verify →
+  log → dispatch once; the dispatch note is informational (dispatch, no model
+  field); the loop circuit-breaker stops narration, takes the action or reports
+  STOP.
 - Unit doc: `docs/features/1040-test-diet-coverage-floor/SPEC.md` (ac-hash
   frozen `9934e7bea4592fcb2a824fd26dad27de5cc8a160e9042fe210c0a5ed3b040e07`);
   tasks P1–P14, phase-lint fingerprint

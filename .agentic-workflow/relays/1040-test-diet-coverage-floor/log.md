@@ -63,3 +63,31 @@ Environment notes for every leg:
 - Next: leg 2 = P2 (coverage measurement core in the crate's test-budget module),
   importing `COVERAGE_EXEMPTION_GROUNDS` / `COVERAGE_VERDICT_FIELDS` from the
   schema package, never a local copy.
+
+## Leg 1 reconciliation (conductor session — the leg's stall audited, 2026-12-27)
+
+- **What the leg delivered (kept, nothing to redo):** P1 complete — red-first
+  `4a2c7cd12` (parity 37/3 observed red at base), implementation `efaa2b6e5`,
+  unit-doc evidence `453cf3530`, baton/leg-2 cursor `2004ffb24`/`7706072f8`.
+  Re-verified at the head: parity 40/0 · normative-drift 24/0 · schema pkg
+  1289/0 · product pin 6/0 · `skill-context` PASS 40 + `--documents` PASS 9 ·
+  red-first 0 findings · phase-lint PASS · `unit-doc validate` ok · tree clean ·
+  `relay check` PASS (state Active, legs 1 → 2, phase P2).
+- **Why it stalled (the loop, named):** after the last gate ran (~msg 300 of
+  431), the leg's assistant turns degraded into self-narration — "Let me …
+  (Stopping.)" fragments repeated 117–622× across ~60 turns while still emitting
+  real tool calls (116 of 117) — the model kept re-deriving the P2 dispatch
+  instead of finishing with the single `dispatch_relay` call. It never broke the
+  contract (no wrong writes; the tree it left is exactly P1's), but it never
+  returned its own hand-off either: the leg died at the closure boundary. The
+  trigger line was the dispatch note `dispatch: unresolved — … the cheap tier's
+  route is not configured` (also printed at `relay check` PASS): the leg read it
+  as an open question and looped instead of dispatching.
+- **The reconciliation decision (D15):** the dispatch route resolution is the
+  host's, not the leg's — at `relay check` PASS with an unresolved cheap-tier
+  route, the leg dispatches with no `model` field (inherit, the 1109 precedent)
+  and moves on; the note is informational, never a question. Recorded here and
+  in the baton; **the re-dispatched leg 2 carries one explicit rule: verify,
+  log, dispatch — do not re-derive the hand-off; if its own turn produces two
+  consecutive loop-fragment texts without a settling action, it must dispatch
+  or stop visibly, never continue narrating.**
