@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// test-obligation: protects=skills/unit-lane/references/ORCHESTRATE.md obligations=contract,independence
+// test-obligation: protects=skills/unit-lane/references/ORCHESTRATE.md obligations=contract,convention
 
 /**
  * model-discipline-docs.test.ts — the model-distinctness floor for judge
