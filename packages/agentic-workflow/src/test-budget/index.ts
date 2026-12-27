@@ -40,8 +40,23 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import {
+  COVERAGE_EXEMPTION_GROUNDS,
+  COVERAGE_VERDICT_FIELDS,
+} from "@gtrabanco/agentic-workflow-schema";
+
 import { createFeedback } from "../feedback/index.ts";
 import { classifyPath } from "../test-impact/index.ts";
+
+/** The coverage-floor clamp's two owner-set bounds (issue #1040 S1): the line
+ *  floor is the refusal threshold, the ideal the target a surface aims at.
+ *  Values are fixed, never a config key until a consumer needs one. */
+export const COVERAGE_FLOOR = 80;
+export const COVERAGE_IDEAL = 90;
+
+/** The exemption vocabulary is the schema package's published closed set —
+ *  the one home every consumer imports (IR1). */
+export { COVERAGE_EXEMPTION_GROUNDS, COVERAGE_VERDICT_FIELDS };
 
 /** The ladder's three owner-set ceilings, in order. Published, frozen, fixed. */
 export const LADDER_CEILINGS: readonly number[] = Object.freeze([10, 15, 20]);
@@ -259,6 +274,100 @@ export function formatVerdict(verdict: UnitVerdict): string {
     `reason: ${verdict.reason ?? "—"}`,
   ];
   return `${lines.join("\n")}\n`;
+}
+
+/** One line-coverage record read from an lcov stream (file, executable lines,
+ *  hit lines). `file` keeps the record's own path — the caller attributes it. */
+export interface LcovRecord {
+  file: string;
+  lines: number;
+  covered: number;
+}
+
+/** One surface's coverage verdict (`coverage-diet@1`, AC1): the field names
+ *  are the schema package's published `COVERAGE_VERDICT_FIELDS`.
+ *  `state` is `under-floor` (< 80%), `ok` (< 90%) or `ideal` (≥ 90%). */
+export interface CoverageRow {
+  surface: string;
+  lines: number;
+  floor: number;
+  ideal: number;
+  state: string;
+  exemption: string | null;
+}
+
+/**
+ * Read an lcov stream into one record per source file. `DA:<line>,<hits>` rows
+ * carry the executable lines; a record's denominator is its DA count and its
+ * numerator is the DA rows with a non-zero hit count. Malformed rows are
+ * skipped, never guessed — an unreadable record is indistinguishable from an
+ * absent one at this layer, so the caller refuses on the empty result.
+ */
+export function parseLcov(text: string): LcovRecord[] {
+  const records: LcovRecord[] = [];
+  let file: string | null = null;
+  let lines = 0;
+  let covered = 0;
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("SF:")) {
+      file = line.slice(3).trim();
+      lines = 0;
+      covered = 0;
+      continue;
+    }
+    if (line === "end_of_record") {
+      if (file !== null) records.push({ file, lines, covered });
+      file = null;
+      lines = 0;
+      covered = 0;
+      continue;
+    }
+    if (file === null || !line.startsWith("DA:")) continue;
+    const parts = line.slice(3).split(",");
+    if (parts.length < 2) continue;
+    lines += 1;
+    if (Number(parts[1]) > 0) covered += 1;
+  }
+  if (file !== null) records.push({ file, lines, covered });
+  return records;
+}
+
+/** A generated artifact excluded from the coverage denominator: `dist/` in any
+ *  position (the charter's "measurement excludes only generated `dist/`"). */
+const GENERATED_DIST = /(^|\/)dist\//u;
+
+/**
+ * Attribute line coverage per package surface. Each record's `file` is resolved
+ * against the `cwd` the measurement ran in, then reduced to the surface key its
+ * `packages/<pkg>/src/` path names — a record outside a package source, or one
+ * under generated `dist/`, contributes to no row. A surface whose recorded lines
+ * are zero is unmeasurable and produces no row (the caller refuses by name).
+ */
+export function coverageRows(
+  records: readonly LcovRecord[],
+  { root, cwd }: { root: string; cwd: string },
+): CoverageRow[] {
+  const totals = new Map<string, { lines: number; covered: number }>();
+  for (const record of records) {
+    if (GENERATED_DIST.test(record.file)) continue;
+    const absolute = path.posix.resolve(cwd, record.file);
+    const relative = normalize(path.posix.relative(root, absolute));
+    const surface = packageSurface(relative);
+    if (surface === null || !PACKAGE_SOURCE_DIR.test(relative)) continue;
+    const entry = totals.get(surface) ?? { lines: 0, covered: 0 };
+    entry.lines += record.lines;
+    entry.covered += record.covered;
+    totals.set(surface, entry);
+  }
+  const rows: CoverageRow[] = [];
+  for (const [surface, entry] of totals) {
+    if (entry.lines === 0) continue;
+    const percent = Number(((entry.covered / entry.lines) * 100).toFixed(2));
+    const state = percent < COVERAGE_FLOOR ? "under-floor" : percent >= COVERAGE_IDEAL ? "ideal" : "ok";
+    rows.push({ surface, lines: percent, floor: COVERAGE_FLOOR, ideal: COVERAGE_IDEAL, state, exemption: null });
+  }
+  return rows.sort((left, right) => left.surface.localeCompare(right.surface));
 }
 
 /** The fixed `TEST BUDGET TREND —` trend block (stdout's machine receipt). */
