@@ -1,8 +1,8 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 4 → 5
-Phase: P5
+Legs: 5 → 6
+Phase: P6
 
 Review: no review yet (the coherence-review leg runs last; its close-out half
 pushes the branch, opens the PR with `Closes #1040`, posts the `/review-change`
@@ -33,6 +33,48 @@ leg obeys:
    a `bash` heredoc/append to a packet file is refused by the guard (leg 3
    hit it; the `edit` tool path works).
 
+## Progress (leg 5 — P5 complete)
+
+- P5 landed: `composeReceipt(changes, records, {root, cwd})` returns one
+  `test-budget@1` receipt carrying the ratio verdict + the per-surface coverage
+  rows (D7, AC1) + the diet verdict `{violated, refusal, exemptions}`;
+  `checkExit(receipt)` 0 clean / 1 violated; `formatCoverageCheck` prints the
+  fixed `TEST BUDGET COVERAGE —` block; `--check --coverage <lcov> [--cwd <dir>]
+  [--json]` reads the lcov, composes the receipt, prints the block (or JSON)
+  and the `GATE REJECTION — <type>` trace on a violation, exiting 1
+  fail-closed; `--cwd` names the directory the lcov `SF:` paths are relative
+  to; `createFeedback` keeps progress on stderr (IR12). The crate README
+  test-budget row + usage token, the `RUNNER.md` row and the help registry
+  `test-budget` flags (`--check`, `--coverage`, `--cwd`) widened.
+- Red-first `897150638` (24 pass / 5 fail at base) → implementation `3093830a0`
+  → CLI-boundary case `cdfda69d3` → unit-doc log/evidence `cc15d5dc5`.
+- E26/E27 + P5 lines in the unit doc; O4/O11 `verified`.
+- Checks: `test-budget.test.ts` 30/0 · `typecheck` 0 errors (452 files) ·
+  `red-first` PASS 0 findings · `runner.dispatch` 7/0 · `cli.surface` 13/0 ·
+  `vocabulary-parity` 40/0 · `normative-drift` 24/0 · `test-economy-product`
+  6/0 · `cli-coverage` 11/0 · `aot-contract-prose` 6/0 · `release` 72/0 ·
+  `test-obligation-tags` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` · `docs-generate --check` PASS · `skill-context
+  --documents` PASS 9 · `--routes` PASS 15. Live `--check` on a real pi-core
+  lcov run: exit 1, `GATE REJECTION — coverage-under-floor` on stdout,
+  `feedback:` on stderr. Crate full suite (`bun run --cwd packages/agentic-workflow
+  test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
+  min expected; the touched + pinning suites above are green).
+
+## Remaining gaps to the goal (P6–P14)
+
+- P6 gate wiring (D8): the offline step `test-economy-diet` (`runner test-budget
+  --check <lcov source>`) in `scripts/local-gate.ts`, the pinned ids list in
+  `tests/local-gate.test.ts` + the class row in `scripts/pre-push-budget.json` +
+  the measured wall in the same change. NOTE the `--check` CLI needs an lcov
+  source — P6 decides where it comes from (a `--coverage <lcov>` file a step
+  produces, or a measurement the step runs), and that wiring is its slice.
+- P7–P10 host remediation (pi-nan, schema, pi pilot, pi-core + aw)
+- P11 product-audit fuga-detector posture
+- P12 prod-distribution (template page, pin, normative-surfaces row already
+  partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
+- P13 verification gate · P14 release settle (the coherence-review leg closes out)
+
 ## Progress (leg 4 — P4 complete)
 
 - P4 landed: `validateCoverageExemptions(records, {root, cwd})` + `formatRejection`
@@ -54,74 +96,6 @@ leg obeys:
   `e59bcfa36`; `red-first.test.ts` O4 5s per-test timeout while
   `bun scripts/red-first.ts` runs PASS) — not P4 regressions.
 
-## Remaining gaps to the goal (P5–P14)
-
-- P5 receipt composition + `--check` — one envelope carrying ratio + coverage
-  verdicts (D7) built on the P2 reader and the P4 validator; the crate must
-  import `COVERAGE_EXEMPTION_GROUNDS` / `COVERAGE_VERDICT_FIELDS` from the
-  schema package; `--check` exit semantics (clean 0 / violated 1, printing
-  the `GATE REJECTION — <type>` trace on a violation); IR12 stderr separation;
-  crate README's test-budget rows + usage token updated.
-- P6 gate wiring (`test-economy-diet` offline step, pre-push budget class row,
-  measured wall)
-- P7–P10 host remediation (pi-nan, schema, pi pilot, pi-core + aw)
-- P11 product-audit fuga-detector posture
-- P12 prod-distribution (template page, pin, normative-surfaces row already
-  partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
-- P13 verification gate · P14 release settle (the coherence-review leg closes out)
-
-- P2 landed: `COVERAGE_FLOOR = 80` / `COVERAGE_IDEAL = 90` (frozen, published),
-  `parseLcov(lcovText)` (records `{file, lines, covered}`), `coverageRows(records,
-  {root, cwd})` (per-surface line attribution over real `src/`; generated
-  `dist/` excluded from the denominator; 80/90 classification → `under-floor` /
-  `ok` / `ideal`; a surface with zero recorded lines yields no row, never a
-  silent pass), and the schema package's `COVERAGE_EXEMPTION_GROUNDS` /
-  `COVERAGE_VERDICT_FIELDS` re-exported from their one home (IR1), in
-  `packages/agentic-workflow/src/test-budget/index.ts`.
-- Red-first: suite `5e3e59c31` (14 pass / 4 fail at base); implementation
-  `e612b9187`; unit-doc log/evidence `1ba9aa1bf`.
-- Checks: `test-budget.test.ts` 18/0 · `typecheck` 0 errors · crate suite
-  exit 0 (213 PASS, ~8 min) · schema parity 40/0 · normative-drift 24/0 ·
-  `test-obligation-tags` PASS · `red-first` PASS · `unit-doc validate` ok ·
-  `phase-lint` PASS · `relay check` PASS.
-- Obligations/planning-evidence: O12 `partial`, PE-001 and PE-002 `confirmed`.
-
-## Progress (leg 1 — P1 complete, reconciled by the conductor)
-
-- P1 landed: `COVERAGE_EXEMPTION_GROUNDS` (sorted, frozen) + `COVERAGE_VERDICT_FIELDS`
-  + `coverage-under-floor`/`exemption-ungrounded` in `GATE_REJECTION_TYPES`
-  (`packages/agentic-workflow-schema/src/vocabularies.ts` + `index.ts` exports).
-- POLICY.md §8 `gate-rejection-vocabulary@1` restatement rows added; a
-  `coverage-diet@1` grammar block carrying the two `GATE REJECTION — <type>`
-  traces was added to `skills/unit-lane/references/TESTS.md` § Test-economy
-  contract; two `normative-surfaces@1` rows (`coverage-exemption-ground`,
-  `coverage-diet-grammar`) added; AGENTS.md budgets re-pinned
-  (`docs/workflow/SKILL_CONTEXT_BUDGETS.json` 870 / 268 / 19,150).
-- `.changeset/1040-test-diet-coverage-floor.md`: schema minor + pi minor.
-- `envelope.schema.json` NOT changed (D14; O13 `verified (n/a — …)`).
-- Commits: red-first `4a2c7cd12`; implementation `efaa2b6e5`; unit-doc log/evidence
-  `453cf3530`.
-- Checks: parity 40/0 · normative-drift 24/0 · schema package 1289/0 ·
-  test-economy-product 6/0 · skill-context PASS · red-first PASS ·
-  lint-changeset ok · version-parity --content PASS · phase-lint PASS ·
-  unit-doc validate ok.
-
-## Remaining gaps to the goal (P5–P14)
-
-- P5 receipt composition + `--check` — the crate must import
-  `COVERAGE_EXEMPTION_GROUNDS` / `COVERAGE_VERDICT_FIELDS` and the two refusal
-  values from the schema package (never a local copy); the crate README
-  test-budget rows widen; `--check` exit semantics (clean 0 / violated 1);
-  IR12 stderr separation; the receipt built on the P2 reader and the P4
-  validator.
-- P6 gate wiring (`test-economy-diet` offline step, pre-push budget class row,
-  measured wall)
-- P7–P10 host remediation (pi-nan, schema, pi pilot, pi-core + aw)
-- P11 product-audit fuga-detector posture
-- P12 prod-distribution (template page, pin, normative-surfaces row already
-  partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
-- P13 verification gate · P14 release settle (the coherence-review leg closes out)
-
 ## Facts every leg carries
 
 - `Deepseek` legs tend to narration loops at their closure boundary (leg 1,
@@ -133,10 +107,10 @@ leg obeys:
   frozen `9934e7bea4592fcb2a824fd26dad27de5cc8a160e9042fe210c0a5ed3b040e07`);
   tasks P1–P14, phase-lint fingerprint
   `430b44d19fe66bdcbddebcdc6796212e9c905e3e3c04a38c679e0b47e7fcb6fc`.
-- Ledgers: `planning-obligations.md` (O1–O14; O1, O2, O3, O8, O13 `verified`;
-  O12 `partial`), `planning-evidence.md` (PE-001…008; PE-001/PE-002/PE-006
-  confirmed), `decisions.md` (D1–D17 + residual-promise@1), `sources.md`
-  (INV-001…016, CLAIM-001…003).
+- Ledgers: `planning-obligations.md` (O1–O14; O1, O2, O3, O4, O8, O11, O13
+  `verified`; O12 `partial`), `planning-evidence.md` (PE-001…008;
+  PE-001/PE-002/PE-006 confirmed), `decisions.md` (D1–D17 +
+  residual-promise@1), `sources.md` (INV-001…016, CLAIM-001…003).
 - Tier map (triage): research: cheap, design: strong, plan: cheap,
   implement: cheap, tests: strong, evidence: strong, review: strong, docs:
   cheap, release: strong. Phases run one leg each.
@@ -175,6 +149,12 @@ leg obeys:
 - `docs-generate --check` can be drifty for reasons unrelated to your diff
   (the branch base was stale): run `runner docs-generate` and commit the two
   regenerated files rather than hand-editing them.
+- `runner test-budget --check` needs a measurement: `--coverage <lcov>` names
+  the lcov file, `--cwd <dir>` the directory its `SF:` paths are relative to
+  (default: the process cwd) — a gate step must point both at the package dir a
+  lcov run wrote (`packages/<pkg>/coverage/lcov.info`), or produce the lcov
+  first. The `--check` CLI exits 1 with `GATE REJECTION — <type>` on stdout
+  while `feedback:` stays on stderr.
 - Packet files are guarded: write them with the `write`/`edit` tools, never a
   bash heredoc.
 

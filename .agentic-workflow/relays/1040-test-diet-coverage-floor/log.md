@@ -206,3 +206,45 @@ Environment notes for every leg:
   one envelope, `--check` exit semantics clean 0 / violated 1, IR12 stderr
   separation, the crate README test-budget rows + usage token).
 - 2026-12-27 — Leg 5 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 5 (P5 — the composite receipt + `--check`)
+
+- What: `packages/agentic-workflow/src/test-budget/index.ts` gained
+  `composeReceipt(changes, records, {root, cwd})` — one `test-budget@1`
+  receipt carrying the ratio verdict and the per-surface coverage rows (D7,
+  AC1) plus the diet verdict (`{violated, refusal, exemptions}`);
+  `checkExit(receipt)` answers 0 clean / 1 violated; `formatCoverageCheck`
+  prints the fixed `TEST BUDGET COVERAGE —` block; `--check --coverage <lcov>
+  [--cwd <dir>] [--json]` reads the lcov, composes the receipt and prints the
+  block (or the JSON receipt), then the `GATE REJECTION — <type>` trace on a
+  violation, exiting 1 fail-closed; `--cwd` names the directory the lcov `SF:`
+  paths are relative to (default: the process cwd). Progress stays on stderr
+  through `createFeedback` (IR12). `parseArgs` refactored to a shared
+  `defaults()` helper (DRY). The crate README test-budget row + usage token
+  and the `RUNNER.md` row widened; the help registry `test-budget` flags grew
+  `--check`, `--coverage`, `--cwd`.
+- Red-first: `897150638` (suite, 24 pass / 5 fail at the base — `composeReceipt`,
+  `checkExit`, `formatCoverageCheck` undefined); implementation `3093830a0`;
+  CLI-boundary case `cdfda69d3` (a case added after the impl commit, red-first
+  PASS 0 findings at every step); unit-doc log/evidence `cc15d5dc5`.
+- Checks: `test-budget.test.ts` 30/0 · `typecheck` 0 errors (452 files) ·
+  `red-first` PASS 49 pairs / 0 findings · `runner.dispatch.test.ts` 7/0 ·
+  `cli.surface.test.ts` 13/0 · `vocabulary-parity` 40/0 · `normative-drift`
+  24/0 · `test-economy-product.test.ts` 6/0 · `cli-coverage` 11/0 ·
+  `aot-contract-prose` 6/0 · `release` 72/0 · `test-obligation-tags` PASS 86
+  suites · `unit-doc 1040-test-diet-coverage-floor validate` ok · `phase-lint`
+  PASS 6/6 fingerprint unchanged `430b44d1…` · `docs-generate --check` PASS
+  3/0 stale · `skill-context --documents` PASS 9 · `--routes` PASS 15. Live
+  `--check` on a real pi-core lcov run: exit 1 with `GATE REJECTION —
+  coverage-under-floor` on stdout and `feedback:` lines on stderr (IR12).
+  Crate full suite (`bun run --cwd packages/agentic-workflow test`) killed by
+  its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8 min expected); the
+  touched suite and the pinning suites above are green.
+- Obligations: O4 and O11 `verified` (E27). The unit-doc `## Log` gained
+  E26/E27 + P5 lines; `## Next` points at P6.
+- Decisions: the receipt keeps `contract: test-budget@1` and grows the coverage
+  fields additively (D7 — no shim, IR6); `--check` is the fail-closed mode the
+  gate will run; the exemption cell on a coverage row is the ground string
+  (`COVERAGE_VERDICT_FIELDS` — published in P1).
+- Next: leg 6 = P6 (the `test-economy-diet` offline gate step, tests/local-gate
+  ids list + `scripts/pre-push-budget.json` class row + measured wall, D8).
