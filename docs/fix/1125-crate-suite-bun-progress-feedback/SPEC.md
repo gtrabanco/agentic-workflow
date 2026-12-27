@@ -2,7 +2,7 @@
 type: fix
 scope: small
 roadmap_summary: fix/1125 — stderr per-suite progress feedback for the gate's long test steps (crate-suite-bun, root-suite, targeted variants) so a multi-minute run is never silent; stdout stays the machine receipt (IR12).
-ac-hash: PENDING
+ac-hash: 44aca87c9dca100ec245bec52b5e05579071bb91db6cde1e64ed415978b27b8f
 ---
 
 # fix/1125-crate-suite-bun-progress-feedback
@@ -115,6 +115,15 @@ within P1.)
 | O2 | feedback@1 (docs/workflow/FEEDBACK.md) | a long step says start, per-suite, and total duration | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts tests/local-gate.test.ts` exits 0 | E-line | pending |
 | O3 | issue #1125 S3 | failure envelope, exit codes and bail semantics unchanged | P1 | P1 | execute-phase | `bun scripts/local-gate.ts` green (or targeted selection exit 0) | G-line | pending |
 
+## Acceptance criteria
+
+| AC | verified by |
+|---|---|
+| AC1 — every suite of a `run-root-suite.ts` invocation announces itself on stderr when it starts and again when it lands, with elapsed seconds (S1) | `bun test tests/run-root-suite.test.ts` — the new per-suite progress cases pass |
+| AC2 — stdout is byte-identical to the pre-change receipts for a plain run and every selected-suite run (S2, IR12) | the existing pinned stdout cases still pass unmodified; new progress asserts land on the stderr stream only |
+| AC3 — the failure envelope, exit codes, bail/killed verdicts and solo-retry semantics are unchanged (S3) | `tests/run-root-suite.test.ts` (verdict/retry cases) + `tests/local-gate.test.ts` (fail-fast / --no-bail cases) pass unmodified |
+| AC4 — a full `bun scripts/local-gate.ts` run shows gate-level liveness (heartbeat) and the totals the wall report already carries, with exit 0 | `bun scripts/local-gate.ts` exit 0; G-line in the unit doc |
+
 ## Triaged steps
 
 > Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
@@ -157,8 +166,9 @@ Budget: strong
 
 ## Next
 
-Resolve OQ1 (progress mechanism) and OQ2 (relay vs inline) with the owner, then
-`/execute-phase 1125-crate-suite-bun-progress-feedback P1`.
+Bootstrap the relay packet (charter, baton `State: Active`, log), validate with
+`runner relay check`, then dispatch leg 1 (`agentic_workflow_dispatch_relay`,
+leg `1`) — the owner chose relay legs at the seam (D-OQ2).
 
 ## References
 
