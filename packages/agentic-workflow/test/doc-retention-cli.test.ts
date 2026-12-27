@@ -202,6 +202,15 @@ test("a sweep that archives one and refuses one names archived=<n> · refused=<m
     mkdirSync(join(root, "docs", "features", "44-twin"), { recursive: true });
     writeFileSync(join(root, "docs", "features", "44-twin", "SPEC.md"), SPEC_REF.replaceAll("42 — example", "44 — twin"));
     writeFileSync(join(root, "docs", "features", "44-twin", "progress.md"), "twin body");
+    // The twin is a merged unit too, so the roadmap marks it done; its archive
+    // target already exists, which is the in-sweep refusal Bug B falsified.
+    writeFileSync(
+      join(root, "docs", "ROADMAP.md"),
+      readFileSync(join(root, "docs", "ROADMAP.md"), "utf8").replace(
+        "| 43 | `ancient` | done | — | unstamped |",
+        "| 43 | `ancient` | done | — | unstamped |\n| 44 | `twin` | done | — | shipped |",
+      ),
+    );
     const result = run(root, "archive", "--all-eligible");
     assert.equal(result.status, 2, result.stderr);
     assert.match(result.stderr, /archived=1 · refused=1/);
