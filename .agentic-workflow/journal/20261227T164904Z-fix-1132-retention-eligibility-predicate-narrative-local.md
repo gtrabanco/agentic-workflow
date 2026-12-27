@@ -1,0 +1,5 @@
+## 2026-12-27T16:49:04Z — fix/1132-retention-eligibility-predicate — narrative
+- **Commits:** 16 (`cdb78a48…06099b69`)
+- **Files:** 21 files
+- **Summary:** Close-out journal correction for fix/1132-retention-eligibility-predicate: the earlier close-out fragment (20261227T164805Z, superseded) reported the relay chain legs 3-6 complete — leg 3 fixed the partial-sweep refusal line (archived=<n> · refused=<m> with first reason) red-first 84b24fbbb / green 23f47400c, OB3 closed; legs 4-6 in successors landed P4 gate repairs, P5 parity, a VERIFIED fresh-context review (receipt b66d814f5) and PR #1135 with Closes #1132. This entry supersedes it for one reason: the close committed the fragment but left session-close's own commit box unverified, and a duplicate uncommitted fragment was removed as never-delivered. Relay State: Complete; baton final (legs 6, review passed attempt 1).
+- **Next:** Human merge of PR #1135 (forge-verified OPEN, not merged). No relay leg remains; PR merge closes #1132.
