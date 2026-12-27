@@ -224,17 +224,24 @@ test("cut + canary accepts the version input as the canary base (a variable, nev
 // workspace members. Every packages/ member must have a stable publish job;
 // a member added to the workspace without one fails here, at the gate, not on
 // the release day.
-test("every workspace package member has a stable publish job (issue #502 reproducer)", () => {
+test("every PUBLISHED workspace package member has a stable publish job; a private member carries none (issue #502 reproducer)", () => {
   const text = read(PUBLISH);
-  const members = fs
+  const manifestOf = (dir: string) => JSON.parse(read(`packages/${dir}/package.json`));
+  const allMembers = fs
     .readdirSync(path.join(repoRoot, "packages"), { withFileTypes: true })
     .filter((e) => e.isDirectory() && fs.existsSync(path.join(repoRoot, "packages", e.name, "package.json")))
     .map((e) => e.name);
+  const members = allMembers.filter((dir) => manifestOf(dir).private !== true);
   assert.ok(members.length >= 4, `the workspace carries the members the train bumps (got ${members.join(", ")})`);
   const platformDirs = new Set((PLATFORM_PACKAGES as Array<{ dirName: string }>).map((pkg) => pkg.dirName));
   const binaryJob = jobBlock(text, "release-binary");
   for (const dir of platformDirs) {
-    assert.ok(members.includes(dir), `packages/${dir} is a workspace member so bun install resolves the optional dependency locally`);
+    assert.ok(allMembers.includes(dir), `packages/${dir} is a workspace member so bun install resolves the optional dependency locally`);
+  }
+  for (const dir of allMembers.filter((member) => manifestOf(member).private === true)) {
+    const jobs = [...text.matchAll(/^\s{2}(\S[-a-z]+-publish):$/gm)].map((m) => m[1]);
+    const job = jobs.find((name) => jobBlock(text, name).includes(`working-directory: packages/${dir}`));
+    assert.ok(!job, `packages/${dir} is private — a private (embedded, never published) member must carry no publish job`);
   }
   for (const dir of members) {
     if (platformDirs.has(dir)) {
@@ -247,7 +254,7 @@ test("every workspace package member has a stable publish job (issue #502 reprod
       .find((name) => jobBlock(text, name).includes(`working-directory: packages/${dir}`));
     assert.ok(job, `packages/${dir} has no stable publish job — a stable cut would bump its version and never publish it`);
   }
-  for (const job of ["schema-publish", "crate-publish", "pi-core-publish", "pi-publish", "nan-publish"]) {
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
     assert.match(text, new RegExp(`^\\s{2}${job}:$`, "m"), `${job} is one of the stable publish jobs`);
   }
 });
@@ -256,8 +263,8 @@ test("every workspace package member has a stable publish job (issue #502 reprod
 // stable publish job moves the dist-tag to the version it just published.
 test("each stable publish job points the canary dist-tag at the stable release", () => {
   const text = read(PUBLISH);
-  assert.equal([...text.matchAll(/npm dist-tag add "\$NAME@\$VERSION" canary/g)].length, 6, "one per publish path (five workspace jobs + the release-binary matrix)");
-  for (const job of ["schema-publish", "crate-publish", "pi-core-publish", "pi-publish", "nan-publish", "release-binary"]) {
+  assert.equal([...text.matchAll(/npm dist-tag add "\$NAME@\$VERSION" canary/g)].length, 5, "one per publish path (four workspace jobs + the release-binary matrix)");
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "release-binary"]) {
     assert.match(jobBlock(text, job), /npm dist-tag add/, `${job} promotes canary`);
   }
 });
@@ -326,8 +333,8 @@ test("every npm-publishing job waits for tarball availability before it signals 
   const text = read(PUBLISH);
   assert.equal(
     [...text.matchAll(/npm-availability-wait\.ts/g)].length,
-    7,
-    "one wait call per npm-publishing job: cut-prerelease + the five *-publish jobs + release-binary",
+    6,
+    "one wait call per npm-publishing job: cut-prerelease + the four *-publish jobs + release-binary",
   );
 
   const cut = jobBlock(text, "cut-prerelease");
@@ -394,7 +401,7 @@ test("the stable cut requests the publish of the commit it pushed", () => {
 test("publish jobs chain in dependency order: pi waits for schema AND crate (D-40-10); the companion waits for its peer (issue #502)", () => {
   const text = read(PUBLISH);
   const piBlock = jobBlock(text, "pi-publish");
-  assert.match(piBlock, /needs:\s*\[schema-publish, crate-publish, pi-core-publish\]/);
+  assert.match(piBlock, /needs:\s*\[schema-publish, crate-publish\]/);
   const nanBlock = jobBlock(text, "nan-publish");
   assert.match(nanBlock, /needs:\s*\[pi-publish\]/, "the companion peer-depends on the pi package — it publishes after pi-publish");
 });
@@ -418,7 +425,7 @@ test("each package has its own node-compat leg and version gate (never publish r
     assert.match(localGate, new RegExp(`id: "${id}"`), `${id} belongs to the local gate`);
     assert.doesNotMatch(text, new RegExp(`^\\s{2}${id}:`, "m"), `${id} must not stay in the release workflow`);
   }
-  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 7, "5 publish jobs + release-binary + the cut-prerelease loop");
+  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 6, "4 publish jobs + release-binary + the cut-prerelease loop");
 });
 
 test("the release workflow's trigger names no package tree, because it has none", () => {

@@ -63,6 +63,42 @@ const DIST = path.join(PACKAGE_ROOT, "dist");
 const BIN_LAUNCHER = path.join(PACKAGE_ROOT, "bin", "launcher.ts");
 const BIN_CLI = path.join(PACKAGE_ROOT, "bin", "agentic-workflow.ts");
 
+/** The host manifest: `embed` names workspace packages compiled INTO this dist. */
+interface HostManifest {
+  name?: string;
+  version?: string;
+  embed?: unknown;
+  dependencies?: Record<string, string>;
+  optionalDependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+}
+const MANIFEST: HostManifest = (() => {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(PACKAGE_ROOT, "package.json"), "utf8"));
+  } catch {
+    return {};
+  }
+})();
+const EMBED_NAMES: string[] = Array.isArray(MANIFEST.embed)
+  ? MANIFEST.embed.filter((name): name is string => typeof name === "string" && name.length > 0)
+  : [];
+
+/** A dependency section that would ship the embedded package to consumers. */
+function shippedSectionOf(name: string): string | null {
+  for (const section of ["dependencies", "optionalDependencies", "peerDependencies"] as const) {
+    if (Object.prototype.hasOwnProperty.call(MANIFEST[section] ?? {}, name)) return section;
+  }
+  return null;
+}
+
+/** One embedded workspace package resolved beside the host package. */
+interface EmbeddedPackage {
+  name: string;
+  short: string;
+  root: string;
+  outDir: string;
+}
+
 /** Every `.ts` module under `src/`, ambient `*.d.ts` excluded. */
 function entries(dir: string, prefix = "src"): string[] {
   const out: string[] = [];
@@ -79,6 +115,19 @@ const ENTRIES = entries(SRC).sort();
 if (ENTRIES.length === 0) {
   process.stderr.write(`package-build: no entries under ${SRC}\n`);
   process.exit(1);
+}
+
+// An embedded package must not ALSO be a shipped dependency: a consumer would
+// install a registry copy beside the embedded one (the embedded code is the
+// whole point — pi-core is internal and never published). Fail closed.
+for (const name of EMBED_NAMES) {
+  const section = shippedSectionOf(name);
+  if (section !== null) {
+    process.stderr.write(
+      `package-build: "${name}" is declared in embed[] and also listed in ${section} — remove it from ${section}; the embedded build already ships its code\n`,
+    );
+    process.exit(1);
+  }
 }
 
 // The emitter writes a staging sibling; the rename below publishes it in one
@@ -152,6 +201,169 @@ function rewriteSpecifiers(dir: string): void {
   }
 }
 rewriteSpecifiers(STAGING);
+
+// --- embedded packages -----------------------------------------------------
+// A host package declares `"embed": ["@gtrabanco/pi-core"]` in its manifest:
+// the named workspace package is compiled by bun build INTO this package's
+// dist under internal/<short>/ and every host specifier that names it is
+// rewritten to the relative path of the emitted module. The embedded package
+// stops being a published dependency — its code travels inside the host
+// tarball, so no consumer resolves a second copy from the registry, and every
+// host entry shares the one emitted copy (module state stays one instance
+// within the host). Two manifest rules fail the build closed: the name must
+// not sit in a shipped dependency section (checked above), and it must be a
+// resolvable workspace package (below).
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Resolve one embedded package: the host's node_modules link first (the
+ *  workspace symlink), then the sibling workspace directory. */
+function resolveEmbeddedPackage(name: string): EmbeddedPackage | null {
+  const candidates: string[] = [];
+  const linked = path.join(PACKAGE_ROOT, "node_modules", ...name.split("/"));
+  if (fs.existsSync(linked)) {
+    try {
+      candidates.push(fs.realpathSync(linked));
+    } catch {
+      // fall through to the sibling scan
+    }
+  }
+  const parent = path.dirname(PACKAGE_ROOT);
+  try {
+    for (const entry of fs.readdirSync(parent, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      const candidate = path.join(parent, entry.name);
+      if (!fs.existsSync(path.join(candidate, "package.json"))) continue;
+      try {
+        if (JSON.parse(fs.readFileSync(path.join(candidate, "package.json"), "utf8")).name === name) candidates.push(candidate);
+      } catch {
+        // not a package manifest
+      }
+    }
+  } catch {
+    // unreadable parent — the empty candidate list fails closed below
+  }
+  for (const candidate of candidates) {
+    if (fs.existsSync(path.join(candidate, "src"))) {
+      const short = path.basename(candidate);
+      return { name, short, root: candidate, outDir: path.join(STAGING, "internal", short) };
+    }
+  }
+  return null;
+}
+
+const EMBED_TARGETS: EmbeddedPackage[] = [];
+for (const name of EMBED_NAMES) {
+  const target = resolveEmbeddedPackage(name);
+  if (target === null) {
+    process.stderr.write(`package-build: embedded package "${name}" names no resolvable workspace package\n`);
+    fs.rmSync(STAGING, { recursive: true, force: true });
+    process.exit(1);
+  }
+  EMBED_TARGETS.push(target);
+}
+
+/** Copy `*.json` assets of an embedded package's src beside its emitted modules. */
+function copyJsonAssetsTo(srcDir: string, outDir: string): void {
+  if (!fs.existsSync(srcDir)) return;
+  for (const entry of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const full = path.join(srcDir, entry.name);
+    if (entry.isDirectory()) {
+      copyJsonAssetsTo(full, path.join(outDir, entry.name));
+      continue;
+    }
+    if (!entry.name.endsWith(".json")) continue;
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.copyFileSync(full, path.join(outDir, entry.name));
+  }
+}
+
+for (const target of EMBED_TARGETS) {
+  const embeddedEntries = entries(path.join(target.root, "src")).sort();
+  if (embeddedEntries.length === 0) {
+    process.stderr.write(`package-build: embedded package "${target.name}" has no source module under src/\n`);
+    fs.rmSync(STAGING, { recursive: true, force: true });
+    process.exit(1);
+  }
+  const embedResult = spawnSync(
+    "bun",
+    [
+      "build",
+      ...embeddedEntries,
+      "--outdir",
+      path.relative(target.root, target.outDir),
+      "--no-bundle",
+      "--root",
+      "src",
+      "--dts",
+      "--entry-naming",
+      "[dir]/[name].[ext]",
+    ],
+    { cwd: target.root, encoding: "utf8", env: process.env },
+  );
+  const embedMessages = (embedResult.stderr ?? "")
+    .split("\n")
+    .filter((line) => line.length > 0 && !line.startsWith("warn: "));
+  if (embedResult.error || embedResult.status !== 0) {
+    process.stderr.write(embedMessages.join("\n") + (embedMessages.length > 0 ? "\n" : ""));
+    process.stderr.write(`package-build: embedded emit failed for ${target.name} (exit ${embedResult.status ?? "spawn-error"})\n`);
+    fs.rmSync(STAGING, { recursive: true, force: true });
+    process.exit(embedResult.status ?? 1);
+  }
+  rewriteSpecifiers(target.outDir);
+  copyJsonAssetsTo(path.join(target.root, "src"), target.outDir);
+}
+
+if (EMBED_TARGETS.length > 0) {
+  // The embedded tree's `import.meta.url`-relative manifest lookups (e.g.
+  // `../package.json` from internal/<short>/session-telemetry.js) read the
+  // host manifest: the version a sample reports is the package that produced it.
+  fs.mkdirSync(path.join(STAGING, "internal"), { recursive: true });
+  const hostManifest: Record<string, unknown> = {};
+  if (typeof MANIFEST.name === "string") hostManifest.name = MANIFEST.name;
+  if (typeof MANIFEST.version === "string") hostManifest.version = MANIFEST.version;
+  fs.writeFileSync(path.join(STAGING, "internal", "package.json"), JSON.stringify(hostManifest, null, 2) + "\n");
+}
+
+function rewriteEmbeddedSpecifiers(): void {
+  if (EMBED_TARGETS.length === 0) return;
+  const walk = (dir: string, relPrefix: string): void => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      const rel = relPrefix === "" ? entry.name : `${relPrefix}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (rel === "internal") continue; // the embedded tree never names the embedded package
+        walk(full, rel);
+        continue;
+      }
+      if (!entry.name.endsWith(".js") && !entry.name.endsWith(".d.ts")) continue;
+      let content = fs.readFileSync(full, "utf8");
+      const original = content;
+      for (const target of EMBED_TARGETS) {
+        const pattern = new RegExp(
+          `(from\\s+|import\\s*\\(\\s*|import\\s+|require\\s*\\(\\s*)(["'])(${escapeRegExp(target.name)}(?:\\/[^"']+)?)\\2`,
+          "g",
+        );
+        content = content.replace(pattern, (match, lead: string, quote: string, spec: string) => {
+          const sub = spec === target.name ? "index" : spec.slice(target.name.length + 1);
+          const relTarget = path.posix.join("internal", target.short, `${sub}.js`);
+          if (!fs.existsSync(path.join(STAGING, relTarget))) {
+            process.stderr.write(`package-build: ${rel} imports "${spec}" which has no emitted embedded module at ${relTarget}\n`);
+            fs.rmSync(STAGING, { recursive: true, force: true });
+            process.exit(1);
+          }
+          const relative = path.posix.relative(path.posix.dirname(rel), relTarget);
+          return `${lead}${quote}${relative.startsWith(".") ? relative : `./${relative}`}${quote}`;
+        });
+      }
+      if (content !== original) fs.writeFileSync(full, content);
+    }
+  };
+  walk(STAGING, "");
+}
+rewriteEmbeddedSpecifiers();
 
 // Emit the executable entries as JS beside the emitted library tree. The
 // launcher is the published `bin`; the full CLI is its fallback. The CLI's

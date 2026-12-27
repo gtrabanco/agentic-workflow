@@ -505,18 +505,64 @@ test("publish-stage rebinds the platform optionalDependencies pins to the canary
   }
 });
 
-test("apply leaves non-exact and foreign ranges untouched", () => {
+test("a non-exact spec on a workspace package fails the cut (the unified train cannot rebind a range)", () => {
+  // The 5.0.3 canary incident: pi-nan carried peerDependencies
+  // `@gtrabanco/pi-core: ">=5.0.3"`; the stage rebinds exact pins only, so the
+  // range survived the canary cut and resolved the stale stable 5.0.3 whose
+  // pins named crates that were never published. A range on a local package
+  // must stop the train at every mode, never ride into a publish.
+  for (const section of ["dependencies", "optionalDependencies", "peerDependencies", "devDependencies"] as const) {
+    const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
+    const piPath = path.join(root, "packages/pi-agentic-workflow/package.json");
+    const pi = JSON.parse(fs.readFileSync(piPath, "utf8"));
+    pi[section] = { ...(pi[section] ?? {}), "@gtrabanco/agentic-workflow": ">=1.0.0" };
+    fs.writeFileSync(piPath, JSON.stringify(pi, null, 2) + "\n");
+    for (const args of [
+      ["plan", "--root", root],
+      ["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"],
+      ["publish-plan", "--root", root, "--channel", "canary", "--date", "2026-09-16"],
+      ["publish-stage", "--root", root, "--channel", "canary", "--date", "2026-09-16"],
+    ]) {
+      const result = run(args);
+      assert.equal(result.status, 1, `${args[0]}: a non-exact local reference in ${section} must fail closed`);
+      assert.match(result.stderr || result.stdout, /@gtrabanco\/agentic-workflow["\s\S]{0,120}(exact|range)/, `${args[0]}: the refusal names the local package and the rule`);
+      assert.equal(readPkgVersion(root, "@gtrabanco/pi-agentic-workflow"), "1.0.0", `${args[0]}: a refused cut writes nothing`);
+    }
+  }
+});
+
+test("apply leaves foreign pins and ranges untouched, and still rebinds exact local pins", () => {
   const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
   const piPath = path.join(root, "packages/pi-agentic-workflow/package.json");
   const pi = JSON.parse(fs.readFileSync(piPath, "utf8"));
-  pi.dependencies["@gtrabanco/agentic-workflow"] = "^1.0.0";
   pi.dependencies["left-pad"] = "1.3.0";
+  pi.devDependencies = { "left-pad": "^1.3.0" };
   fs.writeFileSync(piPath, JSON.stringify(pi, null, 2) + "\n");
   const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
   assert.equal(result.status, 0, result.stderr || result.stdout);
   const after = JSON.parse(fs.readFileSync(piPath, "utf8"));
-  assert.equal(after.dependencies["@gtrabanco/agentic-workflow"], "^1.0.0", "ranges are ranges by nature — never rewritten");
   assert.equal(after.dependencies["left-pad"], "1.3.0", "foreign exact pins are not this train's business");
+  assert.equal(after.devDependencies["left-pad"], "^1.3.0", "foreign ranges are never rewritten");
+  assert.equal(after.dependencies["@gtrabanco/agentic-workflow"], "1.0.1", "exact local pins rebind with the train");
+  assert.equal(after.dependencies["@gtrabanco/agentic-workflow-schema"], "1.0.1", "exact local pins rebind with the train");
+});
+
+test("a private workspace package is skipped by the train and by the publish plan, and its version never moves", () => {
+  const root = fixture({ changesets: { "a.md": ["pi:patch"] } });
+  const privateDir = path.join(root, "packages", "pi-core");
+  fs.mkdirSync(privateDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(privateDir, "package.json"),
+    JSON.stringify({ name: "@gtrabanco/pi-core", version: "1.0.0", private: true }, null, 2) + "\n",
+  );
+  const planResult = run(["publish-plan", "--root", root, "--channel", "canary", "--date", "2026-09-16"]);
+  assert.equal(planResult.status, 0, planResult.stderr || planResult.stdout);
+  assert.doesNotMatch(planResult.stdout, /pi-core/, "a private package never reaches the publish plan TSV");
+  assert.match(planResult.stdout, /@gtrabanco\/pi-agentic-workflow/, "the public train still publishes");
+  const applyResult = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
+  assert.equal(applyResult.status, 0, applyResult.stderr || applyResult.stdout);
+  assert.equal(readPkgVersion(root, "@gtrabanco/pi-core"), "1.0.0", "apply never bumps a private package");
+  assert.equal(readPkgVersion(root, "@gtrabanco/pi-agentic-workflow"), "1.0.1");
 });
 
 test("without v-tags the base falls back to the highest package version (the first release)", () => {

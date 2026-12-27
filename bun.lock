@@ -75,11 +75,11 @@
       "dependencies": {
         "@gtrabanco/agentic-workflow": "5.0.3",
         "@gtrabanco/agentic-workflow-schema": "5.0.3",
-        "@gtrabanco/pi-core": "5.0.3",
         "jsonc-parser": "3.3.1",
         "pi-extensible-workflows": "6.4.0",
       },
       "devDependencies": {
+        "@gtrabanco/pi-core": "5.0.3",
         "@types/node": "26.6.12",
         "yaml": "2.9.1",
       },
@@ -91,12 +91,9 @@
     "packages/pi-core": {
       "name": "@gtrabanco/pi-core",
       "version": "5.0.3",
-      "dependencies": {
+      "devDependencies": {
         "@gtrabanco/agentic-workflow": "5.0.3",
         "@gtrabanco/agentic-workflow-schema": "5.0.3",
-        "jsonc-parser": "3.3.1",
-      },
-      "devDependencies": {
         "@types/node": "26.6.12",
       },
     },
@@ -104,15 +101,16 @@
       "name": "@gtrabanco/pi-nan-agentic-workflow",
       "version": "5.0.3",
       "dependencies": {
+        "@gtrabanco/agentic-workflow": "5.0.3",
         "@gtrabanco/agentic-workflow-schema": "5.0.3",
       },
       "devDependencies": {
+        "@gtrabanco/pi-core": "5.0.3",
         "@gtrabanco/pi-nan-provider": "1.10.9",
         "@types/node": "26.6.12",
       },
       "peerDependencies": {
         "@earendil-works/pi-coding-agent": ">=1.1.0",
-        "@gtrabanco/pi-core": ">=5.0.3",
       },
     },
   },

@@ -329,3 +329,20 @@ test("rerank: the slot is independent of the embed profile (both ride one regist
     clearProviderPresets();
   }
 });
+
+// Host packages embed the core at build time (bun build), so two hosts in one
+// Pi process load two module copies of this file. The registry is documented
+// process-global; it must survive that duplication through the shared global
+// symbol, or a companion's donated preset never reaches the host's console.
+test("seam: the provider registry is process-global and shared across module copies", async () => {
+  clearProviderPresets();
+  try {
+    registerProviderPreset({ provider: "acme-copy", resolveProfile: () => FIXTURE_PROFILE as never });
+    const copy = (await import("../src/config/presets.ts?copy=2")) as typeof import("../src/config/presets.ts");
+    assert.ok(copy.findProviderPreset("acme-copy"), "a second module copy reads the same process-global registry");
+    copy.clearProviderPresets();
+    assert.equal(findProviderPreset("acme-copy"), undefined, "clearing through one copy clears the shared registry");
+  } finally {
+    clearProviderPresets();
+  }
+});

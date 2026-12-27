@@ -238,6 +238,104 @@ test("package-build: no usage argument exits 2", () => {
   assert.equal(result.status, 2, "a missing package dir is a usage error");
 });
 
+/**
+ * A workspace fixture for the embed contract: `packages/host` embeds the
+ * sibling `packages/embedded` package (name @acme/embedded) through the host
+ * manifest's `embed` array. The host's own `node_modules` carries the link so
+ * `--dts` can resolve the embedded package's declared types at emit time, as
+ * the bun workspace link does in the real tree.
+ */
+function embedFixture({ embed = ["@acme/embedded"] as string[], dependencies = {} as Record<string, string>, peerDependencies = {} as Record<string, string> } = {}): { root: string; host: string } {
+  const root = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "package-build-embed-"));
+  const embeddedDir = path.join(root, "embedded");
+  fs.mkdirSync(path.join(embeddedDir, "src"), { recursive: true });
+  fs.mkdirSync(path.join(embeddedDir, "types"), { recursive: true });
+  fs.writeFileSync(
+    path.join(embeddedDir, "package.json"),
+    JSON.stringify(
+      {
+        name: "@acme/embedded",
+        version: "1.0.0",
+        type: "module",
+        exports: { "./thing": { types: "./types/thing.d.ts", import: "./src/thing.ts" } },
+      },
+      null,
+      2,
+    ),
+  );
+  fs.writeFileSync(path.join(embeddedDir, "src", "thing.ts"), 'export const GREETING = "hello from embedded";\nexport type Thing = { name: string };\n');
+  fs.writeFileSync(path.join(embeddedDir, "types", "thing.d.ts"), "export declare const GREETING: string;\nexport type Thing = { name: string };\n");
+
+  const host = path.join(root, "host");
+  fs.mkdirSync(path.join(host, "src"), { recursive: true });
+  fs.writeFileSync(
+    path.join(host, "package.json"),
+    JSON.stringify(
+      {
+        name: "host-fixture",
+        version: "1.0.0",
+        type: "module",
+        embed,
+        devDependencies: { "@acme/embedded": "1.0.0" },
+        dependencies,
+        peerDependencies,
+      },
+      null,
+      2,
+    ),
+  );
+  fs.mkdirSync(path.join(host, "node_modules", "@acme"), { recursive: true });
+  fs.symlinkSync(path.relative(path.join(host, "node_modules", "@acme"), embeddedDir), path.join(host, "node_modules", "@acme", "embedded"), "dir");
+  fs.writeFileSync(
+    path.join(host, "src", "a.ts"),
+    'import { GREETING } from "@acme/embedded/thing";\nimport type { Thing } from "@acme/embedded/thing";\nexport const hello = (name: string): string => `${GREETING} ${name}`;\nexport const make = (name: string): Thing => ({ name });\n',
+  );
+  return { root, host };
+}
+
+test("package-build: an embedded package is emitted inside dist and the host's specifiers rewrite to it", () => {
+  const { root, host } = embedFixture();
+  try {
+    const result = spawnSync(process.execPath, [SCRIPT, host], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    const hostJs = fs.readFileSync(path.join(host, "dist", "a.js"), "utf8");
+    assert.match(hostJs, /from\s+"\.\/internal\/embedded\/thing\.js"/, "the host import points at the emitted embedded copy");
+    assert.doesNotMatch(hostJs, /@acme\/embedded/, "no import of the embedded package name survives in the emitted js");
+    const hostDts = fs.readFileSync(path.join(host, "dist", "a.d.ts"), "utf8");
+    assert.doesNotMatch(hostDts, /@acme\/embedded/, "no import of the embedded package name survives in the emitted declaration");
+    assert.ok(fs.existsSync(path.join(host, "dist", "internal", "embedded", "thing.js")), "the embedded module is emitted inside dist");
+    assert.ok(fs.existsSync(path.join(host, "dist", "internal", "embedded", "thing.d.ts")), "the embedded declaration is emitted inside dist");
+    assert.ok(fs.existsSync(path.join(host, "dist", "internal", "package.json")), "a minimal manifest sits beside the embedded tree so import.meta.url package lookups resolve");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("package-build: an embedded package also listed in dependencies or peerDependencies fails closed", () => {
+  for (const field of ["dependencies", "peerDependencies"] as const) {
+    const { root, host } = embedFixture({ [field]: { "@acme/embedded": "1.0.0" } });
+    try {
+      const result = spawnSync(process.execPath, [SCRIPT, host], { encoding: "utf8" });
+      assert.notEqual(result.status, 0, `${field}: a manifest that both embeds and ships the package must fail the build`);
+      assert.match(result.stderr, /dependencies|peerDependencies/, "the refusal names the dependency section");
+      assert.ok(!fs.existsSync(path.join(host, "dist")), "no dist is published after a refused build");
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test("package-build: an embed target that is not a workspace sibling fails closed", () => {
+  const { root, host } = embedFixture({ embed: ["@acme/does-not-exist"] });
+  try {
+    const result = spawnSync(process.execPath, [SCRIPT, host], { encoding: "utf8" });
+    assert.notEqual(result.status, 0, "a missing embedded package must fail the build");
+    assert.match(result.stderr, /does-not-exist/, "the refusal names the missing package");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("package-build: a killed build's scratch siblings are swept on the next build, a live pid's are never touched", async () => {
   // Independent obligation: a SIGKILLed build leaves its pid-suffixed
   // staging/previous siblings behind, and repeated kills would accumulate

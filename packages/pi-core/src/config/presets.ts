@@ -140,7 +140,12 @@ export interface ProviderPreset {
   resolveProfile(input: PresetResolutionInput): RecommendedProfile;
 }
 
-const registry = new Map<string, ProviderPreset>();
+// Host packages embed the core at build time, so one Pi process can load two
+// copies of this module. The registry is process-global by contract; the shared
+// global symbol is what makes two copies read the same Map.
+const REGISTRY_KEY = Symbol.for("@gtrabanco/pi-core/config/presets/registry");
+const presetsGlobal = globalThis as unknown as Record<symbol, Map<string, ProviderPreset> | undefined>;
+const registry = (presetsGlobal[REGISTRY_KEY] ??= new Map<string, ProviderPreset>());
 
 /** Register a preset; a re-registration under the same provider replaces it. */
 export function registerProviderPreset(preset: ProviderPreset): void {

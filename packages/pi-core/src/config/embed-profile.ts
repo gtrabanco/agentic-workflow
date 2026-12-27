@@ -429,7 +429,11 @@ function profileTrio(profile: ProviderConfig, apiKey: string): Record<string, st
  * values writes an identical shape), so the record is kept where the write
  * happens and every later decision reads it back.
  */
-const selfExported = new Map<string, Record<string, string>>();
+// Process-global by contract (two embedded copies share the process): the
+// shared global symbol keeps the authorship witness in one Map.
+const SELF_EXPORTED_KEY = Symbol.for("@gtrabanco/pi-core/config/embed-profile/self-exported");
+const embedGlobal = globalThis as unknown as Record<symbol, Map<string, Record<string, string>> | undefined>;
+const selfExported = (embedGlobal[SELF_EXPORTED_KEY] ??= new Map<string, Record<string, string>>());
 
 /**
  * Forget every trio this process recorded as its own write. A caller that shares
