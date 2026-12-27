@@ -239,7 +239,7 @@ test("every PUBLISHED workspace package member has a stable publish job; a priva
     assert.ok(allMembers.includes(dir), `packages/${dir} is a workspace member so bun install resolves the optional dependency locally`);
   }
   for (const dir of allMembers.filter((member) => manifestOf(member).private === true)) {
-    const jobs = [...text.matchAll(/^\s{2}(\S[-a-z]+-publish):$/gm)].map((m) => m[1]);
+    const jobs = [...text.matchAll(/^\s{2}(\S[-a-z0-9]+-publish):$/gm)].map((m) => m[1]);
     const job = jobs.find((name) => jobBlock(text, name).includes(`working-directory: packages/${dir}`));
     assert.ok(!job, `packages/${dir} is private — a private (embedded, never published) member must carry no publish job`);
   }
@@ -249,7 +249,7 @@ test("every PUBLISHED workspace package member has a stable publish job; a priva
       assert.match(binaryJob, /npm publish --ignore-scripts --access public --provenance --tag "latest"/u, `packages/${dir} publishes from the release-binary matrix`);
       continue;
     }
-    const job = [...text.matchAll(/^\s{2}(\S[-a-z]+-publish):$/gm)]
+    const job = [...text.matchAll(/^\s{2}(\S[-a-z0-9]+-publish):$/gm)]
       .map((m) => m[1])
       .find((name) => jobBlock(text, name).includes(`working-directory: packages/${dir}`));
     assert.ok(job, `packages/${dir} has no stable publish job — a stable cut would bump its version and never publish it`);
@@ -333,8 +333,8 @@ test("every npm-publishing job waits for tarball availability before it signals 
   const text = read(PUBLISH);
   assert.equal(
     [...text.matchAll(/npm-availability-wait\.ts/g)].length,
-    6,
-    "one wait call per npm-publishing job: cut-prerelease + the four *-publish jobs + release-binary",
+    7,
+    "one wait call per npm-publishing job: cut-prerelease + the five *-publish jobs + release-binary",
   );
 
   const cut = jobBlock(text, "cut-prerelease");
