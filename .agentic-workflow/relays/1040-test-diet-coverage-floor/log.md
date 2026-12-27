@@ -165,3 +165,43 @@ Environment notes for every leg:
   committed tree with `bundle:skills` passes, not regressions.
 - Next: leg 4 = P4 (the exemption carrier + citation resolution + the two
   fail-closed refusals inside `test-budget`).
+
+## Leg 4 (P4 — the exemption carrier + its two fail-closed refusals)
+
+- What: `packages/agentic-workflow/src/test-budget/index.ts` gained the
+  exemption carrier's reader and validator. `validateCoverageExemptions(
+  records, {root, cwd})` reads each under-floor surface's
+  `packages/<pkg>/coverage-exemptions.json` (D6), and requires one ground from
+  the schema package's `COVERAGE_EXEMPTION_GROUNDS` (imported, never a local
+  copy — IR1), non-empty evidence, and a `path:line[-line]` citation that
+  resolves against the tree (a path that is not a file or lines past its end
+  refuse). Fail-closed: a surface under the 80% line floor with no grounded
+  exemption refuses `coverage-under-floor`; an invented ground, empty
+  evidence or unresolvable citation refuses `exemption-ungrounded`; the first
+  refusal wins, never a silent pass. `formatRejection` prints the fixed
+  `GATE REJECTION — <type>` trace (the `coverage-diet@1` grammar). A surface
+  at or above the floor needs no exemption.
+- Red-first: `a52e6e582` (suite, observed 18 pass / 6 fail at the base —
+  `validateCoverageExemptions`/`formatRejection` undefined); implementation
+  `e81435201`; unit-doc log/evidence `bb504781c`; known-issues naming
+  `49b965d77`.
+- Checks: `test-budget.test.ts` 24/0 · `typecheck` 0 errors (452 files) ·
+  `red-first` PASS (49 pairs, 0 findings) · `test-economy-product.test.ts`
+  6/0 · `normative-drift` 24/0 · `test-obligation-tags` PASS (86 suites) ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint unchanged
+  `430b44d1…` · `docs-generate --check` PASS 3/0 stale · `runner.dispatch`
+  7/0. Root suite `--jobs 4`: P4's touched suites green; two pre-existing
+  environment failures named in the unit doc's known-issues
+  (`reading-coverage` unrowed on the leg-0 pre-spec `e59bcfa36`, and
+  `red-first.test.ts` O4 timing out at bun's 5s per-test default while
+  `bun scripts/red-first.ts` itself runs PASS) — not P4 regressions.
+- Obligations: O1 and O3 `verified` (E25); PE-006 `confirmed`. The unit-doc
+  `## Log` gained E24/E25 + P4 lines; `## Next` points at P5.
+- Decisions: the carrier's path key stays `packages/<pkg>/coverage-exemptions.json`
+  with one `exemptions[]` row per surface carrying `{surface, ground, citation,
+  evidence}` (D6); `grounded: true` is carried on every accepted row so the
+  receipt shows the grounding was checked, not assumed. D6's path default
+  stands (no new D-row needed).
+- Next: leg 5 = P5 (receipt composition carrying ratio + coverage verdicts on
+  one envelope, `--check` exit semantics clean 0 / violated 1, IR12 stderr
+  separation, the crate README test-budget rows + usage token).
