@@ -41,7 +41,7 @@ rather than wording the rule again (owner decision `D4`).
 **The model-distinctness floor — owned here, beside the authority rule.** One
 unit of work spans **at least two distinct models** across its plan,
 implementation and review steps: the judgment pass runs on a model **distinct
-from the implementer's**, not only at or above its tier (owner decision #1136).
+from the implementer's**, not only at or above its tier (owner decision, 2026-12-27).
 An exception is legitimate only when the **owner requested or configured the
 same model** — and it is then recorded where the pass is reported, with the
 honest `same-model` diversity label (`POLICY.md` §Independence owns the label

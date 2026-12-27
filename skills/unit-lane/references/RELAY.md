@@ -178,7 +178,7 @@ vocabulary is `RELAY_SEAMS` in the schema package):
 | `ask` | the question is printed with no preselection | preselect or act on its own |
 | `inline` | the question is printed with the inline per-phase answer preselected | skip the question, dispatch anything, or bypass pi-web's own `dispatch_relay` human-consent gate |
 
-**The inline routes keep the model discipline.** `never`/`inline` and the degraded hand-off keep the session for continuity (the plan and the implementation), never for the review: the review step still runs on a model **distinct from the implementer's** at the author's tier or stronger — the review-authority rule and the model-distinctness floor, owned by [`ORCHESTRATE.md`](ORCHESTRATE.md), cited here and never re-worded (issue #1136). A same-model review survives only with the honest `same-model` label and the owner's recorded exception (`POLICY.md` §Independence owns the label), never silence.
+**The inline routes keep the model discipline.** `never`/`inline` and the degraded hand-off keep the session for continuity (the plan and the implementation), never for the review: the review step still runs on a model **distinct from the implementer's** at the author's tier or stronger — the review-authority rule and the model-distinctness floor, owned by [`ORCHESTRATE.md`](ORCHESTRATE.md), cited here and never re-worded. A same-model review survives only with the honest `same-model` label and the owner's recorded exception (`POLICY.md` §Independence owns the label), never silence.
 
 A decided value executes **by code, not by question**: the lane reads the
 `relay-seam:` line the router prints and acts on it, never prints the bootstrap
@@ -503,7 +503,7 @@ this repository requires a pi-web session, and every packet is inspected by a
 read-only checker rather than by a dispatcher. The degraded per-phase hand-off
 keeps the session for plan and implementation continuity; the review step still
 runs on a model distinct from the implementer's, at the author's tier or stronger
-(§Model routing, and [`ORCHESTRATE.md`](ORCHESTRATE.md)'s floor — issue #1136).
+(§Model routing, and [`ORCHESTRATE.md`](ORCHESTRATE.md)'s floor).
 A leg's transport, and the
 source that resolved it, are always on the receipt: the packet log gains one
 line naming the transport used (AC2/D10), the dispatch output carries it as a
