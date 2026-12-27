@@ -324,6 +324,23 @@ the same area.
 - The gate wall runs over its 180s declaration under load (measured 386s in
   unit 1050's G1) — **affects** P6: the added coverage step needs its wall
   declared, a measured decision per the test-economy contract.
+- **P6 blocker (measured at leg 6, 2026-12-27)** — the `test-economy-diet` step
+  must measure the tree's coverage; no lcov producer exists in the tree and
+  `runner test-budget --check` refuses without `--coverage <lcov>`. Whole-tree
+  measurement on this host (6 vCPU, load ~5, `--parallel=6`):
+  `packages/agentic-workflow` 270s (4039 pass / 4 live-tree fails, 281 records,
+  68.84% lines — reproduces the baseline), `agentic-workflow-schema` 6.7s,
+  `pi-agentic-workflow` 9.6s, `pi-core` 0.9s → **~287s** total. The declared
+  pre-push budget is 480s (`PRE_PUSH_BUDGET_SECONDS`) and the script/package
+  change class stands at 377s → 377 + 287 = ~664s, **over budget**; D8 makes the
+  step `treeState: true, tests: false`, so a docs-only push (class `after: 1`)
+  would pay the full ~287s too. A diff-scoped measurement does not fix the worst
+  case (an aw-`src` push still adds 270s). **Affects** P6: the owner must decide
+  whether to raise the budget, keep the clamp in the full local gate only, or
+  fold the measurement into the existing aw suite run.
+- `tests/bench-aot.test.ts` fails in this worktree (the bench `--smoke` run
+  needs the compiled binary, absent here) — an environment failure, not a P6
+  regression; it bails a `--skip-network` gate run at `root-suite`.
 - `workflow-status` reports 44 untriaged findings on the ledger —
   **does-not-affect**: this unit adds no open rows to that queue; the triage
   step consumes only this unit's folder.

@@ -248,3 +248,40 @@ Environment notes for every leg:
   (`COVERAGE_VERDICT_FIELDS` — published in P1).
 - Next: leg 6 = P6 (the `test-economy-diet` offline gate step, tests/local-gate
   ids list + `scripts/pre-push-budget.json` class row + measured wall, D8).
+
+## Leg 6 (P6 — gate wiring: the measurement-wall blocker)
+
+- What was established (no tree change landed; the leg stopped on a decision):
+  P6's step needs a coverage measurement and **no producer exists** —
+  `runner test-budget --check` refuses without `--coverage <lcov>`, the gate
+  emits no lcov (run-root-suite.ts has no coverage hook), and no committed lcov
+  exists in the tree.
+- Measured on this host (6 vCPU, load average ~5, `--parallel=6`, run from each
+  package dir with `bun test --coverage --coverage-reporter=lcov`):
+  `packages/agentic-workflow` **270s** (4039 pass / 4 live-tree fails, 281 lcov
+  records → `--check` attributes 68.84% lines, reproducing the P3 baseline),
+  `packages/agentic-workflow-schema` 6.7s, `packages/pi-agentic-workflow` 9.6s,
+  `packages/pi-core` 0.9s → **~287s** whole-tree. A single aw test file with
+  coverage is <1s; the aw suite is the whole cost.
+- The conflict: `PRE_PUSH_BUDGET_SECONDS = 480` and the script/package-change
+  class stands at 377s (`scripts/pre-push-budget.json`, measured 2026-11-20) →
+  377 + 287 = ~664s, over budget. D8 makes the step `treeState: true,
+  tests: false`, so it also runs on a docs-only push (class `after: 1` → ~288s).
+  A diff-scoped measurement does not fix the worst case (an aw-`src` push still
+  adds 270s); folding it into the existing aw suite run needs a change to
+  run-root-suite.ts and still nets +181s (558s). `tests/pre-push-budget.json`'s
+  row assertion (`row.after <= budgetSeconds`) would go red.
+- Other evidence: `bun test tests/local-gate.test.ts` at base is 85 pass / 4
+  fail — the 4 fail because `version-parity-gate --content` refuses at base
+  (`@gtrabanco/agentic-workflow` ships changed content in 4 files with no
+  changeset entry for it; pre-existing since P5, also red at HEAD~1).
+  `tests/bench-aot.test.ts` fails in this worktree (compiled binary absent) and
+  bails a `--skip-network` gate run at `root-suite`.
+- Recorded in the unit doc's `## Known pre-existing issues` (the P6 blocker row
+  + the bench-aot row); unit-doc validate ok, phase-lint PASS 6/6 fingerprint
+  unchanged `430b44d1…`. A `unit-doc provenance` call was made by mistake and
+  reverted (`git checkout`) — the stamp is untouched.
+- Stop: **Needs help** — the owner must pick the budget wall's answer before
+  P6 can land the step (a class row cannot be green with the measured 287s on
+  top of the 377s class). Question in status.md; no dispatch.
+
