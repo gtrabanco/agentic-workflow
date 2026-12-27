@@ -2,8 +2,11 @@
   "contract": "corpus-delta@1",
   "unit": "651-doc-retention",
   "event": "fold",
-  "before": "39722568652dca340a6bb148e7b1be5f6b147aaf",
-  "after": "a8ae3b398310ba9aed1e46d23b7be7ef2cf6d573",
-  "counts": { "findings": -4, "reviewMarks": 0 },
-  "rationale": "retention sweep continuation (2026-12-26): the stale-archive reconciliation unblocked 747-model-provenance-unit-doc (−3 open finding rows) and 766-flow-loop-semantics (−1); both settled with their Findings tables trimmed at the settle commit."
+  "before": "f476856cb2a28407d88409653347493d2a7c86a8",
+  "after": "4d83f6d5d6fbcbee8b6da61115b42ca4d5386c3f",
+  "counts": {
+    "findings": -4,
+    "reviewMarks": 0
+  },
+  "rationale": "retention sweep continuation (2026-12-26): the stale-archive reconciliation unblocked 747-model-provenance-unit-doc (\u22123 open finding rows) and 766-flow-loop-semantics (\u22121); both settled with their Findings tables trimmed at the settle commit. SHAs re-pinned to the rewritten lineage after the telemetry-avalanche main reset (2026-12-27): the same settle event, whose original address was unreachable from the rebuilt main."
 }
