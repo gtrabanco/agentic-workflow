@@ -32,12 +32,16 @@ const module = (await import(src("index.ts"))) as typeof import("../src/test-bud
 const {
   LADDER_CEILINGS,
   RESIDENCY_CLASSES,
+  COVERAGE_FLOOR,
+  COVERAGE_IDEAL,
   classifyChangePath,
   surfaceOfPath,
   unitVerdict,
   trendRows,
   formatVerdict,
   formatTrend,
+  parseLcov,
+  coverageRows,
 } = module;
 
 /* ─────────────────────────── the published ladder ──────────────────────── */
@@ -208,4 +212,58 @@ test("the trend block is a fixed `TEST BUDGET TREND —` grammar: one line per s
   assert.match(block, /^TEST BUDGET TREND — 2 surface\(s\)$/mu);
   assert.match(block, /packages\/agentic-workflow {2}production 1000 {2}test 200 {2}ratio 20\.00%/u);
   assert.match(block, /tests {2}production — {2}test 500 {2}ratio —/u);
+});
+
+/* ───────────────────────── the coverage-floor clamp ───────────────────── */
+
+/** The one lcov fixture every reader case shares: two real sources and a
+ *  generated dist file that the clamp excludes from the denominator. */
+const LCOV = [
+  "SF:src/alpha.ts",
+  "DA:1,1",
+  "DA:2,1",
+  "DA:3,1",
+  "DA:4,0",
+  "DA:5,0",
+  "end_of_record",
+  "SF:src/beta.ts",
+  "DA:1,1",
+  "DA:2,1",
+  "end_of_record",
+  "SF:dist/alpha.js",
+  "DA:1,0",
+  "DA:2,0",
+  "end_of_record",
+].join("\n");
+
+test("the coverage-floor clamp publishes its two owner-set bounds, frozen: 80% floor and 90% ideal", () => {
+  assert.equal(COVERAGE_FLOOR, 80);
+  assert.equal(COVERAGE_IDEAL, 90);
+});
+
+test("parseLcov reads every source's hit and total line counts from an lcov stream", () => {
+  const records = parseLcov(LCOV);
+  const byFile = new Map(records.map((record) => [record.file, record]));
+  const alpha = byFile.get("src/alpha.ts");
+  assert.notEqual(alpha, undefined, "the real source is read");
+  assert.equal(alpha!.lines, 5, "five executable lines are the denominator");
+  assert.equal(alpha!.covered, 3, "three of them were hit");
+  assert.equal(byFile.get("src/beta.ts")!.lines, 2);
+  assert.equal(byFile.get("src/beta.ts")!.covered, 2);
+});
+
+test("coverageRows attributes line coverage per surface and excludes generated dist/ from the denominator", () => {
+  const rows = coverageRows(parseLcov(LCOV), { root: "/repo", cwd: "/repo/packages/alpha" });
+  assert.equal(rows.length, 1, "one surface: dist/ never becomes a row of its own");
+  const row = rows[0];
+  assert.equal(row.surface, "packages/alpha");
+  assert.equal(row.lines, 71.43, "5 of 7 real lines hit is 71.43% — the two dist lines are excluded from the denominator");
+  assert.equal(row.floor, 80);
+  assert.equal(row.ideal, 90);
+  assert.equal(row.state, "under-floor", "71.43% lines is under the 80% floor");
+});
+
+test("an empty measurement is unmeasurable by name, never a silent pass", () => {
+  const rows = coverageRows([], { root: "/repo", cwd: "/repo/packages/alpha" });
+  assert.equal(rows.length, 0, "no record means no surface — the caller names the unmeasurable path");
 });
