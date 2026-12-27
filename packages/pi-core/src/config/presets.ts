@@ -225,15 +225,32 @@ export function getRerankProfiles(): readonly { provider: string; profile: Reran
     .map((preset) => ({ provider: preset.provider, profile: preset.rerankProfile }));
 }
 
+/**
+ * Issue #1124 S3: a companion profile name carries its provider namespace as a
+ * colon prefix — `provider:profile`, the spelling both companions ship — so
+ * both install together without profile-name collisions. The chain entry the
+ * seam builds stays the ONE dot spelling `provider.profile`; this strips a
+ * prefix the entry already carries, so a namespaced selection never
+ * double-prefixes (`provider.provider:profile`). A bare prefixless name passes
+ * through untouched.
+ */
+function stripProviderPrefix(preset: ProviderPreset, profileName: string): string {
+  const prefix = `${preset.provider}:`;
+  return profileName.startsWith(prefix) ? profileName.slice(prefix.length) : profileName;
+}
+
 /** The chain name one preset profile travels under: bare provider for the
- *  legacy single-profile shape, `provider.profile` for a catalog member. */
+ *  legacy single-profile shape, `provider.profile` for a catalog member — the
+ *  profile name stripped of its provider namespace prefix when it carries
+ *  one (issue #1124 S3). */
 export function presetChainName(preset: ProviderPreset, profileName: string | undefined): string {
-  return profileName === undefined ? preset.provider : `${preset.provider}.${profileName}`;
+  return profileName === undefined ? preset.provider : `${preset.provider}.${stripProviderPrefix(preset, profileName)}`;
 }
 
 /** Which preset (and which of its catalog profiles) one chain name addresses.
  *  An exact provider hit wins (legacy bare name, resolved to the preset's
- *  default profile when it carries a catalog); otherwise a first-dot split
+ *  default profile when it carries a catalog); otherwise a first-dot split —
+ *  or a provider-namespaced `provider:profile` selection (issue #1124 S3) —
  *  must hit a registered provider whose catalog contains the profile. */
 export function resolvePresetEntry(name: string): { preset: ProviderPreset; profile: string | undefined } | undefined {
   const exact = findProviderPreset(name);
@@ -241,9 +258,16 @@ export function resolvePresetEntry(name: string): { preset: ProviderPreset; prof
     return { preset: exact, profile: exact.profiles ? (exact.defaultProfile ?? exact.profiles[0]) : undefined };
   }
   const dot = name.indexOf(".");
-  if (dot <= 0 || dot === name.length - 1) return undefined;
-  const preset = findProviderPreset(name.slice(0, dot));
-  const profile = name.slice(dot + 1);
-  if (preset && preset.profiles?.includes(profile)) return { preset, profile };
+  if (dot > 0 && dot < name.length - 1) {
+    const preset = findProviderPreset(name.slice(0, dot));
+    const profile = name.slice(dot + 1);
+    if (preset && preset.profiles?.includes(profile)) return { preset, profile };
+  }
+  const colon = name.indexOf(":");
+  if (colon > 0 && colon < name.length - 1) {
+    const preset = findProviderPreset(name.slice(0, colon));
+    const profile = name.slice(colon + 1);
+    if (preset && preset.profiles?.some((member) => member === profile || member === name)) return { preset, profile };
+  }
   return undefined;
 }
