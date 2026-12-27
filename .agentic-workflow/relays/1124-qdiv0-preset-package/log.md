@@ -39,3 +39,27 @@
 - Gap noted: pi-core vendor-neutral gate rejects any whole-word `\bnan\b` in `packages/pi-core/src`
   and README — pi-core comments must use provider-neutral example spellings.
 - Handoff: dispatch leg 2 (remaining P2–P5, review + docs).
+
+## Leg 2 — P2 nan namespace rename (2026-12-27)
+
+- Chose slice P2: rename every nan companion profile to its provider-namespaced id and
+  delete the bare spellings (IR6), the direct consumer of P1's seam.
+- Red-first: `4498423e6` and `192ebdf2b` added the two cases the seam needed beyond P1's
+  own tests — a shipped *namespaced* catalog resolving its one-dot chain entry to its
+  ladder, and the published descriptor `presetProfile` pattern accepting
+  `provider:profile` — each observed failing before its implementation.
+- Green: `059fdddfe` (pi-core `resolvePresetEntry` matches a member by its namespaced id
+  and strips the prefix to the resolver), `7769312f0` (nan `preset.ts` + README + 5
+  suites to the `nan:<name>` catalog), `01aca55f8` (descriptor grammar, `extension.ts` +
+  `agentic-workflow.config.json` re-pinned), `c1e144c84` (`MIGRATION.md` 2026-12-27 note,
+  pi README `presetProfile` example).
+- Decision (recorded in the code, not a new doc): the profile catalog's ids are the
+  namespaced `nan:<name>` spellings, and `profileName()` folds a bare or namespaced
+  spelling onto its catalog member; the resolver still receives the bare profile segment
+  (`balanced`) so `PROFILE_LADDERS` keys stay the segment the seam hands over.
+- Checks (E10): nan 139 pass / 0 fail, pi-core 429 pass / 0 fail, provider-presets +
+  config-schema-preset-profile 44 pass, config-extension 3 pass, pi-core typecheck exit 0,
+  pi-agentic-workflow 1054 pass, `red-first` PASS, `phase-lint` PASS, `unit-lineage` OK,
+  `unit-doc validate` ok. Retirements census: no bare profile-name match.
+- Obligations: O-2 and O-11 marked verified; Next refreshed to P3.
+- Handoff: dispatch leg 3 (remaining P3–P5, review + docs).
