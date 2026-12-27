@@ -34,7 +34,7 @@
   "telemetry": {
     // telemetry.enabled — Measure the per-unit cost sample locally; false opts the project out.
     // type: boolean · shipped default: true
-    "enabled": true,
+    "enabled": false,
     // telemetry.jsonFile — Per-session JSONL destination, relative to the project root.
     // type: string · shipped default: ".pi/.telemetry/sessions.jsonl"
     "jsonFile": ".pi/.telemetry/sessions.jsonl"
