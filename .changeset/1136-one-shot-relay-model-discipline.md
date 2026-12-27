@@ -32,6 +32,6 @@ stronger.
   recorded-exception door, so the operator's explicit same-model config stays
   legitimate but never silent.
 - Budget re-pin: `triage-issue`'s reference ceilings re-based to the measured
-  7558 est / 455 lines (growth source = the corrected one-shot record).
+  7557 est / 455 lines (growth source = the corrected one-shot record).
 
 Closes #1136

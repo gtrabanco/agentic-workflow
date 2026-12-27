@@ -438,6 +438,7 @@ relay-dispatch@1
 field | shape | what it orders
 line | dispatch: leg <leg> · kind <kind> · tier <tier> · model <provider/modelId> · thinking <level|inherit> · source <route> | the reference for the leg the baton's cursor names, resolved from the catalog and the two files `--global`/`--project` carry; `kind` distinguishes `execute` from `coherence-review` legs, `thinking inherit` is the field the dispatch omits
 unresolved | dispatch: unresolved — <reason> | the tier's route holds no reference to dispatch with; the packet verdict is unchanged, because a broken route is not a broken packet, and the host seam is what refuses that dispatch
+model-discipline | + model-discipline: <one advisory line> | printed by `relay tiers` and `relay check` when both leg kinds resolve the same model reference, beside the resolved lines: advisory only — the verdict and exit never move, and the line names the floor (`ORCHESTRATE.md`) and the recorded-exception door (the same-model review stays behind the owner's recorded exception, never silent)
 none | dispatch: none — no pending leg | every baton state that owes no leg: `Complete`, `Needs help`, an unreadable state, or no baton at all
 transport | transport: <transport> (<source>) | the transport the pending leg dispatches on and the source that resolved it (issue #963); any degraded probe follows on a `transport-degraded: <reason>` line, and `transport: unresolved — <reason>` never moves the packet verdict
 tool | agentic_workflow_dispatch_relay(packet: "<packet>", leg: "<leg>") | the one dispatch call a workflow packet uses — the router prints it on its `relay-next:` line, and pi-relay's `dispatch_relay` is never the tool for this relay root (D1, §Two dispatch routes)
@@ -535,7 +536,7 @@ so reading it costs nothing and decides nothing about consent.
 | packet valid, charter a pointer, baton a position | `runner relay check <unit>` | exit 0, `verdict: PASS` |
 | handover within the ceiling | `runner relay budget <unit>` | exit 0, `measured` under `ceiling` |
 | each leg's dispatch reference | `runner relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
-| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block) |
+| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block), plus the `+ model-discipline:` advisory when both leg kinds resolve one model — the verdict never moves |
 | the transport a leg dispatches on, and why | `runner relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
 | obligations closed before handoff | `runner relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `runner relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
