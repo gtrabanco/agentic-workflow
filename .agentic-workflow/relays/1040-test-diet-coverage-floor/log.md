@@ -35,3 +35,31 @@ Environment notes for every leg:
   as this turn's final operational action.
 - Next: leg 1 = P1 (`COVERAGE_EXEMPTION_GROUNDS` + the two refusal values +
   envelope fields + mirror, red-first, schema minor changeset).
+
+## Leg 1 (P1 — schema vocabulary + the two refusals + the coverage-diet grammar)
+
+- What: P1 landed in `packages/agentic-workflow-schema/src/vocabularies.ts`
+  (`COVERAGE_EXEMPTION_GROUNDS` sorted+frozen, `COVERAGE_VERDICT_FIELDS`, and
+  `coverage-under-floor`/`exemption-ungrounded` appended to `GATE_REJECTION_TYPES`)
+  and `index.ts` (exports + types). Drift-green coupling handled: POLICY.md §8
+  `gate-rejection-vocabulary@1` rows added for the two refusals (the `restates`
+  equals-set), and a `coverage-diet@1` grammar block with the two
+  `GATE REJECTION — <type>` traces added to `skills/unit-lane/references/TESTS.md`
+  (the `value-not-named` must-name direction). `normative-surfaces@1` gained
+  `coverage-exemption-ground` and `coverage-diet-grammar`; AGENTS.md budgets
+  re-pinned in `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (870 / 268 / 19,150).
+- Red-first: `4a2c7cd12` (parity cases observed 37 pass / 3 fail at base);
+  implementation `efaa2b6e5`; unit-doc log/evidence `453cf3530`.
+- Changeset: `.changeset/1040-test-diet-coverage-floor.md` (schema minor + pi
+  minor — the skills/ content travels with the pi package, required by
+  `version-parity-gate --content`).
+- Decisions: the `test-budget@1` receipt is not Envelope v2 → `envelope.schema.json`
+  untouched (O13 recorded `verified (n/a — …)`); the `coverage-diet@1` block
+  lives in TESTS.md (P12 extends it), printed-trace coupling recorded in the baton.
+- Checks (all green): parity 40/0 · normative-drift 24/0 · schema package 1289/0 ·
+  test-economy-product 6/0 · skill-context --documents PASS · --routes PASS ·
+  red-first PASS · lint-changeset ok · version-parity --content PASS · phase-lint
+  PASS · unit-doc validate ok.
+- Next: leg 2 = P2 (coverage measurement core in the crate's test-budget module),
+  importing `COVERAGE_EXEMPTION_GROUNDS` / `COVERAGE_VERDICT_FIELDS` from the
+  schema package, never a local copy.
