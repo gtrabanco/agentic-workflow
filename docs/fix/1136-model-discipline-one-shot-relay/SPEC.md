@@ -181,10 +181,13 @@ Budget: strong
 - **E2** — 2026-12-27, `… ceremony tier classify --paths <skill+doc set>` · exit 0 · `tier: passive · reason_kind: no-executable-effect · signals: []` (P2's crate scope raises the unit to standard, never lowers it).
 - **E3** — 2026-12-27, `bun test tests/triage-rescope.test.ts tests/model-discipline-docs.test.ts` · exit 0 · 32 pass / 0 fail (was 2 red + 5 red at 7217a2af8).
 - **E4** — 2026-12-27, `bun test packages/agentic-workflow/test/relay-packet.test.ts` · exit 0 · 27 pass / 0 fail (was 2 red at 7217a2af8); advisory printed on both tiers and check, verdict stays PASS.
+- **E5** — 2026-12-27, `runner skill-context` · exit 0 · PASS 40 skills after the re-pin (ISSUE_PROCESS.md measured 6870 est / 413 lines; ceil computed exactly = 7557 / 455 per F26 in d188241ff); lane suites re-observed 32 + 86 pass after the aw-apply clause.
+- **E6** — 2026-12-27, `bun scripts/skill-lint.ts` · exit 0 · verdict PASS, 0 findings after stripping the seven `issue #1136` forge citations P1 had leaked into distributable prose (SL-10, 93a4c4562) — the citations are records in the unit folder, never in the shipped skills.
+- **E7** — 2026-12-27, `bun scripts/local-gate.ts` (embeddings vars unset) · exit 0 · `local-gate: PASS — 21 step(s) in 426s` (root-suite 94s, crate-suite-bun 306s). Two environmental repairs first: the worktree's dangling `node_modules/.aw-link` symlink (prior session's hand-linking) crashed `packageDirectories`' bare `statSync` in `setup-env --doctor` — reproduced on main with the link injected, repaired by removing it (the test is correct, the environment was not); and merged unit 1125's PR #1134 had not settled its roadmap row (`roadmap-settle` red; row settled `done · [#1134]`, projection regenerated).
 
 ## Next
 
-**Owner stopped this session here (2026-12-27): report-only.** The red-first suites (7217a2af8) and the green implementation below are in this worktree, uncommitted-neat-next; the lane continues from the uncommitted tree (or re-cuts first). Remaining: P1/P2 commit split green, P3 (docs currency, budgets re-pin, changeset), full gate, review pack, close-out ladder.
+**Owner stopped the prior session (2026-12-27) report-only; this session ran P3 + gate.** P1/P2 landed (7217a2af8 red → 9e5ae8137); P3 done (aw-apply clause, budgets re-pin, changeset — 8f9dbf86c); gate green (E7). Remaining: review step, close-out ladder (PR).
 
 ## Implementation state (2026-12-27, session stop)
 

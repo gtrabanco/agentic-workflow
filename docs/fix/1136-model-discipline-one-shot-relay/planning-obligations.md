@@ -11,4 +11,3 @@ Shape owner: `skills/pre-execution-review/references/LEDGERS.md` — `obligation
 | O5 | S1 | the one-shot record's dated closing comment names both models and the review's verdict beside the gate receipt | P1 | P1 | triage-issue reference owner | `bun test tests/triage-rescope.test.ts` exit 0 | the pinned record sentences | verified |
 | O6 | D5 | a same-model review is labelled `same-model` with the owner exception recorded, never silent | P1 | P1 | POLICY.md owner | `bun test tests/model-discipline-docs.test.ts` exit 0 | the pinned D5 sentences | verified |
 | O7 | docs-currency | every doc restating the one-shot route reads the corrected one; budgets re-pinned | P3 | P3 | docs owner | `bun scripts/local-gate.ts` exit 0 | the gate's PASS | verified |
-| O7 | docs-currency | every doc restating the one-shot route reads the corrected one; budgets re-pinned | P3 | P3 | docs owner | `bun scripts/local-gate.ts` exit 0 | the gate's PASS | planned |
