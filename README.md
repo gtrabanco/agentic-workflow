@@ -27,15 +27,17 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 
 ```
 skills/                  40 source skills (17 user-facing + 16 workflow internals + 7 metadata-internal; 33 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, pi-host-delta and author-issues are repo-only)
-packages/                13 companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
+packages/                14 companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
                          (machine contracts), @gtrabanco/pi-core (the host-neutral core every Pi host
                          adapter composes: routing, conductor, guards, config, stateflow, telemetry and
                          the `capabilities@1` manifest), @gtrabanco/pi-agentic-workflow (one-command
-                         install for Pi — see Install) and @gtrabanco/pi-nan-agentic-workflow (the
+                         install for Pi — see Install), @gtrabanco/pi-nan-agentic-workflow (the
                          optional NaN.builders preset: provider profile, model ladder, quota-tier
-                         routing, doc-index embedding profile)
+                         routing, doc-index embedding profile) and @gtrabanco/pi-qdiv0-agentic-workflow
+                         (the optional QDivZero preset: provider profile, model ladder, the
+                         Clef 2 decision donation, doc-index embedding profile)
 scripts/                 the deterministic gates, sensors and generators, each with its sibling *.test.mjs
 template/                 the exportable documentation scaffold (the substrate the skills read)
 docs/workflow/           the full tutorial (feature flow, issue flow, reference, replication)

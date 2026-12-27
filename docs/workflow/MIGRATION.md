@@ -34,6 +34,15 @@ chain view a namespaced selection prints the one-dot spelling (`nan.balanced`,
 `qdiv0.balanced`) for the chain entry while the profile selector shows the
 `nan:` / `qdiv0:` namespaced ids.
 
+**What is new, not breaking.** The QDivZero companion
+`@gtrabanco/pi-qdiv0-agentic-workflow` joins the train as a sixth source
+package: install it beside `@gtrabanco/pi-agentic-workflow` and select its
+postures with `{ "presetProfile": "qdiv0:balanced" }` (the default) or the
+zero-credit chain `{ "presetProfile": "qdiv0:unlimited" }`. It donates the
+Clef 2 decision provider through #444's `registerDecisionProfile` seam with its
+consumer switches defaulting to `shadow` — nothing activates without your
+`QDIV0_API_KEY`.
+
 **How to verify.** `bun test packages/pi-core/test/provider-presets.test.ts
 packages/pi-core/test/config-schema-preset-profile.test.ts` and
 `bun run --cwd packages/pi-nan-agentic-workflow test` pass, and the census
