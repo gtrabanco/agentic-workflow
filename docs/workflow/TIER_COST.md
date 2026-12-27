@@ -431,3 +431,6 @@ trailing prose would land outside it.
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 54078589 | 359 | 1427768 | 162245 | 52488576 | 0 | 0 | 2348194 | 6911392 | 2026-12-26 | pi:reconstruct=01a2b374-7033-7418-9480-a35fee37b3b9 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 266676579 | 1338 | 1042325 | 93774 | 265540480 | 0 | 0 | 3241832 | 14910086 | 2026-12-26 | pi:reconstruct=01a2b451-b1e5-7418-9480-a3b060fe09f4 |
 | null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 2647698 | 33 | 95828 | 69054 | 2482816 | 0 | 0 | 680016 | 327103 | 2026-12-27 | pi:reconstruct=01a2b5b2-d0e5-7418-9480-a40286ba0a09 |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 27545871 | 224 | 237189 | 113162 | 27195520 | 0 | 0 | 1678337 | 2402221 | 2026-12-26 | pi:reconstruct=01a2b37c-1602-7418-9480-a3672afc5bed |
+| null | null | null | unlimited:z.ai/glm-5.3-flash | 0 | 3690344 | 53 | 160074 | 35870 | 3494400 | 0 | 0 | 658962 | 155820 | 2026-12-26 | pi:reconstruct=01a2b413-b967-7418-9480-a397653e10ff |
+| null | log-session | 5.1.0-canary.20261225.1 | unlimited:z.ai/glm-5.3-flash | 512 | 3814877 | 22 | 178027 | 3058 | 3633792 | 0 | 0 | 68735 | 128145 | 2026-12-26 | pi:session=01a2b37c-1602-7418-9480-a3672afc5bed#log-session |
