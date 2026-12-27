@@ -23,10 +23,19 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
+
+/** The CLI boundary: the real bin, the real exit code, the two streams. */
+const runCli = (args: string[], cwd: string): { status: number | null; stdout: string; stderr: string } => {
+  const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", cwd });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
 
 const src = (rel: string): string => fileURLToPath(new URL(`../src/test-budget/${rel}`, import.meta.url));
 
@@ -401,7 +410,7 @@ test("the receipt carries both verdicts on one envelope: the ratio verdict and t
     assert.equal(row.floor, 80);
     assert.equal(row.ideal, 90);
     assert.equal(row.state, "under-floor");
-    assert.equal(row.exemption!.ground, "defensive-branch", "a grounded exemption rides the row it exempts");
+    assert.equal(row.exemption, "defensive-branch", "a grounded exemption rides the row it exempts (COVERAGE_VERDICT_FIELDS: exemption is the ground, or null)");
     assert.equal(receipt.diet.violated, false, "a grounded exemption is not a violation");
     assert.equal(receipt.diet.refusal, null);
   } finally {
@@ -448,5 +457,25 @@ test("the coverage check block is a fixed `TEST BUDGET COVERAGE —` grammar nam
     assert.match(block, /packages\/alpha {2}lines 71\.43% {2}floor 80% {2}state under-floor/u, "the row names what it measured");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("`test-budget --check` exits 1 with the GATE REJECTION trace when a surface sits under floor ungrounded, and 0 when it is grounded", () => {
+  const clean = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  const violated = fixtureTree();
+  try {
+    const lcov = path.join(clean, "coverage.lcov");
+    fs.writeFileSync(lcov, LCOV);
+    fs.writeFileSync(path.join(violated, "coverage.lcov"), LCOV);
+    const ok = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], clean);
+    assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    assert.match(ok.stdout, /^TEST BUDGET COVERAGE — 1 surface\(s\)$/mu);
+    const refused = runCli(["test-budget", "--check", "--coverage", "coverage.lcov", "--cwd", path.join(violated, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], violated);
+    assert.equal(refused.status, 1, "an ungrounded under-floor surface never exits 0");
+    assert.match(refused.stdout, /^GATE REJECTION — coverage-under-floor$/mu, "the verdict line is the machine receipt on stdout");
+    assert.doesNotMatch(refused.stderr, /TEST BUDGET|GATE REJECTION/u, "progress never lands on the machine receipt stream (IR12)");
+  } finally {
+    fs.rmSync(clean, { recursive: true, force: true });
+    fs.rmSync(violated, { recursive: true, force: true });
   }
 });
