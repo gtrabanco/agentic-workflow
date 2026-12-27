@@ -370,6 +370,160 @@ export function coverageRows(
   return rows.sort((left, right) => left.surface.localeCompare(right.surface));
 }
 
+/* ─────────────────── the exemption carrier + its refusals ──────────────── */
+
+/** The exemption file a surface lodges beside its sources (D6):
+ *  `packages/<pkg>/coverage-exemptions.json`. */
+const EXEMPTION_FILE = "coverage-exemptions.json";
+
+/** A `GATE REJECTION — <type>` refusal, fail-closed. `type` is one of the
+ *  `GATE_REJECTION_TYPES` the schema package publishes. */
+export interface CoverageRejection {
+  type: string;
+  surface: string | null;
+  reason: string;
+  route: string;
+}
+
+/** The grounded-exemption row the receipt carries for a surface. */
+export interface CarriedExemption {
+  surface: string;
+  ground: string;
+  citation: string;
+  at: string;
+  grounded: boolean;
+  evidence: string;
+}
+
+/** The exemption-validation answer: the carried exemptions and the first
+ *  fail-closed refusal (null when the measure is grounded or above floor). */
+export interface ExemptionVerdict {
+  exemptions: CarriedExemption[];
+  refusal: CoverageRejection | null;
+}
+
+/** One line-range citation (`path:from[-to]`) resolved against the tree,
+ *  `false` when the path is not a file or the lines run past its end. */
+function resolveCitation(root: string, citation: string): boolean {
+  const match = /^(.+?):(\d+)(?:-(\d+))?$/u.exec(citation.trim());
+  if (!match) return false;
+  const [, filePath, fromText, toText] = match;
+  const absolute = path.join(root, normalize(filePath));
+  let lines: number;
+  try {
+    const stat = fs.statSync(absolute);
+    if (!stat.isFile()) return false;
+    lines = fs.readFileSync(absolute, "utf8").split("\n").length;
+  } catch {
+    return false;
+  }
+  const from = Number.parseInt(fromText, 10);
+  const to = toText === undefined ? from : Number.parseInt(toText, 10);
+  return from >= 1 && to >= from && to <= lines;
+}
+
+/** The exemption carrier a package lodges beside its `src/`, read from the
+ *  tree; an unreadable or malformed carrier answers an empty list (never a
+ *  silent ground). */
+function readCarrier(root: string, surface: string): unknown[] {
+  const absolute = path.join(root, surface, EXEMPTION_FILE);
+  try {
+    const parsed = JSON.parse(fs.readFileSync(absolute, "utf8")) as { exemptions?: unknown };
+    return Array.isArray(parsed?.exemptions) ? parsed.exemptions : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The ground vocabulary the exemption cites must be one the schema package
+ *  publishes — never a local copy (IR1). */
+const GROUND_SET: ReadonlySet<string> = new Set(COVERAGE_EXEMPTION_GROUNDS);
+
+/**
+ * Validate every under-floor surface's exemption against the tree at receipt
+ * time (S2, D6). A surface under the 80% line floor with no grounded exemption
+ * refuses `coverage-under-floor`; an exemption whose ground is outside the
+ * closed vocabulary, whose evidence is empty, or whose citation does not
+ * resolve refuses `exemption-ungrounded`. Fail-closed: the first refusal wins,
+ * never a silent pass. A surface at or above the floor needs no exemption.
+ */
+export function validateCoverageExemptions(
+  records: readonly LcovRecord[],
+  { root, cwd }: { root: string; cwd: string },
+): ExemptionVerdict {
+  const rows = coverageRows(records, { root, cwd });
+  const exemptions: CarriedExemption[] = [];
+  for (const row of rows) {
+    if (row.state !== "under-floor") continue;
+    const carriers = readCarrier(root, row.surface);
+    const claimed = carriers.find((entry) => (entry as { surface?: string } | null)?.surface === row.surface) as
+      | { ground?: unknown; citation?: unknown; evidence?: unknown }
+      | undefined;
+    if (!claimed) {
+      return {
+        exemptions,
+        refusal: {
+          type: "coverage-under-floor",
+          surface: row.surface,
+          reason: `${row.surface} measures ${row.lines}% lines, under the ${COVERAGE_FLOOR}% floor, with no grounded exemption`,
+          route: `add the missing tests, or lodge a grounded exemption in ${row.surface}/${EXEMPTION_FILE}`,
+        },
+      };
+    }
+    const ground = typeof claimed.ground === "string" ? claimed.ground : "";
+    const citation = typeof claimed.citation === "string" ? claimed.citation : "";
+    const evidence = typeof claimed.evidence === "string" ? claimed.evidence.trim() : "";
+    if (!GROUND_SET.has(ground)) {
+      return {
+        exemptions,
+        refusal: {
+          type: "exemption-ungrounded",
+          surface: row.surface,
+          reason: `the exemption cites ground \`${ground || "(none)"}\`, which is not in COVERAGE_EXEMPTION_GROUNDS`,
+          route: "fix the citation or delete the exemption",
+        },
+      };
+    }
+    if (evidence === "") {
+      return {
+        exemptions,
+        refusal: {
+          type: "exemption-ungrounded",
+          surface: row.surface,
+          reason: `the exemption for ${row.surface} cites no evidence — no coverage-coupon pass`,
+          route: "fix the citation or delete the exemption",
+        },
+      };
+    }
+    if (citation === "" || !resolveCitation(root, citation)) {
+      return {
+        exemptions,
+        refusal: {
+          type: "exemption-ungrounded",
+          surface: row.surface,
+          reason: citation === ""
+            ? `the exemption for ${row.surface} cites no lines — no coverage-coupon pass`
+            : `the exemption's citation \`${citation}\` does not resolve against the tree`,
+          route: "fix the citation or delete the exemption",
+        },
+      };
+    }
+    exemptions.push({ surface: row.surface, ground, citation, at: `${row.surface}/${EXEMPTION_FILE}`, grounded: true, evidence });
+  }
+  return { exemptions, refusal: null };
+}
+
+/** The fixed `GATE REJECTION — <type>` trace a refusal prints (the
+ *  `coverage-diet@1` grammar in TESTS.md owns the shape). */
+export function formatRejection(rejection: CoverageRejection): string {
+  const lines = [
+    `GATE REJECTION — ${rejection.type}`,
+    `Reason: ${rejection.reason}`,
+    `Return route: ${rejection.route}`,
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
 /** The fixed `TEST BUDGET TREND —` trend block (stdout's machine receipt). */
 export function formatTrend(rows: readonly TrendRow[]): string {
   const lines = [`TEST BUDGET TREND — ${rows.length} surface(s)`];
