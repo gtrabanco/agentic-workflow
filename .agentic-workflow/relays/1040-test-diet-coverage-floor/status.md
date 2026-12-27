@@ -1,8 +1,8 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 1 → 2
-Phase: P2
+Legs: 2 → 3
+Phase: P3
 
 Review: no review yet (the coherence-review leg runs last; its close-out half
 pushes the branch, opens the PR with `Closes #1040`, posts the `/review-change`
@@ -30,6 +30,36 @@ leg obeys:
    action: stop narrating, take the action or end leg reporting STOP and where
    you stopped. A leg never narrates its way past its own closure boundary.
 
+## Progress (leg 2 — P2 complete)
+
+- P2 landed: `COVERAGE_FLOOR = 80` / `COVERAGE_IDEAL = 90` (frozen, published),
+  `parseLcov(lcovText)` (records `{file, lines, covered}`), `coverageRows(records,
+  {root, cwd})` (per-surface line attribution over real `src/`; generated
+  `dist/` excluded from the denominator; 80/90 classification → `under-floor` /
+  `ok` / `ideal`; a surface with zero recorded lines yields no row, never a
+  silent pass), and the schema package's `COVERAGE_EXEMPTION_GROUNDS` /
+  `COVERAGE_VERDICT_FIELDS` re-exported from their one home (IR1), in
+  `packages/agentic-workflow/src/test-budget/index.ts`.
+- Red-first: suite `5e3e59c31` (14 pass / 4 fail at base — the four new
+  exports undefined); implementation `e612b9187`; unit-doc log/evidence
+  `1ba9aa1bf`.
+- Live measurement (E18): `bun test --coverage --coverage-reporter=lcov
+  test/test-budget.test.ts` in `packages/agentic-workflow` → 18 pass / 0 fail,
+  35 lcov records → the reader attributes `packages/agentic-workflow` at
+  31.09% lines on that narrow single-suite run (module surfaces only). The
+  lcov `SF:` paths resolve against the measurement cwd; cross-package
+  `../agentic-workflow-schema/dist/*` records are excluded as `dist/`.
+- Checks: `bun test packages/agentic-workflow/test/test-budget.test.ts` 18/0 ·
+  `bun run --cwd packages/agentic-workflow typecheck` 0 errors (452 files) ·
+  full crate suite `run-root-suite.ts` exit 0 (213 PASS, 0 FAIL) · schema
+  parity 40/0 · normative-drift 24/0 · `test-obligation-tags` PASS 86 suites
+  0 findings · `red-first` PASS 0 findings · `unit-doc validate` ok ·
+  `phase-lint` PASS 6/6 (fingerprint unchanged `430b44d1…`) · `relay check`
+  PASS.
+- Obligations/planning-evidence updated: O12 `partial` (the unmeasurable path
+  yields no row now; the named refusal prints in P4/P5), PE-001 and PE-002
+  `confirmed`.
+
 ## Progress (leg 1 — P1 complete, reconciled by the conductor)
 
 - P1 landed: `COVERAGE_EXEMPTION_GROUNDS` (sorted, frozen) + `COVERAGE_VERDICT_FIELDS`
@@ -55,10 +85,13 @@ leg obeys:
   ok.
 - Conductor re-verified at the reconciliation head (all green; tree clean).
 
-## Remaining gaps to the goal (P2–P14)
+## Remaining gaps to the goal (P3–P14)
 
-- P2 coverage measurement core in `packages/agentic-workflow/src/test-budget/index.ts`
-- P3 baseline re-registration (`scripts/coverage-baseline.json`)
+- P3 baseline re-registration (`scripts/coverage-baseline.json`) — note: the
+  baseline's own `command` field is `bun test --coverage --coverage-reporter=text
+  --timeout=<package budget> <package test files>`; P2's reader consumes lcov,
+  so P3's re-registration should measure with `--coverage-reporter=lcov` per
+  package (or read the text reporter's table) and record the command it ran
 - P4 exemption carrier + validation (`packages/<pkg>/coverage-exemptions.json`)
 - P5 receipt composition + `--check` — the crate must import the two new refusal
   values and `COVERAGE_EXEMPTION_GROUNDS` / `COVERAGE_VERDICT_FIELDS` from the
@@ -93,6 +126,17 @@ leg obeys:
   the crate's `test-budget` suite (P2–P5) — each new case line lands observed
   red in its own commit before the implementation commit (`scripts/red-first.ts`
   verifies the ordering; name both SHAs in the `## Log` E-lines).
+- The crate suite is slow: `run-root-suite.ts` over `packages/agentic-workflow/test`
+  takes ~8 min (213 files, `workflow-status-sensor` alone ~49 s) — plan the
+  gate legs with that wall in mind; the one-file validator suite is <1 s.
+- The lcov `SF:` paths are cwd-relative: `bun test --coverage` run from a package
+  dir writes `src/...` for its own sources and `../<other>/dist/...` for cross-
+  package imports — pass `{root, cwd}` to `coverageRows`, never assume repo-relative
+  `SF:` paths.
+- CP: `scripts/` is exempt from the ladder AND from the coverage surfaces
+  (`packageSurface` returns `scripts`/`tests` for those, but `coverageRows`
+  requires a `packages/<pkg>/src/` path) — the clamp measures only the four
+  package surfaces (`packages/<pkg>/src/`), never the gate scripts.
 - Gate wiring (P6) updates `tests/local-gate.test.ts`'s pinned step-id list and
   `scripts/pre-push-budget.json`'s class rows in the same commit; the measured
   wall comes from a live run, never an estimate.

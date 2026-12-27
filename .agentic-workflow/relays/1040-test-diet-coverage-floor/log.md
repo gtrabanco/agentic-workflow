@@ -91,3 +91,36 @@ Environment notes for every leg:
   log, dispatch — do not re-derive the hand-off; if its own turn produces two
   consecutive loop-fragment texts without a settling action, it must dispatch
   or stop visibly, never continue narrating.**
+
+## Leg 2 (P2 — the coverage-floor clamp core)
+
+- What: `packages/agentic-workflow/src/test-budget/index.ts` gained
+  `COVERAGE_FLOOR = 80` / `COVERAGE_IDEAL = 90` (published, frozen),
+  `parseLcov(lcovText)` → `{file, lines, covered}[]`, and
+  `coverageRows(records, {root, cwd})` → per-surface `{surface, lines, floor,
+  ideal, state, exemption}` rows (state: `under-floor` < 80, `ok` < 90, `ideal`
+  ≥ 90). Generated `dist/` (any position) is excluded from the denominator;
+  surface attribution requires a `packages/<pkg>/src/` path (so the exempt
+  `scripts/` / `tests/` never become coverage rows); a surface with zero
+  recorded lines yields no row. `COVERAGE_EXEMPTION_GROUNDS` and
+  `COVERAGE_VERDICT_FIELDS` are imported from the schema package and
+  re-exported — their one home (IR1). No `--check`, receipt or exemption
+  validation yet (P4/P5).
+- Red-first: `5e3e59c31` (suite, observed 14 pass / 4 fail at the base — the
+  four new exports undefined); implementation `e612b9187`; unit-doc
+  log/evidence `1ba9aa1bf`.
+- Live measurement (E18): `bun test --coverage --coverage-reporter=lcov
+  test/test-budget.test.ts` in `packages/agentic-workflow` — 18 pass / 0 fail,
+  35 records, attributed row `packages/agentic-workflow` 31.09% lines on that
+  narrow single-suite run. Recorded as the fixture-proven live data shape; the
+  full per-package baseline numbers are P3's job.
+- Checks: `test-budget.test.ts` 18/0 · `typecheck` 0 errors (452 files) · full
+  crate suite `run-root-suite.ts` exit 0 (213 PASS, 0 FAIL, ~8 min) · schema
+  parity 40/0 · normative-drift 24/0 · `test-obligation-tags` PASS (86 suites,
+  0 findings) · `red-first` PASS (0 findings) · `unit-doc validate` ok ·
+  `phase-lint` PASS 6/6 fingerprint unchanged · `relay check` PASS.
+- Learnings carried to the baton: lcov `SF:` paths are cwd-relative (pass
+  `{root, cwd}`); `scripts/`/`tests/` are never coverage surfaces; the crate
+  suite is ~8 min; O12 `partial`, PE-001/PE-002 `confirmed`.
+- Next: leg 3 = P3 (baseline re-registration in `scripts/coverage-baseline.json`
+  with the decision row superseding 2026-12-15).
