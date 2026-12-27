@@ -164,7 +164,15 @@ function git(args: string[]): GitResult {
   // already outgrown spawnSync's 1 MB default, so `git show HEAD:<log>` (the
   // append-only baseline read) returned ENOBUFS and `close` crashed with exit 1
   // instead of committing. 64 MB keeps every reader well clear of that edge.
-  const result = spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const result = spawnSync("git", args, {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+    // #1129: the close's own commit must not pay the telemetry pre-commit hook
+    // — the hook runs the reconstructor and re-stages the carriers inside the
+    // commit, which is exactly the hook+sweep composition that multiplied a
+    // commit per close attempt (same hatch `commitMachineLedgers`' git() sets).
+    env: { ...process.env, AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK: "1" },
+  });
   if (result.error) throw new Error(`git not runnable: ${result.error.message}`);
   return {
     status: result.status,

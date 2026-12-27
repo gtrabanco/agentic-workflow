@@ -13,10 +13,10 @@ roadmap_summary: Issue [#694](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -250,19 +250,6 @@ none
   match sets and best-match properties, never exact score values, so a scoring
   change is visible as a behaviour decision, not a silent test edit.
 
-## Applicable tests
-
-- `cd packages/pi-agentic-workflow && bun run test` — the package suite
-  (picker filtering, the component, the shipped adapter, the baseline reader,
-  the matrix reader, the new changelog-path reader).
-- `cd packages/pi-nan-agentic-workflow && bun run test` — the companion package
-  suite (the README is its only surface this unit touches).
-- `bun test scripts/release.test.mjs` — the cut's changelog writer.
-- `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` — the two-leg
-  `tsc --noEmit` (network; the frozen-failure instrument of S6).
-- `node scripts/run-root-suite.mjs` — the root suites, including
-  `scripts/docs-generate`'s projection check.
-
 ## Known pre-existing issues
 
 - **Six `pi-agentic-workflow` tests fail on this machine while
@@ -275,62 +262,6 @@ none
   the failing surface is the embed-profile default, untouched here; the suites
   are run with the variables unset, the same way the repository's own gate logs
   record it.
-
-## Tasks
-
-P1…P7, dependency-topological first, smallest within a ready set.
-
-- P1 — Cut this unit doc and freeze both planning ledgers beside it
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 694-pi-delta-migration validate` exits 0)
-  (Implements: S1)
-  - Relevant files: docs/features/694-pi-delta-migration/
-- P2 — Rewrite the picker filter corpus for the new contract and observe it red
-  against the un-swapped source
-  (validator: `bun test packages/pi-agentic-workflow/test/picker-filter.test.mjs` exits 1 before P3, 0 after)
-  (Implements: S2, S7)
-  - Relevant files: packages/pi-agentic-workflow/test/picker-filter.test.mjs
-- P3 — Swap the picker's narrowing to the host `fuzzyFilter` behind
-  `narrowReferences` (provider `/` pre-filter kept) and delete the three helpers
-  (validator: `bun run test` in `packages/pi-agentic-workflow` exits 0 with the
-  embedding variables unset)
-  (Implements: S2, S7)
-  - Relevant files: packages/pi-agentic-workflow/src/settings/picker.ts
-- P4 — Ship a versioned `CHANGELOG.md` in both packages behind
-  `pi.changelogPath`, and make the release cut its single writer
-  (validator: `bun test packages/pi-agentic-workflow/test/changelog-path.test.mjs`
-  and `bun test scripts/release.test.mjs` exit 0)
-  (Implements: S3, S7)
-  - Relevant files: packages/pi-agentic-workflow/{package.json,CHANGELOG.md}, packages/pi-nan-agentic-workflow/{package.json,CHANGELOG.md}, scripts/release.mjs, packages/pi-agentic-workflow/test/changelog-path.test.mjs
-- P5 — Pass the host's `blocked` option from the settings overlay and pin it
-  (validator: `bun test packages/pi-agentic-workflow/test/shipped-adapter.test.mjs` exits 0)
-  (Implements: S4, S7)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/index.ts, packages/pi-agentic-workflow/test/shipped-adapter.test.mjs
-- P6 — Re-pin the verified baseline, correct the event matrix's source citation,
-  document the `models.json` channel and the picker's new search contract
-  (validator: `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs`
-  and `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs`
-  exit 0)
-  (Implements: S5, S6, S7)
-  - Relevant files: packages/pi-agentic-workflow/README.md, packages/pi-nan-agentic-workflow/README.md, docs/workflow/CONFIG.md
-- P7 — Verification: the two-leg `tsc --noEmit`, the three package/root suites, the
-  roadmap row through the emitter, the changeset and the session journal fragment
-  (validator: `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0,
-  and `bun scripts/local-gate.mjs --only pi-compat-guard --jobs 1` exits 0)
-  (Implements: S1, S6, S7)
-  - Relevant files: docs/ROADMAP.md, .changeset/, scripts/local-gate.mjs
-
-### Planning evidence
-
-Frozen at cut in `planning-evidence.md` (M/L shape) — never embedded here.
-
-### Obligations
-
-Frozen at cut in `planning-obligations.md` (M/L shape) — never embedded here.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -544,14 +475,6 @@ coherently; the cut writer (`scripts/release.mjs` `escapeCell` + `summaryFor`) d
 the repaired summary from here on. Sweep: the stale form now survives only in this
 doc's `V1` quote and in `external-verify.md`'s A5 quote (both history, never a claim).
   swept: /no content change its own post-4\.10\.0/ → expected 2 in docs/**/*.md
-
-## Next
-
-Correction batch applied over the 2026-11-28 `EXTERNAL VERIFY` receipt
-(blockers B1–B2 fixed, advisories A1–A2 folded, A3–A5 triaged no-fix with
-grounds in the handoff) and its recheck is green: G4 (the settle) and G5 (the
-full offline gate). Next: the delta external-verify on this batch's head —
-re-check B1/B2 and one spot check. Nothing here claims done until that verdict.
 
 ## References
 

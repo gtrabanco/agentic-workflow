@@ -18,10 +18,10 @@ roadmap_summary: Issue [#745](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -272,90 +272,10 @@ never decide.
 
 Standing obligations this unit imposes on future work. Each row: the rule + who it binds.
 
-## Applicable tests
-
-Triage-recorded; this unit's own suite is the red-first pair named at plan time:
-- the plan-side check's suite (`scripts/<check>.test.mjs`, name decided at design) — red landing, then green;
-- root gate suite subset via `bun scripts/local-gate.mjs`'s offline pre-push subset at close;
-- `bun scripts/check-skill-context.mjs --routes` (outcome of the budget change).
 ## Known pre-existing issues
 
 - `MEMORY PROBE — degraded` (session-ambiguity · `sync_target_closed_space`) at unit start, 2026-11-30 — affects the unit's own memory saves (recorded in Evidence), does-not-affect any unit code path.
 - `memory instance-id` answered `a660a8164fa20958548cee2df85554af` (engram 3.7.2 serving the capability) — does-not-affect.
-## Tasks
-
-P1…Pn with stable IDs, one line each, smallest first. Final task is verification
-when the unit has behavior. Each task carries its validator — a backticked
-command plus its expected outcome (for example
-``(validator: `node --test scripts/x.test.mjs` exits 0)``) — an
-`(Implements: S1, S2)` line naming the requirements it delivers, and may carry a
-nested `Relevant files: <path, path…>` line naming that task's read set:
-**metadata, never a task**. `phase-lint` accepts these bullets and full
-`## P<n> —` blocks alike (owner: `skills/phase-contract/SKILL.md`), and a file
-absent from the list is never out of scope for the executor.
-
-- P1 — carry the phase-lint corpus's closed-citation red cases in `scripts/phase-lint.test.mjs`: the `(Planned consumer: …)` cell resolved, unresolved and promise-row-quarantined; the `(skip: <reason>)` marker accepted with a reason and refused empty; the reasoned `spec-unlinked` suppression (validator: `bun test scripts/phase-lint.test.mjs` exits 1 on the added cases before the producer lands)
-  (Implements: S3)
-  - Relevant files: scripts/phase-lint.test.mjs
-- P2 — implement the citation producer in the crate sensor: resolve the `(Planned consumer: …)` cell against the unit folder's `decisions.md` `residual-promise@1` rows through the shared promise parser (`packages/agentic-workflow/src/residual-classify/index.mjs`), parse the `(skip: <reason>)` marker, suppress `spec-unlinked` for a reasoned skip and refuse an unjustified skip and an uncited scaffolding task by name (validator: `bun test scripts/phase-lint.test.mjs` exits 0 with the P1 cases observed green first, both runs land as `E` lines — A1's red-first receipts)
-  (Implements: S3)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/phase-lint.mjs, packages/agentic-workflow/src/runner/unit-doc-phases.mjs
-- P3 — carry the two guards on the lane's reference prose: the design ask stage holds the alignment question, its `decisions.md` D-row landing and the absent-slot `n/a` record (owner `DESIGN.md` headlight), and the plan reference holds the closed citation set as the plan-side gate's rule (owner `PLAN.md`) (validator: `bun scripts/check-skill-context.mjs` exits 0)
-  (Implements: S2, S3)
-  - Relevant files: skills/unit-lane/references/DESIGN.md, skills/unit-lane/references/PLAN.md
-- P4 — wire the templates and the drift gate: the four SPEC template twins (`docs/features/_TEMPLATE`, `docs/fix/_TEMPLATE`, `template/docs/features/_TEMPLATE`, `template/docs/fix/_TEMPLATE`) declare the two new grammar cells in a `citation-closure@1` block beside `task-spec-link@1`, and `AGENTS.md`'s `normative-surfaces@1` inventory carries its row (validator: `bun test scripts/structural-sibling-pins.test.mjs` exits 0)
-  (Implements: S2, S3)
-  - Relevant files: docs/features/_TEMPLATE/SPEC.md, docs/fix/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md, template/docs/fix/_TEMPLATE/SPEC.md, AGENTS.md
-- P5 — verify the whole unit at the branch head: the touched-paths root-suite subset plus the touched crate/package suites plus the local gate (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S2, S3)
-- P6 — release settle: after the PR carries the unit, settle the roadmap row via the crate writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) and land the S3 premise-correction comment on #745 (validator: `runner roadmap-settle` exits 0)
-  (Implements: S1, S2, S3)
-
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-The ledger's home: embedded (frontmatter `scope: small`, the sizing rule's XS/S
-branch). One row per Engineering claim; the closed column order and
-vocabularies are owned by `skills/pre-execution-review/references/LEDGERS.md`
-(§1) through the unit-lane's planning reference.
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | code-read | The citation producer is the crate phase-lint sensor — `task-link-missing`, `task-link-dangling`, `spec-unlinked` are its three findings — so the new behaviours extend it, never a second check | `packages/agentic-workflow/src/runner/sensors/phase-lint.mjs:794-843` · `scripts/phase-lint.test.mjs:2661-2672`, read 2026-11-30 | base `677f990e5` | O1, O2 (P1, P2) |
-| PE-002 | code-read | The `residual-promise@1` parser is a crate module (`parsePromises`: the `surface | consumer | date | owner` block, quarantined malformed rows, absolute line numbers) — a shared import, never a second parser | `packages/agentic-workflow/src/residual-classify/index.mjs:31-380`, read 2026-11-30 | base `677f990e5` | O2 (P2) |
-| PE-003 | code-read | The S2 alignment row is pure lane prose: the reference prescribes the read, the D-row landing and the absent-slot record — no runtime actor exists to make deterministic | `skills/unit-lane/references/DESIGN.md` §The project headlight + §Stage 3 — ask, read 2026-11-30 | base `677f990e5` | O3 (P3) |
-| PE-004 | code-read | The templates' published grammar blocks are the `spec-requirement@1` / `task-spec-link@1` text fences; 744's twin lesson (memory `unit/744-definition-templates/doc`) pins the twin-slice hazard: a suite slices template sections by phrase, so twins may differ in the `## ` tokens of an example without breaking the pairing suite | `docs/features/_TEMPLATE/SPEC.md` + `template/docs/features/_TEMPLATE/SPEC.md` read 2026-11-30; 744 review record | base `677f990e5` | O4 (P4) |
-| PE-005 | code-read | The D1 unit slug is `lane-scope-guards`, the branch `feat/745-lane-scope-guards` (renamed locally, no remote head existed), the worktree leaf keeps the stale `feat-745-definition-templates` name until close | `git ls-remote --heads origin` (no `feat/745*`), `git branch`, 2026-11-30 | base `677f990e5` | lane state; the close-out follow-up row in `## Future cost` |
-| PE-006 | command | The charter slots are absent on this repository's own guide — S2's absent-slot degradation, exercised by the unit itself | `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` → `filled 0 · placeholder 0 · absent 2`, exit 1, 2026-11-30 | current | D5; O3's skip record |
-
-### Obligations
-
-Id `O<number>`; every row `planned` at cut time, `verified` (or evidenced `n/a`)
-before the unit ships. Shape owner:
-`skills/pre-execution-review/references/LEDGERS.md` (§2);
-`AC-<name>` rows mirror this unit's frozen criteria.
-
-| id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | AC A1 | A1's red-first ordering: the corpus lands observed red, the producer observed green, both runs as `E` lines with both SHAs | P2 | P2 | execute-phase | `bun test scripts/phase-lint.test.mjs` | the `E` lines naming both runs and their SHAs | verified |
-| O2 | AC A2 + INV-002 | an uncited task and an unserved criterion are refused (or reported) naming the gap; a complete plan passes regardless of domain | P2 | P2 | execute-phase | `bun test scripts/phase-lint.test.mjs` | the P1 corpus rows red→green recorded | verified |
-| O3 | AC A3 | the alignment question appears only when the slot exists, asked once, the answer persists in `decisions.md` — plan phases never re-ask; absent slot = explicit skip with reason | P3 | P3 | execute-phase | `bun scripts/check-skill-context.mjs` | the design prose's ask-stage row + the absent-skip record (D5 as this unit's own dogfood receipt) | verified |
-| O4 | AC A4 | the grammar cells enter `spec-requirement@1`/`task-spec-link@1`-adjacent surfaces: templates ×4 + the `normative-surfaces@1` row; `check-skill-context` route budgets within ceilings | P4 | P4 | execute-phase | `bun test scripts/structural-sibling-pins.test.mjs` | four paired template twins + the inventory row committed | verified |
-| O5 | S2 non-negotiable 2 | the alignment answer is always the owner's: the ask stage asks, never infers | P3 | P3 | execute-phase | `rg -n "alignment" skills/unit-lane/references/DESIGN.md` matches ≥1 | the `E` row with the grep receipt | verified |
-| O6 | S3 non-negotiables 1, 4 | the completeness check is a script and fails closed by name (which task, which criterion); no model call anywhere near it | P2 | P2 | execute-phase | `bun test scripts/phase-lint.test.mjs` | refusal findings naming task id + criterion id in the corpus | verified |
-| O7 | S3 non-negotiable 3 | scaffold tasks are legitimate through `residual-promise@1`: a planned-consumer citation resolves against the unit folder's `decisions.md` rows, never an orphan | P2 | P2 | execute-phase | `bun test scripts/phase-lint.test.mjs` | the resolved/quarantined corpus rows | verified |
-| AC-A3 | AC A3 (this unit's own answer) | the lane records its own alignment row: `n/a` skip, slot absent (D5) | — unit start | (this cut) | unit-lane | `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` exit 1 printing `slot absent` | D5's row + the command receipt above | verified |
-
 ## Triaged steps
 
 
@@ -389,34 +309,6 @@ relay-seam: ask (relay.seam; absent = ask) — the question stays open
 relay-next: create .pi-web/relays/745-lane-scope-guards/ (charter → docs/features/745-lane-scope-guards/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 745-lane-scope-guards P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/745-lane-scope-guards/status.md then dispatch_relay(packet: ".pi-web/relays/745-lane-scope-guards", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
 ```
 
-
-## Findings
-
-OPEN rows only: a row a review persisted as fix-now work and no fold has closed
-yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
-by `review-change` and `triage-issue` — the writers the `review-findings` truth
-class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
-declares; this section is that ledger's collapsed carrier, never a second ledger,
-and no other writer touches it.
-
-The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
-`review-change` and `triage-issue`. A folded row leaves the table and becomes a
-`## Log` line, so this table never grows a history column.
-
-```text
-findings-table@1
-column | shape | what it holds
-id | F<n> | the stable finding id a fold and a log line cite
-target | S<n> · <file>:<line> | the requirement or the location the finding names
-axis | <axis> | the review axis that found it
-severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
-impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
-class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
-route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
-```
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -487,9 +379,6 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E11** — 2026-11-30, P6 settle — the push-range evolution-regression gate re-verified before first push — the `runner dimension-regression` route at `--base d5249674`, invoked as `bun packages/agentic-workflow/bin/agentic-workflow.mjs dimension-regression --base d5249674` (the local route — the `4.10.1` pin is registry-unpublished until merge, so `bunx` cannot resolve it and the fallback candidates wait on the same publish) · base 21 dimensions → head 21 dimensions, none dropped, 1 review surface in range — the first run's `refused` verdict was the gate demanding exactly this receipt (`missing-reverification-evidence`), which this line records; the re-run with the receipt in place returns `clean`. Same pre-push gate surfaced one designed maintenance: `scripts/findings-corpus.test.mjs`'s `reviewMarks` pin re-pinned 195 → 196 (leg 6's `R1` mark is the one grown row; `findings` 1193, `legacyLedgers` 56, `foldAnnotated` 229 all hold; re-measured at this head, exact-equal shape unchanged, provenance recorded beside the pin — the file's own re-pin precedents). Suite after the re-pin: 17 pass / 0 fail.
 - **P6** — 2026-11-30, release settle — the branch pushed and opened as [PR #775](https://github.com/gtrabanco/agentic-workflow/pull/775) against `main` (one PR for the unit, `.pi-web/` packets excluded); the roadmap row settled via the crate writer (`rowUpsert` CAS, revision `2df947c4` → `36d50a9e`, status `done · [#775](…)` — every other cell preserved; the first write replaced the whole row and was discarded for a full-row upsert, the writer's API takes the full row); the generated projection synced (`bun scripts/docs-generate.mjs` · verdict PASS) and `runner roadmap-settle` · PASS · 303 unit docs checked, 0 violations. The S3 premise-correction comment landed on #745 ([comment](https://github.com/gtrabanco/agentic-workflow/issues/745#issuecomment-7286870632), the D2 carrier) with the standing sign line. Unit complete: P1–P6 landed, ACs A1–A4 verified, R1 review established.
 
-## Next
-
-Nothing — the unit is delivered and awaiting the owner's PR #775 merge (the pre-push gate for it is green; `ROADMAP.md` line 230 now reads `done · [#775](https://github.com/gtrabanco/agentic-workflow/pull/775)`). Environment note for any future push on this tree: the crate package suite (and the local gate) pass only with the session's ambient `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` vars stripped (E9 — root cause, previously an unexplained nine-failure set).
 ## References
 
 - Issue: https://github.com/gtrabanco/agentic-workflow/issues/745 (`Closes #745`)

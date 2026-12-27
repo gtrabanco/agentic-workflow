@@ -15,10 +15,10 @@ roadmap_summary: Issue [#823](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -254,22 +254,6 @@ edit.)
   row spends lines from the `blockLines` budget the manifest declares; a later
   `AGENTS.md` edit re-pins that ceiling in the same change.
 
-## Applicable tests
-
-- `packages/agentic-workflow/test/review.topology.test.ts` — this unit's machine
-  half (red-first): the `topology` op against throwaway repositories, the
-  `standard`/`high`/`passive`/unrecorded cases, the verify-isolation row, the
-  absent-declaration fallback, the malformed-declaration fail-closed, and the
-  `unknown-op` membership.
-- `scripts/review-topology.test.mjs` — this unit's prose half: the
-  `review-topology@1` block's shape and its three tier rows, the independence
-  pins, the four prose pointers, the `AGENTS.md` registration row, and the
-  declaration's shape read from the tracked `catalog.json`.
-- The regression boundary: `packages/agentic-workflow/test/ceremony-review-due.test.mjs`
-  (the `review` object's other ops), `scripts/catalog.test.mjs` and
-  `scripts/activity-fusion.test.mjs` (the catalog's other keys), and the root
-  suite (`node scripts/run-root-suite.mjs`).
-
 ## Known pre-existing issues
 
 - **`scripts/lane-era-lineage.test.mjs` and the root suite's node leg
@@ -286,41 +270,6 @@ edit.)
   cell (does-not-affect).** `runner docs-generate` appends the missing row; the
   status cell stays owner-written, so this unit's row is left at the emitter's
   default and the PR-bound `done · [#N](…)` settle is a post-PR step.
-
-## Tasks
-
-- P1 — Cut the machine half's red suite as its own commit and observe it fail (validator: `bun test packages/agentic-workflow/test/review.topology.test.ts` exits non-zero, naming the missing `topology` op)
-  (Implements: S12, S2, S3, S7, S9, S10)
-  - Relevant files: packages/agentic-workflow/test/review.topology.test.ts
-- P2 — Cut the prose half's red suite as its own commit and observe it fail (validator: `bun test scripts/review-topology.test.mjs` exits non-zero, naming the missing `review-topology@1` block)
-  (Implements: S12, S6, S8, S11)
-  - Relevant files: scripts/review-topology.test.mjs
-- P3 — Declare the tier map in the catalog and read it through one ceremony op (validator: `bun test packages/agentic-workflow/test/review.topology.test.ts` exits 0)
-  (Implements: S3, S4, S7, S9, S10, S10a, S11, S12)
-  - Relevant files: packages/agentic-workflow/src/runner/catalog.json, packages/agentic-workflow/src/runner/ceremony/review.mjs
-- P4 — Rewrite the isolation rule onto the topology contract and register the block (validator: `bun test scripts/review-topology.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S6, S8, S9, S10a, S11)
-  - Relevant files: skills/review-change/SKILL.md, skills/review-change/references/REVIEW_PROCESS.md, skills/review-change/references/ADVERSARIAL_SETUP.md, skills/unit-lane/references/STEPS.md, AGENTS.md, docs/workflow/SKILLS.md
-- P5 — Ship the declared docs and repository state through their emitters (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 and `bun scripts/lint-changeset.mjs` exits 0)
-  (Implements: S5, S13, S11)
-  - Relevant files: .changeset/823-fused-inline-review.md, docs/ROADMAP.md, docs/workflow/GOLDEN_FIXTURE.md, docs/generated/, docs/features/823-fused-inline-review/SPEC.md
-- P6 — Verify every obligation in the foreground and close the ledger (validator: `bun test scripts/review-topology.test.mjs packages/agentic-workflow/test/review.topology.test.ts` exits 0 and `node scripts/run-root-suite.mjs` reds no suite outside `## Known pre-existing issues`)
-  (Implements: S1, S5, S12, S13)
-  - Relevant files: docs/features/823-fused-inline-review/SPEC.md, docs/features/823-fused-inline-review/planning-obligations.md
-
-Task order note: the tokens are dependency-topological — P1 and P2 (the pins
-that define the rules) precede P3 and P4 (the rules' carriers); P3 precedes P4
-because P4's prose pins read the contract id the catalog declares; P5's emitters
-validate landed bytes; P6 closes the ledger. Within the ready set {P1, P2} the
-smaller token ran first.
-
-### Planning evidence
-
-Owned by `planning-evidence.md` in this folder — never both.
-
-### Obligations
-
-Owned by `planning-obligations.md` in this folder — never both.
 
 ## Triaged steps
 
@@ -341,13 +290,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 The applied request substitutes for this step list: it runs the plan step's
 ledgers (§5) and the implementation inline (§4), and its §4 forbids the repo's
 own review machinery on this change.
-
-## Findings
-
-OPEN rows only; empty at cut.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -388,13 +330,6 @@ OPEN rows only; empty at cut.
 - **E17** — 2026-12-08, the review-dimension evolution gate over the push range · `runner dimension-regression --base origin/main` · the range touches 5 review surfaces (`skills/review-change/SKILL.md`, `references/REVIEW_PROCESS.md`, `references/ADVERSARIAL_SETUP.md`, `skills/unit-lane/references/STEPS.md`, `packages/agentic-workflow/src/runner/catalog.json`) · base 22 dimensions / head 22 dimensions · verdict `clean`: no dimension dropped, and this row is the re-verification evidence the gate requires of a range that touches a review surface.
 - **P6** — 2026-12-08, P6 executed — every obligation flipped on its own foreground run; the eight checks above plus `E11`–`E14` are the receipts.
 - **E18** — 2026-12-09, the correction batch the 2026-12-09 `EXTERNAL VERIFY` (external-verify.md, verdict NEEDS-DECISION) asked for, applied as one batch per §9 of the governing apply request. Blockers: B1 — `REVIEW_PROCESS.md` step 8's rewrite restored the base qualifier the fusion must not drop ("isolated — the classifier is not an axis finder: the *Session topology* rule composes the finder stage only and never moves it"), replacing the garbled sentence; B2 — `README.md`'s small-fleet paragraph now defers the review session count to the recorded tier (`review-topology@1`) instead of asserting "reviews isolated per axis"; B3 — `docs/workflow/REVIEW_AND_CLASSIFY.md`'s `/review-change` bullet now states the tier-composed topology instead of "each pass isolated by default"; B4 — `AC-S6`'s validator cell now cites the `'skills/review-*'` glob (the form O7 ran all along; the frozen cell's `'skills/review-*/references'` pathspec matched no file inside `references/`), and `AC-S11`'s cell now names the closed delivered set — the diff's `references/PORTABILITY.md` and the docs/state carriers — ending the S11 three-paths contradiction. Advisories folded into the same batch (same sibling class, cheap and safe): `SKILL.md` §Portability's "Keep reviewer contexts isolated." now names the receipt as the composition owner, and `PORTABILITY.md`'s "Default-pass topology" bullet covers the held-out axes and the non-finder stages the topology never moves. Both frozen cells amended here are acceptance-text amendments: the frontmatter `ac-hash` re-stamped from the re-frozen section (receipt below), disclosed rather than quiet. Advisory A4 (origin/main three commits past the merge-base) is untouched — integration is the owner's call, not this batch's. O7's validator cell corrected to the same glob (status stays `verified`, re-run below).
-
-## Next
-
-Hand the diff to the owner for the external verdict (the governing request's §8):
-the diff summary, the obligations ledger state, the verification block, the §7
-documentation state, and every failed/skipped/pending check. No self-approval,
-no claim of done before the owner's verdict.
 
 ## References
 

@@ -19,10 +19,10 @@ roadmap_summary: the roadmap edit surface gains its removal writer and the compo
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.2
-schema: @gtrabanco/agentic-workflow-schema@5.0.2
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
 ```
 
@@ -199,67 +199,11 @@ none
   writers over `writeShared`, and keeps `row-upsert`'s accepted status cell in
   agreement with the checker's grammar.
 
-## Applicable tests
-
-- `packages/agentic-workflow/test/edit.test.mjs` — the writer suite (removal,
-  duplicates, CAS, refusal boundaries).
-- `packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` — the ceremony
-  route over a throwaway repo (row-remove both arms, CAS, composed status
-  accepted, malformed refused).
-- `packages/pi-agentic-workflow/test/prompt-templates.test.mjs` — the portable
-  prompt contract's state-write markers.
-- `scripts/roadmap-settle.test.mjs` — the settle gate over the live index.
-
 ## Known pre-existing issues
 
 - `roadmap settle` calls the Features writer over mix rows and was already
   reported broken in #684 (`D3`/`D6`) — **does not affect this unit**: the
   settle route is not touched; `row-upsert` is the writer this issue names.
-
-## Tasks
-
-- P1 — Cut this unit doc, register the fix row and paste its triage block (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/926-roadmap-row-removal/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: docs/fix/926-roadmap-row-removal/SPEC.md, docs/ROADMAP.md
-- P2 — Land the frozen-failure cases alone and observe them red: row removal absent, composed status refused, no-writer prose markers (validator: `bun test packages/agentic-workflow/test/edit.test.mjs packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 1 naming the new cases)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/agentic-workflow/test/edit.test.mjs, packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs, packages/pi-agentic-workflow/test/prompt-templates.test.mjs
-- P3 — Implement the writers and the ceremony route: `rowRemove`, `fixRowRemove`, `row-remove`, composed done status, `--expect` (validator: `bun test packages/agentic-workflow/test/edit.test.mjs packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/agentic-workflow/src/edit/Roadmap.mjs, packages/agentic-workflow/src/runner/ceremony/roadmap.mjs
-- P4 — Ship documentation currency: README, skill/prompt/LOCAL_MODE prose, changeset (validator: `bun scripts/lint-changeset.mjs .changeset/roadmap-row-removal.md` exits 0 and `rg -c 'row-remove' packages/agentic-workflow/README.md` matches 1)
-  (Implements: S1, S2)
-  - Relevant files: packages/agentic-workflow/README.md, skills/aw-apply/SKILL.md, skills/aw-review/SKILL.md, docs/workflow/LOCAL_MODE.md, packages/pi-agentic-workflow/prompts/aw-apply.md, packages/pi-agentic-workflow/prompts/aw-review.md, .changeset/roadmap-row-removal.md
-- P5 — Verify, settle the unit row through the new writer and hand off (validator: `bun scripts/local-gate.mjs --skip-network --jobs 2` prints PASS)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: docs/ROADMAP.md, docs/generated/units.md, docs/fix/926-roadmap-row-removal/SPEC.md
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | `Roadmap.mjs` exposes `rowUpsert`, `annotate`, `fixRowUpsert`, `findRow`, `checkUnitDoc` and no removal function; `rg 'removeRow|deleteRow|rowRemove|dropRow' packages/agentic-workflow/src/edit/Roadmap.mjs` returns nothing | `packages/agentic-workflow/src/edit/Roadmap.mjs:177,518,744` | current at 72d17a928 | O1 |
-| PE-002 | repository | the ceremony status guard accepts only exact `ROADMAP_STATUSES` members, so `done · [#N](url)` fails `bad-status` before the writer runs | `packages/agentic-workflow/src/runner/ceremony/roadmap.mjs:24,93` | current at 72d17a928 | O2 |
-| PE-003 | repository | `checkUnitDoc` already accepts the composed settle cell: `statusToken` drops decoration and the `pr-url-unsettled` check demands `done · [#N](<same url>)` (backtick-tolerant) | `packages/agentic-workflow/src/edit/Roadmap.mjs:311,352,374` | current at 72d17a928 | O2 |
-| PE-004 | repository | `roadmap-settle` counts a fix doc with no active row as the index convention, naming "merged fixes leave the index by convention" | `packages/agentic-workflow/src/roadmap-settle/index.mjs:150,205` | current at 72d17a928 | O1 |
-| PE-005 | repository | five prose surfaces still assert a row removal has no writer or is routed (aw-apply, aw-review, LOCAL_MODE, two portable prompts), and the prompt test pins the `no writer` marker | `skills/aw-apply/SKILL.md:50`, `skills/aw-review/SKILL.md:112`, `docs/workflow/LOCAL_MODE.md:58`, `packages/pi-agentic-workflow/prompts/aw-apply.md:108`, `packages/pi-agentic-workflow/prompts/aw-review.md:46` | current at 72d17a928 | O4 |
-| PE-006 | repository | the two crate suites carry the existing writer and ceremony contracts that must stay green (edit.test.mjs, runner.ceremony-p1p2.test.mjs) and both runtimes are invoked by the package scripts | `packages/agentic-workflow/test/edit.test.mjs`, `packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs`, `packages/agentic-workflow/package.json` | current at 72d17a928 | O5 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1, S3 | `rowRemove`/`fixRowRemove` delete only keyed row lines over `writeShared`, remove duplicate-key rows, refuse an absent key as `invalid-document` with no byte moved, and refuse a stale `expected` as `stale-read` before mutation | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/edit.test.mjs` exits 0 | the red and green readouts in E lines | verified |
-| O2 | S2, S4 | `ceremony roadmap row-upsert` accepts a well-formed composed `done · [#N](url)` status on both arms so the checker's demanded state is expressible, refuses malformed cells as `bad-status`, and honours `--expect` | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 | the suite readout in an E line | verified |
-| O3 | S1, S3 | `ceremony roadmap row-remove --slug` keys like the upserts (NN for Features, issue for Fixes), removes duplicate-key rows, preserves all other bytes, accepts `--expect`, and refuses unknown slug/missing row without writing | P3 | P3 | execute-phase | `bun test packages/agentic-workflow/test/runner.ceremony-p1p2.test.mjs` exits 0 with the row-remove cases | the suite readout in an E line | verified |
-| O4 | S1, S2 | the crate README, aw-apply/aw-review skills, LOCAL_MODE and both portable prompts describe the row-remove writer and composed status instead of the superseded no-writer claim; the changeset lints clean | P4 | P4 | execute-phase | `bun scripts/lint-changeset.mjs .changeset/roadmap-row-removal.md` exits 0 AND `rg -c 'row-remove' packages/agentic-workflow/README.md` matches 1 | the lint and README match in E lines | verified |
-| O5 | S1, S2 | no regression: both crate runtimes and the root suite stay green, the live index settles green and the projection is current | P5 | P5 | execute-phase | `bun scripts/local-gate.mjs --skip-network --jobs 2` prints PASS AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap-settle` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the gate, settle and projection readouts in E lines | verified |
 
 ## Triaged steps
 
@@ -275,14 +219,6 @@ relay: bootstrap-needed — no packet at .agentic-workflow/relays/926-roadmap-ro
 relay-seam: ask (relay.seam; absent = ask) — the question stays open
 relay-next: create .agentic-workflow/relays/926-roadmap-row-removal/ (charter → docs/fix/926-roadmap-row-removal/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 926-roadmap-row-removal P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/926-roadmap-row-removal/status.md then dispatch_relay(packet: ".agentic-workflow/relays/926-roadmap-row-removal", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
 ```
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`); the owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -322,10 +258,6 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **G1** — 2026-12-14, `bun scripts/local-gate.mjs --skip-network --jobs 2` at `edcc1e90b` · exit 0 · `local-gate: PASS — 18 step(s) in 620s`.
 - **G2** — 2026-12-14, pre-push offline gate on first push at `edcc1e90b` · exit 0 · `local-gate: PASS — 21 step(s) in 1091s`.
 - **E7** — 2026-12-14, live settlement through the new writer: `roadmap read docs/ROADMAP.md --nn 926` revision `6dcd0452…` then `ceremony roadmap row-upsert --slug 926-roadmap-row-removal --status 'done · [#977](https://github.com/gtrabanco/agentic-workflow/pull/977)' --expect 6dcd0452…` · exit 0 · `upserted: true`; `docs-generate` · exit 0 · `verdict: PASS`; `docs-generate --check` · exit 0 · `verdict: PASS`; `roadmap-settle` · exit 0 · 365 unit docs checked · `verdict: PASS` · `violations: 0` — justifies: the composed done cell and CAS work on the live index and the projection stays current (use-case, contract).
-
-## Next
-
-Owner external verification of PR [#977](https://github.com/gtrabanco/agentic-workflow/pull/977) (open, not merged; no self-approval).
 
 ## References
 

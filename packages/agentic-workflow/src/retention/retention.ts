@@ -283,29 +283,46 @@ export function settleUnitDoc(text: string, { settledAt = new Date().toISOString
 
   const { preamble, sections } = splitSections(text);
   const removed: string[] = [];
-  const kept: Section[] = [];
-  let logIndex = -1;
-  sections.forEach((section, index) => {
+  let logRaw: string | null = null;
+  const extras: Section[] = [];
+  sections.forEach((section) => {
     if (SETTLED_TRIM_SECTIONS.includes(section.heading) || section.heading === SETTLED_EVIDENCE_SECTION) {
       removed.push(section.heading);
       return;
     }
-    if (section.heading === "Log") logIndex = kept.length;
-    kept.push(section);
+    if (section.heading === "Log") logRaw = section.raw;
+    else extras.push(section);
   });
   // `## Log` is a required section of the full carrier, so a document missing it
   // already failed the carrier derivation above; the guard keeps the projection
   // total if the shape table ever loosens that.
-  if (logIndex === -1) return fail("no-log-section");
+  if (logRaw === null) return fail("no-log-section");
   const evidence = sections.find((section) => section.heading === SETTLED_EVIDENCE_SECTION);
-  if (evidence !== undefined && logIndex !== -1) {
-    kept[logIndex] = {
-      ...kept[logIndex],
-      raw: appendToSection(kept[logIndex].raw, evidenceDigestLine(evidence.raw, { settledAt })),
-    };
+  if (evidence !== undefined) {
+    logRaw = appendToSection(logRaw, evidenceDigestLine(evidence.raw, { settledAt }));
   }
 
-  const body = `${preamble}${kept.map((section) => section.raw).join("")}`;
+  // The settled carrier's canonical order (order-coupling fix, 2026-12-26): the
+  // settled verifier resolves the carrier by headings and refuses a required section
+  // out of the settled sequence, so the writer — not the reader — aligns the body it
+  // emits. Required sections re-emit in `UNIT_DOC_SETTLED_SECTIONS` order; a section
+  // no accepted carrier requires (Surfaces, Risk tier, Triaged steps, …) follows the
+  // required block in its own original relative order. The projection stays a carrier
+  // change, never a content rewrite: every section's bytes survive untouched.
+  const byHeading = new Map(extras.map((section) => [section.heading, section]));
+  const orderedRequired: Section[] = [];
+  for (const heading of UNIT_DOC_SETTLED_SECTIONS) {
+    if (heading === "Log") {
+      orderedRequired.push({ heading, raw: logRaw });
+      continue;
+    }
+    const section = byHeading.get(heading);
+    if (section !== undefined) {
+      orderedRequired.push(section);
+      byHeading.delete(heading);
+    }
+  }
+  const body = `${preamble}${[...orderedRequired, ...byHeading.values()].map((section) => section.raw).join("")}`;
   // The projection must satisfy the settled carrier before a stamp is written:
   // a document missing one of its sections would be stamped with a format its
   // own headings deny, which is exactly the half state the validator refuses.

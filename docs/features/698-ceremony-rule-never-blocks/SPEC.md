@@ -13,10 +13,10 @@ ac-hash: 8b4c0e9af8366483a50cc0d7606fa52d0f31fbe3e1c4290149e0c7f389d0eb5b
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -217,33 +217,6 @@ none.
   `CEREMONY_BOOKKEEPING_*` in `scope-manifest`, and its own suite proves the
   class name, so the next carrier is a one-file change with a red test.
 
-## Applicable tests
-
-- `bun test scripts/repair-receipt.test.mjs` — the new runtime: marker grammar,
-  route derivation, every currency condition and its failing counterpart (red
-  first, its own commit).
-- `bun test scripts/audit-pr-receipt.test.mjs` — repair currency on the review
-  gate and the gate-receipt gate, and the BLOCKED receipt.
-- `bun test scripts/review-receipt.test.mjs` — the non-pass markers and the
-  repair-currency branch in `verify`.
-- `bun test scripts/scope-manifest.test.mjs` — the ceremony-bookkeeping matcher
-  and the untouched scope digest.
-- `bun test packages/agentic-workflow/test/runner.ceremony-findings.test.mjs` —
-  the `workflow` class write-time refusal.
-- `bun test scripts/vocabulary-parity.test.mjs` and
-  `bun test scripts/vocabulary-probe.test.mjs` — the published set and every
-  mirror.
-- `bun test packages/agentic-workflow/test/cli.surface.test.mjs` — the help
-  registry, the usage line and the README rows for the new command.
-- `bun test scripts/pre-execution-quality.test.mjs` — the regenerated
-  pre-execution schema projections.
-- `bun scripts/check-skill-context.mjs`, `bun scripts/skill-lint.mjs`,
-  `bun test scripts/normative-drift.test.mjs`,
-  `bun test scripts/prose-gate-inventory.test.mjs` — the prose budgets and the
-  drift gates the changed pages belong to.
-- `bun scripts/run-root-suite.mjs` and
-  `bun run --cwd packages/agentic-workflow test` — the two gates.
-
 ## Known pre-existing issues
 
 - **The risk-tier classifier escalates every edit to
@@ -264,33 +237,6 @@ none.
   invocations in the verification block, and a zero-case report is named there
   rather than counted as green.
 
-## Tasks
-
-- P1 — Cut the unit doc, the two standalone ledgers, the decisions and known-issues carriers; register the roadmap row through its writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/698-ceremony-rule-never-blocks/SPEC.md --no-git` exits 0)
-  (Implements: S1, S8, S9)
-  - Relevant files: docs/features/698-ceremony-rule-never-blocks/SPEC.md, docs/features/698-ceremony-rule-never-blocks/planning-evidence.md, docs/features/698-ceremony-rule-never-blocks/planning-obligations.md, docs/features/698-ceremony-rule-never-blocks/decisions.md, docs/features/698-ceremony-rule-never-blocks/known-issues.md, docs/ROADMAP.md
-- P2 — RED: the `repair-receipt` suite lands alone and is observed failing on the absent module (validator: `bun test scripts/repair-receipt.test.mjs` exits 1 with the module-resolution failure recorded as an `E` line)
-  (Implements: S4, S6, S9)
-  - Relevant files: scripts/repair-receipt.test.mjs
-- P3 — The `workflow` class: one schema token, its four mirrors, and the findings writer's report-only refusal (validator: `bun test packages/agentic-workflow/test/runner.ceremony-findings.test.mjs` exits 0 AND `bun test scripts/vocabulary-parity.test.mjs` exits 0)
-  (Implements: S3, S8)
-  - Relevant files: packages/agentic-workflow-schema/src/pre-execution-contract.ts, packages/agentic-workflow-schema/README.md, packages/agentic-workflow/src/runner/ceremony/findings.mjs, packages/agentic-workflow/src/runner/ceremony/review.mjs, skills/review-implementation/references/CLASSIFY.md, skills/pre-execution-review/references/POLICY.md, skills/pre-execution-review/references/LEDGERS.md, docs/fix/_TEMPLATE/SPEC.md, docs/features/_TEMPLATE/SPEC.md, template/docs/fix/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md, packages/agentic-workflow/test/runner.ceremony-findings.test.mjs
-- P4 — The runtime and its command: marker grammar, route derivation, currency judge, CLI, help and README rows (validator: `bun test scripts/repair-receipt.test.mjs` exits 0)
-  (Implements: S4, S6)
-  - Relevant files: packages/agentic-workflow/src/repair-receipt/index.mjs, scripts/repair-receipt.mjs, packages/agentic-workflow/src/runner/cli.mjs, packages/agentic-workflow/src/runner/help.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md
-- P5 — The ceremony-bookkeeping class in the scope manifest and the repair receipt's delta derivation (validator: `bun test scripts/scope-manifest.test.mjs` exits 0 AND `bun test scripts/repair-receipt.test.mjs` exits 0)
-  (Implements: S4, S6)
-  - Relevant files: packages/agentic-workflow/src/scope-manifest/index.mjs, packages/agentic-workflow/src/repair-receipt/index.mjs, scripts/scope-manifest.test.mjs
-- P6 — The consumers: audit-pr currency, the BLOCKED receipt, and the review non-pass receipt (validator: `bun test scripts/audit-pr-receipt.test.mjs` exits 0 AND `bun test scripts/review-receipt.test.mjs` exits 0)
-  (Implements: S2, S5, S7)
-  - Relevant files: packages/agentic-workflow/src/audit-pr-gate/index.mjs, packages/agentic-workflow/src/review-receipt/index.mjs, scripts/audit-pr-receipt.test.mjs, scripts/review-receipt.test.mjs
-- P7 — The skills: the fold's emit command and emission order, audit-pr's currency and blocked receipt, review-change's non-pass receipt, the advisory (validator: `rg -n 'RE-REVIEW-SKIPPED' skills/fold-findings/SKILL.md skills/audit-pr/references/03_AUDIT_PROCESS.md` matches both files AND `bun scripts/check-skill-context.mjs` exits 0)
-  (Implements: S5, S6, S7, S8, S9)
-  - Relevant files: skills/fold-findings/SKILL.md, skills/fold-findings/references/FOLD_PROCESS.md, skills/audit-pr/SKILL.md, skills/audit-pr/references/03_AUDIT_PROCESS.md, skills/review-change/references/PERSIST_AND_DECIDE.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P8 — State, release intent, and the verification block (validator: `bun scripts/lint-changeset.mjs` exits 0 AND `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9)
-  - Relevant files: .changeset/698-ceremony-rule-never-blocks.md, docs/ROADMAP.md, docs/generated, .agentic-workflow/journal, docs/features/698-ceremony-rule-never-blocks/planning-obligations.md
-
 ## Triaged steps
 
 `runner unit-route --triage 698` at the cut head, verbatim:
@@ -307,11 +253,6 @@ relay-next: create .pi-web/relays/698-ceremony-rule-never-blocks/ (charter → d
 
 The `review` step is replaced by the operator's external verification (S1), and
 the `release` step is the changeset that ships with the code.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -379,12 +320,6 @@ the `release` step is the changeset that ships with the code.
 - **E23** — 2026-11-26, the owner-ordered main integration (`ea7371897`, forward merge, no rebase, no force — `chore(698): integrate main into the branch`): the only content conflict was `docs/ROADMAP.md`, refused fail-closed by the shared-doc driver on the pre-existing duplicate key 98 (present at the merge-base on every side) — resolved through `roadmap rowUpsert` with `--expect` CAS over main's version, proven a pure union (vs theirs: only row 698's two stale `idea` rows replaced by our one `done · [#725]`; vs ours: main's rows 728/727/722, 719 `done`, fixes #729/#726), then `docs-generate` re-emitted `docs/generated/units.md` and the budgets merged as the declared union (`--routes` · 14 routes PASS). The gate then went red on `scripts/findings-corpus.test.mjs`, proven **base-present, never integration-caused**: `buildCorpus` over a `git archive origin/main` copy answers 1178 findings / 177 review marks while main's own frozen asserts read 1173 / 176 (origin/main's tip is red on its own), the merged tree answers the identical 1178 / 177 (the merge contributed zero rows), and our pre-merge tree answered its frozen 1166 / 174 green. Repaired by the documented re-freeze (fix/701 / fix/693 pattern; `decisions.md` path-protection justification recorded): counts re-pinned to the tree with dated provenance comments for feature 719's late `F9`–`F13` rows and `R3`, exact equality kept, no assertion relaxed — `bun test scripts/findings-corpus.test.mjs` · 17 pass / 0 fail, `node --test` same. Final integrated gate: `env -u AGENTIC_WORKFLOW_SKILLS_ROOT bun scripts/local-gate.mjs --jobs 3` · exit 0 · `local-gate: PASS — 20 step(s) in 461s`.
 
 - **E22** — 2026-11-26, the second external-verify correction batch (verdict `NEEDS-DECISION (2 open: B1, B2)`, base `207147ff1` · head `ff17f65ef`): one batch, S1–S4 (triage → fix → differential loop → full-symbol sweep). §2 corpus red before the fix: `rg 'missing or stale receipt routed to|absent/stale →|receipt absent/stale ──▶|missing/stale one became a blocker|voids the receipt →' skills/audit-pr/SKILL.md` → 8 sites (`:31` intro, `:63` Turn-contract line, `:92-93` when-to-use, `:141-142` receipt-gate absent, `:153-155` stale-voids, `:159` never-compose, `:217` relationship diagram, `:226-228` done-when); the same sweep over `README.md`, `docs/workflow/SKILLS.md`, `docs/workflow/WORKFLOW_INVARIANTS.md` → 3 index/invariant rows; `rg 'posts the SHA-bound \`merge-ready\` marker once' packages/agentic-workflow/README.md` → 1 clause (A1). Every statement of the `missing/stale → /review-change` rule now carries the repair-currency exception (03 step 1), the SKILLS row names the verdict receipt (`merge-ready`/`blocked`), and the crate README names both markers. No O-row flipped — no O-validator reads the four files — statuses stay `verified`. S3 loop caught one breakage: the additions blew `audit-pr:feature/fix` route ceilings (`12016 < 12148` est, `720 < 726` lines) — re-based through `runner budgets` with the growth source declared in both routes, validated on a `mktemp` copy first (exactly the 12 ceiling/growth-source lines moved; live receipts `08ae2c66 → 83e68bba → 9f4db3b2`, byte-identical to scratch). Foreground re-runs: `check-skill-context` · exit 0 · 33 skills; `--routes` · exit 0 · 14 routes; `--documents` · exit 0 · 7 documents; `skill-lint` · PASS; `normative-drift` 24/0; `prose-gate-inventory` 22/0; `invocation-drift` 13/0; `turn-contract-grammar` 52/0; `promise-coherence` 37/0; `check-skill-context.test` 1/0; `cli.surface` 12/0; stability sweep `posts nothing|post no receipt|BLOCKED → no comment|marker marker|the typed the` over `skills/ packages/ template/ docs/workflow/` · no match. A2 (host state) and A3 (allowlist re-basis, owner's call) untouched by design; B3 was the verify run's disclosed-cleaned probe incident.
-
-## Next
-
-`→ Next: /aw-local-review` on the handed-off diff (S1's workflow: the operator is
-the external verifier; no review pack runs on this change). The PR is
-[#725](https://github.com/gtrabanco/agentic-workflow/pull/725) (`Closes #698`).
 
 ## References
 

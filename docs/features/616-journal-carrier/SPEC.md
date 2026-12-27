@@ -14,10 +14,10 @@ roadmap_summary: Issue [#616](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -161,19 +161,6 @@ row here is offered at close.
   (mechanical), so a renderer change reddens the journal carrier before an audit
   reads a silently different journal.
 
-## Applicable tests
-
-- `bun test scripts/journal-corpus.test.mjs` — the reader, the join, the three
-  signals, the attribution, the dedup cardinality, determinism, the absent
-  carriers, the seeded/clean fixture and the prose pins.
-- `bun test scripts/dimension-regression.test.mjs` — the frozen dimension set at
-  the live tree plus the gate's existing vectors.
-- `bun test scripts/normative-drift.test.mjs`, `bun scripts/prose-gate-inventory.mjs`,
-  `bun scripts/check-skill-context.mjs --documents` — registration and budgets.
-- `bun test scripts/structural-sibling-pins.test.mjs` — the heading-reader
-  allowlist, which this reader joins with its reason.
-- `bun scripts/run-root-suite.mjs` — the whole root suite at the handoff head.
-
 ## Known pre-existing issues
 
 - **The aggregated journal carries two heading stamp shapes and one malformed
@@ -196,37 +183,6 @@ row here is offered at close.
   recorded as a `justification` in `decisions.md` and named in the handoff; no
   assertion is relaxed, skipped or narrowed.
 
-## Tasks
-
-- P1 — Cut the unit doc, both planning ledgers, the decisions record and the roadmap row.
-  (validator: `bun test scripts/unit-doc-contract.test.mjs` exits 0)
-  (Implements: S1)
-  - Relevant files: docs/features/616-journal-carrier/SPEC.md, docs/features/616-journal-carrier/planning-evidence.md, docs/features/616-journal-carrier/planning-obligations.md, docs/features/616-journal-carrier/decisions.md, docs/ROADMAP.md
-- P2 — Land the carrier's suite alone, observed failing on the missing module and the missing fixture builder (the red commit).
-  (validator: `bun test scripts/journal-corpus.test.mjs` exits 1, naming the missing `scripts/journal-corpus.mjs`)
-  (Implements: S2, S3, S4, S6)
-  - Relevant files: scripts/journal-corpus.test.mjs
-- P3 — Implement the reader, the fixture builder and the shared phase-destination export; every carrier case green.
-  (validator: `bun test scripts/journal-corpus.test.mjs` exits 0)
-  (Implements: S2, S4, S6, S7)
-  - Relevant files: scripts/journal-corpus.mjs, scripts/product-audit-journal-fixture.mjs, scripts/findings-corpus.mjs, scripts/structural-sibling-pins.mjs
-- P4 — Write the dimension and its consuming step; register the block grammar; claim it in the gate inventory; re-pin both budgets.
-  (validator: `bun scripts/prose-gate-inventory.mjs` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0 and `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S3, S4)
-  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md, skills/product-audit/references/AUDIT_PROCESS.md, AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P5 — Extend the evolution gate's frozen dimension set and re-run every dimension: the new row is present and the prior set is intact.
-  (validator: `bun test scripts/dimension-regression.test.mjs` exits 0 and `bun scripts/dimension-regression.mjs --base origin/main` exits 0)
-  (Implements: S5)
-  - Relevant files: scripts/dimension-regression.test.mjs, scripts/dimension-regression.mjs
-- P6 — Close the documentation and state: changeset, regenerated projection, settled roadmap row, the session entry as a journal fragment, every obligation verified.
-  (validator: `bun scripts/lint-changeset.mjs .changeset/616-journal-carrier.md` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S1)
-  - Relevant files: .changeset/616-journal-carrier.md, docs/generated/, docs/ROADMAP.md, .agentic-workflow/journal/
-
-The planning ledgers live beside this file, for a medium unit:
-[planning-evidence.md](planning-evidence.md) and
-[planning-obligations.md](planning-obligations.md).
-
 ## Triaged steps
 
 Cut by hand, because the owner's local workflow replaces the lane's plan step
@@ -241,11 +197,6 @@ Skipped: none
 Budget: strong
 Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -402,13 +353,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   'writeFileSync|appendFileSync|mkdirSync' scripts/journal-corpus.mjs` matches
   nothing (exit 1), and `rg -c 'from "\./findings-corpus\.mjs"'
   scripts/journal-corpus.mjs` matches 1.
-
-## Next
-
-Owner verdict on the diff. Two items are the owner's, not an agent's: approve the
-one protected-path assertion (`Journal signals` in
-`scripts/dimension-regression.test.mjs`'s frozen set, recorded in
-`decisions.md`) and open the PR that closes #616.
 
 ## References
 

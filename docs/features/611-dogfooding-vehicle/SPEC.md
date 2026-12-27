@@ -12,10 +12,10 @@ roadmap_summary: Issue [#611](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -128,15 +128,6 @@ decided in `D1` below, not deferred.
   `unreachable` stays reserved for an armed path that does not exist (D2;
   re-worded by the 2026-11-18 correction batch — L2). Binds CI-less checkouts.
 
-## Applicable tests
-
-- `scripts/setup-env.test.mjs` — the arming, idempotency and `--check` cases (plus every pre-existing case, unchanged).
-- `packages/agentic-workflow/test/doctor.vehicle.test.mjs` — evidence, statuses, the setup-state decision table.
-- `packages/agentic-workflow/test/doctor.inventory.test.mjs` — the documented row ↔ probe pair.
-- `packages/agentic-workflow/test/doctor.checks.test.mjs` — the envelope over a healthy host stays green with the new row.
-- `scripts/triage-setup-defect.test.mjs` — the triage route's prose ↔ decision parity.
-- `scripts/prose-gate-inventory.test.mjs`, `scripts/normative-drift.test.mjs` — surface registration and pin coherence.
-
 ## Known pre-existing issues
 
 - `docs/features/610-shell-tool-choice-enforcement/` is in progress on another
@@ -154,45 +145,6 @@ decided in `D1` below, not deferred.
   without editing history. Re-trigger condition: a future unit that needs the
   live count to be prose-visible pins it in `rendered-facts@1` first.
 
-## Tasks
-
-- P1 — Freeze this unit doc and its planning ledgers (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/611-dogfooding-vehicle/SPEC.md` exits 0)
-  (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: docs/features/611-dogfooding-vehicle/SPEC.md, docs/features/611-dogfooding-vehicle/planning-evidence.md, docs/features/611-dogfooding-vehicle/planning-obligations.md
-- P2 — RED: the three suites land first and fail on the missing module, the missing row and the missing block (validator: `bun test packages/agentic-workflow/test/doctor.vehicle.test.mjs` exits 1)
-  (Implements: S1, S2, S3)
-  - Relevant files: packages/agentic-workflow/test/doctor.vehicle.test.mjs, scripts/setup-env.test.mjs, scripts/triage-setup-defect.test.mjs
-- P3 — The vehicle module, the doctor row and its documented inventory row (validator: `bun test packages/agentic-workflow/test/doctor.vehicle.test.mjs packages/agentic-workflow/test/doctor.inventory.test.mjs packages/agentic-workflow/test/doctor.checks.test.mjs` exits 0)
-  (Implements: S2)
-  - Relevant files: packages/agentic-workflow/src/doctor/vehicle.mjs, packages/agentic-workflow/src/doctor/checks.mjs, packages/agentic-workflow/README.md
-- P4 — `setup-env.mjs` arms the vehicle and verifies it read-only, consuming the same module (validator: `bun test scripts/setup-env.test.mjs` exits 0)
-  (Implements: S1)
-  - Relevant files: scripts/setup-env.mjs, scripts/setup-env.test.mjs, **/.gitignore
-- P5 — The triage setup-defect route and its parity pin (validator: `bun test scripts/triage-setup-defect.test.mjs` exits 0)
-  (Implements: S3)
-  - Relevant files: skills/triage-issue/references/ISSUE_PROCESS.md, scripts/triage-setup-defect.test.mjs
-- P6 — Docs currency, the surface registration and the roadmap cell (validator: `bun test scripts/prose-gate-inventory.test.mjs scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S4, S5)
-  - Relevant files: docs/workflow/SETUP.md, skills/runner-contract/references/RUNNER.md, AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/ROADMAP.md
-- P7 — Verification: the crate suite, the root gate and the differential pass (validator: `bun scripts/run-root-suite.mjs` exits 0 and `cd packages/agentic-workflow && bun run test` exits 0)
-  (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: docs/features/611-dogfooding-vehicle/SPEC.md, docs/features/611-dogfooding-vehicle/planning-obligations.md
-- P8 — Correction batch on the 2026-11-18 external verify: the rendered row instruction prints once, and the frozen record states the shipped vehicle-status precedence (validator: `bun test packages/agentic-workflow/test/doctor.vehicle.test.mjs` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/611-dogfooding-vehicle/SPEC.md` exits 0)
-  (Implements: S2)
-  - Relevant files: packages/agentic-workflow/src/doctor/doctor.mjs, packages/agentic-workflow/src/doctor/vehicle.mjs, docs/features/611-dogfooding-vehicle/SPEC.md, docs/features/611-dogfooding-vehicle/planning-obligations.md, docs/features/611-dogfooding-vehicle/planning-evidence.md
-
-### Planning evidence
-
-This is an M unit, so the ledger lives in
-[planning-evidence.md](planning-evidence.md) — this section names it and never
-embeds a second copy.
-
-### Obligations
-
-This is an M unit, so the ledger lives in
-[planning-obligations.md](planning-obligations.md) — this section names it and
-never embeds a second copy.
-
 ## Triaged steps
 
 The owner's local apply order (§5 of the request) substitutes for the lane's plan
@@ -208,11 +160,6 @@ Skipped: none
 Budget: strong
 Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -274,12 +221,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 - **E21** — 2026-11-18, the B1 re-read after the re-word: `rg -n "cannot see any canary tag reports" docs/features/611-dogfooding-vehicle/` matches only the receipt's historical quotations of the pre-fix lines (and this line) — none of the four record spots; the receipt's probes re-run green (armed + no local tags → `ok` with the fetch advisory; unset + no tags → `unarmed` with the fetch-and-arm instruction); O10's invariant and its own F3 evidence now agree; `phase-lint docs/features/611-dogfooding-vehicle/SPEC.md` exits 0 (P1–P8, verdict PASS).
 
 - **V1** — 2026-11-18, recheck of the 2026-11-18 external verify's findings (§9): B1 — the four spots re-worded (the S2 criterion, Future cost, O10's first clause, PE-012) plus the `vehicle.mjs` header comment, validator `bun test packages/agentic-workflow/test/doctor.vehicle.test.mjs` exit 0; A1 — the rendered instruction prints once (the `git-hooks` row included), same validator exit 0. No new finding.
-
-## Next
-
-The owner's external verdict on this handoff — the unit doc, the obligation ledger
-(14/14 verified, including the correction batch's O14) and the diff are the pack;
-the merge and any published canary cut are the owner's.
 
 ## References
 

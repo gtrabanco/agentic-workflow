@@ -1,0 +1,13 @@
+{
+  "after": "7b00d042fd98780a82fd45e56d845669c14a614f",
+  "before": "3745fca32519fffaba88596899ec0893500238d5",
+  "contract": "corpus-delta@1",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "event": "review",
+  "rationale": "Leg 6 ran the coherence review at the reviewed head f49969aaa (cycle 1): it recorded the R1/V1 review+verification marks in docs/fix/1129-telemetry-session-row-pingpong/SPEC.md's ## Log (reviewMarks +1) and left the ## Findings table untouched (findings 0 - the tables came back empty, no fix-now row). The link commit that lands the R1 line is 7b00d042f itself - the G3 producer receipt (gate-receipt@1, 21/21) was re-run right before the record.",
+  "rowDigests": [],
+  "unit": "1129-telemetry-session-row-pingpong"
+}

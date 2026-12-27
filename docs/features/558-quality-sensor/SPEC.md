@@ -10,10 +10,10 @@ roadmap_summary: Issue [#565](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -165,19 +165,6 @@ none — nothing was deferred.
   and false-negative shapes; anyone tightening them amends the definitions' one home
   and the metrics' confidence rule in the same change — binds the next author.
 
-## Applicable tests
-
-| Suite | Covers |
-|---|---|
-| `bun test packages/agentic-workflow-schema/test/quality-metrics.test.mjs` | the closed core, the vocabularies, the window rules, the confidence/value pairing, and validator ↔ JSON Schema agreement |
-| `bun test packages/agentic-workflow/test/quality-metrics.collect.test.mjs` | every metric's formula over fixture git/forge/corpus sources, the degradation matrix, and determinism |
-| `bun test packages/agentic-workflow/test/quality-metrics.cli.test.mjs` | dispatch, `--window`/`--until`/`--out`/`--repo`, refusals, read-only, stderr-only feedback, exit codes |
-| `bun test packages/agentic-workflow/test/cli.surface.test.mjs` | the bin's usage line, the crate README's usage line and the Commands row agree |
-| `bun test scripts/normative-drift.test.mjs` | the three registered surfaces resolve, and the guided vocabularies carry one declaration |
-| `bun scripts/prose-gate-inventory.mjs` | the gate inventory claims every registered surface |
-| `bun scripts/check-skill-context.mjs --documents` | the guide's budgets and its exact machine-region pin |
-| `bun scripts/local-gate.mjs --skip-network` | no existing suite regressed |
-
 ## Known pre-existing issues
 
 - The agentic-workflow checkout used as the pilot is a **shallow clone**
@@ -198,56 +185,6 @@ none — nothing was deferred.
   **Does not affect this unit** — the command it exercises is `workflow-status`,
   which this change does not touch.
 
-## Tasks
-
-- P1 — Publish the `quality-metrics@1` contract: closed vocabularies, the document types and the dependency-free validator, re-exported from the package index (validator: `cd packages/agentic-workflow-schema && bun run test` exits 0)
-  (Implements: S7, S9, S13)
-  - Relevant files: packages/agentic-workflow-schema/src/quality-metrics.ts, packages/agentic-workflow-schema/src/index.ts, packages/agentic-workflow-schema/test/quality-metrics.test.mjs
-- P2 — Publish the JSON Schema projection and pin schema ↔ validator agreement under strict Ajv (validator: `cd packages/agentic-workflow-schema && bun test test/quality-metrics.test.mjs` exits 0 with the agreement cases)
-  (Implements: S9, S13)
-  - Relevant files: packages/agentic-workflow-schema/quality-metrics.schema.json, packages/agentic-workflow-schema/package.json
-- P3 — Collect every metric from git, forge and the findings corpus behind injected sources, with the declared failure states (validator: `cd packages/agentic-workflow && bun test test/quality-metrics.collect.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S7, S12)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/quality-metrics.mjs, packages/agentic-workflow/test/quality-metrics.collect.test.mjs
-- P4 — Dispatch the CLI: `--window`/`--until`/`--repo`/`--out`, the refusal contract and the read-only invariant (validator: `cd packages/agentic-workflow && bun test test/quality-metrics.cli.test.mjs` exits 0)
-  (Implements: S6, S9, S10)
-  - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/src/runner/cli.mjs, packages/agentic-workflow/test/quality-metrics.cli.test.mjs
-- P5 — Document the metric definitions and the envelope grammar in the crate README (validator: `cd packages/agentic-workflow && bun test test/cli.surface.test.mjs` exits 0)
-  (Implements: S8, S9)
-  - Relevant files: packages/agentic-workflow/README.md
-- P6 — Register the three normative surfaces and move the guide's machine-region pin with a declared growth source (validator: `bun test scripts/normative-drift.test.mjs` exits 0 and `bun scripts/prose-gate-inventory.mjs` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0)
-  (Implements: S13)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P7 — Pilot on this repository and reconcile the numbers by hand once (validator: `node packages/agentic-workflow/bin/agentic-workflow.mjs quality-metrics --window 90` exits 0 and its stdout validates against the published contract)
-  (Implements: S11)
-- P8 — Close the unit: re-classify the tier over the real diff, settle the roadmap row, ship the changeset and the session log, run the whole gate (validator: `bun scripts/local-gate.mjs --skip-network` exits 0)
-  (Implements: S11, S13)
-- P9 — Land the owner-routed budget fix: the allowlist entry for the load-inflated sensor suite plus the pin that keeps it declared (validator: `bun test scripts/run-root-suite.test.mjs` exits 0 with the declared-budget case, and `bun scripts/run-root-suite.mjs scripts/next-step-ranking.test.mjs` exits 0)
-  (Implements: S14)
-  - Relevant files: scripts/test-timeout-allowlist.json, scripts/run-root-suite.test.mjs
-- P10 — Land the owner-routed hermetic fix: the boundary scrub gains the ambient trace variables at every entry point that spawns suites (validator: `bun test scripts/git-env.test.mjs` exits 0 with the trace cases, and `GIT_TRACE=1 cd packages/agentic-workflow && bun test test/feedback.test.mjs` exits 0)
-  (Implements: S15)
-  - Relevant files: scripts/git-env.mjs, scripts/test-preload.mjs, scripts/local-gate.mjs, scripts/run-root-suite.mjs, scripts/git-env.test.mjs
-
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line.
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-Frozen in `planning-evidence.md` beside this document — the M/L home, so the ledger
-is never embedded twice.
-
-### Obligations
-
-Frozen in `planning-obligations.md` beside this document. Every row flips to
-`verified` only after its validator ran in the foreground.
-
 ## Triaged steps
 
 > Produced by `node packages/agentic-workflow/bin/agentic-workflow.mjs unit-route --triage 558-quality-sensor` at the cut; the lane never re-derives it. The pi-web relay addendum that follows the block in a pi-web session is omitted: it describes a transport, not a step.
@@ -259,11 +196,6 @@ Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: st
 Skipped: none
 Budget: strong
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -523,12 +455,6 @@ P | P<n> | a phase's progress — what was done and the commit
   pi-node-compat 34s); the four network steps are skipped and reported as
   skipped, not passed: `workspace-install`, `pi-compat-guard`,
   `dependency-pin-gate`, `dependency-advisories`.
-
-## Next
-
-Hand the diff to the owner. Nothing in this unit is left to open a follow-up for:
-the six rows, the CLI, the definitions, the registration and the pilot all ship
-here. The only open items are the owner's verdict and the PR itself.
 
 ## References
 

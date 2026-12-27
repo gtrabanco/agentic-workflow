@@ -15,10 +15,10 @@ ac-hash: 30877bc4e60f3f5372aabd9259b0f92be3c15d77d8bf466e6f3b85a02e12659d
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"2026-12-09"},"reasoning_effort":"high"}
 ```
 
@@ -206,19 +206,6 @@ Standing obligations this fix imposes on future work:
   future editor — the page is the owner of the contract, the other two cite it
   (`IR11`).
 
-## Applicable tests
-
-- `packages/pi-agentic-workflow/test/prompt-templates.test.mjs` — new; the
-  installable-surface half (`S2`).
-- `packages/pi-agentic-workflow/test/alias-coverage.test.mjs` — extended; the
-  README-shows-what-ships pin (`S2`).
-- `scripts/contributor-route.test.mjs` — new; the repo-doc half (`S1`, `S3`,
-  `S4`, `S5`).
-- `scripts/domain-separation.test.mjs`, `scripts/workflow-docs-index.test.mjs`,
-  `scripts/scaffold-guide.test.mjs`, `scripts/scaffold-parity.test.mjs` — the
-  pre-existing suites every touched surface is already judged by
-  (regression scope, below).
-
 ## Known pre-existing issues
 
 - `scripts/domain-separation.test.mjs`'s header comment carries a stray CJK
@@ -248,53 +235,6 @@ Standing obligations this fix imposes on future work:
   passing. **Does-not-affect** this unit: the suite is green standalone and in the
   reported gate run. Recorded because a red run is never excused by silence.
 
-## Tasks
-
-P1 — the ledgers, the acceptance criteria and the unit's registration are frozen
-before any line of code.
-P2 lands the red suites; P3–P5 implement against them; P6 verifies and closes.
-P3, P4 and P5 are independent of each other and ordered by size.
-
-- P1 — cut this unit doc, the two planning ledgers and the decisions, then register the unit: the `## Fixes` row through the writer and the Features row's carried-by marker. (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/890-contributor-route/SPEC.md` exits 0 and `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap check` exits 0)
-  (Implements: S5)
-  - Relevant files: docs/fix/890-contributor-route/SPEC.md, docs/fix/890-contributor-route/planning-evidence.md, docs/fix/890-contributor-route/planning-obligations.md, docs/fix/890-contributor-route/decisions.md, docs/ROADMAP.md
-- P2 — land the requested-rule suites RED: the package's prompt-template pin, the root contributor-route pin and the README command pin's extension, all observed failing before any surface exists. (validator: `bun test packages/pi-agentic-workflow/test/prompt-templates.test.mjs; bun test scripts/contributor-route.test.mjs` exit non-zero at the red commit)
-  (Implements: S1, S2, S3, S4, S5)
-  - Relevant files: packages/pi-agentic-workflow/test/prompt-templates.test.mjs, scripts/contributor-route.test.mjs, packages/pi-agentic-workflow/test/alias-coverage.test.mjs
-- P3 — ship the two prompt templates with the manifest key, the `files` entry, the changeset and the package README section. (validator: `bun test packages/pi-agentic-workflow/test/prompt-templates.test.mjs` and `bun test packages/pi-agentic-workflow/test/alias-coverage.test.mjs` exit 0)
-  (Implements: S2)
-  - Relevant files: packages/pi-agentic-workflow/prompts/aw-local-apply.md, packages/pi-agentic-workflow/prompts/aw-local-review.md, packages/pi-agentic-workflow/package.json, packages/pi-agentic-workflow/README.md, .changeset/890-contributor-route.md
-- P4 — write the repository's contributor route: `CONTRIBUTING.md`, the reference page, its index row and the guide's citation. (validator: `bun test scripts/contributor-route.test.mjs` exits 0 and `bun test scripts/workflow-docs-index.test.mjs` exits 0)
-  (Implements: S1, S2, S4)
-  - Relevant files: CONTRIBUTING.md, docs/workflow/LOCAL_MODE.md, docs/workflow/README.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P5 — ship the contributor fast path in the template with its documentation-map row. (validator: `bun test scripts/contributor-route.test.mjs` and `bun test scripts/domain-separation.test.mjs` exit 0)
-  (Implements: S3)
-  - Relevant files: template/docs/workflow/LOCAL_MODE.md, template/AGENTS.md
-- P6 — verify like a writer: the touched suites, the projection, the phase lint, the unit lineage, the differential over the untouched surfaces, then close the ledger and the journal entry. (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6)
-  - Relevant files: docs/fix/890-contributor-route/SPEC.md, docs/fix/890-contributor-route/planning-obligations.md, docs/generated/, .agentic-workflow/journal/
-
-The protected set this unit authored (owner: `skills/orchestration-envelope/references/TURN_CONTRACT.md` § path-protection@1 — this block cites that contract, never restates it). `freeze-after: none`: the unit ran through the local route, whose correction batch legitimately touches the suites it pinned after every review (the §9 bounds), so no phase boundary freezes the set; every protected operation pairs with a `path-protection-records@1` row in `decisions.md` where the shipped policy demands one.
-
-```text
-path-protection-plan@1
-freeze-after: none
-kind | path | justification
-created | packages/pi-agentic-workflow/test/prompt-templates.test.mjs | the unit's own red-first pin for S2: the reader contract, the manifest declaration and the frozen template halves, landed red at P2 (d893b98cf's class) before any surface existed
-created | scripts/contributor-route.test.mjs | the repo-doc half of the requested rules (S1, S3, S4, S5): the boundary tokens, the dogfooding citation, the template fast path and the touched-set scope, landed red at P2
-not-created | (none) | the unit adds exactly two test suites; alias-coverage and runner-prose are modifies of pre-existing suites, declared created only where the file is new
-```
-
-### Planning evidence
-
-The ledger lives in [`planning-evidence.md`](planning-evidence.md) — this unit is
-`scope: medium`, so it is frozen beside this document, never both (`D4`).
-
-### Obligations
-
-The ledger lives in [`planning-obligations.md`](planning-obligations.md) — same
-reason (`D4`). Every row is `verified` before the handoff.
-
 ## Triaged steps
 
 ```text
@@ -307,11 +247,6 @@ relay: bootstrap-needed — no packet at .agentic-workflow/relays/890-contributo
 relay-seam: ask (relay.seam; absent = ask) — the question stays open
 relay-next: create .agentic-workflow/relays/890-contributor-route/ (charter → docs/fix/890-contributor-route/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 890-contributor-route P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/890-contributor-route/status.md then dispatch_relay(packet: ".agentic-workflow/relays/890-contributor-route", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -425,12 +360,6 @@ relay-next: create .agentic-workflow/relays/890-contributor-route/ (charter → 
 - **G4** — 2026-12-09, second push attempt · exit 1 · `root-suite` red at `scripts/contributor-route.test.mjs` (S5): the mandated delta file under `.agentic-workflow/corpus-deltas/` sat outside the case's `.agentic-workflow/journal/` root.
 - **F3** — 2026-12-09, folded at `bab07b32e`: the S5 root generalizes to `.agentic-workflow/` (the repository's own workflow state, never a product root — the non-vacuity case and every product-root refusal untouched), the protected edit unlocked by a `path-protection-records@1` justification row (`P6`, `execute-phase`) in `decisions.md`, AC5's enumeration follows, ac-hash re-pinned `0a3b80a89122…` → `30877bc4e60f…` (`acceptanceState` → `match`).
 - **E21** — 2026-12-09, the fold's validators, all exit 0: `contributor-route` 8 pass / 0 fail, `corpus-delta-check --base d0874716f` PASS (8 commits swept, expectation = measured = findings 1205 · reviewMarks 229), `findings-corpus` 18 pass / 0 fail, `authoring` SCAFFOLD OK, `phase-lint` verdict PASS (fingerprint unchanged), `roadmap check` violations 0, `unit-doc validate` ok; probe recorded, not folded: `path-guard --unit docs/fix/890-contributor-route --phase P6 --base origin/main` answers `malformed-declaration` / `DEGRADED — missing-config` because the local-route cut never declared a `path-protection-plan@1` — pre-existing, no gate in this flow reads it, and a new finding earns no cycle (it goes to the owner).
-
-## Next
-
-The external verifier's verdict on the handed-off diff (`/aw-local-review` on
-this branch): the §9 correction bounds apply — one batch, one blockers-only
-recheck, then `Needs your decision`.
 
 ## References
 

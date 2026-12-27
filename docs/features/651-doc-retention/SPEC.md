@@ -9,10 +9,10 @@ scope: large
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -233,22 +233,6 @@ none
   projection-manifest generation change, never a silent extension. Binds anyone
   touching `src/retention/retention.mjs`.
 
-## Applicable tests
-
-- `bun test packages/agentic-workflow-schema/test/doc-retention.test.mjs`
-- `bun test packages/agentic-workflow/test/settled-carrier.test.mjs`
-- `bun test packages/agentic-workflow/test/doc-retention.test.mjs`
-- `bun test packages/agentic-workflow/test/workflow-status-retention.test.mjs`
-- `bun test scripts/retention-debt.test.mjs`
-- `bun test scripts/retention-declaration.test.mjs`
-- `bun test scripts/docs-generate.test.mjs` (settled fixture)
-- `bun test scripts/findings-corpus.test.mjs` (settled fixture)
-- `bun test packages/agentic-workflow-schema/test/config-schema-artifact.test.mjs`
-- `bun test packages/agentic-workflow-schema/test/doc-provenance.test.mjs`
-- `bun scripts/retention-declaration.mjs --check`
-- `bun scripts/test-obligation-tags.mjs`
-- `bun scripts/check-skill-context.mjs`
-
 ## Known pre-existing issues
 
 - `packages/agentic-workflow-schema/test/doc-provenance.test.mjs` pins
@@ -259,58 +243,10 @@ none
 - `docs/generated/**` is a projection with a gitignored-merge driver armed
   optionally. **Does not affect** this unit: the emitter runs before the handoff.
 
-## Tasks
-
-- P1 — Publish the settled carrier, the provenance format token, the trim matrix, the retention predicate and the `docRetention` config section in the schema package, with their suites.
-  (Implements: S2, S4, S6, S7)
-  (validator: `bun test packages/agentic-workflow-schema/test/doc-retention.test.mjs` exits 0)
-  - Relevant files: packages/agentic-workflow-schema/src/pre-execution.ts, packages/agentic-workflow-schema/src/doc-provenance.ts, packages/agentic-workflow-schema/src/doc-retention.ts, packages/agentic-workflow-schema/src/config.ts, packages/agentic-workflow-schema/src/index.ts
-- P2 — Implement the pure settle projection and the eligibility report in the crate, with its suite.
-  (Implements: S3, S4, S6)
-  (validator: `bun test packages/agentic-workflow/test/doc-retention.test.mjs` exits 0)
-  - Relevant files: packages/agentic-workflow/src/retention/retention.mjs
-- P3 — Wire `doc archive [--dry-run] [--unit] [--all-eligible]` and `doc restore`, the archive manifest and the refuse-before-write path, with its suite.
-  (Implements: S5, S7)
-  (validator: `bun test packages/agentic-workflow/test/doc-retention.test.mjs` exits 0)
-  - Relevant files: packages/agentic-workflow/src/retention/retention.mjs, packages/agentic-workflow/src/doc/grammar.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs
-- P4 — Project `detail.retention.pending_trim[]` and the nothing-to-do continuation in the workflow-status sensor, with its suite.
-  (Implements: S8)
-  (validator: `bun test packages/agentic-workflow/test/workflow-status-retention.test.mjs` exits 0)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/workflow-status.mjs
-- P5 — Reconcile the readers: settled status derivation in `docs-generate`, the settled fixture in `findings-corpus`, the retention-debt producer for product-audit, the new normative-surface row, the gate-inventory row+cell, and the obligation tags on every new root suite.
-  (Implements: S8, S10)
-  (validator: `bun test scripts/retention-debt.test.mjs` exits 0)
-  - Relevant files: scripts/docs-generate.mjs, scripts/retention-debt.mjs, scripts/retention-reconciliation.test.mjs, AGENTS.md, docs/architecture/ARCHITECTURE.md, docs/workflow/GATE_INVENTORY.md
-- P6 — Ship the `retention-declaration@1` block in the templates and its `--check` gate.
-  (Implements: S9)
-  (validator: `bun scripts/retention-declaration.mjs --check` exits 0)
-  - Relevant files: template/docs/features/_TEMPLATE/SPEC.md, template/docs/fix/_TEMPLATE/SPEC.md, docs/features/_TEMPLATE/SPEC.md, docs/fix/_TEMPLATE/SPEC.md, scripts/retention-declaration.mjs
-- P7 — Write the doctrine: the retention procedure and the re-stamp path in `ARCHITECTURE.md`, the four skill surfaces, the `docRetention` row in `docs/workflow/CONFIG.md`, the changeset and the roadmap row.
-  (Implements: S8, S9, S11)
-  (validator: `bun scripts/normative-drift.test.mjs` exits 0)
-  - Relevant files: docs/architecture/ARCHITECTURE.md, docs/workflow/CONFIG.md, skills/workflow-status/SKILL.md, skills/product-audit/references/AUDIT_DIMENSIONS.md, skills/unit-lane/SKILL.md, skills/init-workspace/SKILL.md, .changeset/
-- P8 — Verification: every declared suite plus the project gate, and the differential check against the base commit.
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11)
-  (validator: `bun scripts/local-gate.mjs --push-base main` exits 0)
-  - Relevant files: (whole change)
-
-### Planning evidence
-
-The ledger lives beside this document: [`planning-evidence.md`](planning-evidence.md).
-
-### Obligations
-
-The ledger lives beside this document: [`planning-obligations.md`](planning-obligations.md).
-
 ## Triaged steps
 
 > Cut inline (this unit runs the local application workflow, not the lane's
 > triage). The step list is the `## Tasks` order above: P1 → P8.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 

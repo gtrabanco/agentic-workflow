@@ -12,10 +12,10 @@ roadmap_summary: Issue [#597](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -195,25 +195,6 @@ unit and its own commits.
   justification-less test is the run that proves the finding fires on a real unit
   (AC-3's observation half, `n/a` on O14 with that reason).
 
-## Applicable tests
-
-- `bun test scripts/normative-drift.test.mjs` — both new surfaces resolve as
-  `block:` grammars, and the guide's machine region still parses.
-- `bun scripts/prose-gate-inventory.mjs` — both new rows resolve at their section
-  and token, both surface ids are claimed, and no row migrates.
-- `bun test scripts/guide-split.test.mjs` — the guide links the boundary instead of
-  restating it, and the layer stays inside its ceilings.
-- `bun test scripts/test-obligation-tags.test.mjs` and
-  `bun test scripts/test-impact.test.mjs` — the sibling suites of the two references
-  this change edits: previous behaviour still holds.
-- `bun test scripts/product-audit-surplus.test.mjs` and
-  `bun scripts/skill-lint.mjs` — the surplus checks this unit cites are untouched,
-  and no unknown vendor/stack reference enters the new prose.
-- `bun scripts/check-skill-context.mjs`, `--documents`, `--routes` — the re-based
-  budgets.
-- `bun scripts/docs-generate.mjs --check` and `bun scripts/run-root-suite.mjs` — the
-  projection and the whole root gate at the handoff head.
-
 ## Known pre-existing issues
 
 - **The workspace is uninstalled in a fresh checkout** (`node_modules` absent at
@@ -239,49 +220,6 @@ unit and its own commits.
   set, and #595's pin suite asserts it. **Does not affect** any criterion — the
   ground is the same, and the id is the one a row cites.
 
-## Tasks
-
-- P1 — Cut the unit doc and both planning ledgers; record the intent resolution,
-  the tier run and the fixture pass.
-  (validator: `bun scripts/check-skill-context.mjs --documents` exits 0)
-  (Implements: S1, S9)
-  - Relevant files: docs/features/597-test-justification/SPEC.md, docs/features/597-test-justification/planning-evidence.md, docs/features/597-test-justification/planning-obligations.md
-- P2 — Register the two surfaces in the guide and the inventory, observed red on
-  the blocks that do not exist yet.
-  (validator: `bun scripts/prose-gate-inventory.mjs` exits 1 with `missing-section` for both new rows)
-  (Implements: S5)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md
-- P3 — Write the two owner blocks and the boundary in the tests-step reference,
-  observed green against the rows P2 declared.
-  (validator: `bun scripts/prose-gate-inventory.mjs` prints `verdict: PASS` and `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S2, S3, S4, S5)
-  - Relevant files: skills/unit-lane/references/TESTS.md
-- P4 — Carry the justification clause into the RED evidence contract and the
-  plan-marked deletion into the executor's fixed lists.
-  (validator: `rg -c 'justifies:' skills/execute-phase/references/TEST_IMPACT.md` prints `1` and `rg -c 'Deletion authority' skills/execute-phase/references/EXECUTION_CONTRACT.md` prints `1`)
-  (Implements: S2, S3)
-  - Relevant files: skills/execute-phase/references/TEST_IMPACT.md, skills/execute-phase/references/EXECUTION_CONTRACT.md
-- P5 — Extend the fold's contract to execute a `fix-now (delete)` row without
-  reclassifying it.
-  (validator: `rg -c 'fix-now \(delete\)' skills/fold-findings/SKILL.md` prints `2`)
-  (Implements: S3, S4)
-  - Relevant files: skills/fold-findings/SKILL.md
-- P6 — Re-base the touched budgets by measurement: both documents' machine regions
-  and the seven `execute-phase:*` routes.
-  (validator: `bun scripts/check-skill-context.mjs` exits 0 and `bun scripts/check-skill-context.mjs --documents` exits 0 and `bun scripts/check-skill-context.mjs --routes` exits 0)
-  (Implements: S5)
-  - Relevant files: docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P7 — Close documentation and state: the release intent, the generated
-  projection, the journal fragment, and every obligation row closed on its own
-  validator's evidence.
-  (validator: `bun scripts/lint-changeset.mjs .changeset/597-test-justification.md` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0 and `bun scripts/run-root-suite.mjs` exits 0 and `git diff --name-only bf19d5831...HEAD -- packages scripts skills/product-audit skills/review-change` prints nothing)
-  (Implements: S5, S6, S7, S9)
-  - Relevant files: .changeset/597-test-justification.md, docs/generated/, .agentic-workflow/journal/, docs/features/597-test-justification/SPEC.md
-
-The planning ledgers live beside this file, for a medium unit:
-[planning-evidence.md](planning-evidence.md) and
-[planning-obligations.md](planning-obligations.md).
-
 ## Triaged steps
 
 ```text
@@ -299,11 +237,6 @@ and `relay-next:` lines propose bootstrapping a Relay packet, and this unit is
 applied directly — no packet, no legs (S8). The `review` step is the router's
 recommendation for a lane run; here it is discharged by the owner's external
 verification instead of a `review-change` pass, which S8 forbids.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -418,13 +351,6 @@ verification instead of a `review-change` pass, which S8 forbids.
   is recorded here rather than lost in a rewrite.
 - **G1** — 2026-11-19, HEAD `db288950b`, `bun scripts/run-root-suite.mjs --jobs 4`
   · exit 0 · 129 suites, no failure.
-
-## Next
-
-The external verification. Hand this diff to the owner for the §8 verdict — no
-review pass, no audit and no fold cycle ran on it (S8) — then open the single PR
-against `main` (`Closes #597`) and settle the roadmap row through the emitter at
-the merge.
 
 ## References
 

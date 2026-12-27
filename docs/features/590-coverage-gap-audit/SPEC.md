@@ -14,10 +14,10 @@ roadmap_summary: Issue [#590](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -179,18 +179,6 @@ here is offered at close.)
   closed set is a change to `template/docs/workflow/VERIFICATION_CRITERIA.md` +
   `audit-docs` check 16 + the join's reader in one PR.
 
-## Applicable tests
-
-- `bun test scripts/coverage-gap.test.mjs` — join, receipt shape, absent inputs,
-  catalogue resolution, corpus classes, the seeded/clean fixture, the prose pins.
-- `bun test scripts/dimension-regression.test.mjs` — the four change vectors, the
-  refused drop, the missing-evidence refusal, the live-tree frozen set.
-- `bun test scripts/local-gate.test.mjs` and `bun test scripts/release-workflows.test.mjs`
-  — the new step id in both pinned sets.
-- `bun test scripts/normative-drift.test.mjs`, `bun scripts/prose-gate-inventory.mjs`,
-  `bun scripts/check-skill-context.mjs --documents` — registration and budgets.
-- `bun scripts/run-root-suite.mjs` — the whole root suite at the handoff head.
-
 ## Known pre-existing issues
 
 - **This repository carries no verification-criteria catalogue** —
@@ -212,41 +200,6 @@ here is offered at close.)
   bytes it ships with. **Does not affect** the precedence: the template owns the
   shape, the join only reads it.
 
-## Tasks
-
-- P1 — Cut the unit doc, both planning ledgers, the roadmap row and the triage block.
-  (validator: `bun test scripts/pre-execution-quality.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12)
-  - Relevant files: docs/features/590-coverage-gap-audit/SPEC.md, docs/features/590-coverage-gap-audit/planning-evidence.md, docs/features/590-coverage-gap-audit/planning-obligations.md, docs/ROADMAP.md
-- P2 — Land the join's suite alone, observed failing on the missing module (the red commit).
-  (validator: `bun test scripts/coverage-gap.test.mjs` exits 1, naming the missing `scripts/coverage-gap.mjs`)
-  (Implements: S2, S6)
-  - Relevant files: scripts/coverage-gap.test.mjs
-- P3 — Implement the join and its seeded/clean fixture; all join cases green.
-  (validator: `bun test scripts/coverage-gap.test.mjs` exits 0)
-  (Implements: S2, S3, S6, S7)
-  - Relevant files: scripts/coverage-gap.mjs, scripts/product-audit-gap-fixture.mjs
-- P4 — Land the evolution-regression suite alone, observed failing on the missing module.
-  (validator: `bun test scripts/dimension-regression.test.mjs` exits 1, naming the missing `scripts/dimension-regression.mjs`)
-  (Implements: S4, S9)
-  - Relevant files: scripts/dimension-regression.test.mjs
-- P5 — Implement the gate, wire the push-range step, register both gate rows.
-  (validator: `bun test scripts/dimension-regression.test.mjs` exits 0 and `bun test scripts/local-gate.test.mjs` exits 0)
-  (Implements: S4, S9)
-  - Relevant files: scripts/dimension-regression.mjs, scripts/local-gate.mjs, scripts/local-gate.test.mjs, scripts/release-workflows.test.mjs, docs/workflow/GATE_INVENTORY.md
-- P6 — Write the dimension and its consuming step; register the block grammar; re-pin the budgets.
-  (validator: `bun test scripts/coverage-gap.test.mjs` exits 0, `bun scripts/prose-gate-inventory.mjs` exits 0, `bun scripts/check-skill-context.mjs --documents` exits 0, `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S3, S5, S8, S10)
-  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md, skills/product-audit/references/AUDIT_PROCESS.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P7 — Close the documentation and state: changeset, attribution rows, projection, roadmap settlement, journal entry, every obligation verified.
-  (validator: `bun scripts/lint-changeset.mjs .changeset/590-coverage-gap-audit.md` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S10, S11)
-  - Relevant files: .changeset/590-coverage-gap-audit.md, docs/research/ATTRIBUTION.md, docs/ROADMAP.md, docs/generated/, docs/LOGS.md
-
-The planning ledgers live beside this file, for a medium unit:
-[planning-evidence.md](planning-evidence.md) and
-[planning-obligations.md](planning-obligations.md).
-
 ## Triaged steps
 
 ```text
@@ -257,11 +210,6 @@ Skipped: none
 Budget: strong
 Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -408,12 +356,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
   with their head, appended after the batch lands.
 
 - **G6** — 2026-11-17, the batch's gate runs, foreground, `HEAD ff24c8c4f0b1be9ffff09eb7d3d15890528543f7`: `bun scripts/run-root-suite.mjs` · exit 0 · **118 suites PASS / 0 FAIL**; `bun scripts/check-skill-context.mjs --documents` · exit 0 · `AGENTS.md 723 / 160 / 563 / 12987`, `GATE_INVENTORY.md 171 / 76 / 95 / 6899`; `bun scripts/check-skill-context.mjs --skill product-audit` · exit 0 · `product-audit 3883 / 284 / 2 refs`; `bun scripts/prose-gate-inventory.mjs` · exit 0 · `verdict: PASS`; `bun scripts/docs-generate.mjs --check` · exit 0 · 0 stale · `verdict: PASS`; `bun scripts/dimension-regression.mjs --base origin/main` · exit 0 · `verdict | clean` (17 dimensions head / 16 base · 5 review surfaces · evidence = this doc).
-
-## Next
-
-The owner's recheck of receipt `external-verify.md` blockers B1 and B2 (the §9
-recheck is limited to them), then the merge of PR
-[#604](https://github.com/gtrabanco/agentic-workflow/pull/604).
 
 ## References
 

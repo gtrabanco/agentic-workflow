@@ -19,8 +19,8 @@ roadmap_summary: the perf-benchmarks node invocation refuses cleanly on stderr w
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"medium"}
 ```
 
@@ -223,19 +223,6 @@ none
   a documented fallback, mirroring this suite's helper; spawning
   `process.execPath` directly will hit the refusal under the node leg.
 
-## Applicable tests
-
-- `node --test tests/perf-benchmarks.test.mjs` — the CI node leg's invocation
-  of the suite, which must stay green (16 pass / 0 fail).
-- `bun test tests/perf-benchmarks.test.mjs` — the bun-first suite run, same 16
-  cases.
-- The direct bare-`node` probe of `scripts/perf-benchmarks.mjs --check` (clean
-  refusal, exit 2, no `ERR_UNSUPPORTED_ESM_URL_SCHEME`).
-- Differential check of `bun scripts/perf-benchmarks.mjs` against a `git
-  archive` copy of the base commit for `--check`, `--list`, `--scan` and
-  `--smoke --json`.
-- `bun scripts/local-gate.mjs` — the repository gate.
-
 ## Known pre-existing issues
 
 - Issue #1058 itself — the frozen failure this unit repairs; `affects` this
@@ -247,60 +234,6 @@ none
   `does-not-affect` this unit's acceptance.
 - Issue #1045 owns the TypeScript conversion of `scripts/`; this unit stays in
   `.mjs` and never collides with that conversion. `does-not-affect` this unit.
-
-## Tasks
-
-- P1 — Cut this unit doc with the frozen ledgers, acceptance criteria and the
-  computed risk tier (validator: `runner unit-doc 1058-perf-benchmarks-node-guard-refusal validate` exits 0 with `ok: true`)
-  (Implements: S1, S2)
-  - Relevant files: docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md
-- P2 — Reproduce the frozen failure and validate the guard/spawn mechanic in a
-  throwaway scratch copy before touching the real tree; record the red
-  receipts (validator: the scratch `node scripts/perf-benchmarks.mjs --check` probe exits 1 with `ERR_UNSUPPORTED_ESM_URL_SCHEME`, and `node --test tests/perf-benchmarks.test.mjs` fails in the scratch copy)
-  (Implements: S1, S2)
-  - Relevant files: scripts/perf-benchmarks.mjs, tests/perf-benchmarks.test.mjs
-- P3 — Implement the guard and reorder the bun-only import in
-  `scripts/perf-benchmarks.mjs`: refusal to stderr (exit 2 plus usage) before a
-  dynamic `storePath` import; bun path untouched (validator:
-  `bun -e` spawning `node scripts/perf-benchmarks.mjs --check` exits 2 with
-  the refusal and usage, and `bun scripts/perf-benchmarks.mjs --check` exits 0
-  with `catalogue: 18 rows · bench: 12 cases · rules: 6`)
-  (Implements: S1, S2)
-  - Relevant files: scripts/perf-benchmarks.mjs
-- P4 — Resolve bun first in the suite's `bench()` helper with the fallback to
-  `process.execPath` documented; leave every assertion untouched (validator:
-  `node --test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) and
-  `bun test tests/perf-benchmarks.test.mjs` exits 0 (16 pass))
-  (Implements: S1, S2)
-  - Relevant files: tests/perf-benchmarks.test.mjs
-- P5 — Differential against the base commit, verify at the head, write the
-  journal fragment and open the PR (validator: `bun scripts/local-gate.mjs`
-  exits 0 and `git diff --name-only 02819a2a0..HEAD` names only the declared
-  `.mjs`/unit-doc paths)
-  (Implements: S1, S2)
-  - Relevant files: docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md, docs/ROADMAP.md
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | `scripts/perf-benchmarks.mjs:47` statically imports `storePath` from `store.mjs`, whose import graph reaches `sqlite.mjs:13` (`import { Database } from "bun:sqlite"`), so node's ESM loader throws `ERR_UNSUPPORTED_ESM_URL_SCHEME` before any script body or refusal runs | `scripts/perf-benchmarks.mjs:47`; `packages/agentic-workflow/src/doc/store.mjs:18`; `packages/agentic-workflow/src/doc/sqlite.mjs:13` | current (base `02819a2a0`) | O1, O2 |
-| PE-002 | measurement | at base `02819a2a0`, a direct spawn of `node scripts/perf-benchmarks.mjs --check` exits 1 with `Error [ERR_UNSUPPORTED_ESM_URL_SCHEME] … Received protocol 'bun:'` on Node.js v26.13.0 — the frozen reproducer is real and present on main | direct `Bun.spawnSync(["node", …])` probe, 2026-12-19 | measured 2026-12-19 | O1 |
-| PE-003 | measurement | `tests/perf-benchmarks.test.mjs` at base is red under `node --test` (15 fail / 1 pass — `bench()` spawns `process.execPath`, node) and green under `bun test` (16 pass / 0 fail) | `node --test tests/perf-benchmarks.test.mjs` and `bun test tests/perf-benchmarks.test.mjs` at base `02819a2a0`, 2026-12-19 | measured 2026-12-19 | O3, O5 |
-| PE-004 | repository | the suite's `bench()` helper spawns `process.execPath` unconditionally at `tests/perf-benchmarks.test.mjs:47-54`; only the spawn target changes in this unit, assertions stay untouched | `tests/perf-benchmarks.test.mjs:46-56` | current (base `02819a2a0`) | O3, O5 |
-| PE-005 | repository | the CI root-suite job installs Bun (`oven-sh/setup-bun@v2.2.0`) before running the node local-gate leg, so resolving bun first in the suite is available in CI without a new setup step | `.github/workflows/root-suite.yml:49-63,84-86` | current (base `02819a2a0`) | O3 |
-| PE-006 | repository | `storePath` is consumed only by `resolveDimFunnelStore` for the `dim-funnel-ab` run case; `--check`, `--list` and `--scan` never need it, so a dynamic top-level import after the refusal preserves every bun mode | `scripts/perf-benchmarks.mjs:134-166` and call sites | current (base `02819a2a0`) | O1, O2 |
-| PE-007 | repository | the repository's documented suite spawn pattern resolves bun first with an override (`const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun"`), as `scripts/local-gate.mjs:84` does | `scripts/local-gate.mjs:84` | current (base `02819a2a0`) | O3 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1, S2, AC1 | a bare `node` invocation of `scripts/perf-benchmarks.mjs` refuses cleanly on stderr with exit 2 and the usage block, with no `ERR_UNSUPPORTED_ESM_URL_SCHEME` and no `bun:` module resolved before the refusal | P3 | P3 | execute-phase | `bun -e 'const r = Bun.spawnSync(["node", "scripts/perf-benchmarks.mjs", "--check"]); const e = r.stderr.toString(); process.exit(r.exitCode === 2 && /usage:/.test(e) && !/ERR_UNSUPPORTED_ESM_URL_SCHEME/.test(e) ? 0 : 1)'` exits 0 | the captured probe readout in an `E` line | verified |
-| O2 | S1, AC3 | the bun path is unchanged: `bun scripts/perf-benchmarks.mjs --check` exits 0 with the same `catalogue: 18 rows · bench: 12 cases · rules: 6` line, `--check`/`--list`/`--scan` match a base-commit copy byte for byte, and `--smoke --json` keeps the same schema, case ids and exit code | P5 | P5 | execute-phase | `bun scripts/perf-benchmarks.mjs --check` exits 0 and prints `catalogue: 18 rows · bench: 12 cases · rules: 6`; the base-vs-head differential on `--check`/`--list`/`--scan` answers byte-identical stdout/stderr/exit and `--smoke --json` keeps its shape | the differential readout in an `E` line | verified |
-| O3 | S1, S2, AC2 | `tests/perf-benchmarks.test.mjs` resolves bun first (`AGENTIC_WORKFLOW_BUN` or `bun --version` probe) with the fallback to `process.execPath` documented, so the suite passes under both `node --test` and `bun test` | P4 | P4 | execute-phase | `node --test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) and `bun test tests/perf-benchmarks.test.mjs` exits 0 (16 pass) | both suite readouts in an `E` line | verified |
-| O4 | S2, AC4 | hard limit: stay in `.mjs` (no TypeScript conversion; #1045 owns it) and the diff names only the script, the suite, this unit doc, the writer-owned roadmap projection (`docs/ROADMAP.md`, `docs/generated/units.md`) and the session journal fragment | P5 | P5 | execute-phase | `git diff --name-only 02819a2a0..HEAD` matches only `scripts/perf-benchmarks.mjs`, `tests/perf-benchmarks.test.mjs`, `docs/fix/1058-perf-benchmarks-node-guard-refusal/SPEC.md`, `docs/ROADMAP.md`, `docs/generated/units.md` and `.agentic-workflow/journal/*`, and contains no `.ts` path | the diff readout in an `E` line | verified |
-| O5 | S1, AC2 | the red suite is the frozen failure corpus and is not weakened: no assertion line changes, and the suite keeps its 16 cases | P4 | P4 | execute-phase | `git diff -U0 02819a2a0..HEAD -- tests/perf-benchmarks.test.mjs` matches 0 changed `assert.` lines and the suite counts 16 cases on both runtimes | the diff and suite readouts in an `E` line | verified |
 
 ## Triaged steps
 
@@ -321,14 +254,6 @@ relay-next: create .agentic-workflow/relays/1058-perf-benchmarks-node-guard-refu
 > no `/execute-phase` hand-off, no `review-change`): the relay line above is
 > the sensor's standing answer, recorded verbatim, not the route this session
 > takes.
-
-## Findings
-
-No OPEN row: this unit runs the owner's local inline apply workflow (no
-`review-change`, no `audit-pr`); the owner is the external verifier.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -370,10 +295,6 @@ No OPEN row: this unit runs the owner's local inline apply workflow (no
 - **P5** — 2026-12-19, verification and docs state at `de627f323`: full gate PASS; roadmap row and generated projection written only through `runner docs-generate`; journal fragment still to be written through `runner journal write` and the PR opened.
 
 - **E5** — 2026-12-19, handoff state: `gh pr create` opened PR [#1059](https://github.com/gtrabanco/agentic-workflow/pull/1059) against `main` with `Closes #1058`; `runner journal write --kind narrative` landed `.agentic-workflow/journal/20261219T022712Z-fix-1058-remote-gate-perf-benchmarks-narrative-local.md`; `runner session-close close` · exit 0 · clean commit `66005bec2`; docs-only push pre-push gate · exit 0 · `local-gate: PASS — 15 step(s) in 15s`.
-
-## Next
-
-Owner external verification of this unit's PR (no merge, no self-approval).
 
 ## References
 

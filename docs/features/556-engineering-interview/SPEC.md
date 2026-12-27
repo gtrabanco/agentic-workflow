@@ -10,10 +10,10 @@ roadmap_summary: Issue [#563](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -102,51 +102,10 @@ none
 
 The bibliography citations must stay idea-adapted, never vendored text: a bank row cites author + work as the idea's source, and never copies a passage. A later sweep that adds a row inherits the same cell contract, so attribution stays one rule (`docs/research/ATTRIBUTION.md`).
 
-## Applicable tests
-
-The landing and the bank check are deterministic, so they are tested where the code lives:
-
-- `bun test packages/agentic-workflow/test/charter.test.mjs` — the `charter` file service (`state` / `land` / `check`), its refusal cases, and the shipped bank + template pin.
-- `bun scripts/skill-lint.mjs` — the new reference and the edited skill surfaces.
-- `bun scripts/check-skill-context.mjs` — the entrypoint stays inside its rebased ceiling; the new reference inside the reference ceiling.
-- `bun test scripts/normative-drift.test.mjs` — the new `interview-bank` surface row resolves.
-- `bun test scripts/scaffold-guide.test.mjs` — the template guide stays neutral, visible and undated.
-- `bun scripts/test-impact.mjs --base main` — the derived set this change can affect.
-
 ## Known pre-existing issues
 
 - `docs/ROADMAP.md` rows 556–558 never name their own issues — issue #569, triaged fix-now; does-not-affect this unit (this unit edits its own unit doc, and the projection re-syncs its summary cell from that doc).
 - `bun scripts/worktree-guard.mjs` reports `STALE` for sibling sessions' worktrees (`.worktrees/feat-527-readme-evidence-rationale` and `.worktrees/feat-555-programmatic-runner-detection`, branches already merged into `origin/main`; the count grew while this unit ran) — does-not-affect this unit: the finding names no path this change touches, and this branch's own worktree is clean at the gate's head. Owner: the sessions that own those worktrees remove them.
-
-## Tasks
-
-- [x] P1 — Freeze this unit's planning ledgers and acceptance criteria beside the SPEC (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/556-engineering-interview/SPEC.md` exits 0)
-  (Implements: S5, S6)
-  - Relevant files: docs/features/556-engineering-interview/SPEC.md, docs/features/556-engineering-interview/planning-evidence.md, docs/features/556-engineering-interview/planning-obligations.md
-- [x] P2 — Write the engineering interview reference: the objectives layer plus the eight-cell question bank (validator: `rg -c '^\| [A-Z]{3}-[0-9]{2} \|' skills/init-workspace/references/ENGINEERING_INTERVIEW.md` matches 16)
-  (Implements: S1, S2, S3, S4, S5, S6, S10, S11)
-  - Relevant files: skills/init-workspace/references/ENGINEERING_INTERVIEW.md
-- [x] P3 — Add the layer-3 charter slots to the template agent guide (validator: `rg -c '^- \*\*(Repo purpose|Team shape|Optimization target|Automation appetite|Testing strategy|Architectural boundaries|Dependency policy|Production verification|Decision records|API posture):\*\*' template/AGENTS.md` matches 10)
-  (Implements: S1, S7, S10)
-  - Relevant files: template/AGENTS.md
-- [x] P4 — Land the `charter` service's suite first, observed red on the missing module (validator: `bun test packages/agentic-workflow/test/charter.test.mjs` exits 1 with the missing-module error)
-  (Implements: S8, S9)
-  - Relevant files: packages/agentic-workflow/test/charter.test.mjs
-- [x] P5 — Implement the `charter` file service and document it beside its siblings (validator: `bun test packages/agentic-workflow/test/charter.test.mjs` exits 0)
-  (Implements: S6, S7, S8, S9, S10)
-  - Relevant files: packages/agentic-workflow/src/charter/interview.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/README.md
-- [x] P6 — Wire the interview round into the skill's charter section and progressive-loading allowlist (validator: `rg -c 'references/ENGINEERING_INTERVIEW\.md' skills/init-workspace/SKILL.md` matches 2)
-  (Implements: S5, S6, S11)
-  - Relevant files: skills/init-workspace/SKILL.md
-- [x] P7 — Wire the discovery round into bootstrap discovery and its landing into the write step (validator: `rg -c 'charter land' skills/init-workspace/references/BOOTSTRAP_WRITE.md` matches 1)
-  (Implements: S1, S3, S6, S7, S10)
-  - Relevant files: skills/init-workspace/references/BOOTSTRAP_DISCOVERY.md, skills/init-workspace/references/BOOTSTRAP_WRITE.md
-- [x] P8 — Declare the bank as a normative surface and rebase the skill's context ceiling with its growth source (validator: `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S8, S11)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- [x] P9 — Record the evidence, flip the obligation rows, and regenerate the projection (validator: `bun scripts/docs-generate.mjs --check` exits 0)
-  (Implements: S7, S11)
-  - Relevant files: docs/features/556-engineering-interview/SPEC.md, docs/features/556-engineering-interview/planning-obligations.md, docs/LOGS.md
 
 ## Triaged steps
 
@@ -160,11 +119,6 @@ Fused: design + plan — one investigate→orient→ask→decide pass, carriers 
 relay: bootstrap-needed — no packet at .pi-web/relays/556-engineering-interview
 relay-next: create .pi-web/relays/556-engineering-interview/ (charter → docs/features/556-engineering-interview/SPEC.md) then dispatch_relay(packet: ".pi-web/relays/556-engineering-interview", leg: "1") · legs: 10 = 9 phases + 1 coherence review
 ```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -217,10 +171,6 @@ relay-next: create .pi-web/relays/556-engineering-interview/ (charter → docs/f
   (executing the reconciliation plan the owner reviewed the same session: "Hay merge conflicts en la PR #584 necesito que reconcilies todos los cambios sin perder ninguna feature que no deba ser borrada … verifica en base a los commits y features donde se hicieron esos commits para verificar que debe ser preservado y que no").
 - D9 — 2026-11-16, origin/main `2c85804a` merged as `e2346296`; the four conflicted files resolved by union, each side traced to its feature: the usage line keeps `runner` (555) + `charter` (556) + `quality-metrics` (558), token-identical in bin and README; the `normative-surface-grammar` surfaces list keeps `interview-bank` beside `runner-set` and the three quality tokens; the budgets `sources` carry both lineages with the AGENTS.md scalars re-pinned to the merged measurement (713 lines / 150 machine) and `GATE_INVENTORY` `estimateMax` 6,506 -> 6,512. This unit's seven `bunx …@<pin> charter …` citations re-point to `runner charter …` because issue #555's runner-prose gate forbids a launcher spelling in the staged bundle — every command, flag and prose line preserved on both sides, no feature text deleted.
 - G13 — 2026-11-16, `bun scripts/local-gate.mjs --skip-network --jobs 2 --no-bail` · exit 0 · `local-gate: PASS — 15 step(s) in 503s` — the full offline gate on the merged tree (root-suite, crate bun 196s / node 144s, schema 7s, pi 17s carrying runner-prose and the `CRATE_COMMANDS` parity), after the schema `dist/` rebuild the merged source requires.
-
-## Next
-
-Owner verdict on the diff (the owner is the external verifier for this repository's own surgery). After the verdict: the owner integrates `main` on the branch and merges, and 557 reads the `Architectural boundaries` slot.
 
 ## References
 

@@ -417,3 +417,68 @@ test("end to end (carrier): a non-newline-terminated body is refused before anyt
 
 console.log("PASS session-close: facts computed, entry committed alone, leftovers named not swept");
 
+
+/* --------------------------------- #1129: close opts its own commit out of the hook */
+
+test("#1129 close: the fragment commit sets the telemetry hook skip hatch for itself", () => {
+  const { dir, git } = makeRepo();
+  // A pre-commit hook that records the env it saw and fails the commit when the
+  // hatch is absent — the hook is installed on the fixture, so a close that
+  // did not opt out would lose its own commit.
+  const hookPath = path.join(dir, ".git", "hooks", "pre-commit");
+  fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+  // The marker is written OUTSIDE the fixture tree: a marker inside would be an
+  // unrelated leftover that makes the close's own `clean` verdict false.
+  const saw = path.join(path.dirname(dir), "hook-saw.txt");
+  fs.writeFileSync(
+    hookPath,
+    `#!/usr/bin/env bash
+if [ "\${AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK:-}" = "1" ]; then
+  printf 'skip=1\\n' > ${JSON.stringify(saw)}
+  exit 0
+fi
+printf 'skip=0\\n' > ${JSON.stringify(saw)}
+printf 'telemetry pre-commit: reconstructor ran inside the close commit\\n' >&2
+exit 1
+`,
+    { mode: 0o755 },
+  );
+  fs.mkdirSync(path.join(dir, ".agentic-workflow", "journal"), { recursive: true });
+  git("add", "-A");
+  git("commit", "-q", "-m", "chore: carrier");
+  fs.writeFileSync(
+    path.join(dir, ".agentic-workflow", "journal", "20261105T100000Z-main-narrative-s1.md"),
+    "## 2026-11-05T10:00Z — main — manual\n- **Commits:** 0\n- **Files:** —\n- **Summary:** Closed the loop.\n",
+  );
+  const result = run(dir, ["close"]);
+  assert.equal(result.status, 0, `the fragment commit must survive the hook: ${result.stderr}`);
+  assert.equal(fs.readFileSync(saw, "utf8").trim(), "skip=1", "the close's own commit carried the skip hatch");
+  assert.match(git("log", "--format=%s", "-1").stdout, /^docs\(log\): /);
+});
+
+test("#1129 close: the append-only close commit likewise carries the skip hatch", () => {
+  const { dir, git, log } = makeRepo();
+  const hookPath = path.join(dir, ".git", "hooks", "pre-commit");
+  fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+  // The marker is written OUTSIDE the fixture tree: a marker inside would be an
+  // unrelated leftover that makes the close's own `clean` verdict false.
+  const saw = path.join(path.dirname(dir), "hook-saw.txt");
+  fs.writeFileSync(
+    hookPath,
+    `#!/usr/bin/env bash
+if [ "\${AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK:-}" = "1" ]; then
+  printf 'skip=1\\n' > ${JSON.stringify(saw)}
+  exit 0
+fi
+printf 'skip=0\\n' > ${JSON.stringify(saw)}
+printf 'telemetry pre-commit: reconstructor ran inside the close commit\\n' >&2
+exit 1
+`,
+    { mode: 0o755 },
+  );
+  fs.writeFileSync(log, `${HEADER}\n## 2026-09-17T22:00Z — main — manual\n- **Commits:** 0\n- **Files:** —\n- **Summary:** Closed the loop.\n`);
+  const result = run(dir, ["close"]);
+  assert.equal(result.status, 0, `the append-only commit must survive the hook: ${result.stderr}`);
+  assert.equal(fs.readFileSync(saw, "utf8").trim(), "skip=1", "the close's own commit carried the skip hatch");
+  assert.match(git("log", "--format=%s", "-1").stdout, /^docs\(log\): /);
+});

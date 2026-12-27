@@ -13,10 +13,10 @@ scope: large
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -193,20 +193,6 @@ Strictly additive unit; the computed inventory is the anti-divergence receipt.
   pointer; a family that arrives without one is a review finding, not a silent
   gap.
 
-## Applicable tests
-
-- `packages/agentic-workflow/test/cli.surface.test.mjs` — extended to the
-  four-way parity (S1, S7).
-- `packages/agentic-workflow/test/cli.help.test.mjs` — **new**: `help`,
-  `help <sub>`, `--help`, `-h`, `--json`, the failure candidates, and the
-  no-stack guarantee (S1, S2, S8).
-- `packages/agentic-workflow/test/runner.dispatch.test.mjs` — the pinned
-  exit-2 refusal must still hold **and** now carry a suggestion (S2, S8).
-- `packages/pi-agentic-workflow/test/` — the namespace instructions carry the
-  family index (S4).
-- `bun scripts/check-skill-context.mjs` and the skills discovery suite — the new
-  skill is discoverable and inside its ceiling (S3, S8).
-
 ## Known pre-existing issues
 
 - `gh 2.46.0` on this host cannot run `gh skill` — **affects** S5 only; recorded
@@ -228,77 +214,10 @@ Strictly additive unit; the computed inventory is the anti-divergence receipt.
   identically at base (G7, re-run G10). The pin-train repair belongs to the
   release unit; recorded rather than repaired here, same scope as D3.
 
-## Tasks
-
-- P1 — Freeze the unit doc and both ledgers; confirm the frozen-failure corpus
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/603-self-documenting-cli/SPEC.md` exits 0)
-  (Implements: S7, S8)
-  - Relevant files: docs/features/603-self-documenting-cli/SPEC.md
-- P2 — One declarative registry: every subcommand's summary, closed ops and flags
-  declared once and exported from `src/runner/`, with `RUNNER_COMMANDS` and the
-  bin's switch reading it (validator: `bun test packages/agentic-workflow/test/cli.help.test.mjs` exits 0)
-  (Implements: S1)
-  - Relevant files: packages/agentic-workflow/src/runner/help.mjs, packages/agentic-workflow/src/runner/cli.mjs
-- P3 — The `help` renderer and its wiring: `help`, `help <sub>`, `--help`, `-h`,
-  `--json`, unknown-subcommand suggestion (validator: `bun test packages/agentic-workflow/test/cli.help.test.mjs` exits 0)
-  (Implements: S1, S8)
-  - Relevant files: packages/agentic-workflow/src/runner/help.mjs, packages/agentic-workflow/bin/agentic-workflow.mjs
-- P4 — Failure feedback: candidates where a closed registry exists, plus the
-  `help <sub>` pointer, inside the pinned exit contract (validator: `bun test packages/agentic-workflow/test/runner.dispatch.test.mjs` exits 0)
-  (Implements: S2, S8)
-  - Relevant files: packages/agentic-workflow/bin/agentic-workflow.mjs, packages/agentic-workflow/src/runner/lib.mjs
-- P5 — The four-way parity guard, fail-closed on a new subcommand without a help
-  row (validator: `bun test packages/agentic-workflow/test/cli.surface.test.mjs` exits 0)
-  (Implements: S7)
-  - Relevant files: packages/agentic-workflow/test/cli.surface.test.mjs
-- P6 — The carrier usage skill: `SKILL.md` index + `references/<family>.md`
-  recipes, budget coverage under the manifest's defaults, plugin manifest,
-  discoverability (validator: `bun scripts/check-skill-context.mjs` exits 0)
-  (Implements: S3, S8)
-  - Relevant files: skills/self-documenting-cli/SKILL.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-- P7 — The pi deferred tools' namespace carries the family index at zero
-  standing cost (validator: `bun run test` in `packages/pi-agentic-workflow` exits 0)
-  (Implements: S4)
-  - Relevant files: packages/pi-agentic-workflow/src/extension/workflow-tools.ts
-- P8 — Measured before/after re-read cost for the three canonical operations
-  (validator: `rg -c 'roadmap row reconcile' docs/features/603-self-documenting-cli/SPEC.md` matches 4 and the measurement table is present)
-  (Implements: S6)
-  - Relevant files: docs/features/603-self-documenting-cli/SPEC.md
-- P9 — Documentation currency, roadmap row, changeset, and the full gate
-  (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S2, S3, S4, S7, S8)
-  - Relevant files: docs/ROADMAP.md, .changeset/
-- P10 — Record the gh knowledge route verdict and the five forge frictions with
-  their coverage state (validator: `rg -c '^\| ' docs/features/603-self-documenting-cli/known-issues.md` matches ≥ 5)
-  (Implements: S5)
-  - Relevant files: docs/features/603-self-documenting-cli/known-issues.md
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-Frozen in [planning-evidence.md](planning-evidence.md) (M/L unit: the ledger is
-the separate file, never both).
-
-### Obligations
-
-Frozen in [planning-obligations.md](planning-obligations.md) (M/L unit: the
-ledger is the separate file, never both). Before the unit ships, every row is
-`verified` (or an evidenced `n/a`).
-
 ## Triaged steps
 
 Frozen by this unit doc's `## Tasks`; the step list is the nine tasks above.
 
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -422,11 +341,6 @@ described it, and the index is an order of magnitude smaller than the README an
 agent previously had to find and read. What is *not* claimed: that a session
 reads less in total — it reads `help <sub>` instead of the README row, which is a
 strict reduction per operation, measured above.
-
-## Next
-
-P2 — build the one declarative registry (`src/runner/help.mjs`) and the
-`help` renderer on top of it, tests first.
 
 ## References
 

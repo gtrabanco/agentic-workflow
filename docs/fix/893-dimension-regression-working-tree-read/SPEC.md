@@ -16,10 +16,10 @@ roadmap_summary: Issue [#893](https://github.com/gtrabanco/agentic-workflow/issu
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@5.0.1
-schema: @gtrabanco/agentic-workflow-schema@5.0.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"claude-opus-4-5","version":"claude-opus-4-5"},"reasoning_effort":"high"}
 ```
 
@@ -215,12 +215,6 @@ none
   read describes, and the evidence leg stays the only leg whose answer is
   allowed to depend on the working tree.
 
-## Applicable tests
-
-- `bun test scripts/dimension-regression.test.mjs`
-- `bun scripts/local-gate.mjs` — the gate, which dispatches this suite among the
-  root suites
-
 ## Known pre-existing issues
 
 1. **The gate is not its own subject.** `DIMENSION_SURFACES` does not name
@@ -253,69 +247,6 @@ none
    ships is on that path; the sweep `bun scripts/tmp-gc.mjs --max-age 120`
    reclaimed it (1227 entries).
 
-## Tasks
-
-P1…P5, dependency-topological, smallest within a ready set.
-
-- P1 — Cut the unit doc with both planning ledgers embedded, the frozen acceptance criteria and the issue quote (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/893-dimension-regression-working-tree-read/SPEC.md` prints `verdict PASS`)
-  (Implements: S1, S2, S3, S4, S5, S6, S7, S8)
-  - Relevant files: docs/fix/893-dimension-regression-working-tree-read/SPEC.md
-- P2 — RED: land the three reproducer cases alone and observe each fail on the unchanged module (validator: `bun test scripts/dimension-regression.test.mjs` exits 1 with the `#893` cases failing)
-  (Implements: S3, S4, S7)
-  - Relevant files: scripts/dimension-regression.test.mjs
-- P3 — The committed-head read: head-side carrier text and carrier presence both come from the head commit (validator: `bun test scripts/dimension-regression.test.mjs` exits 0)
-  (Implements: S1, S4, S7)
-  - Relevant files: packages/agentic-workflow/src/dimension-regression/index.mjs
-- P4 — Docs and state: the module header, the crate README row, the changeset and the emitted projection (validator: `bun scripts/lint-changeset.mjs .changeset/893-dimension-regression-committed-head-read.md` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0)
-  (Implements: S1, S8)
-  - Relevant files: packages/agentic-workflow/src/dimension-regression/index.mjs, packages/agentic-workflow/README.md, .changeset/893-dimension-regression-committed-head-read.md, docs/generated/units.md
-- P5 — Verification: the differential against the base copy and the whole gate in the foreground (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S3, S4, S7)
-  - Relevant files: scripts/local-gate.mjs
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-Column order and vocabularies are owned by
-`skills/pre-execution-review/references/LEDGERS.md` §1; this is the S carrier,
-so the embedded table below **is** the ledger.
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | known (read this session) | `inspectRange` reads the head-side table with `readTree(root, DIMENSIONS_REL)` (filesystem) and the base side with `gitOut(["show", "<rev>:<path>"])` (commit) — the asymmetry the issue names, in one function | `packages/agentic-workflow/src/dimension-regression/index.mjs:245-252`; read 2026-12-09 | current | S1, S6, O1, O2 |
-| PE-002 | known (git history this session) | the filesystem read arrived with unit 553's crate migration (`9016eaf23`), before fix #874's cut — so the asymmetry is pre-existing, not a #886 regression | `git log --oneline -S 'readTree' -- packages/agentic-workflow/src/dimension-regression/index.mjs` → `9016eaf23`; read 2026-12-09 | current | S2, S6 |
-| PE-003 | known (read this session) | the unit-doc leg deliberately carries both sides (`text` working, `committedText` at `HEAD`) and reports the difference as `uncommitted`; it is the only working-tree read whose answer is the contract (#886) | `packages/agentic-workflow/src/dimension-regression/index.mjs:262-268,283-300`; `docs/fix/886-dimension-regression-refusal/SPEC.md` S1; read 2026-12-09 | current | A1, O6 |
-| PE-004 | known (read this session) | `carrierPresent` is the function's other tree read (`fs.existsSync`), so it describes the same measured tree the head table does; one `git cat-file -e HEAD:<path>` probe answers existence and, with `git show`, the text too, at the cost of one process | `packages/agentic-workflow/src/dimension-regression/index.mjs:255-259`; read 2026-12-09 | current | A1, O4, O5 |
-| PE-005 | known (measured this session) | the frozen failure reproduces at the branch base `c8dac7aa5` exactly as the issue states, in `mktemp -d`: a committed drop `A,B → A` with the run recorded answers `head` 1 dimension plus `dimension-dropped` plus refused, and the same head with `B` restored in the working tree answers `head` 2 dimensions, no finding, `verdict` clean, exit 0 | the reproduction run of `## Log` E1; read 2026-12-09 | current | S3, S5, O1 |
-| PE-006 | known (read this session) | `DIMENSION_SURFACES` names neither this module directory nor `scripts/dimension-regression.test.mjs`, so this unit's own push range answers `not-applicable`; the sibling suite is the declared carrier in the gate inventory | `packages/agentic-workflow/src/dimension-regression/index.mjs:56-68`; `docs/workflow/GATE_INVENTORY.md:66`; read 2026-12-09 | current | O9 |
-| PE-007 | known (read this session) | the version-parity gate's content half demands a changeset for a touched package: `@gtrabanco/agentic-workflow` at `patch` for a change under `packages/agentic-workflow/` | `bun scripts/version-parity-gate.mjs --content --base main` (trigger set derived from `packages/`); `docs/workflow/PACKAGES.md`; read 2026-12-09 | current | O8 |
-| PE-008 | known (read this session) | a new unit doc enters the generated projection, and the gate runs `docs-generate --check` on every push; the roadmap table gains the row through the same emitter, never by hand | `AGENTS.md` § Docs site; `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check`; read 2026-12-09 | current | O7, O8 |
-| PE-009 | known (read this session) | the crate README's `dimension-regression` row states the evidence leg's three states and never the table's read, so the row needs one clause — it is the prose a reader of the surface consults first | `packages/agentic-workflow/README.md:134`; read 2026-12-09 | current | O7 |
-| PE-010 | known (read this session) | `scripts/red-first.mjs` refuses a commit that grows a suite's case lines while touching that script's implementation, so the `#893` cases land alone before the module edit | `AGENTS.md` § Working rules (`IR4`); `scripts/red-first.mjs`; read 2026-12-09 | current | O1, O2, O4 |
-
-### Obligations
-
-One row per normative behaviour, invariant, use case and required failure state.
-Every row is `planned` at the cut and flips only on a foreground validator run
-whose receipt lands where `required-evidence` says.
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S3 · S4 · S7 · PE-001 · PE-005 | **The frozen failure (issue #893's step 3):** a range whose head commit drops a dimension is refused even when the working tree restores the row — the verdict is a function of the committed range | P3 | P3 | direct application (this session) | `bun test scripts/dimension-regression.test.mjs` exits 0 with the `#893` committed-drop case | the `E` line naming the case, the head count and the verdict | verified |
-| O2 | S4 · S5 · S7 · PE-001 · PE-005 | **The mirror direction:** a range that publishes no drop reports no `dimension-dropped` finding, verdict clean, exit 0, with the row removed in the working tree only | P3 | P3 | direct application (this session) | `bun test scripts/dimension-regression.test.mjs` exits 0 with the mirror case | the `E` line naming the case and the absent finding | verified |
-| O3 | S7 · PE-005 | **No regression in the existing dimension cases:** every case the suite carried before this unit still passes, the live-tree frozen set included (this unit adds no dimension and retires none) | P3 | P3 | direct application (this session) | `bun test scripts/dimension-regression.test.mjs` exits 0 with its pre-existing cases, the `live tree` case among them | the `E` line with the suite tally | verified |
-| O4 | S1 · A1 · PE-004 | **One tree, one answer:** the carrier's presence is judged on the same tree as the table, so the working tree deleting the carrier the head commit carries changes no finding and no verdict | P3 | P3 | direct application (this session) | `bun test scripts/dimension-regression.test.mjs` exits 0 with the working-tree-deletion case | the `E` line naming the case and the carrier line it prints | verified |
-| O5 | S1 · S4 · PE-004 | **The scope restriction keeps its meaning:** a head commit that carries no carrier still prints the carrier absent and refuses `carrier-missing`, so no tree is compared against zero dimensions | P3 | P3 | direct application (this session) | `bun test scripts/dimension-regression.test.mjs` exits 0 with the `#717` case and its `carrier-missing` finding | the `E` line naming the case and the absent-carrier line | verified |
-| O6 | S1 · A1 · PE-003 | **No unrequested delta:** `evaluateEvolution` is untouched, and the CLI's stdout and exit over the committed-tree fixture matrix equal the base copy's except for the two directions the issue names and the carrier-presence read (D1) | P5 | P5 | direct application (this session) | the `mktemp -d` differential: base copy at `c8dac7aa5` vs head, one run per fixture, comparing stdout and exit | the `E` line with the per-fixture comparison and the named difference set | verified |
-| O7 | S1 · PE-008 · PE-009 | **The prose names the tree it reads:** the module header and the crate README's row state the committed-head read, and no surviving sentence in them claims the table comes from the working tree | P4 | P4 | direct application (this session) | `rg -n 'committed head' packages/agentic-workflow/src/dimension-regression/index.mjs packages/agentic-workflow/README.md` matches twice or more, and `rg -n 'head-side' packages/agentic-workflow/src/dimension-regression/index.mjs` matches only the clause that says it is read at the commit | the `E` line with both reads | verified |
-| O8 | S8 · PE-007 · PE-008 | **Release intent and projection are emitted, never hand-written:** a changeset names the touched package at `patch`, and the roadmap row and generated projection come from the emitter | P4 | P4 | direct application (this session) | `bun scripts/lint-changeset.mjs .changeset/893-dimension-regression-committed-head-read.md` exits 0 AND `bun scripts/version-parity-gate.mjs --content --base main` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs docs-generate --check` exits 0 | the `E` lines with the three verdicts | verified |
-| O9 | S3 · S4 · S7 · PE-006 | **No hidden red:** the whole gate runs in the foreground and every failure it reports is named as this change's or a recorded pre-existing issue | P5 | P5 | direct application (this session) | `bun scripts/local-gate.mjs` exits 0 | the `G` line with the gate verdict and the step tally | verified |
-
 ## Triaged steps
 
 > Pasted verbatim from `runner unit-route --triage
@@ -335,15 +266,6 @@ relay: bootstrap-needed — no packet at .agentic-workflow/relays/893-dimension-
 relay-seam: ask (relay.seam; absent = ask) — the question stays open
 relay-next: create .agentic-workflow/relays/893-dimension-regression-working-tree-read/ (charter → docs/fix/893-dimension-regression-working-tree-read/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 893-dimension-regression-working-tree-read P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/893-dimension-regression-working-tree-read/status.md then dispatch_relay(packet: ".agentic-workflow/relays/893-dimension-regression-working-tree-read", leg: "1") as the final action · legs: 6 = 5 phases + 1 coherence review
 ```
-
-## Findings
-
-No OPEN row: this unit runs no `review-change`/`audit-pr` cycle (owner
-instruction, `## Log` L2); the owner is the external verifier and every finding
-it reports comes back as one correction batch.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -456,14 +378,6 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **F1** — 2026-12-09, the first correction batch on the `external-verify.md` receipt (NEEDS-DECISION: B1, B2; advisories A1–A3) folded at `a5bba0ff0`: **B1** this section's Retirements receipt now records what its own command returns — `rg -c 'readTree\(' …` matches 2 (the helper's definition line and the single unit-doc call), not 1; **B2** unit 886's known-issue bullet carries a dated supersession note naming #893 instead of asserting the retired read as current; **A3** the Non-functional requirements performance row names the shipped `git show` probe (existence from its exit status) instead of the `git cat-file -e` probe PE-004 proposed; **A2** the module header and this section's Future cost now say the filesystem reads left are the evidence leg's and name `unitDocsUnder`'s `readdirSync`, instead of "exactly one tree read". **A1 wontfix, dated:** `verify`'s three `receipt-malformed-head` violations are ambient — 179 of the 201 fix SPECs fail the same way and no gate step runs `verify` — so they earn no edit here. Scope: receipts and prose only; the read logic, the report block and the exit contract are untouched.
 - **E9** — 2026-12-09, the blockers-only recheck after `F1` · `bun test scripts/dimension-regression.test.mjs` · exit 0 · `23 pass · 0 fail`; `phase-lint` on this doc · exit 0 · `verdict PASS`, fingerprint `e1146a788937625723967f5627c2d1a0a27a4e57dc7f0082e4b5a116efd1a2d6` unchanged; `phase-lint docs/fix/886-dimension-regression-refusal/SPEC.md` · exit 0 · `verdict PASS`; `docs-generate --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`, roadmap `unchanged`; `verify` · exit 2 with exactly the three pre-existing `receipt-malformed-head` violations and no ac-hash violation (A1's ambient class, unchanged); `rg -c 'committed head' …` → module 2 / README 1 and `rg -n 'head-side' …` → exit 1 (O7 intact); `rg -c 'existsSync' …` → 1 (the second Retirements receipt intact); the four-fixture differential (committed drop, mirror, carrier deletion, clean tree) byte-identical to the pre-batch run — justifies: no obligation status moved and no behaviour changed, so O1–O9 stay `verified`.
 - **G7** — 2026-12-09, the whole gate after the correction batch, at `c198b0b31`, the five ambient embedding variables unset · `bun scripts/local-gate.mjs` · exit 0 · `PASS — 22 step(s) in 1240s`, every step `exit 0` — `root-suite`, `crate-suite-bun`, `crate-suite-node`, `schema-node-compat`, `pi-node-compat`, `pi-compat-guard`, `unit-lineage`, `dimension-regression` among them; O9's validator re-runs green here. Disclosed, not hidden: one earlier attempt at the same head reded **only** on `crate-suite-bun` → `doc.structure.test.mjs` `SUITE TIMEOUT` at its declared 360 s wall with 19/19 passing inside (known issue 4, three concurrent gates on this box), and the same suite re-run standalone in the foreground on the same bytes was `19 pass · 0 fail` in 242 s — environmental, not a regression of this batch.
-
-## Next
-
-The PR is open (#901) and
-the ledger is closed: every obligation row is `verified`. The next action is the
-owner's external verify and merge; the merge settles this row to `done · [#901]`
-through the roadmap writer, and the `## Log` gains the `R` line the review pass
-produces.
 
 ## References
 

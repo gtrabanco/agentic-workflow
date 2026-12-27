@@ -13,10 +13,10 @@ roadmap_summary: pi 1.6.1→1.7.0 delta — decision-model classifiers reach pi,
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ```text
@@ -124,50 +124,11 @@ Frozen at cut, one criterion per `S#`, each naming the check that proves it.
 - Readers of `pi-compat-guard`: both legs compile `src/`, so neither may start
   failing because of the new option.
 
-## Surfaces
-
-The batch scheduler's lane keys this unit occupies, one per line.
-
-- `packages/pi-agentic-workflow`
-- `packages/pi-nan-agentic-workflow`
-- `docs/workflow/CONFIG.md`
-
-## Retirements
-
-None — this unit is additive: it adopts new capabilities and re-pins version references.
-
 ## Non-goals
 
 - No implementation of SystemOne materiality judging (#444's downstream half).
 - No change to the `after_provider_response` HTTP 4xx/5xx route — deferred.
 - No cache-preservation re-measure implementation — deferred.
-
-## Risk tier
-
-The unit's ceremony is proportional to risk, and the tier is **computed, never chosen**: `runner ceremony tier classify` reads the change's paths and contents and emits `passive | standard | high` (owner: `skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
-
-- **`standard`** — the ceremony this document describes.
-
-**Task Size = Understood + Contained risk + Resumable-from-diff.**
-
-- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "named", resumable_from_diff: true}`
-- **Named high-risk item** — `none — not a high-tier unit`
-
-The tier is `standard` by hand for this local workflow only: the operator's
-instruction substitutes a direct application for the lane's machinery, so the
-classifier's verdict is not re-run here. The change touches a published
-package's user-facing dialogs and a machine-read README claim, so the
-repository's deterministic gates run in full.
-
-## Future
-
-Ideas the user deferred ("down the road I'd like…"), captured verbatim with a date and a status: `open`, `planned`, or `discarded <YYYY-MM-DD>`.
-
-- #444 (decision-substrate) — when activated, these classifiers are the trigger substrate (open, 2026-11-28)
-- #614 (SystemOne substrate) — the "compatible endpoint" this delta reaches (open, 2026-11-28)
-- #631 (tier-cost cache hit rate) — cache-preservation re-measure (open, 2026-11-28)
-- #632 (model-aware phase batching) — `cache_posture` vocabulary (open, 2026-11-28)
-- #705 (tool-doctor) — `diagnostics` probe and `--agent-dir` probe consumers (open, 2026-11-28)
 
 ## Future cost
 
@@ -176,95 +137,11 @@ Standing obligations this unit imposes on future work.
 - The README's `Also verified against Pi` entry must stay single — no second dated entry allowed (verified-baseline test).
 - The `diagnostics` adoption must be consumed by at least one of: workflow-status envelope, orchestration-envelope drivers, or tool-doctor host dimension.
 
-## Applicable tests
-
-The tests this unit will run (triage-decided).
-
-- `bun test packages/pi-agentic-workflow/test/*`
-- `bun test packages/agentic-workflow/test/*`
-- `bun scripts/run-root-suite.mjs` (node-compatible subset)
-- `tsc --noEmit` for both packages
-- `runner unit-route --triage 752 --json` (triage sanity)
-- Verified-baseline test (README entry uniqueness)
-
 ## Known pre-existing issues
 
 - **#694** — the predecessor delta verification unit (same README entry pattern, merged). Affects: this unit must follow #694 in order to avoid conflicting with the same README entry.
 - **#705** — tool-doctor check unit (related consumer for `diagnostics`). Does not affect: this unit operates independently on the version adoption.
 - **#654** — guard-layer unit (related consumer for `blockedKind`). Does not affect: this unit adopts the capability; #654 consumes it.
-
-## Tasks
-
-P1…P7, dependency-topological first, smallest within a ready set. The frozen
-row set lives in `planning-obligations.md`; each task names the obligations it
-closes.
-
-- P1 — Re-read the event matrix and re-pin its `source` citation to the verified
-  host, leaving every row where it is
-  (validator: `bun test packages/pi-agentic-workflow/test/event-reliability-matrix.test.mjs`
-  exits 0) (Implements: S1) — closes `O4`, `O5`.
-  - Relevant files: docs/workflow/CONFIG.md
-- P2 — Replace the dated `Also verified against Pi …` README entry with the one
-  dated 1.7.0 record
-  (validator: `bun test packages/pi-agentic-workflow/test/verified-baseline.test.mjs`
-  exits 0) (Implements: S1) — closes `O3`.
-  - Relevant files: packages/pi-agentic-workflow/README.md
-- P3 — Adopt headless `diagnostics`: record the invalid-`models.json`
-  reproducer (1.6.1 silent, 1.7.0 warning) and document the behavior where
-  `models.json` is owned
-  (validator: `rg -c 'diagnostics' packages/pi-nan-agentic-workflow/README.md`
-  matches at least 1) (Implements: S2) — closes `O6`, `O7`.
-  - Relevant files: packages/pi-nan-agentic-workflow/README.md,
-    packages/pi-agentic-workflow/README.md
-- P4 — Adopt `ctx.ui` `blockedKind`: carry the kind through the settings seam
-  and declare it on the dialogs whose intent the host default gets wrong
-  (validator: `bun test packages/pi-agentic-workflow/test/settings-console.test.mjs`
-  exits 0) (Implements: S3) — closes `O8`, `O9`.
-  - Relevant files: packages/pi-core/src/routing/types.ts,
-    packages/pi-agentic-workflow/src/extension/index.ts,
-    packages/pi-agentic-workflow/src/settings/console.ts
-- P5 — Record the three routed capabilities in `decisions.md` and implement none
-  of them
-  (validator: `rg -c '#631|#632|#495|#705' docs/features/752-pi-delta-verification/decisions.md`
-  matches at least 4) (Implements: S4, S5, S6) — closes `O11`.
-  - Relevant files: docs/features/752-pi-delta-verification/decisions.md
-- P6 — Repository state: the roadmap row through the roadmap writer, the
-  changeset, and the session journal fragment through `journal write`
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs roadmap
-  read docs/ROADMAP.md --nn 752` reports a row that is no longer `idea`)
-  (Implements: S1) — closes `O13`.
-  - Relevant files: docs/ROADMAP.md, .changeset/, .agentic-workflow/journal/
-- P7 — Verification: the two-leg `tsc --noEmit`, the companion package's
-  compile, the full local gate, and the ledger closure
-  (validator: `bun scripts/local-gate.mjs --jobs auto` exits 0 and the
-  obligations table carries zero non-`verified` rows) (Implements: S1, S2, S3)
-  — closes `O1`, `O2`, `O10`, `O12`, `O14`.
-  - Relevant files: docs/features/752-pi-delta-verification/
-
-## Triaged steps
-
-```text
-TRIAGE — 752 (feature)
-Steps: research, design, plan, implement, tests, evidence, review, docs, release
-Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
-Skipped: none
-Budget: strong
-relay: bootstrap-needed — no packet at .pi-web/relays/752-pi-delta-verification
-relay-seam: ask (relay.seam; absent = ask) — the question stays open
-relay-next: create .pi-web/relays/752-pi-delta-verification/ (charter → docs/features/752-pi-delta-verification/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 752-pi-delta-verification P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/752-pi-delta-verification/status.md then dispatch_relay(packet: ".pi-web/relays/752-pi-delta-verification", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
-```
-
-The relay question this block leaves open is answered by the operator's own
-instruction for this local workflow: work inline, one direct application, no
-relay leg and none of the review machinery. The step list above is still the
-machine's, and the plan below keeps its shape.
-
-## Findings
-
-OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -431,12 +308,6 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables unset · exit 0 ·
   `local-gate: PASS — 20 step(s) in 555s`.
 
-## Next
-
-The change is applied and the obligations ledger is closed; the next action is the
-owner's review of the diff and this ledger. Nothing is merged, pushed or
-self-approved before that verdict.
-
 ## References
 
 - Issue: [#752](https://github.com/gtrabanco/agentic-workflow/issues/752)
@@ -447,4 +318,60 @@ self-approved before that verdict.
 - #654 — guard-layer (blockedKind consumer)
 - #631 — tier-cost cache hit rate (cache preservation consumer)
 - #632 — model-aware phase batching (cache posture consumer)
-- #495 — pacing surfaces (after_provider_response consumer)
+- #495 — pacing surfaces (after_provider_response consumer)## Surfaces
+
+The batch scheduler's lane keys this unit occupies, one per line.
+
+- `packages/pi-agentic-workflow`
+- `packages/pi-nan-agentic-workflow`
+- `docs/workflow/CONFIG.md`
+
+## Retirements
+
+None — this unit is additive: it adopts new capabilities and re-pins version references.
+
+## Risk tier
+
+The unit's ceremony is proportional to risk, and the tier is **computed, never chosen**: `runner ceremony tier classify` reads the change's paths and contents and emits `passive | standard | high` (owner: `skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
+
+- **`standard`** — the ceremony this document describes.
+
+**Task Size = Understood + Contained risk + Resumable-from-diff.**
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "named", resumable_from_diff: true}`
+- **Named high-risk item** — `none — not a high-tier unit`
+
+The tier is `standard` by hand for this local workflow only: the operator's
+instruction substitutes a direct application for the lane's machinery, so the
+classifier's verdict is not re-run here. The change touches a published
+package's user-facing dialogs and a machine-read README claim, so the
+repository's deterministic gates run in full.
+
+## Future
+
+Ideas the user deferred ("down the road I'd like…"), captured verbatim with a date and a status: `open`, `planned`, or `discarded <YYYY-MM-DD>`.
+
+- #444 (decision-substrate) — when activated, these classifiers are the trigger substrate (open, 2026-11-28)
+- #614 (SystemOne substrate) — the "compatible endpoint" this delta reaches (open, 2026-11-28)
+- #631 (tier-cost cache hit rate) — cache-preservation re-measure (open, 2026-11-28)
+- #632 (model-aware phase batching) — `cache_posture` vocabulary (open, 2026-11-28)
+- #705 (tool-doctor) — `diagnostics` probe and `--agent-dir` probe consumers (open, 2026-11-28)
+
+## Triaged steps
+
+```text
+TRIAGE — 752 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+relay: bootstrap-needed — no packet at .pi-web/relays/752-pi-delta-verification
+relay-seam: ask (relay.seam; absent = ask) — the question stays open
+relay-next: create .pi-web/relays/752-pi-delta-verification/ (charter → docs/features/752-pi-delta-verification/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 752-pi-delta-verification P1` · STOP for the answer · on "relay" set `State: Active` in .pi-web/relays/752-pi-delta-verification/status.md then dispatch_relay(packet: ".pi-web/relays/752-pi-delta-verification", leg: "1") as the final action · legs: 8 = 7 phases + 1 coherence review
+```
+
+The relay question this block leaves open is answered by the operator's own
+instruction for this local workflow: work inline, one direct application, no
+relay leg and none of the review machinery. The step list above is still the
+machine's, and the plan below keeps its shape.
+

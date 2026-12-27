@@ -15,10 +15,10 @@ ac-hash: 688faa755715944e21d14aec3b17d3ed8a0e09f70d0c6d48f9b35457420db946
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.1
-schema: @gtrabanco/agentic-workflow-schema@4.10.1
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -204,17 +204,6 @@ none
   and node refuses type stripping under `node_modules` (`PE-008`). Binds whoever
   changes `packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs`.
 
-## Applicable tests
-
-- `packages/pi-nan-agentic-workflow/test/model-facts.test.mjs` — the derivation matrix, the materiality rule, the
-  provenance contract and the record-from-artifact equality (new).
-- `packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs` — the recorded snapshot ↔ record parity, with
-  the threshold claim re-cut to the band floor it actually states.
-- `packages/pi-nan-agentic-workflow/test/phase-batching.test.mjs`, `packages/pi-nan-agentic-workflow/test/docs-parity.test.mjs`,
-  `packages/pi-nan-agentic-workflow/test/tier-routing.test.mjs`, `packages/pi-nan-agentic-workflow/test/registration.test.mjs`,
-  `packages/pi-nan-agentic-workflow/test/embed-profile.test.mjs` — unchanged, run to prove the policy's previous
-  behaviour still holds.
-
 ## Known pre-existing issues
 
 - `packages/pi-nan-agentic-workflow`'s suite has no step in
@@ -232,85 +221,10 @@ none
 - `.worktrees/fix-704-prose-only-delivery-stall` exists on the same commit —
   `does-not-affect`: different branch, different files.
 
-## Tasks
-
-- P1 — Land the RED corpus: the derivation matrix, the materiality rule, the
-  provenance contract and the record-from-artifact equality, observed failing on
-  the absent module (validator: `bun test test/model-facts.test.mjs` exits 1 with
-  the new cases red)
-  (Implements: S5, S7, S8, S9, S13)
-  - Relevant files: packages/pi-nan-agentic-workflow/test/model-facts.test.mjs
-- P2 — Land the pure derivation core: the shared JSONC reader, the fact→cell
-  mapping, the cache-posture rule, the materiality decision and the artifact
-  renderer, with no provider import (validator: `bun test test/model-facts.test.mjs`
-  exits 0 for the matrix and materiality cases)
-  (Implements: S3, S5, S7, S8)
-  - Relevant files: packages/pi-nan-agentic-workflow/scripts/jsonc.mjs, packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs
-- P3 — Land the CLI half: the provider import, `--check` / `--write`, the
-  routed-fleet read, and the declared bun boundary (validator:
-  `bun scripts/derive-model-facts.mjs --check` exits 0)
-  (Implements: S8, S9)
-  - Relevant files: packages/pi-nan-agentic-workflow/scripts/derive-model-facts.mjs
-- P4 — Land the generated artifact and make the runtime read it; retire the hand
-  map (validator: `bun test test/model-facts.test.mjs` exits 0 and
-  `rg -c 'RECORDED_FACTS' packages/pi-nan-agentic-workflow/src` matches 0)
-  (Implements: S2, S5, S6, S7, S13)
-  - Relevant files: packages/pi-nan-agentic-workflow/src/model-capabilities.generated.ts, packages/pi-nan-agentic-workflow/src/phase-batching.ts
-- P5 — Re-anchor the recorded snapshot and the parity suite: the corrected
-  `context` cells, the four paid entries' documented harness, the provenance
-  note, and the threshold claim re-cut to its band floor (validator:
-  `bun test test/catalog-parity.test.mjs` exits 0)
-  (Implements: S4, S9, S13)
-  - Relevant files: packages/pi-nan-agentic-workflow/catalog/nan-catalog-2026-11.jsonc, packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs
-- P6 — Wire the cadence and the docs: the package scripts, the README's
-  capability-table section and `docs/workflow/CONFIG.md` (validator:
-  `rg -c 'derive:model-facts' packages/pi-nan-agentic-workflow/README.md` matches 1
-  and `rg -c 'generated artifact' docs/workflow/CONFIG.md` matches 1)
-  (Implements: S8, S10, S12)
-  - Relevant files: packages/pi-nan-agentic-workflow/package.json, packages/pi-nan-agentic-workflow/README.md, docs/workflow/CONFIG.md
-- P7 — Ship the release intent, the roadmap row and the session record through
-  their emitters (validator: `bun scripts/lint-changeset.mjs` exits 0 and
-  `bun scripts/docs-generate.mjs --check` exits 0)
-  (Implements: S1)
-  - Relevant files: .changeset/695-derived-capability-record.md, docs/ROADMAP.md
-- P8 — Verify: the preset suite, the untouched sibling suites, the root gate
-  (validator: `bun run test` exits 0 in
-  `packages/pi-nan-agentic-workflow` and `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S13)
-
-- P9 — Correction batch (2026-11-24) against this unit's `external-verify.md`
-  receipt: re-cut the Retirements row's stale no-consumer count (blocker 1),
-  repair the README fleet prose the snapshot and provider refute (advisory 1,
-  row cell + tool-calling paragraph scope), and restore the package
-  description's base em-dash bytes (advisory 2) (validator:
-  `rg -c 'impliedHarness' packages/pi-nan-agentic-workflow/test/catalog-parity.test.mjs`
-  matches 3 with the Retirements table carrying no count claim against it, and
-  `bun run test` exits 0 in `packages/pi-nan-agentic-workflow`)
-  (Implements: S1)
-  - Relevant files: docs/features/695-derived-capability-record/SPEC.md,
-    docs/features/695-derived-capability-record/planning-obligations.md,
-    packages/pi-nan-agentic-workflow/README.md,
-    packages/pi-nan-agentic-workflow/package.json
-
-### Planning evidence
-
-The M-scope ledger lives beside this document — `planning-evidence.md` — and is
-not embedded here.
-
-### Obligations
-
-The M-scope ledger lives beside this document — `planning-obligations.md` — and
-is not embedded here.
-
 ## Triaged steps
 
 `n/a` — the owner's local unpublished workflow substitutes for the lane's triage
 (see `## Log` `L1`); this document's `## Tasks` is the authoritative step list.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -369,10 +283,6 @@ is not embedded here.
 - **E18** — 2026-11-24, the batch's cross-checks, foreground: `bun scripts/docs-generate.mjs --check` · PASS, roadmap unchanged; `bun scripts/lint-changeset.mjs` · ok; `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` · `{"ok":true,"checked":26,"refusals":[]}`; the fleet-prose agreement probe over the snapshot and provider facts — the `deepseek-v4-flash` row carries `OpenAI \`tools\`` where the snapshot attests `Tool calling`, the paragraph names all four paid entries, the exclusivity claim is gone (0 mismatches); `verify@1` on the unit doc run after the ledger flip (E19 records it).
 - **E19** — 2026-11-24, `bun packages/agentic-workflow/bin/agentic-workflow.mjs verify docs/features/695-derived-capability-record/SPEC.md` redo: the first run refused on O17–O19 (`planned`, plus an O18 validator cell whose alternation `|` broke the 9-column shape — repaired in this batch), the rerun with all three rows closed · exit 0 · the receipt reports one violation class cured, none open.
 - **G5** — pending: the repository gate at the batch's head once the owner commands the push (the O14/G4 posture holds for the code the batch does not touch; the delta is docs + one manifest string).
-
-## Next
-
-The owner is the external verifier: review the branch (`feat/695-phase-batching-model-facts`) against this document's acceptance criteria and the differential receipt `E9`. No obligation row is open.
 
 ## References
 

@@ -13,10 +13,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -177,19 +177,6 @@ none
 - `scripts/vocabulary-parity.test.mjs` is the only pin carrier; a reviewer who
   adds a pin elsewhere adds a second one, which the residency case reports.
 
-## Applicable tests
-
-- `bun test scripts/vocabulary-parity.test.mjs` — the pin carrier and residency
-  classifier.
-- `bun test scripts/normative-drift.test.mjs` — the `schema-export` machine for
-  `gate-rejection-type` and the `restates` recomputation.
-- `bun test scripts/unit-doc-contract.test.mjs`, `bun test scripts/index-document.test.mjs`
-  — the crate's edit layer keeps its shape after the imports.
-- `bun test packages/agentic-workflow/test` and
-  `bun test packages/agentic-workflow-schema/test` — both crate suites.
-- `bun run test` in `packages/agentic-workflow-schema` — schema build + suites.
-- `bun scripts/local-gate.mjs` — the whole gate.
-
 ## Known pre-existing issues
 
 - `packages/agentic-workflow-schema/dist/` is a gitignored build output; a fresh
@@ -212,77 +199,6 @@ none
   verification code and the base commit shows the same order of magnitude); it is
   recorded here because a red gate is never excused by an unrecorded issue.
 
-## Tasks
-
-- P1 — Freeze the plan: this unit doc, `planning-evidence.md`,
-  `planning-obligations.md`, `decisions.md`, including `D1` (the named pre-build
-  cold path, confirmed empty from the entry-point evidence).
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/643-single-source-vocabulary/SPEC.md` exits 0)
-  (Implements: S1, S4)
-  - Relevant files: docs/features/643-single-source-vocabulary/
-
-- P2 — Write the frozen-failure corpus red first: the residency classifier, the
-  real-import parity for every Class 1/Class 2 name, the `gate-rejection-type`
-  schema-export case and the `restates` recomputation. Observed failing on the
-  current tree. (validator: `bun test scripts/vocabulary-parity.test.mjs` exits 1 on the frozen tree, naming the Class 1 literal rows)
-  (Implements: S2, S3, S7, S8, S9, S10)
-  - Relevant files: scripts/vocabulary-parity.test.mjs, scripts/normative-drift.test.mjs
-
-- P3 — Publish the twelve Class 2 vocabularies and `GATE_REJECTION_TYPES` in the
-  schema package and export them from `index.ts`.
-  (validator: `bun test scripts/vocabulary-parity.test.mjs` exits 0 for the `class-2` rows)
-  (Implements: S6, S7)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/src/index.ts
-
-- P4 — Replace every Class 1 literal with an import from the schema, keeping each
-  name exported from its historical path.
-  (validator: `bun test scripts/vocabulary-parity.test.mjs` exits 0 and `bun test packages/agentic-workflow/test` exits 0)
-  (Implements: S2, S5)
-  - Relevant files: packages/agentic-workflow/src/verify/Verify.mjs, packages/agentic-workflow/src/passes/names.mjs, packages/agentic-workflow/src/edit/schema.mjs, packages/agentic-workflow/src/edit/Provenance.mjs, packages/agentic-workflow/src/journal/entry.mjs, packages/agentic-workflow/src/index-document.mjs, packages/agentic-workflow/src/guard/git-identity.mjs, packages/agentic-workflow/src/runner/ceremony-profile.mjs, packages/agentic-workflow/src/runner/unit-doc-phases.mjs, packages/agentic-workflow/src/materialize/materialize.mjs
-
-- P5 — Replace the twelve Class 2 runner-resident literals with imports.
-  (validator: `bun test scripts/vocabulary-parity.test.mjs` exits 0 and `bun test packages/agentic-workflow/test` exits 0)
-  (Implements: S6)
-  - Relevant files: packages/agentic-workflow/src/feedback/index.mjs, packages/agentic-workflow/src/writer/driver.mjs, packages/agentic-workflow/src/writer/shared-merge.mjs, packages/agentic-workflow/src/path-policy.mjs, packages/agentic-workflow/src/doctor/vocabulary.mjs, packages/agentic-workflow/src/skills/discovery.mjs, packages/agentic-workflow/src/skills/register.mjs, packages/agentic-workflow/src/tool-choice/policy.mjs
-
-- P6 — Make the drift gate read the machine from the schema for
-  `gate-rejection-type` and add the `restates:` recomputation kind.
-  (validator: `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S7, S9)
-  - Relevant files: scripts/normative-drift.test.mjs, AGENTS.md
-
-- P7 — Delete the scattered mirror pins and the stale rationales; state the
-  finished pin-carrier rule in the suite header.
-  (validator: `rg -c 'does not depend on the schema package' packages scripts --glob '!scripts/vocabulary-parity.test.mjs'` matches 0)
-  (Implements: S10)
-  - Relevant files: scripts/unit-doc-contract.test.mjs, scripts/index-document.test.mjs, packages/agentic-workflow/test/resolve-passes.test.mjs, packages/agentic-workflow/test/provenance.test.mjs, packages/agentic-workflow/test/journal.surfaces.test.mjs, packages/agentic-workflow/src/edit/schema.mjs, packages/agentic-workflow/src/journal/entry.mjs
-
-- P8 — Land the declared surfaces: the `vocabulary-residency@1` invariant, the
-  re-pointed `normative-surfaces@1` rows, the `rendered-facts@1` row, the AC15
-  pointer, and the re-pinned document budget.
-  (validator: `bun scripts/check-skill-context.mjs --documents` exits 0 and `bun test scripts/normative-drift.test.mjs` exits 0)
-  (Implements: S3, S7, S11)
-  - Relevant files: docs/architecture/ARCHITECTURAL_INVARIANTS.md, AGENTS.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-
-- P9 — Register the unit's state: roadmap status, the generated projection, the
-  changeset and the journal entry; then run the whole gate.
-  (validator: `bun scripts/local-gate.mjs` exits 0)
-  (Implements: S1, S11)
-  - Relevant files: docs/ROADMAP.md, docs/generated/, .changeset/, .agentic-workflow/journal/
-
-### Planning evidence
-
-The frozen ledger is `planning-evidence.md` beside this document (M/L shape).
-
-### Obligations
-
-The frozen ledger is `planning-obligations.md` beside this document (M/L shape).
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
-| F9 | A3 · `docs/fix/201/*`, `docs/features/462/planning-evidence.md:12`, `docs/features/60/*`, `docs/features/557/SPEC.md:257`, `CHANGELOG.md:96` | docs | SUGGESTION | docs-only | ignore | wontfix — frozen dated records; no live surface asserts them |
 ## Log
 
 - **L1** — 2026-11-19, the request, verbatim:
@@ -418,14 +334,6 @@ The frozen ledger is `planning-obligations.md` beside this document (M/L shape).
 - **F6** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (`e5c9de1e7`).
 - **F7** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified ("mirror" → "re-exports").
 - **F8** — 2026-12-21, carrier closure: row left `## Findings` after its fold was verified (before/after counts at `E16`).
-
-## Next
-
-Correction batch applied 2026-11-19 — external-verify B1–B6 folded, A1 and A2
-folded, A3 wontfix (frozen closed-unit history, `Findings` F9). The owner runs
-the blockers-only recheck as the external verifier (§9: one recheck of these
-blockers), then merges — `main` sits at `fdd39cccc` after the branch cut, so the
-integration stays the owner's.
 
 ## References
 

@@ -16,8 +16,8 @@ roadmap_summary: explicit per-command/profile routes always stay probed and win 
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"medium"}
 ```
 
@@ -44,14 +44,6 @@ architecture-notes.md | kept
 sources.md | kept
 research.md | kept
 ```
-
-## Issue
-
-`#1032` — tracked issue in the project's forge (bug, train 5.1.0, sub-issue of
-`#1024`). The PR closes it via `Closes #1032`. Applied through the owner's local
-inline workflow (`/aw-apply`): the planning ledgers are frozen in this folder at
-cut, no `review-change`/`audit-pr`/fold cycle runs on this change, and the
-deterministic gates are the verification (`## Log` L1).
 
 ## Specs
 
@@ -86,39 +78,6 @@ deterministic gates are the verification (`## Log` L1).
 - `docs/fix/1032-profile-demotion-routes/SPEC.md` and `docs/ROADMAP.md` — the unit record and its Fixes row through the roadmap writer.
 - Consumers: `@gtrabanco/pi-agentic-workflow` router dispatch, the settings console, the conductor loop (`onProfileSwitch: restart`), and every config reader/materializer of the `pi` section.
 
-## Surfaces
-
-- packages/pi-agentic-workflow
-- docs
-- .changeset
-
-## Integration surfaces
-
-| Surface or consumer | Wiring this unit delivers | Status |
-|---------------------|--------------------------|--------|
-| router dispatch (`src/routing/dispatch.ts`) | explicit candidates are preserved across the demotion filter and probed first; failed explicit routes keep the demotion baseline; memory-only demotion when `profileFallback.persist` is false | P3 |
-| settings console (`/agentic-workflow-settings`) | merged view shows demotion profile + expiry; menu clears the active demotion and toggles persistence into the edited config scope | P3 |
-| conductor loop (`advance`) | the one-defer restart contract keeps working when an explicit route fails: the recorded demotion makes the next dispatch proceed instead of looping | P2, P3 |
-| unified config (`pi` extension section) | `profileFallback.persist` boolean is validated, defaulted, merged and published in `agentic-workflow.config.json` | P3 |
-| package README | documents the explicit-route rule, `persist` and the console controls | P4 |
-
-## Non-functional requirements
-
-| Requirement | Applies to | Status |
-|-------------|-----------|--------|
-| `manual:` the charter names no standing quality list; the review answers each row from the request | every surface | recorded |
-| error states (`API posture`: fail closed at every machine boundary) | config schema and console actions | unknown `profileFallback` keys and non-boolean `persist` refused with path-addressed issues; a failed state clear/write reports its false receipt and never throws |
-| observability (visibility of state decisions) | settings console | the active demotion names its profile and expiry; the persistence posture is rendered in the merged view |
-| performance | router hot path | no extra probe on the demotion-free path; an active demotion probes only preserved explicit candidates before the demotion chain |
-| i18n-and-copy | all | `n/a` — every committed artifact is English (`IR9`) |
-
-## Retirements
-
-Strictly additive — no profile, config key, console action or state key is
-retired. The former behavior of dropping a whole profile (including explicit
-per-command routes) during a demotion window is replaced by candidate-level
-filtering, and the state file still carries the same `profileDemotion` key.
-
 ## Non-goals
 
 - **Not the issue's stated 5.1.0 alternative** ("A valid 5.1.0 alternative: reduce the persistence without removing it — a much shorter default expiry (e.g. retryAfterSeconds ≥ 300) when there is some explicit user route to fall back on, already covered by defect 1." — translated from Spanish): the primary governance bullet ships instead — the demotion is visible, clearable, and can be made memory-only with `profileFallback.persist: false`, so the default `retryAfterSeconds: 86400` stays unchanged for existing users.
@@ -126,36 +85,6 @@ filtering, and the state file still carries the same `profileDemotion` key.
 - Not a change to Relay transport or the conductor's tier resolution (declared out of scope by the issue).
 - Not a migration or cleanup of demotion state written by earlier versions beyond the existing expiry/clear rules.
 - Not a self-review: no `review-change`/`audit-pr`/fold cycle runs on this change.
-
-## Risk tier
-
-Computed, never chosen —
-`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --paths packages/pi-core/src/routing/dispatch.ts,packages/pi-core/src/routing/state.ts,packages/pi-core/src/routing/types.ts,packages/pi-agentic-workflow/src/settings/console.ts,packages/pi-agentic-workflow/src/settings/view.ts,packages/pi-core/src/config/types.ts,packages/pi-core/src/config/schema.ts,packages/pi-core/src/config/defaults.ts,packages/pi-core/src/config/merge.ts,packages/pi-core/src/config/extension.ts,packages/pi-agentic-workflow/agentic-workflow.config.json,packages/pi-agentic-workflow/src/extension/factory.ts,packages/pi-agentic-workflow/test/profile-fallback.test.mjs,packages/pi-agentic-workflow/test/settings-console.test.mjs,packages/pi-core/test/model-profiles.test.ts,packages/pi-agentic-workflow/test/default-inherit.test.mjs,packages/pi-agentic-workflow/README.md,.changeset/fix-1032-profile-demotion-routes.md,docs/fix/1032-profile-demotion-routes/SPEC.md,docs/ROADMAP.md`
-returned, verbatim:
-
-```text
-{
-  "contract": "risk-tier-verdict@1",
-  "tier": "standard",
-  "reason": "16 path(s) carry executable content: packages/pi-agentic-workflow/agentic-workflow.config.json, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/extension.ts, …",
-  "reason_kind": "executable-content",
-  "task_size": {
-    "understood": true,
-    "contained_risk": "contained",
-    "resumable_from_diff": true,
-    "ceremony": "unit-doc",
-    "verification": "gates"
-  },
-  "signals": []
-}
-```
-
-- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`
-- **Named high-risk item** — none — not a high-tier unit.
-
-## Future
-
-none
 
 ## Future cost
 
@@ -166,14 +95,6 @@ none
   durable-routing decision that needs more state must update the settings
   visibility/clear contract with it, never add an opaque silent key.
 
-## Applicable tests
-
-- `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs` — explicit-route specificity under demotion, failed-explicit no-thrash restart behavior, `persist: false` memory-only demotion, and `persist` schema cases.
-- `bun test packages/pi-agentic-workflow/test/settings-console.test.mjs` — merged-view demotion line (profile + expiry), clear-demotion menu action, persistence toggle save.
-- `bun test packages/pi-core/test/model-profiles.test.ts packages/pi-core/test/config-extension.test.ts packages/pi-agentic-workflow/test/default-inherit.test.mjs` — `persist` default/merge/schema/descriptor parity.
-- `bun run test` in `packages/pi-agentic-workflow` — whole package suite.
-- `bun scripts/local-gate.mjs --skip-network --jobs auto` — repository gate.
-
 ## Known pre-existing issues
 
 - `profileFallback.retryAfterSeconds` keeps its shipped `86400` default; the
@@ -181,72 +102,6 @@ none
   `## Non-goals`).
 - `recommendedModels` keeps its shipped `true` default; the `#388`
   surface-complement is **not** applied (recorded in `## Non-goals`).
-
-## Tasks
-
-- P1 — Cut this unit doc with embedded planning evidence and obligations, the frozen acceptance criteria and the computed risk tier, and register the `## Fixes` row through the roadmap writer (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/1032-profile-demotion-routes/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1032-profile-demotion-routes validate` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: docs/fix/1032-profile-demotion-routes/SPEC.md, docs/ROADMAP.md
-- P2 — RED: add the explicit-route, failed-explicit no-thrash, `persist: false`, schema, console-visibility/clear/persistence-toggle cases and the `persist` default expectations; observe them fail on the unchanged implementation (validator: `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs packages/pi-core/test/model-profiles.test.ts packages/pi-agentic-workflow/test/default-inherit.test.mjs` exits 1 naming the new behaviors)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/pi-agentic-workflow/test/profile-fallback.test.mjs, packages/pi-agentic-workflow/test/settings-console.test.mjs, packages/pi-core/test/model-profiles.test.ts, packages/pi-agentic-workflow/test/default-inherit.test.mjs
-- P3 — Implement explicit-route preservation across the demotion filter, failed-explicit no-thrash preference baseline, memory-only `persist: false` demotion, router demotion visibility/clear methods, console view/menu controls, and the `profileFallback.persist` config key + descriptor (validator: `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs packages/pi-core/test/model-profiles.test.ts packages/pi-core/test/config-extension.test.ts packages/pi-agentic-workflow/test/default-inherit.test.mjs` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/pi-core/src/routing/dispatch.ts, packages/pi-core/src/config/profiles.ts, packages/pi-core/src/routing/state.ts, packages/pi-core/src/routing/types.ts, packages/pi-agentic-workflow/src/settings/console.ts, packages/pi-agentic-workflow/src/settings/view.ts, packages/pi-agentic-workflow/src/extension/factory.ts, packages/pi-core/src/config/types.ts, packages/pi-core/src/config/schema.ts, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/merge.ts, packages/pi-core/src/config/extension.ts, packages/pi-agentic-workflow/agentic-workflow.config.json
-- P4 — Documentation and state currency: update the package README, add the changeset and write the session journal fragment through the runner writer (validator: `bun test packages/pi-core/test/config-extension.test.ts` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/pi-agentic-workflow/README.md, .changeset/fix-1032-profile-demotion-routes.md, .agentic-workflow/journal/
-- P5 — Verification: foreground differential probe against the base dispatch behavior, the whole package suite, and the repository gate (validator: `bun run test` in `packages/pi-agentic-workflow` exits 0 AND `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0)
-  (Implements: S1, S2, S3, S4)
-  - Relevant files: packages/pi-core/src/routing/dispatch.ts, packages/pi-agentic-workflow/test/profile-fallback.test.mjs, packages/pi-agentic-workflow/test/settings-console.test.mjs
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-### Planning evidence
-
-| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
-|---|---|---|---|---|---|
-| PE-001 | repository | `dispatch.ts` filters the whole candidate chain by `order.indexOf(c.profile) >= demotionStart`, so an active demotion drops the `default` profile and its explicit `commands.<name>.model` routes before probing | `packages/pi-core/src/routing/dispatch.ts:281-296` read 2026-12-17 | current | O1, O2 |
-| PE-002 | repository | `resolveProfileChain` marks preset-contributed profiles `builtIn: true` and keeps user declarative presence in `declared.model`; an explicit per-command route (`commands.<name>.model`, in `default` or a user profile) is distinguishable from an inherited profile `default` route, while existing feature 63 AC8 demotes profile-default routes | `packages/pi-core/src/config/profiles.ts:111-157`; `packages/pi-agentic-workflow/test/profile-fallback.test.mjs` AC8 case | current | O1, O2 |
-| PE-003 | repository | the conductor's `restart` path defers once and stops with `stop-profile-switch-loop` after two consecutive deferrals, so a repeated `profileSwitched` from a failed explicit route would thrash | `packages/pi-core/src/conductor/loop.ts:285-315` | current | O2 |
-| PE-004 | repository | `createProfileStateStore` reads/writes only the `profileDemotion` key in the package state file and `RoutingControls` currently exposes only `clearProfileDemotion` with no demotion reader; the merged view renders no demotion line | `packages/pi-core/src/routing/state.ts:131-181`; `packages/pi-core/src/routing/types.ts:166-171`; `packages/pi-agentic-workflow/src/settings/view.ts:1-75` | current | O3, O4 |
-| PE-005 | repository | `profileFallback` is a closed schema object (`applyTo`, `resume`, `retryAfterSeconds`, `onCreditLimit`) validated in `schema.ts`, defaulted in `defaults.ts`/`types.ts`, merged per key in `merge.ts`, and published byte-equal in `agentic-workflow.config.json` via `extension.ts` | `packages/pi-core/src/config/schema.ts:208-250`; `src/config/types.ts:246-258`; `src/config/merge.ts:111-123`; `src/config/extension.ts:94-130,256-260`; `test/config-extension.test.mjs` | current | O4 |
-| PE-006 | repository | the baseline focused suites are green before the change (profile-fallback + settings-console 80 pass / 0 fail) | `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs` observed 2026-12-17 | current | O1, O3, O4 |
-
-### Obligations
-
-| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
-|---|---|---|---|---|---|---|---|---|
-| O1 | S1 · S2 · PE-001 · PE-002 | an explicit per-command user route (`commands.<name>.model` in `default` or a user-defined named profile) is always probed even when its profile precedes the demotion boundary and wins when usable; demotion still reorders profile-`default` and preset-contributed routes | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs` exits 0 with the explicit-default, explicit-profile-command and inherited-demotion cases | the E line naming the GREEN suite and the explicit cases | verified |
-| O2 | S3 · PE-003 | when the explicit route's probe fails, the first dispatch records the fallback demotion and defers once under restart, and the next dispatch proceeds on the fallback without a repeated `profileSwitched`/deferral loop | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs` exits 0 with the failed-explicit restart case | the E line naming the failed-explicit case | verified |
-| O3 | S4 · PE-004 | the settings console merged view names the active demotion's profile and expiry, offers clearing it only while active and reports the receipt, and toggles persistence into the edited config scope | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/settings-console.test.mjs` exits 0 with the demotion-view, clear-offer/clear-call and persistence-toggle cases | the E line naming the console cases | verified |
-| O4 | S4 · PE-004 · PE-005 | `profileFallback.persist` is a boolean closed-schema key defaulting to true and merged per key; `persist: false` keeps the demotion in router memory only (state store untouched) while still governing the next dispatch and remaining visible; the committed descriptor stays byte-equal | P3 | P3 | direct application (this session) | `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-core/test/model-profiles.test.ts packages/pi-core/test/config-extension.test.ts packages/pi-agentic-workflow/test/default-inherit.test.mjs` exits 0 | the E line naming the schema/memory-only/descriptor runs | verified |
-| O5 | S1 · S2 · S3 · S4 | the unit record validates, the Fixes row resolves through the roadmap writer, the package README and changeset describe the landed surface, and the journal fragment is written through the runner | P4 | P4 | direct application (this session) | `bun packages/agentic-workflow/bin/agentic-workflow.mjs unit-doc 1032-profile-demotion-routes validate` exits 0 AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/fix/1032-profile-demotion-routes/SPEC.md` prints `verdict PASS` AND `bun packages/agentic-workflow/bin/agentic-workflow.mjs journal aggregate --check` exits 0 | the E line naming the validation, phase-lint and journal results | verified |
-| O6 | S1 · S2 · S3 · S4 · PE-006 | no existing routing/config/console behavior regresses: the whole `@gtrabanco/pi-agentic-workflow` suite stays green | P5 | P5 | direct application (this session) | `bun run test` in `packages/pi-agentic-workflow` exits 0 | the G line naming the package suite | verified |
-| O7 | S1 · S2 · S3 · S4 | the repository's deterministic gate passes with the change applied | P5 | P5 | direct application (this session) | `bun scripts/local-gate.mjs --skip-network --jobs auto` exits 0 | the G line naming the gate command and exit code | verified |
-
-## Triaged steps
-
-> `runner unit-route --triage 1032-profile-demotion-routes` at cut (local inline apply; the relay line is the sensor's standing answer, not this session's route):
-
-```text
-TRIAGE — 1032-profile-demotion-routes (fix)
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/1032-profile-demotion-routes
-relay-seam: ask (relay.seam; absent = relays) — the question stays open
-```
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -337,16 +192,97 @@ Part of the 5.1.0 train — sub-issue of #1024.
 - **E6** — 2026-12-17, quote-fidelity check: `gh issue view 1032 --repo gtrabanco/agentic-workflow --json body -q .body | rg 'resolvia|explicitaprobeada|declaradas|probean|explicita'` · matches at the issue's lines 23/34/54 — the unit-doc quotes reproduce the source bytes exactly, so the L1 quote block and the S2 quote are verified faithful (this line is the advisory's counter-evidence).
 - **E7** — 2026-12-17, no-regression re-run after the correction batch (unit-owned prose typo scan outside both quote blocks: zero matches; the only tree write of this batch is this `## Log` append): `bun test packages/pi-agentic-workflow/test/profile-fallback.test.mjs packages/pi-agentic-workflow/test/settings-console.test.mjs packages/pi-core/test/model-profiles.test.ts packages/pi-core/test/config-extension.test.ts packages/pi-agentic-workflow/test/default-inherit.test.mjs` · exit 0 · 140 pass / 0 fail.
 
-## Next
-
-Correction batch closed: the receipt's sole actionable finding was triaged to no-fix with evidence (D2/E6); nothing is deferred and no blocker remains. The unit awaits the owner's merge of PR #1041.
-
 ## References
 
 - Issue [#1032](https://github.com/gtrabanco/agentic-workflow/issues/1032) — profile demotion overrides explicit per-command routes + state-file governance.
 - Issue [#1024](https://github.com/gtrabanco/agentic-workflow/issues/1024) — release 5.1.0 tracker (parent).
 - Feature [#63](https://github.com/gtrabanco/agentic-workflow/tree/main/docs/features/63-model-profiles/SPEC.md) — the original profile-chain/demotion contract.
 - Issue [#388](https://github.com/gtrabanco/agentic-workflow/issues/388) — the preset-companion extraction named in the issue's complement note.
+
+## Issue
+
+`#1032` — tracked issue in the project's forge (bug, train 5.1.0, sub-issue of
+`#1024`). The PR closes it via `Closes #1032`. Applied through the owner's local
+inline workflow (`/aw-apply`): the planning ledgers are frozen in this folder at
+cut, no `review-change`/`audit-pr`/fold cycle runs on this change, and the
+deterministic gates are the verification (`## Log` L1).
+
+## Surfaces
+
+- packages/pi-agentic-workflow
+- docs
+- .changeset
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| router dispatch (`src/routing/dispatch.ts`) | explicit candidates are preserved across the demotion filter and probed first; failed explicit routes keep the demotion baseline; memory-only demotion when `profileFallback.persist` is false | P3 |
+| settings console (`/agentic-workflow-settings`) | merged view shows demotion profile + expiry; menu clears the active demotion and toggles persistence into the edited config scope | P3 |
+| conductor loop (`advance`) | the one-defer restart contract keeps working when an explicit route fails: the recorded demotion makes the next dispatch proceed instead of looping | P2, P3 |
+| unified config (`pi` extension section) | `profileFallback.persist` boolean is validated, defaulted, merged and published in `agentic-workflow.config.json` | P3 |
+| package README | documents the explicit-route rule, `persist` and the console controls | P4 |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| `manual:` the charter names no standing quality list; the review answers each row from the request | every surface | recorded |
+| error states (`API posture`: fail closed at every machine boundary) | config schema and console actions | unknown `profileFallback` keys and non-boolean `persist` refused with path-addressed issues; a failed state clear/write reports its false receipt and never throws |
+| observability (visibility of state decisions) | settings console | the active demotion names its profile and expiry; the persistence posture is rendered in the merged view |
+| performance | router hot path | no extra probe on the demotion-free path; an active demotion probes only preserved explicit candidates before the demotion chain |
+| i18n-and-copy | all | `n/a` — every committed artifact is English (`IR9`) |
+
+## Retirements
+
+Strictly additive — no profile, config key, console action or state key is
+retired. The former behavior of dropping a whole profile (including explicit
+per-command routes) during a demotion window is replaced by candidate-level
+filtering, and the state file still carries the same `profileDemotion` key.
+
+## Risk tier
+
+Computed, never chosen —
+`bun packages/agentic-workflow/bin/agentic-workflow.mjs ceremony tier classify --paths packages/pi-core/src/routing/dispatch.ts,packages/pi-core/src/routing/state.ts,packages/pi-core/src/routing/types.ts,packages/pi-agentic-workflow/src/settings/console.ts,packages/pi-agentic-workflow/src/settings/view.ts,packages/pi-core/src/config/types.ts,packages/pi-core/src/config/schema.ts,packages/pi-core/src/config/defaults.ts,packages/pi-core/src/config/merge.ts,packages/pi-core/src/config/extension.ts,packages/pi-agentic-workflow/agentic-workflow.config.json,packages/pi-agentic-workflow/src/extension/factory.ts,packages/pi-agentic-workflow/test/profile-fallback.test.mjs,packages/pi-agentic-workflow/test/settings-console.test.mjs,packages/pi-core/test/model-profiles.test.ts,packages/pi-agentic-workflow/test/default-inherit.test.mjs,packages/pi-agentic-workflow/README.md,.changeset/fix-1032-profile-demotion-routes.md,docs/fix/1032-profile-demotion-routes/SPEC.md,docs/ROADMAP.md`
+returned, verbatim:
+
+```text
+{
+  "contract": "risk-tier-verdict@1",
+  "tier": "standard",
+  "reason": "16 path(s) carry executable content: packages/pi-agentic-workflow/agentic-workflow.config.json, packages/pi-core/src/config/defaults.ts, packages/pi-core/src/config/extension.ts, …",
+  "reason_kind": "executable-content",
+  "task_size": {
+    "understood": true,
+    "contained_risk": "contained",
+    "resumable_from_diff": true,
+    "ceremony": "unit-doc",
+    "verification": "gates"
+  },
+  "signals": []
+}
+```
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`
+- **Named high-risk item** — none — not a high-tier unit.
+
+## Future
+
+none
+
+## Triaged steps
+
+> `runner unit-route --triage 1032-profile-demotion-routes` at cut (local inline apply; the relay line is the sensor's standing answer, not this session's route):
+
+```text
+TRIAGE — 1032-profile-demotion-routes (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1032-profile-demotion-routes
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+```
 
 ## Branch
 

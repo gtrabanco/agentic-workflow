@@ -13,10 +13,10 @@ scope: medium
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -156,20 +156,6 @@ other units' work, not this unit's future.
 | A `materialized: <gate-id>` cell must name a row of `docs/workflow/GATE_INVENTORY.md`; a gate that stops existing fails `scripts/inviolable-rules.mjs` | every unit that retires or renames a gate |
 | The scaffold's `## Inviolable rules` section and the repo's share one name and one row shape, so a target project's guide is read by the same reader | every unit that touches `template/AGENTS.md` or the package's guide |
 
-## Applicable tests
-
-| suite | what it proves for this unit |
-|---|---|
-| `scripts/inviolable-rules.test.mjs` | the gate: fixture reds for a missing block, an unresolvable `materialized:`, an empty reason, a malformed row, a duplicate id; green on the live tree |
-| `scripts/check-skill-context.test.mjs` | the exact section pin: a missing pinned section and a one-line growth are both refused; every pre-existing documents case still holds |
-| `scripts/guide-split.test.mjs` | the guide layer's order, one-hop index, no restatement, and the doctrine stated in its owner |
-| `scripts/scaffold-guide.test.mjs` | the scaffold's section shape and the absence of authored ids in a copied file |
-| `scripts/prose-gate-inventory.test.mjs` | the new gate's inventory row and its claimed surface id |
-| `scripts/normative-drift.test.mjs` | the new `inviolable-rules` normative-surface row's grammar resolves |
-| `scripts/residue-dimensions.test.mjs` | the corrected ownership claim (one gate, one rule) still passes and its live assertions hold |
-| `scripts/workflow-docs-index.test.mjs` | the moved reference is indexed |
-| `scripts/local-gate.test.mjs` | the new gate is a step of the local gate |
-
 ## Known pre-existing issues
 
 - `scripts/residue-dimensions.test.mjs`'s "Every repetition names its owner" gate
@@ -194,86 +180,6 @@ other units' work, not this unit's future.
   hand-edited here; settlement happens through `scripts/roadmap-settle.mjs` once a
   PR exists.
 
-## Tasks
-
-- P1 — Freeze the plan: this unit doc, `planning-evidence.md`,
-  `planning-obligations.md` and `decisions.md`, with the pre-change measurement
-  recorded as `E1`.
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/645-guide-minimalism/SPEC.md` exits 0)
-  (Implements: S1, S8, S10)
-  - Relevant files: docs/features/645-guide-minimalism/
-
-- P2 — Land the frozen-failure corpus red: the gate's fixture reds (missing
-  block, unresolvable `materialized:`, dash reason, malformed row, duplicate id,
-  two homes) and the live-tree red on today's guide, observed failing against the
-  missing module.
-  (validator: `bun test scripts/inviolable-rules.test.mjs` exits 1 naming the missing `scripts/inviolable-rules.mjs`)
-  (Implements: S2, S6)
-  - Relevant files: scripts/inviolable-rules.test.mjs
-
-- P3 — Implement `scripts/inviolable-rules.mjs`: parse the `inviolable-rules@1`
-  block, resolve each row's owner pointer and state against the tree and
-  `docs/workflow/GATE_INVENTORY.md`, refuse a second home, print the fixed
-  envelope.
-  (validator: `bun test scripts/inviolable-rules.test.mjs` exits 0)
-  (Implements: S2, S6, S11)
-  - Relevant files: scripts/inviolable-rules.mjs
-
-- P4 — Pin the laws table exactly: suite cases first (the block at its pin, one
-  line over, and a declared pin whose block is gone), then the `--documents`
-  support that counts one versioned block from its opening fence to its closing
-  fence.
-  (validator: `bun test scripts/check-skill-context.test.mjs` exits 0)
-  (Implements: S6)
-  - Relevant files: scripts/check-skill-context.test.mjs, scripts/check-skill-context.mjs
-
-- P5 — Rewrite the guide: the `## Inviolable rules` section, the reductions the
-  doctrine orders (worktree procedure to `docs/workflow/WORKTREES.md`, config
-  policy to its owner's pointer, `skill-lint` to the authoring reference, the
-  duplicated mechanism prose to one line each), the corrected ownership claim, the
-  new `normative-surfaces@1` and deep-references rows, then the manifest's
-  downward re-base with the section pin and the new document row.
-  (validator: `bun scripts/check-skill-context.mjs --documents` exits 0 and prints `AGENTS.md` lines < 745)
-  (Implements: S2, S3, S6, S7, S11)
-  - Relevant files: AGENTS.md, docs/workflow/WORKTREES.md, docs/workflow/README.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-
-- P6 — Carry the doctrine (S3) into the surfaces that ship it: `SKILL_AUTHORING.md`
-  states the target-project guide shape, `init-workspace` offers the section, and
-  the scaffold renames its section and gives each rule its state cell — suite
-  cases first.
-  (validator: `bun test scripts/guide-split.test.mjs` and `bun test scripts/scaffold-guide.test.mjs` exit 0)
-  (Implements: S4, S7, S9)
-  - Relevant files: docs/workflow/SKILL_AUTHORING.md, skills/init-workspace/SKILL.md, skills/init-workspace/references/BOOTSTRAP_WRITE.md, template/AGENTS.md, scripts/guide-split.test.mjs, scripts/scaffold-guide.test.mjs
-
-- P7 — Bound the package's guide (S4 level 3): measure
-  `packages/pi-agentic-workflow/README.md`, add its budget row and its one-hop
-  index row, and land the pass that removes prose the repo docs own.
-  (validator: `bun scripts/check-skill-context.mjs --documents --json` exits 0 and its rows include the package README)
-  (Implements: S5, S9, S11)
-  - Relevant files: packages/pi-agentic-workflow/README.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-
-- P8 — Register the gate where a push runs it (`docs/workflow/GATE_INVENTORY.md`
-  row + claimed surface id, `scripts/local-gate.mjs` step) and verify: the declared
-  commands in the foreground, the projection regenerated, the ledgers closed.
-  (validator: `bun test scripts/prose-gate-inventory.test.mjs` and `bun test scripts/local-gate.test.mjs` exit 0)
-  (Implements: S6, S11)
-  - Relevant files: docs/workflow/GATE_INVENTORY.md, scripts/local-gate.mjs, AGENTS.md
-
-- P9 — Close: the evidence rows appended, every obligation row closed at
-  `verified` (an evidenced `n/a` where a row allows one), the projection
-  regenerated, the session log appended.
-  (validator: `bun scripts/docs-generate.mjs --check` exits 0 and `bun scripts/run-root-suite.mjs` exits 0)
-  (Implements: S1, S11)
-  - Relevant files: docs/LOGS.md, docs/features/645-guide-minimalism/
-
-### Planning evidence
-
-Frozen beside this document: [`planning-evidence.md`](planning-evidence.md).
-
-### Obligations
-
-Frozen beside this document: [`planning-obligations.md`](planning-obligations.md).
-
 ## Triaged steps
 
 Read from the machine, not chosen here. The router's verdict at the plan cut is
@@ -295,11 +201,6 @@ The `review` step is the one the operator's instruction supersedes for this
 change (`D9`): this unit is applied inline and the operator is its external
 verifier, so no `review-change`, `audit-pr` or fold cycle runs on it. Every other
 triaged step is executed here, in the router's order.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -440,12 +341,6 @@ surgery"), read against `E2`'s step list.
 - **G13** — 2026-11-19, HEAD 9cc2c2a9d9e2e7034afb526cbcb2f055ff794505 — the rest of E20's impacted set — `bun test scripts/check-skill-context.test.mjs scripts/shared-doc-merge.test.mjs scripts/invocation-drift.test.mjs scripts/promise-coherence.test.mjs scripts/residual-classify.test.mjs packages/pi-agentic-workflow/test/skill-parity.test.mjs` · exit 0 (1 / 18 / 13 / 37 / 25 / 8 pass).
 - **G14** — 2026-11-19, HEAD 9cc2c2a9d9e2e7034afb526cbcb2f055ff794505 — `bun scripts/run-root-suite.mjs` · exit 0 · 128 suites PASS, no FAIL line (run over that HEAD's tree, before this Log-only delta).
 - **G15** — 2026-11-19, HEAD 9cc2c2a9d9e2e7034afb526cbcb2f055ff794505 — `bun scripts/docs-generate.mjs --check` · exit 0 · `3 checked · 0 missing · 0 stale · 0 orphaned`.
-
-## Next
-
-The operator's verdict. The unit is closed in this change: every obligation row
-is `verified`, the root suite and the projection are green at the head, and the
-diff is handed over rather than self-approved (`D9`).
 
 ## References
 

@@ -24,8 +24,8 @@ roadmap_summary: Issue [#1050](https://github.com/gtrabanco/agentic-workflow/iss
 doc-provenance@1
 written_by: agentic-workflow@5.0.3
 schema: @gtrabanco/agentic-workflow-schema@5.0.3
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 created_by: {"tool":"pi","model":{"name":"GLM","version":"5.3 Flash"},"reasoning_effort":"max"}
 ```
 
@@ -319,19 +319,6 @@ Standing obligations this unit imposes on future work. Each row: the rule + who 
   baseline entry no longer violating reports the failure state (binds: the
   sweep's own future runs and the owner who curates the baseline).
 
-## Applicable tests
-
-The tests this unit will run (triage-decided). Write exactly
-`n/a — no tests step for this unit` when there is none.
-
-- Schema: parity for the new vocabulary (the schema package's published-
-  vocabulary-parity suite) + the candidate-field shape check.
-- Crate: a suite for the sweep command (fixture targets: declared, undeclared,
-  absent-declaration `n/a` receipt, skip counting, rung classification
-  ordering by cheapest-sufficient, the baseline-failure check) —
-  `packages/agentic-workflow/test/` beside the module.
-- Product-audit prose: no behavior suite (docs) — dry-run verified in evidence.
-
 ## Known pre-existing issues
 
 Each: `<issue/observation>` + explicit `affects` or `does-not-affect` this unit.
@@ -346,98 +333,6 @@ A red gate is never excused by an unrecorded issue.
 - `workflow-status`/machine-ledger telemetry rows appear as separate
   `chore(telemetry)` commits from the pi extension sink — does-not-affect:
   those are machine-ledger commits (auto zone, telemetry class), not lane artifacts.
-
-## Tasks
-
-P1…Pn with stable IDs, one line each, smallest first. Final task is verification
-when the unit has behavior. Each task carries its validator — a backticked
-command plus its expected outcome (for example
-``(validator: `node --test scripts/x.test.mjs` exits 0)``) — an
-`(Implements: S1, S2)` line naming the requirements it delivers, and may carry a
-nested `Relevant files: <path, path…>` line naming that task's read set:
-**metadata, never a task**.
-
-- P1 — Schema: add `MATERIALIZATION_RUNGS` (closed const, alphabetical, with
-  its doc comment naming the ladder's invariant shape) + the rung candidate
-  field; red-first parity + shape suites (validator: `bun test
-  packages/agentic-workflow-schema/test/` exits 0 after the red commit flips
-  green)
-  (Implements: S4)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/test/
-- P2 — Crate: the on-demand sweep command (name fixed at design; fixture targets
-  for declared-source, declared-nothing `n/a`, skip counting, rung ordering,
-  baseline-failure check, `Enforced by:` receipt cells; stderr feedback per
-  IR12) — red-first suite beside the module (validator: `bun test
-  packages/agentic-workflow/test/` exits 0)
-  (Implements: S1, S2, S3, S5, S6)
-  - Relevant files: packages/agentic-workflow/src/, packages/agentic-workflow/test/, packages/agentic-workflow/src/runner/runner-commands.ts, packages/agentic-workflow/src/runner/help.ts
-- P3 — Skills/docs: product-audit sweep section cites the ladder + on-demand
-  command; crate README contract row; this repo's declaration rows (where
-  convertible prose lives, where carriers land); roadmap row + docs step
-  (validator: `bun scripts/local-gate.ts` exits 0)
-  (Implements: S2, S3, S7)
-  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md, packages/agentic-workflow/README.md, docs/
-- P4 — Verification: AC1 live run over this repo (candidate table reported,
-  follow-up issue filed); AC2 fixture run; AC3/AC4 gate runs (validator:
-  `bun scripts/local-gate.ts` exits 0)
-  (Implements: S1, S2, S3, S4, S5, S6, S7)
-  - Relevant files: docs/features/1050-materialization-gap-rungs/
-
-The link grammar (`task-spec-link@1`): every task bullet names the requirements
-it delivers on its own `(Implements: …)` line, and `phase-lint` refuses a bullet
-with no link, a link to an undeclared id, and a base requirement no bullet
-implements.
-
-```text
-task-spec-link@1
-kind | shape | what it orders
-link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
-```
-
-The citation-closure grammar (`citation-closure@1`): the two cells the closed
-citation set adds beside the link grammar. A scaffold task cites its planned
-consumer on its own `(Planned consumer: <surface, surface…>)` line; every named
-surface resolves against the unit folder's `decisions.md` `residual-promise@1`
-rows, and an unresolved or quarantined one refuses the plan by name. A
-criterion no task serves records its skip on the requirement line as
-`(skip: <reason>)`; the reason must be present — a reasoned skip closes the
-`spec-unlinked` refusal, an empty reason refuses (`spec-skip-unreasoned`).
-
-```text
-citation-closure@1
-kind | shape | what it orders
-planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows, and an unresolved or quarantined surface refuses by name
-requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present — a reasoned skip closes the refusal, an empty reason refuses
-```
-
-The follow-up conversion unit is the declared planned consumer of P4's
-candidate inventory — registered as a `residual-promise@1` row in
-`decisions.md` at design, since the issue directs filing it from AC1's output
-at acceptance time.
-
-### Planning evidence
-
-One row per Engineering claim (the closed column order and vocabularies are owned
-by `skills/pre-execution-review/references/LEDGERS.md`). Embedded here for XS/S
-units; for M/L the ledger lives in the unit folder's `planning-evidence.md` and
-this section names it instead — never both.
-
-`scope: medium` → the ledger lives in
-[planning-evidence.md](planning-evidence.md) (empty at triage; filled by the
-plan step).
-
-### Obligations
-
-One row per normative behaviour, compatibility invariant, affected use case, and
-required failure state (`obligation-id | authority-source | affected-use-case-or-invariant | phase | task |
-implementation-owner | validator | required-evidence | status`). Embedded here for XS/S
-units; for M/L the ledger lives in the unit folder's `planning-obligations.md`
-and this section names it — never both. Before the unit ships, every row is
-`verified` (or an evidenced `n/a`).
-
-`scope: medium` → the ledger lives in
-[planning-obligations.md](planning-obligations.md) (empty at triage; filled by
-the plan step).
 
 ## Triaged steps
 
@@ -454,18 +349,6 @@ Budget: strong
 Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
 relay: active (leg 1)
 ```
-
-## Findings
-
-OPEN rows only: a row a review persisted as fix-now work and no fold has closed
-yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
-by `review-change` and `triage-issue` — the writers the `review-findings` truth
-class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
-declares; this section is that ledger's collapsed carrier, never a second ledger,
-and no other writer touches it.
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -639,18 +522,6 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **R2** — 2026-12-23, aw-review delta verdict (attempt 2 of 3, fresh context, relay leg 6) · base `f69c42a8b` · head `199603d65` · verdict **VERIFIED** (0 blockers, 0 new advisories, 1 Known row: the D11 pointer2 advisory, dispositioned, not elevated) — blocker reproducer fails closed (exit 2, named refusal), plain-sweep tally exact-match with E13, red-first ordering verified, sibling sweep clean. Receipt appended to `external-verify.md` (committed `db961b15b`). Review budget: 2 of 3 used.
 - **G3** — 2026-12-23, the review's producer gate (gate-ran@1) · HEAD `cf6a02004` · `gate-receipt run` (local-gate via bun runtime) · exit 0 — 21 steps PASS, 0 skipped, manifest `35bb01dd10c9757a7c86e0965090a4eb517e9e28eb4c4bd3494d2e8351d6545c`; first attempt degraded honestly (the emitted runner spawned the gate under node against `scripts/local-gate.mjs` — module not found; re-run under the `AGENTIC_WORKFLOW_RUNTIME=bun` crate entry resolved it green).
 - **R3** — 2026-12-23, review-change cycle 1 (relay leg 6, fresh context — the lane's merge-mandatory review; compressed-lane fused pass + isolated review-verify) · HEAD `cf6a02004` · scope: branch diff vs origin/main (28 files, +2080/−9; merge-base `4200d11c9`). Axes run: code (correctness/simplification/dead code/duplication — clean; notes: baseline substring match, D11 pointer2 duplication report-only), security (read-only fs over target-declared paths, containment-checked, no eval/spawn/network, flat regexes — clean), verify (isolated pass: AC1–AC4 all exercised, own probes incl. refusal on missing guide, deterministic receipts, ladder ordering live — PASS, 1 WARNING: R3 `new-suite-gate` unreachable from prose classification by design, exact-or-skip admission leaves unbound conventions as skipped rows; conversions are the declared follow-up issue), perf (flat single-pass sweep + sort — no regression). Skipped: design/a11y/brand/seo — no UI/web surface (CLI/library project). Citation step: `ceremony review cite` → verdict pass, 17/17 rows (13 machine rows current on gate receipt manifest `35bb01dd10c9…` produced this session — G3; 4 prose-only). Self-supervising-diff: 3 typed findings (AGENTS.md inviolable-rules, GATE_INVENTORY.md gate-inventory, schema vocabularies) — read against the unit's own frozen design: the normative-surfaces row + GATE_INVENTORY scope claim + the `MATERIALIZATION_RUNGS` export are exactly the declared S1–S4 deliverables the issue owns; admitted as the declared supervised change, routes `decision-required → owner` (standing acceptance: the unit's charter authorizes precisely these edits; nothing outside the declared set moved). Machine-ledger prelude: this review's own telemetry rows (the sink). Completeness: S1–S7 → AC1–AC4 evidenced (E7–E18, G1–G3); coverage table: AC1 materialize-audit live run met; AC2 fixture suite 13 pass met; AC3 schema suites + vocabulary-parity (gate step) met; AC4 gate receipt PASS 21 steps at head met. Debt: none. Manual verification: none beyond CI (no UI). **Decision: REVIEW-PASS** (0 fix-now findings).
-
-## Next
-
-The fused design/plan pass is recorded (D1–D10, INV-001–016, CLAIM-001–003,
-PE-001–005, ac-hash frozen); legs 1–3 delivered P1 (schema rung vocabulary), P2
-(the `materialize-audit` crate sweep command) and P3 (the skills/docs revision +
-the extraction cleanup), with P4's AC evidence run (E13–E16, G2). Leg 4 ran the
-fresh-context final review (attempt 1: NEEDS-DECISION, one `--guide` blocker);
-leg 5 landed the correction batch (P5, E17–E18, D11) and the receipt. Remaining:
-the delta review (attempt 2, blocker + delta diff `f69c42a8b` → tip + spot
-check), then the PR close-out (PR #1122 open with `Closes #1050`; roadmap row
-already settled).
 
 ## References
 

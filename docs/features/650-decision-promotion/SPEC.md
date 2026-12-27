@@ -14,10 +14,10 @@ roadmap_summary: Cross-cutting decision promotion — a decision whose scope is 
 
 ```text
 doc-provenance@1
-written_by: agentic-workflow@4.10.0
-schema: @gtrabanco/agentic-workflow-schema@4.10.0
-format: unit-doc@2
-grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@3
+grammars: {"log-kind":1,"obligations":1,"unit-doc":1}
 ```
 
 ## Specs
@@ -210,20 +210,6 @@ landed here or is recorded as `unit-only` with its reason).
 | The scope vocabulary has one machine owner (`DECISION_SCOPES`); the prose surfaces cite it, and the block↔const equivalence pins both directions in `scripts/decision-promotion.test.mjs` (the drafted `rendered-facts@1` row was dropped, `D12`) | every future unit that changes the scope set |
 | A promotion never copies the statement into the guide: the guide carries one law row whose `owner` cell cites the mechanism doc | every future rule that is architectural rather than conventional |
 
-## Applicable tests
-
-| suite | what it proves for this unit |
-|---|---|
-| `scripts/decision-promotion.test.mjs` | the producer's receipt contract, the cross-unit/unpromoted detection, the read-only guarantee, the seeded/clean fixture pair, determinism, and the prose the dimension ships |
-| `scripts/normative-drift.test.mjs` | the two `schema-export:`/`block:` rows resolve (no `restates:` row ships — `D12`: the block publishes no `type` column for one to recompute) |
-| `scripts/prose-gate-inventory.test.mjs` | the new gate row and the `surfaces` cell it claims |
-| `scripts/dimension-regression.test.mjs` | the dimension change carries its re-verification run |
-| `scripts/vocabulary-parity.test.mjs` | the new const has one owner and no literal copy outside the registered surfaces |
-| `packages/agentic-workflow-schema/test/index.test.mjs` | the const is published from the package root |
-| `packages/agentic-workflow/test/runner.sensors.test.mjs` | the ledger reader keeps every existing behaviour and reads the scope cell |
-| `scripts/scaffold-parity.test.mjs` | the scaffold's new prose does not break the template parity checks |
-| `scripts/check-skill-context.test.mjs` | the two re-based ceilings still bound their files |
-
 ## Known pre-existing issues
 
 - `scripts/decision-promotion.mjs`'s input (the `## Log` `D` line) is prose, not a
@@ -242,119 +228,6 @@ landed here or is recorded as `unit-only` with its reason).
   gate only counts dimension ids. **Does not affect** this unit: both are written
   in the same change and `scripts/decision-promotion.test.mjs` asserts the section
   exists for the row it adds.
-
-## Tasks
-
-- P1 — Freeze the plan: this document with the `S8` re-analysis, the two planning
-  ledgers, `decisions.md` with its path-protection records, and the sweep
-  carrier's header.
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/650-decision-promotion/SPEC.md` exits 0)
-  (Implements: S1, S8, S11)
-  - Relevant files: docs/features/650-decision-promotion/
-
-- P2 — Land the frozen-failure corpus red: the producer's sibling suite alone,
-  observed failing against the missing module — the sweep's real reproducers plus
-  the receipt and fixture cases it must satisfy.
-  (validator: `bun test scripts/decision-promotion.test.mjs` exits 1 naming the missing `scripts/decision-promotion.mjs`)
-  (Implements: S6, S7)
-  - Relevant files: scripts/decision-promotion.test.mjs
-
-- P3 — Publish the scope vocabulary in the schema package: the closed const in
-  `packages/agentic-workflow-schema/src/vocabularies.ts`, its package-root
-  re-export and the export suite's case.
-  (validator: `bun test packages/agentic-workflow-schema/test/index.test.mjs` exits 0)
-  (Implements: S4)
-  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/src/index.ts
-
-- P4 — Read the scope cell in the ledger reader: one additive case block in the
-  crate's sensor suite (legacy tail, a scope cell, a tail that only looks like
-  one) and the trailing-cell read in `packages/agentic-workflow/src/runner/sensors/needs-input.mjs`,
-  with the printed hand-off envelope unchanged.
-  (validator: `bun test packages/agentic-workflow/test/runner.sensors.test.mjs` exits 0)
-  (Implements: S4)
-  - Relevant files: packages/agentic-workflow/src/runner/sensors/needs-input.mjs, packages/agentic-workflow/test/runner.sensors.test.mjs
-
-- P5 — Implement the producer: read every unit ledger through the crate's own
-  parser, emit the `decision-promotion@1` receipt with one row per cross-unit
-  decision (its owner-doc citation, else its finding), refuse a malformed ledger,
-  mutate nothing.
-  (validator: `bun test scripts/decision-promotion.test.mjs` exits 0)
-  (Implements: S6, S7, S9)
-  - Relevant files: scripts/decision-promotion.mjs
-
-- P6 — Ship the dimension's calibration fixture: `scripts/product-audit-promotion-fixture.mjs`
-  lays down one seed per finding class beside a clean twin, so the sweep's
-  pass-only-if has its paired case.
-  (validator: `bun scripts/product-audit-promotion-fixture.mjs "$(mktemp -d)"` exits 0 and `bun test scripts/decision-promotion.test.mjs` exits 0)
-  (Implements: S6)
-  - Relevant files: scripts/product-audit-promotion-fixture.mjs
-
-- P7 — Document the promotion procedure in the scaffold's architecture doc: when a
-  decision is cross-unit, which owner doc receives it per scope, the precedence,
-  and the link-never-copy consequence.
-  (validator: `rg -c 'Promoting a decision' template/docs/architecture/ARCHITECTURE.md` matches 1)
-  (Implements: S2, S3, S5)
-  - Relevant files: template/docs/architecture/ARCHITECTURE.md
-
-- P8 — Record the capture-time scope guidance in the lane's decision reference:
-  the `decision-scope@1` block, the `decision` row's scope cell, and the pointer
-  to the procedure.
-  (validator: `bun scripts/check-skill-context.mjs --skill unit-lane` exits 0)
-  (Implements: S3, S4, S5)
-  - Relevant files: skills/unit-lane/references/DESIGN.md
-
-- P9 — Ship the detection dimension: the applicability row, the pass-only-if
-  section with the receipt grammar and its evidence standard, and the route the
-  audit already owns.
-  (validator: `bun scripts/check-skill-context.mjs --skill product-audit` exits 0)
-  (Implements: S5, S6)
-  - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md
-
-- P10 — Carry the ledger contract into the scaffold: the `decision` row's scope
-  cell beside its column contract, and the charter's decision-records slot naming
-  the procedure.
-  (validator: `bun test scripts/scaffold-parity.test.mjs` exits 0)
-  (Implements: S3, S4, S5)
-  - Relevant files: template/AGENTS.md
-
-- P11 — Register the grammar and the gate: three `normative-surfaces@1` rows (the
-  drafted `rendered-facts@1` row dropped at execution, `D12`), the guide's own
-  promotion law, the gate-inventory row
-  with the claimed surface ids, and the ceiling re-pins the growth measures.
-  (validator: `bun test scripts/normative-drift.test.mjs` and `bun test scripts/prose-gate-inventory.test.mjs` exit 0)
-  (Implements: S3, S5, S6)
-  - Relevant files: AGENTS.md, docs/workflow/GATE_INVENTORY.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json
-
-- P12 — Run the backfill sweep over its declared sample and land the promotions:
-  the findings table in the sweep carrier, each promotion in exactly one owner doc
-  with its sweep row citing it, and the producer re-run green over the tree.
-  (validator: `bun scripts/decision-promotion.mjs --root .` exits 0 and prints `verdict | clean`)
-  (Implements: S7, S12)
-  - Relevant files: docs/features/650-decision-promotion/backfill-sweep.md, AGENTS.md
-
-- P13 — Close: the evidence rows appended, every obligation row at `verified` (an
-  evidenced `n/a` where a row allows one), the evolution-regression run recorded,
-  the projection regenerated, and the session entry written.
-  (validator: `bun scripts/run-root-suite.mjs` exits 0 and `bun scripts/docs-generate.mjs --check` exits 0)
-  (Implements: S1, S10)
-  - Relevant files: docs/LOGS.md, docs/features/650-decision-promotion/
-
-- P15 — Correction batch (external verify 2026-11-19): re-point the three anchors
-  that never ran (`O7`, `O20`, `AC-S4`), supersede `D3`'s dropped
-  `rendered-facts@1` row, qualify the `## Retirements` inventory claim with the
-  classifier's done-unit semantics, add the scope cell to the plan stage's
-  decision-row example, and align the producer's exit-code comment.
-  (validator: `bun packages/agentic-workflow/bin/agentic-workflow.mjs phase-lint docs/features/650-decision-promotion/SPEC.md` exits 0)
-  (Implements: S1, S4, S7)
-  - Relevant files: docs/features/650-decision-promotion/, skills/unit-lane/references/PLAN.md, scripts/decision-promotion.mjs
-
-### Planning evidence
-
-Frozen beside this document: [`planning-evidence.md`](planning-evidence.md).
-
-### Obligations
-
-Frozen beside this document: [`planning-obligations.md`](planning-obligations.md).
 
 ## Triaged steps
 
@@ -375,11 +248,6 @@ The `review` step is the one the operator's instruction supersedes for this
 change (`D6`): the unit is applied inline and the operator is its external
 verifier, so no `review-change`, `audit-pr` or fold cycle runs on it. Every
 other triaged step executes here, in the router's order.
-
-## Findings
-
-| id | S# / file:line | axis | severity | impact | class | route |
-|---|---|---|---|---|---|---|
 
 ## Log
 
@@ -596,11 +464,6 @@ token from `log-kind@1`.
   PASS, 0 FAIL, and `bun scripts/local-gate.mjs --skip-network --jobs 2` ·
   exit 0 · `local-gate: PASS — 15 step(s) in 600s` — the S2 battery after the
   correction batch found nothing else broken.
-
-## Next
-
-P2 — land the frozen-failure corpus red (`scripts/decision-promotion.test.mjs`)
-before any implementation, then P3 … P9 in order.
 
 ## References
 
