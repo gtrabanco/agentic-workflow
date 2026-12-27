@@ -93,3 +93,37 @@
 - Note for successor: **the version-parity gate is RED** (`companion-row-missing`)
   for the new package until P4 adds the CHANGELOG.md companion row + changeset.
 - Handoff: dispatch leg 4 (P4 host-side surfaces, then P5).
+
+## Leg 4 — P4 host-side surfaces + P5 verification (2026-12-27)
+
+- Chose slice: P4 (the baton's remaining host-side surfaces) then P5 (full
+  verification) — the two remaining tasks before the relay's final review.
+- Red-first: `a73ebe9ce` added the qdiv0 cases to `tests/release-workflows.test.ts`
+  (observed 9 fail: the qdiv0 job absent, the job-name matcher blind to a
+  digit-bearing name, the rendered count 13 vs 14, the version-parity gate red).
+- Green: `25ede3e69` added the `qdiv0-publish` job to `publish.yml` (chain
+  `needs: [pi-publish]`, mirror of nan-publish) + widened the job-name matcher
+  to `[-a-z0-9]`; `c3adbd91c` shipped the `.changeset/1124-qdiv0-preset-package.md`
+  intent, the CHANGELOG companion row + package CHANGELOG, the 14 counts
+  (README.md + docs/workflow/README.md), PACKAGES/CAPABILITIES/CONFIG/MIGRATION,
+  the regenerated `docs/generated/` + ROADMAP row, `scripts/local-gate.ts`
+  (TYPECHECK_PACKAGES + `pi-qdiv0-suite-bun` step + selection) and
+  `tests/typescript-patterns.test.ts` PACKAGES; `8f6b108b2` recorded E13/E14 and
+  marked O-9/O-10 verified; `fbf6340ba` recorded E15 + P5.
+- P5 verified the whole unit: pi-core 429/0, qdiv0 72/0, nan 139/0, pi-agentic
+  1054/0, vendor-neutral 3/0, typecheck 0 errors across the six packages,
+  version-parity PASS, docs-generate PASS, unit-lineage OK, secret-scan /
+  temp-hygiene / rigidity-review PASS. AC2 census clean.
+- Decisions: the changeset declares nan **major** (the breaking `nan:*` rename)
+  and qdiv0 **minor** (first release); the `qdiv0-publish` job copies
+  nan-publish's shape; the release-workflows matcher widened to accept a digit
+  in a job name.
+- Pre-existing environment gap (not this change): `root-suite` bails at
+  `tests/bench-aot.test.ts` on the absent gitignored
+  `packages/agentic-workflow/dist-compile/agentic-workflow` binary (reproduced
+  at base with a clean tree).
+- Review: pending. Implementation (P1–P5) is complete; the relay's
+  fresh-context final review is the remaining gate. Also pending: the delivery
+  ladder (push + PR with `Closes #1124` + review receipt at the PR head).
+- Handoff: dispatch leg 5 (the fresh-context final review of the whole relay
+  result; then the delivery ladder).
