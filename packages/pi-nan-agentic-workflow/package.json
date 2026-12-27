@@ -45,14 +45,18 @@
     "test": "bun run build && bun test --timeout=60000 test/*.test.{mjs,ts} && bun scripts/derive-model-facts.ts --check"
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": ">=1.1.0",
-    "@gtrabanco/pi-core": ">=5.0.3"
+    "@earendil-works/pi-coding-agent": ">=1.1.0"
   },
   "dependencies": {
+    "@gtrabanco/agentic-workflow": "5.0.3",
     "@gtrabanco/agentic-workflow-schema": "5.0.3"
   },
   "devDependencies": {
+    "@gtrabanco/pi-core": "5.0.3",
     "@gtrabanco/pi-nan-provider": "1.10.9",
     "@types/node": "26.6.12"
-  }
+  },
+  "embed": [
+    "@gtrabanco/pi-core"
+  ]
 }

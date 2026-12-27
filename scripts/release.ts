@@ -424,6 +424,9 @@ function readPackages(root: string): PackageRow[] {
     const pkgPath = path.join(dir, entry.name, "package.json");
     if (!fs.existsSync(pkgPath)) continue;
     const json = JSON.parse(fs.readFileSync(pkgPath, "utf8"));
+    // A private workspace package is internal (embedded into its hosts): it
+    // carries no publish surface, so it is never bumped, planned or published.
+    if (json.private === true) continue;
     packages.push({ name: json.name, dirName: entry.name, version: json.version, path: pkgPath });
   }
   const platformOrder = new Map(PLATFORM_PACKAGES.map((pkg, index) => [pkg.name, index]));
@@ -436,6 +439,51 @@ function readPackages(root: string): PackageRow[] {
     return left.dirName.localeCompare(right.dirName);
   });
   return packages;
+}
+
+/**
+ * The unified train's whole promise — one version across every workspace
+ * package at a publish — only holds for references the train can rewrite: its
+ * exact X.Y.Z local pins. A range on a local package escapes the rebind and
+ * resolves whatever the registry holds (the 5.0.3 canary incident: a
+ * peerDependency `@gtrabanco/pi-core: ">=5.0.3"` survived the canary stage and
+ * pulled the stale stable 5.0.3, whose pins named crates never published).
+ * Every reference to a workspace package (private ones included) in any
+ * dependency section must therefore be an exact version; anything else stops
+ * the cut at every mode.
+ */
+function assertLocalSpecsExact(root: string): void {
+  const dir = path.join(root, "packages");
+  if (!fs.existsSync(dir)) return;
+  const localNames = new Set<string>();
+  const manifests = new Map<string, Record<string, unknown>>();
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const pkgPath = path.join(dir, entry.name, "package.json");
+    if (!fs.existsSync(pkgPath)) continue;
+    const json = JSON.parse(fs.readFileSync(pkgPath, "utf8")) as Record<string, unknown>;
+    if (typeof json.name !== "string") continue;
+    localNames.add(json.name);
+    manifests.set(json.name, json);
+  }
+  for (const [name, json] of manifests) {
+    for (const section of ["dependencies", "optionalDependencies", "peerDependencies", "devDependencies"]) {
+      const deps = json[section];
+      if (deps === null || typeof deps !== "object") continue;
+      for (const [dep, spec] of Object.entries(deps as Record<string, unknown>)) {
+        if (!localNames.has(dep)) continue;
+        // An exact pin, stable or prerelease (a staged channel tree carries the
+        // train's exact prerelease). Anything else (^, ~, >=, *, latest) is a range.
+        if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(String(spec).trim())) {
+          fail(
+            `local-package reference must be an exact version: ${name} ${section}.${dep} = "${spec}" — ` +
+              `the unified train rewrites exact local pins only; a range on a local package escapes the train ` +
+              `and resolves a stale registry version. Pin it exactly (e.g. "5.0.3").`,
+          );
+        }
+      }
+    }
+  }
 }
 
 function readChangesets(root: string): ChangesetRow[] {
@@ -787,6 +835,7 @@ function main(): void {
   const date = args.date ?? new Date().toISOString().slice(0, 10);
   const stamp = date.replaceAll("-", "");
   const packages = readPackages(root);
+  assertLocalSpecsExact(root);
   const changesets = readChangesets(root);
 
   const declared = new Set(changesets.flatMap((c) => c.entries.map((e) => e.pkg)));

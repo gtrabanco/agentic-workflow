@@ -30,7 +30,11 @@ export interface RegisteredDecisionProfile {
 
 const AUTH_ENV_VAR_NAME = /^[A-Z][A-Z0-9_]*$/u;
 
-const registry = new Map<string, DecisionProfile>();
+// Process-global by contract (a host and its companion are separate embedded
+// copies of this module): the shared global symbol gives both copies one Map.
+const REGISTRY_KEY = Symbol.for("@gtrabanco/pi-core/config/decision-profiles/registry");
+const decisionGlobal = globalThis as unknown as Record<symbol, Map<string, DecisionProfile> | undefined>;
+const registry = (decisionGlobal[REGISTRY_KEY] ??= new Map<string, DecisionProfile>());
 
 const requireNonEmptyString = (value: unknown, field: string): void => {
   if (typeof value !== "string" || value.length === 0) {

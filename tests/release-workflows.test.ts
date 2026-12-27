@@ -333,8 +333,8 @@ test("every npm-publishing job waits for tarball availability before it signals 
   const text = read(PUBLISH);
   assert.equal(
     [...text.matchAll(/npm-availability-wait\.ts/g)].length,
-    7,
-    "one wait call per npm-publishing job: cut-prerelease + the five *-publish jobs + release-binary",
+    6,
+    "one wait call per npm-publishing job: cut-prerelease + the four *-publish jobs + release-binary",
   );
 
   const cut = jobBlock(text, "cut-prerelease");
