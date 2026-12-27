@@ -85,6 +85,11 @@ export const RETENTION_STATES = Object.freeze([
   "unknown-carrier",
   "open-findings",
   "dirty-unit-dir",
+  // Issue #1132: the two write-path refusals become typed non-candidate states.
+  // The predicate can prove both facts offline, so a unit the write path would
+  // refuse is never offered as `eligible`.
+  "no-trail",
+  "carrier-incomplete",
 ] as const);
 export type RetentionState = (typeof RETENTION_STATES)[number];
 
@@ -100,6 +105,10 @@ export interface RetentionCandidate {
   readonly dirty?: boolean;
   /** True when a legacy `review-findings.md` still carries an unfoleded row. */
   readonly openFindings?: boolean;
+  /** True when the unit folder carries at least one trimmable file. */
+  readonly hasTrim?: boolean;
+  /** True when the SPEC's own headings satisfy the settled carrier completely. */
+  readonly settledComplete?: boolean;
 }
 
 export interface RetentionVerdict {
@@ -127,6 +136,12 @@ export function classifyUnitRetention(candidate: RetentionCandidate): RetentionV
   if (candidate.format === "unit-doc@1") return state("older-format");
   if (candidate.shape === null) return state("unknown-carrier");
   if (candidate.openFindings === true) return state("open-findings");
+  // The two write-path parity gates (issue #1132): an empty trim list refuses in
+  // stageArchive (manifest-invalid) and a SPEC missing a settled section refuses
+  // in settleUnitDoc (missing-settled-section); the predicate answers both as
+  // its own typed state so `eligible` is never offered for a refused unit.
+  if (candidate.hasTrim === false) return state("no-trail");
+  if (candidate.settledComplete === false) return state("carrier-incomplete");
   if (candidate.dirty === true) return state("dirty-unit-dir");
   return state("eligible");
 }
