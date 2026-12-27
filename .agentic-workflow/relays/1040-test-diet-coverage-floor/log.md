@@ -26,10 +26,12 @@ Environment notes for every leg:
   sources INV-001…016 + CLAIM-001…003, tasks P1–P14, ac-hash frozen,
   residual-promise@1 row for the roadmap settle) commit 137cda2bd.
 - Checks: `unit-doc validate` exit 0 · `phase-lint` PASS (fingerprint
-  `430b44d19fe66bdcbcdebcdc6796212e9c905e3e3c04a38c679e0b47e7fcb6fc` with the
-  recorded P14 planned-consumer) · `relay check` runs after the packet is
-  committed.
-- Next: the owner's seam answer → `State: Active`, leg 1 = P1
-  (`COVERAGE_EXEMPTION_GROUNDS` + the two refusal values + envelope fields +
-  mirror, red-first), dispatched via `agentic_workflow_dispatch_relay` as the
-  final operational action.
+  `430b44d19fe66bdcbddebcdc6796212e9c905e3e3c04a38c679e0b47e7fcb6fc` with the
+  recorded P14 planned-consumer) · `relay check` exit 0 PASS
+  (fingerprint `1a37bcebb430c9d1`) after the packet committed at 3c547c89c.
+- Seam answered (2026-12-27): **relay legs** — the owner's answer, recorded
+  here and in the unit decisions.md; baton moved `State: Active`, `Legs: none
+  → 1`, `Phase: P1`; leg 1 = P1 dispatches via `agentic_workflow_dispatch_relay`
+  as this turn's final operational action.
+- Next: leg 1 = P1 (`COVERAGE_EXEMPTION_GROUNDS` + the two refusal values +
+  envelope fields + mirror, red-first, schema minor changeset).

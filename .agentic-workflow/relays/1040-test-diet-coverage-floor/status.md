@@ -1,6 +1,6 @@
 # Baton — 1040-test-diet-coverage-floor
 
-State: Draft — awaiting approval
+State: Active
 Legs: none → 1
 Phase: P1
 
