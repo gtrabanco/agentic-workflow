@@ -324,6 +324,16 @@ Lives in the unit folder: [`planning-obligations.md`](planning-obligations.md) (
 > here verbatim. This block is the machine's authoritative step list; the lane
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
+```text
+TRIAGE — 1124-qdiv0-preset-package (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: active (leg 1)
+```
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed
@@ -415,6 +425,8 @@ cited here so the lane types the record right, never restated.
 - **E5** — 2026-12-27, `agentic_workflow_run needs-input docs/features/1124-qdiv0-preset-package` (first run) · exit 0 · `Open questions: 4` (Q1–Q4) — the batched design ask was posted as the pi-web ask form 5200ec6f; `getDecisionProfiles()` consumer census: `rg -rn "getDecisionProfiles" packages --type ts` → seam file + its test only (no consumer) — the D5 gap.
 - **E6** — 2026-12-27, ask form 5200ec6f answered 4/4 → decisions.md D1–D5 recorded (owner: free profile `qdiv0:unlimited`; package name confirmed; relay legs; provider purity + pi-core-gap-first rule). `needs-input` re-run · exit 0 · `Open questions: 0`.
 - **D3** — 2026-12-27, owner (D5 in decisions.md): the donation's missing pi-core consumer (`getDecisionProfiles()` read by nothing; `signal run` uses operator config only) is opened as forge issue **#1138** before this package ships the donation; #1124 now carries the native blocked-by. The unit's AC5 delivery is partial until #1138 lands; P1/P2/P4 continue.
+- **E7** — 2026-12-27 (leg 1), P1 red: `bun test packages/pi-core/test/provider-presets.test.ts packages/pi-core/test/config-schema-preset-profile.test.ts` · exit 1 · `5 failed, 38 pass` — the new namespace cases (colon grammar, `presetChainName` strip, `resolvePresetEntry` colon, no-double-prefix, default-fallback pin) failed against the old seam; red-first commit `463548bce`.
+- **E8** — 2026-12-27 (leg 1), P1 green: `bun run --cwd packages/pi-core test` · exit 0 · `427 pass, 0 fail` (40 files); `bun test packages/pi-core/test/provider-presets.test.ts packages/pi-core/test/config-schema-preset-profile.test.ts` · exit 0 · `43 pass, 0 fail`. Implementation commit `51f8b9b3b`: `schema.ts` gains the scoped `PRESET_PROFILE_NAME` (`provider:profile`, `COMMAND_NAME` untouched), `presets.ts` strips a provider prefix in `presetChainName` and resolves the colon in `resolvePresetEntry`, `profiles.ts` matches a namespaced selection entry to its own preset's catalog and builds the one-dot chain entry. `bun check -p packages/pi-core/tsconfig.json` exit 0 · `bun scripts/red-first.ts` PASS (0 findings) · `bun --cwd packages/pi-agentic-workflow run test` exit 0 (1054 pass) · `bun run --cwd packages/pi-nan-agentic-workflow test` exit 0 (138 pass) — the seam change is additive; P2's rename is the next consumer.
 
 ## Next
 
