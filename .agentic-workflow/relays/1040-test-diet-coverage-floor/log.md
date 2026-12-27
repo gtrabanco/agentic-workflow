@@ -205,3 +205,4 @@ Environment notes for every leg:
 - Next: leg 5 = P5 (receipt composition carrying ratio + coverage verdicts on
   one envelope, `--check` exit semantics clean 0 / violated 1, IR12 stderr
   separation, the crate README test-budget rows + usage token).
+- 2026-12-27 — Leg 5 dispatched on transport: pi-web (auto: bridge present)
