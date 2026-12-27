@@ -21,14 +21,25 @@
  *    row through a staged write and an atomic rename (#623 S6). The session is
  *    identified by its `source`'s id after either producer prefix, so the live
  *    sink's `pi:session=<id>` and a reconstruction's `pi:reconstruct=<id>` (#624)
- *    are two producers naming one session — the later emission replaces, never
- *    appends a second row. The samples table must be the file's last section,
- *    or a row appended after trailing prose would land outside it.
+ *    are two producers naming one session — the later emission never appends a
+ *    second row. The samples table must be the file's last section, or a row
+ *    appended after trailing prose would land outside it.
+ *  - **A stale emission never rewrites a fresher row** (#1129). Both producers
+ *    name one session and each re-emits with grown totals, so the replacement
+ *    guard is ordered by the sample's own window: a row whose `ended_at` ends
+ *    strictly before the row the ledger already holds is stale and refused (the
+ *    ledger stays byte-identical); a fresher emission — or one ending where the
+ *    held row ends, a re-emission for the same window — replaces. A row with no
+ *    window (both instants null) carries no ordering and keeps the same-source
+ *    whole-row guard. The `stale` status is the refusal's name, so a caller's
+ *    receipt can report the skipped row instead of silence.
  *  - **The idempotency guard compares a whole row.** A repeated emission is
- *    dropped, a different sample never is: the session identity that keeps two
- *    sessions apart lives in the sample's `source`, not in a key invented here,
- *    and a ledger that declares no `source` column has no identity to replace on,
- *    so it keeps the append contract rather than inventing a key.
+ *    dropped, a different sample for a session the ledger already holds is
+ *    written only when it is fresher (#1129 — the freshness rule above); the
+ *    session identity that keeps two sessions apart lives in the sample's
+ *    `source`, not in a key invented here, and a ledger that declares no
+ *    `source` column has no identity to replace on, so it keeps the append
+ *    contract rather than inventing a key.
  */
 
 import fs from "node:fs";
@@ -297,10 +308,56 @@ export function sessionKeyOf(source: string | undefined): string {
  * not held across other writes.
  *
  * A row the table already carries plans to a no-op, and a row the same session
- * already owns plans its replacement: both guards are part of the plan, never a
- * mid-apply surprise.
+ * already owns plans its replacement only when the sample is fresher than the
+ * row it would replace — a stale sample plans nothing (#1129): both guards are
+ * part of the plan, never a mid-apply surprise. The plan's `status` names which
+ * guard answered, so a caller's receipt can report the skip instead of silence.
  */
-export function prepareLedgerAppend({ ledgerPath, sample }: { ledgerPath: string; sample: TelemetrySample }): () => void {
+export interface LedgerAppendPlan {
+  /** `appended` · `replaced` · `unchanged` (identical row) · `stale` (refused by freshness). */
+  status: LedgerAppendStatus;
+  /** The session key of the row a `stale` refusal skipped, else null. */
+  stale: string | null;
+  /** Perform the planned write (a no-op for `unchanged` and `stale`). */
+  apply: () => void;
+}
+
+export type LedgerAppendStatus = "appended" | "replaced" | "unchanged" | "stale";
+
+/** One row's freshness instant from the ledger's own `ended_at` cell; null when
+ * the row carries none (an earlier grammar, or a window a producer could not
+ * measure). */
+function endedAtOf(value: string | number | null | undefined): string | null {
+  if (typeof value !== "string" || value === "" || value === ABSENT) return null;
+  return value;
+}
+
+/**
+ * Whether an incoming sample for a session the ledger already holds is stale
+ * against the row it would replace (#1129).
+ *
+ * Identity first: a sample whose every declared cell already matches the held
+ * row is `unchanged` (a re-emission, not a stale one — a rerun is silent). When
+ * the cells differ, the window decides: a sample whose own `ended_at` is
+ * strictly before the held row's is stale; a sample with no comparable window
+ * (an earlier grammar, or a producer that could not measure it) cannot prove it
+ * is fresher and is marked stale too — the ledger's held row owns the numbers
+ * it cannot be shown to have outrun.
+ */
+export function staleAgainstHeldRow({ existing, incoming, declared }: { existing: readonly (string | number | null)[]; incoming: TelemetrySample; declared: readonly string[] }): boolean {
+  const cellText = (value: string | number | null | undefined): string =>
+    value === null || value === undefined || value === ABSENT ? "" : String(value);
+  const identical = declared.every((column, index) => cellText(existing[index]) === cellText(incoming[column]));
+  if (identical) return false;
+  const endedAt = declared.indexOf("ended_at");
+  if (endedAt === -1) return true;
+  const incomingEnded = endedAtOf(incoming.ended_at);
+  const existingEnded = endedAtOf(existing[endedAt]);
+  if (incomingEnded === null || existingEnded === null) return true;
+  return Date.parse(incomingEnded) < Date.parse(existingEnded);
+}
+
+export function prepareLedgerAppend({ ledgerPath, sample }: { ledgerPath: string; sample: TelemetrySample }): LedgerAppendPlan {
   const text = fs.readFileSync(ledgerPath, "utf8");
   const lines = text.split("\n");
 
@@ -366,7 +423,7 @@ export function prepareLedgerAppend({ ledgerPath, sample }: { ledgerPath: string
     dataRows.push(at);
   }
   const identical = (at: number) => declared.every((column, index) => (cellsOf(lines[at])[index] ?? "") === String(values[column]));
-  if (dataRows.some(identical)) return () => {};
+  if (dataRows.some(identical)) return { status: "unchanged", stale: null, apply: () => {} };
 
   const sourceAt = declared.indexOf("source");
   // Two producers name one session with two prefixes (#624): the live sink's
@@ -376,7 +433,23 @@ export function prepareLedgerAppend({ ledgerPath, sample }: { ledgerPath: string
   const sameSource = sourceAt === -1
     ? undefined
     : dataRows.find((at) => sessionKeyOf(cellsOf(lines[at])[sourceAt] ?? "") === sessionKeyOf(String(values.source)));
-  if (sameSource === undefined) return () => fs.appendFileSync(ledgerPath, `${row}\n`);
+  if (sameSource === undefined) {
+    return { status: "appended", stale: null, apply: () => fs.appendFileSync(ledgerPath, `${row}\n`) };
+  }
+
+  // #1129: the freshness ordering. A sample whose own window ends before the
+  // row the ledger already holds is stale — it carries no newer observation and
+  // must not rewrite the fresher row (the ping-pong two producers drove when
+  // each fire replaced the other's numbers). A fresher sample, or one whose
+  // window ends where the held row ends (a re-emission with grown totals for
+  // the same window), replaces; a row or sample with no `ended_at` carries no
+  // ordering, so the same-source whole-row guard governs it as before.
+  const endedAt = declared.indexOf("ended_at");
+  const incomingEnded = endedAt === -1 ? null : endedAtOf(values.ended_at);
+  const existingEnded = endedAt === -1 ? null : endedAtOf(cellsOf(lines[sameSource])[endedAt]);
+  if (incomingEnded !== null && existingEnded !== null && Date.parse(incomingEnded) < Date.parse(existingEnded)) {
+    return { status: "stale", stale: sessionKeyOf(String(values.source)), apply: () => {} };
+  }
 
   // The staged write + rename is a whole-file swap, so a reader never sees a
   // half-written ledger. The residual race — another process appending between
@@ -384,26 +457,34 @@ export function prepareLedgerAppend({ ledgerPath, sample }: { ledgerPath: string
   // JSONL stream still carries it, and the row this swap replaces belongs to
   // this session alone.
   lines[sameSource] = row;
-  return () => {
-    const staged = `${ledgerPath}.${process.pid}.tmp`;
-    try {
-      fs.writeFileSync(staged, lines.join("\n"));
-      fs.renameSync(staged, ledgerPath);
-    } finally {
-      fs.rmSync(staged, { force: true });
-    }
+  return {
+    status: "replaced",
+    stale: null,
+    apply: () => {
+      const staged = `${ledgerPath}.${process.pid}.tmp`;
+      try {
+        fs.writeFileSync(staged, lines.join("\n"));
+        fs.renameSync(staged, ledgerPath);
+      } finally {
+        fs.rmSync(staged, { force: true });
+      }
+    },
   };
 }
 
 /**
  * Write one sample to the project's ledger, in the order the ledger declares:
  * plan it (every refusal above), then apply it — appending the row of a session
- * the ledger does not carry, replacing the row a returning session does. The
- * caller catches a sink failure so one broken destination never costs the others
- * their sample.
+ * the ledger does not carry, replacing the row a returning session owns when
+ * the sample is fresher, refusing a stale one (#1129). The caller catches a sink
+ * failure so one broken destination never costs the others their sample. The
+ * answer is the status the plan reached: `appended`, `replaced`, `unchanged`
+ * (an identical row) or `stale` (refused).
  */
-export function appendLedgerSample(options: { ledgerPath: string; sample: TelemetrySample }): void {
-  prepareLedgerAppend(options)();
+export function appendLedgerSample(options: { ledgerPath: string; sample: TelemetrySample }): LedgerAppendStatus {
+  const plan = prepareLedgerAppend(options);
+  plan.apply();
+  return plan.status;
 }
 
 /**

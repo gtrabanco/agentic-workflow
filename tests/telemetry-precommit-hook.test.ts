@@ -242,3 +242,93 @@ process.stdout.write(JSON.stringify({ jsonl: { added: 1 }, ledger: { added: 1 } 
     fixture.cleanup();
   }
 });
+
+/* --------------------------------------------- #1129: nested re-entry refusal */
+
+/** A checkout with the hook installed, two carriers initialized, and a stub
+ *  reconstructor whose every invocation appends one line to `runs.log`. The
+ *  `--mark` argument lets a case count the hook's own invocations. */
+function reentryFixture(): { parent: string; dir: string; hookPath: string; runsLog: string; cleanup: () => void } {
+  const fixture = sandbox();
+  const git = (args: string[]): void => {
+    Bun.spawnSync(["git", "-C", fixture.dir, ...FIXTURE_IDENTITY, ...args], { stderr: "pipe", stdout: "pipe" });
+  };
+  git(["init", "-q", "-b", "main"]);
+  fs.writeFileSync(path.join(fixture.dir, "keep.txt"), "k\n");
+  git(["add", "keep.txt"]);
+  git(["commit", "-q", "-m", "seed"]);
+  fs.mkdirSync(path.join(fixture.dir, "packages", "agentic-workflow", "bin"), { recursive: true });
+  const runsLog = path.join(fixture.dir, ".runs.log");
+  fs.writeFileSync(
+    path.join(fixture.dir, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"),
+    `import fs from "node:fs";
+fs.appendFileSync(".runs.log", "run\\n");
+process.stdout.write(JSON.stringify({ jsonl: { added: 0 }, ledger: { added: 0 } }));
+`,
+  );
+  fs.mkdirSync(path.join(fixture.dir, "docs", "workflow"), { recursive: true });
+  fs.mkdirSync(path.join(fixture.dir, ".pi", ".telemetry"), { recursive: true });
+  const hookPath = path.join(fixture.dir, ".git", "hooks", "pre-commit");
+  fs.mkdirSync(path.dirname(hookPath), { recursive: true });
+  fs.writeFileSync(hookPath, preCommitHookBody(), { mode: 0o755 });
+  return { parent: fixture.parent, dir: fixture.dir, hookPath, runsLog, cleanup: fixture.cleanup };
+}
+
+test("#1129 hook: a nested re-entry refuses to run the reconstructor a second time", () => {
+  const fixture = reentryFixture();
+  try {
+    const git = (args: string[]): { exitCode: number | null; stdout: string; stderr: string } => {
+      const r = Bun.spawnSync(["git", "-C", fixture.dir, ...FIXTURE_IDENTITY, ...args], { stderr: "pipe", stdout: "pipe" });
+      return { exitCode: r.exitCode, stdout: r.stdout.toString(), stderr: r.stderr.toString() };
+    };
+    // First commit: hook runs, marker is written beside the hook, cleaned after.
+    fs.writeFileSync(path.join(fixture.dir, "outer.txt"), "o\n");
+    git(["add", "outer.txt"]);
+    const outer = git(["commit", "-q", "-m", "outer"]);
+    assert.equal(outer.exitCode, 0, outer.stderr);
+    const afterFirst = fs.readFileSync(fixture.runsLog, "utf8").split("\n").filter(Boolean).length;
+    assert.equal(afterFirst, 1, "the first invocation ran the reconstructor exactly once");
+    // The hook exits 0 and leaves no marker behind: a normal commit is never
+    // silenced for the next one.
+    assert.equal(fs.existsSync(`${fixture.hookPath}.in-flight`), false, "the in-flight marker is cleared after the run");
+
+    // Simulate a nested re-entry: the marker exists when a second commit runs
+    // (the shape a commit nested inside the hook's own reconstructor takes).
+    fs.writeFileSync(`${fixture.hookPath}.in-flight`, "1\n");
+    fs.writeFileSync(path.join(fixture.dir, "inner.txt"), "i\n");
+    git(["add", "inner.txt"]);
+    const nested = git(["commit", "-q", "-m", "inner"]);
+    assert.equal(nested.exitCode, 0, "a nested hook never blocks the commit either");
+    const afterSecond = fs.readFileSync(fixture.runsLog, "utf8").split("\n").filter(Boolean).length;
+    assert.equal(afterSecond, 1, "the nested re-entry refused to run the reconstructor again");
+    assert.match(nested.stderr, /in-flight|already running|re-entry|nested/i, "the refusal is reported on stderr");
+  } finally {
+    fixture.cleanup();
+  }
+});
+
+test("#1129 hook: the re-entry guard lives beside the hook and carries a best-effort timestamp", () => {
+  const fixture = reentryFixture();
+  try {
+    const body = fs.readFileSync(fixture.hookPath, "utf8");
+    assert.match(body, /in-flight/, "the hook body names the lock-adjacent guard file");
+    // A stale marker (older than the hook's own patience window) is cleared
+    // rather than silencing the capture net forever.
+    const marker = `${fixture.hookPath}.in-flight`;
+    fs.writeFileSync(marker, "1\n");
+    const old = new Date(Date.now() - 10 * 60 * 1000);
+    fs.utimesSync(marker, old, old);
+    const git = (args: string[]): { exitCode: number | null; stderr: string } => {
+      const r = Bun.spawnSync(["git", "-C", fixture.dir, ...FIXTURE_IDENTITY, ...args], { stderr: "pipe", stdout: "pipe" });
+      return { exitCode: r.exitCode, stderr: r.stderr.toString() };
+    };
+    fs.writeFileSync(path.join(fixture.dir, "after-stale.txt"), "s\n");
+    git(["add", "after-stale.txt"]);
+    const resumed = git(["commit", "-q", "-m", "after-stale"]);
+    assert.equal(resumed.exitCode, 0, resumed.stderr);
+    const runs = fs.readFileSync(fixture.runsLog, "utf8").split("\n").filter(Boolean).length;
+    assert.equal(runs, 1, "a stale in-flight marker is treated as dead, not as a live refusal");
+  } finally {
+    fixture.cleanup();
+  }
+});

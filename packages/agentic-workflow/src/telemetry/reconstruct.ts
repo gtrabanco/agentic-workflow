@@ -57,7 +57,7 @@ import path from "node:path";
 import { TELEMETRY_PHASE_SOURCE_DISCRIMINATOR } from "@gtrabanco/agentic-workflow-schema";
 
 import { commitMachineLedgers } from "../machine-ledger/index.ts";
-import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf } from "./ledger.ts";
+import { LEDGER_PATH, TIER_COST_V3_CONTRACT_ID, appendJsonlSample, appendLedgerSample, orderedSample, parseLedger, prepareLedgerAppend, sessionKeyOf, staleAgainstHeldRow } from "./ledger.ts";
 import { armTelemetryMerge } from "./merge-install.ts";
 
 /** The contract id of the answer this command prints. */
@@ -218,6 +218,8 @@ export interface DestinationReceipt {
   status: string;
   added: number;
   skipped: number;
+  /** The session keys whose row the ledger's freshness guard refused as stale (#1129). */
+  stale?: string[];
   filled?: number;
   commit?: { status: string; sha: string | null; paths: string[] };
 }
@@ -1251,6 +1253,7 @@ function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: str
   if (!ledgerExists && flags.ledger !== undefined) throw new ReconstructRefusal(`ledger not found: ${ledger}`);
   let ledgerRows: Record<string, unknown>[] = [];
   let ledgerContract: string | null = null;
+  let ledgerColumns: readonly string[] = [];
   if (ledgerExists) {
     const parsed = parseLedger(fs.readFileSync(ledger, "utf8"));
     if ("error" in parsed) {
@@ -1258,6 +1261,7 @@ function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: str
     }
     ledgerRows = parsed.rows;
     ledgerContract = parsed.contract;
+    ledgerColumns = parsed.columns;
   }
 
   const jsonlKnown = new Set(jsonlRows.map((row) => sessionKeyOf(String(row.source ?? ""))));
@@ -1273,6 +1277,24 @@ function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: str
   // nothing created (the usage's own "reported as absent, never created").
   const ledgerAdded = ledgerExists ? records.filter((record) => !ledgerKnown.has(sessionKeyOf(String(record.source ?? "")))) : [];
   const ledgerPlans = ledgerAdded.map((record) => prepareLedgerAppend({ ledgerPath: ledger, sample: ledgerRowOf(record, ledgerContract) }));
+  // #1129: a session the ledger already carries is skipped, but the receipt
+  // names the rows whose incoming record the ledger's own freshness rule refuses
+  // as stale — a record that differs from the held row and does not outrun it
+  // (`staleAgainstHeldRow`, the same rule `prepareLedgerAppend` applies on the
+  // append path). An identical re-emission stays a silent no-op, never stale.
+  const ledgerStale: string[] = [];
+  if (ledgerExists) {
+    for (const record of records) {
+      const key = sessionKeyOf(String(record.source ?? ""));
+      if (!ledgerKnown.has(key)) continue;
+      const held = ledgerRows.find((row) => sessionKeyOf(String(row.source ?? "")) === key);
+      if (held === undefined) continue;
+      const existing = ledgerColumns.map((column) => held[column] as string | number | null);
+      if (staleAgainstHeldRow({ existing, incoming: ledgerRowOf(record, ledgerContract), declared: ledgerColumns })) {
+        ledgerStale.push(key);
+      }
+    }
+  }
   const ledgerDisagreements = ledgerExists && ledgerPlans.length > 0 ? sourceDisagreementsOf(ledgerRows, records) : [];
 
   // Issue #630 S4 — a reconciliation is frequently the first telemetry a project
@@ -1284,7 +1306,7 @@ function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: str
 
   for (const record of jsonlAdded) appendJsonlSample({ path: jsonl, sample: record, tail: tailOf(record, tails) });
   const jsonlFilled = fillJsonlCorpus({ path: jsonl, records });
-  for (const apply of ledgerPlans) apply();
+  for (const plan of ledgerPlans) plan.apply();
 
   // Issue #727 S1b: a reconstruction is usually the *only* writer a
   // never-closed session gets, so the rows it just appended are committed here.
@@ -1321,6 +1343,9 @@ function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: str
       status: ledgerExists ? "merged" : "absent",
       added: ledgerAdded.length,
       skipped: ledgerExists ? records.length - ledgerAdded.length : 0,
+      // Named only when a skip answered `stale`: the field is the operator's
+      // visibility hook (#1129), absent when there is no stale row to report.
+      ...(ledgerStale.length > 0 ? { stale: ledgerStale } : {}),
       commit: { status: ledgerCommit.status, sha: ledgerCommit.sha, paths: ledgerCommit.paths },
     },
     // A source spelling that names the same session a destination already holds

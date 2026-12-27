@@ -270,3 +270,105 @@ test("a second phase's row appends beside the first's, and the same phase's late
   assert.equal(replaced.rows[0].tokens, 150);
   assert.equal(replaced.rows[1].tokens, 250, "and never touches the other phase's row");
 });
+
+// ── #1129: the freshness guard — a stale row never rewrites a fresher one ──
+//
+// Two producers name one session (the live sink's `pi:session=<id>` and a
+// reconstruction's `pi:reconstruct=<id>`). The one-row-per-session guard replaces
+// the row the same session already owns — with no freshness check, the live
+// sink and the reconstructor rewrite each other's numbers on every fire (the
+// ping-pong that stormed the ledger with commits). The guard the replacement
+// path owes: a row whose own window ends at or before the one the ledger already
+// holds for the session is stale and must be refused, never swapped in.
+
+test("a stale row never rewrites a fresher one: the existing row is left byte-identical", () => {
+  const { file } = projectWithLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [] }));
+  const live = v3Sample({
+    source: "pi:session=abc",
+    tokens: 900,
+    started_at: "2026-12-26T09:00:00Z",
+    ended_at: "2026-12-26T09:30:00Z",
+  });
+  appendLedgerSample({ ledgerPath: file, sample: live });
+  const before = fs.readFileSync(file, "utf8");
+  const rowsBefore = rowsOf(parseLedger(before)).rows;
+
+  // A reconstruction whose own window ended at 08:00 — an hour earlier than the
+  // row the ledger already holds — carries different numbers and provenance.
+  const stale = v3Sample({
+    source: "pi:reconstruct=abc",
+    tokens: 100,
+    started_at: "2026-12-26T07:50:00Z",
+    ended_at: "2026-12-26T08:00:00Z",
+  });
+  appendLedgerSample({ ledgerPath: file, sample: stale });
+
+  assert.equal(fs.readFileSync(file, "utf8"), before, "a stale row leaves the ledger byte-identical");
+  const rowsAfter = rowsOf(parseLedger(fs.readFileSync(file, "utf8"))).rows;
+  assert.equal(rowsAfter.length, rowsBefore.length, "one row per session: never a second row");
+  assert.equal(rowsAfter[0].tokens, 900, "the fresher row keeps its numbers");
+  assert.equal(rowsAfter[0].source, live.source, "the fresher row keeps its provenance");
+});
+
+test("a fresher row does replace the stale one: the coalesced emission is the row that stands", () => {
+  const { file } = projectWithLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [] }));
+  const stale = v3Sample({
+    source: "pi:session=abc",
+    tokens: 100,
+    started_at: "2026-12-26T07:50:00Z",
+    ended_at: "2026-12-26T08:00:00Z",
+  });
+  appendLedgerSample({ ledgerPath: file, sample: stale });
+  const fresh = v3Sample({
+    source: "pi:reconstruct=abc",
+    tokens: 900,
+    started_at: "2026-12-26T09:00:00Z",
+    ended_at: "2026-12-26T09:30:00Z",
+  });
+  appendLedgerSample({ ledgerPath: file, sample: fresh });
+  const rows = rowsOf(parseLedger(fs.readFileSync(file, "utf8"))).rows;
+  assert.equal(rows.length, 1, "still one row for the session");
+  assert.equal(rows[0].tokens, 900, "the fresher row wins");
+  assert.equal(rows[0].source, fresh.source);
+});
+
+test("two successive emissions with different totals leave exactly one stable row (no ping-pong)", () => {
+  const { file } = projectWithLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [] }));
+  const first = v3Sample({
+    source: "pi:session=ping",
+    tokens: 100,
+    started_at: "2026-12-26T09:00:00Z",
+    ended_at: "2026-12-26T09:10:00Z",
+  });
+  appendLedgerSample({ ledgerPath: file, sample: first });
+  const afterFirst = fs.readFileSync(file, "utf8");
+
+  // A second emission carrying grown totals but an EARLIER-settling window is
+  // the stale direction: it must not replace the row the ledger already holds.
+  const second = v3Sample({
+    source: "pi:reconstruct=ping",
+    tokens: 4100,
+    started_at: "2026-12-26T08:00:00Z",
+    ended_at: "2026-12-26T08:30:00Z",
+  });
+  appendLedgerSample({ ledgerPath: file, sample: second });
+
+  assert.equal(fs.readFileSync(file, "utf8"), afterFirst, "the second (stale) emission is a no-op, not a replacement");
+  const rows = rowsOf(parseLedger(fs.readFileSync(file, "utf8"))).rows;
+  assert.equal(rows.length, 1, "one stable row");
+  assert.equal(rows[0].tokens, 100, "the row never ping-pongs to the grown total");
+});
+
+test("a row with no window (both instants absent) still replaces through the same-source guard", () => {
+  // A sample whose window the producer could not measure (`started_at` and
+  // `ended_at` null) carries no freshness ordering — the whole-row idempotency
+  // guard still governs it: an identical row is a no-op, a differing row replaces.
+  const { file } = projectWithLedger(ledgerText({ contract: TIER_COST_V3_CONTRACT_ID, columns: COLUMNS, rows: [] }));
+  const first = v3Sample({ source: "pi:session=nowin", tokens: 100, started_at: null, ended_at: null });
+  appendLedgerSample({ ledgerPath: file, sample: first });
+  const second = v3Sample({ source: "pi:session=nowin", tokens: 200, started_at: null, ended_at: null });
+  appendLedgerSample({ ledgerPath: file, sample: second });
+  const rows = rowsOf(parseLedger(fs.readFileSync(file, "utf8"))).rows;
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].tokens, 200, "no freshness ordering → the later emission replaces as before");
+});
