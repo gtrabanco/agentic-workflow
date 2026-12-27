@@ -483,11 +483,44 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **D13(lane)** — 2026-12-27, execution route: relay legs for this unit's
   14 phases (owner answer; supersedes nothing — the seam was unset at lane
   start). Authority: unit decisions D1–D12 stand. *unit-only*
+- **E10** — 2026-12-27, leg 1 (P1) red-first commit `4a2c7cd12`: the parity
+  cases added and observed red at the base — `bun test
+  packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` · 37 pass /
+  3 fail (`COVERAGE_EXEMPTION_GROUNDS`, `COVERAGE_VERDICT_FIELDS` undefined;
+  `GATE_REJECTION_TYPES` lacked the two refusals).
+- **P1** — 2026-12-27, leg 1 (relay) — schema vocabulary + refusal values +
+  coverage envelope fields + grammar surface; commit `efaa2b6e5`:
+  `COVERAGE_EXEMPTION_GROUNDS` (sorted, frozen) + `COVERAGE_VERDICT_FIELDS` +
+  `coverage-under-floor`/`exemption-ungrounded` in `GATE_REJECTION_TYPES`
+  (`vocabularies.ts` + `index.ts` exports); POLICY.md §8 restatement rows +
+  `coverage-diet@1` block with the two `GATE REJECTION — <type>` traces in
+  `skills/unit-lane/references/TESTS.md`; `normative-surfaces@1` rows
+  `coverage-exemption-ground`/`coverage-diet-grammar`; AGENTS.md ceilings re-pin;
+  schema minor changeset + pi minor (skills content travels). envelope.schema.json
+  untouched — the `test-budget@1` receipt is not Envelope v2 (its `detail` is
+  schema-unconstrained and no detail key is added).
+- **E11** — 2026-12-27, after the P1 implementation: `bun test
+  packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` · 40 pass /
+  0 fail; `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts`
+  · 24 pass / 0 fail.
+- **E12** — 2026-12-27, `bun run --cwd packages/agentic-workflow-schema test` ·
+  1289 pass / 0 fail across 70 files.
+- **E13** — 2026-12-27, `bun test tests/test-economy-product.test.ts` · 6 pass /
+  0 fail (the TESTS.md edition did not break the product pin).
+- **E14** — 2026-12-27, `runner skill-context --documents` · PASS 9 budgeted
+  documents (AGENTS.md re-pinned 870 lines / 268 machine / 602 prose / 19,150
+  est) · `runner skill-context --routes` · PASS 15 routes.
+- **E15** — 2026-12-27, `bun scripts/red-first.ts` · PASS, 49 pairs, 0
+  findings.
+- **E16** — 2026-12-27, `bun scripts/lint-changeset.ts` · ok ·
+  `bun scripts/version-parity-gate.ts --content --base origin/main` · PASS
+  (after adding `@gtrabanco/pi-agentic-workflow` to the changeset — the skills/
+  content travels with the pi package; the schema changeset covers the schema).
 
 ## Next
 
-Leg 1 = P1 dispatches (relay legs — owner answer recorded);
-the lane resumes after the last leg's coherence review.
+Leg 1 = P1 done (`efaa2b6e5`). Next leg: P2 (coverage measurement core in the
+crate's test-budget module).
 
 ## References
 
