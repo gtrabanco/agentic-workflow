@@ -582,12 +582,36 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   log's leg 3 entry. No implementation code changed (the reader P2 shipped is
   the measurement surface); `test-budget.test.ts` 18/0 and
   `test-economy-product.test.ts` 6/0 stay green against the new record.
+- **E24** — 2026-12-27, leg 4 (P4) red-first commit `a52e6e582`: the exemption
+  cases added and observed red at the base — `bun test
+  packages/agentic-workflow/test/test-budget.test.ts` · 18 pass / 6 fail
+  (`validateCoverageExemptions`, `formatRejection` undefined).
+- **E25** — 2026-12-27, leg 4 (P4) after the implementation: `bun test
+  packages/agentic-workflow/test/test-budget.test.ts` · 24 pass / 0 fail;
+  `bun run --cwd packages/agentic-workflow typecheck` · 0 errors (452 files);
+  `bun scripts/red-first.ts` · PASS, 49 pairs, 0 findings; `bun test
+  tests/test-economy-product.test.ts` · 6/0; `bun test
+  packages/agentic-workflow-schema/test/normative-drift.test.ts` · 24/0;
+  `runner test-obligation-tags` · 86 suites, 0 findings, PASS; `runner unit-doc
+  1040-test-diet-coverage-floor validate` · ok, no violations.
+- **P4** — 2026-12-27, leg 4 (relay) — the exemption carrier and its two
+  fail-closed refusals in `packages/agentic-workflow/src/test-budget/index.ts`,
+  implementation commit `e81435201`: `validateCoverageExemptions(records,
+  {root, cwd})` reads each under-floor surface's `coverage-exemptions.json`
+  (D6), requires one ground from `COVERAGE_EXEMPTION_GROUNDS` + non-empty
+  evidence + a line-range citation resolved against the tree, and refuses
+  `coverage-under-floor` (no exemption) or `exemption-ungrounded` (ground
+  outside the closed set, empty evidence, unresolvable citation);
+  `formatRejection` prints the fixed `GATE REJECTION — <type>` trace
+  (`coverage-diet@1`). Fail-closed: the first refusal wins; a surface at or
+  above the floor needs no exemption. Receipt composition and `--check` ride
+  P5.
 
 ## Next
 
-Leg 3 = P3 done (baseline re-registered). Next leg: P4 (the exemption carrier
-`packages/<pkg>/coverage-exemptions.json` + citation resolution + the two
-fail-closed refusals inside `test-budget`).
+Leg 4 = P4 done (the exemption carrier + its two refusals). Next leg: P5 (the
+receipt composition carrying ratio + coverage verdicts, `--check` exit
+semantics, IR12 stderr separation, crate README rows).
 
 ## References
 
