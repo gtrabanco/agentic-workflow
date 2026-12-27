@@ -399,6 +399,32 @@ test("namespace: a namespaced selection builds the single-dot chain entry, never
   }
 });
 
+test("namespace: a shipped catalog of namespaced ids resolves its one-dot chain entry to the provider's ladder", () => {
+  registerProviderPreset({
+    provider: "acme",
+    profiles: ["acme:balanced", "acme:frugal"],
+    defaultProfile: "acme:frugal",
+    resolveProfile: (input: { profile?: string }) => ({
+      default: { model: ["acme/big"], thinking: "inherit" },
+      commands: { "audit-pr": { model: [input.profile === "balanced" ? "acme/big" : "acme/small"], thinking: "high" } },
+    }) as never,
+  });
+  try {
+    const entry = resolvePresetEntry("acme.balanced");
+    assert.ok(entry, "the chain entry the seam builds resolves back to its preset");
+    assert.equal(entry?.preset.provider, "acme");
+    assert.equal(entry?.profile, "balanced", "the resolver receives the prefixless catalog member, never the namespaced id");
+    const config = mergeConfigs({ presetProfile: ["acme:balanced"] }, {});
+    const order = effectiveProfileOrder(config, { providerAvailable: () => true });
+    assert.deepEqual(order, ["default", "acme.balanced"]);
+    const candidates = resolveProfileChain(config, "audit-pr", { providerAvailable: () => true });
+    assert.equal(candidates[0]?.profile, "acme.balanced");
+    assert.deepEqual(candidates[0]?.route.model, ["acme/big"], "the namespaced selection reaches its own ladder through the seam");
+  } finally {
+    clearProviderPresets();
+  }
+});
+
 test("namespace: an unknown selection falls back to the preset's default entry (pin of the documented legacy behavior)", () => {
   registerProviderPreset({
     provider: "acme",
