@@ -513,6 +513,69 @@ export function validateCoverageExemptions(
   return { exemptions, refusal: null };
 }
 
+/* ────────────── the composite receipt + `--check` (D7) ─────────────────── */
+
+/** The diet clamp's verdict on one receipt: whether the coverage clamps were
+ *  violated, the first fail-closed refusal when they were, and the grounded
+ *  exemptions carried on top of it. */
+export interface DietVerdict {
+  violated: boolean;
+  refusal: CoverageRejection | null;
+  exemptions: CarriedExemption[];
+}
+
+/** One receipt carrying both clamps' verdicts (S3, AC1): the ratio ladder's
+ *  per-unit verdict and the coverage diet's per-surface rows, under the
+ *  receipt's one published contract id (`test-budget@1`, D7 — the fields grow
+ *  additively, there is no second contract to keep alive). */
+export interface TestBudgetReceipt {
+  contract: "test-budget@1";
+  verdict: UnitVerdict;
+  coverage: CoverageRow[];
+  diet: DietVerdict;
+}
+
+/** Compose one receipt from one change set and one lcov measurement (S3, D7):
+ *  the ratio verdict over the changes, the per-surface coverage rows, and the
+ *  diet verdict — violated when a surface sits under the 80% floor with no
+ *  grounded exemption. An unmeasurable surface never silently passes. */
+export function composeReceipt(
+  changes: readonly { path: string; added?: number; deleted?: number }[] | null | undefined,
+  records: readonly LcovRecord[],
+  { root, cwd }: { root: string; cwd: string },
+): TestBudgetReceipt {
+  const rows = coverageRows(records, { root, cwd });
+  const exemptions = validateCoverageExemptions(records, { root, cwd });
+  const carried = new Map(exemptions.exemptions.map((entry) => [entry.surface, entry]));
+  const coverage = rows.map((row) => {
+    const carriedRow = carried.get(row.surface);
+    return carriedRow ? { ...row, exemption: carriedRow.ground } : row;
+  });
+  return {
+    contract: "test-budget@1",
+    verdict: unitVerdict(changes),
+    coverage,
+    diet: { violated: exemptions.refusal !== null, refusal: exemptions.refusal, exemptions: exemptions.exemptions },
+  };
+}
+
+/** The exit code a composed receipt owes its caller: `--check` refuses
+ *  fail-closed — 1 whenever the coverage diet was violated, 0 otherwise. */
+export function checkExit(receipt: TestBudgetReceipt): 0 | 1 {
+  return receipt.diet.violated ? 1 : 0;
+}
+
+/** The fixed `TEST BUDGET COVERAGE —` block `--check` prints: one row per
+ *  measured surface naming its line %, its floor and its state. */
+export function formatCoverageCheck(rows: readonly CoverageRow[]): string {
+  const lines = [`TEST BUDGET COVERAGE — ${rows.length} surface(s)`];
+  for (const row of rows) {
+    const exemption = row.exemption === null ? "" : `  exemption ${row.exemption}`;
+    lines.push(`${row.surface}  lines ${row.lines.toFixed(2)}%  floor ${row.floor}%  state ${row.state}${exemption}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
 /** The fixed `GATE REJECTION — <type>` trace a refusal prints (the
  *  `coverage-diet@1` grammar in TESTS.md owns the shape). */
 export function formatRejection(rejection: CoverageRejection): string {
@@ -542,13 +605,18 @@ export function formatTrend(rows: readonly TrendRow[]): string {
 
 const USAGE = `usage: runner test-budget [--base <rev>] [--paths <p>…] [--json]
        runner test-budget --trend [--paths <p>…] [--json]
+       runner test-budget --check --coverage <lcov> [--base <rev>] [--paths <p>…] [--json]
 
 Prints the test-economy ladder's verdict: the unit's added test LOC as a share
 of its added production LOC (≤10% norm · ≤15% exceptional · ≤20% justified ·
 over → a fix-now finding; under → silence). The structural/gate scripts under
 scripts/ are exempt — the sibling-suite law keeps them.
 --trend prints one row per surface the tree holds (the residency classes).
-Fail closed: no path in scope, a bare --base, or a missing input exits 1.
+--check composes one receipt carrying the ratio verdict and the per-surface
+coverage diet (80% line floor · 90% ideal over real src/, generated dist/
+excluded) and exits 1 when a surface sits under the floor with no grounded
+exemption. Fail closed: no path in scope, a bare --base, or a missing input
+exits 1.
 `;
 
 function refuse(reason: string): 1 {
@@ -560,13 +628,27 @@ interface BudgetOptions {
   base: string | null;
   paths: string[];
   trend: boolean;
+  check: boolean;
+  coverage: string | null;
+  cwd: string | null;
   json: boolean;
   help: boolean;
   error?: string;
 }
 
+const defaults = (overrides: Partial<BudgetOptions> = {}): BudgetOptions => ({
+  base: null,
+  paths: [],
+  trend: false,
+  check: false,
+  coverage: null,
+  cwd: null,
+  json: false,
+  help: false,
+  ...overrides,
+});
 function parseArgs(argv: readonly string[]): BudgetOptions {
-  const options: BudgetOptions = { base: null, paths: [], trend: false, json: false, help: false };
+  const options = defaults();
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--help" || argument === "-h") {
@@ -577,13 +659,31 @@ function parseArgs(argv: readonly string[]): BudgetOptions {
       options.trend = true;
       continue;
     }
+    if (argument === "--check") {
+      options.check = true;
+      continue;
+    }
+    if (argument === "--coverage") {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("-")) return defaults({ error: "--coverage requires an lcov path" });
+      options.coverage = value;
+      index += 1;
+      continue;
+    }
+    if (argument === "--cwd") {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("-")) return defaults({ error: "--cwd requires a directory" });
+      options.cwd = value;
+      index += 1;
+      continue;
+    }
     if (argument === "--json") {
       options.json = true;
       continue;
     }
     if (argument === "--base") {
       const value = argv[index + 1];
-      if (!value || value.startsWith("-")) return { base: null, paths: [], trend: false, json: false, help: false, error: "--base requires a revision" };
+      if (!value || value.startsWith("-")) return defaults({ error: "--base requires a revision" });
       options.base = value;
       index += 1;
       continue;
@@ -594,11 +694,11 @@ function parseArgs(argv: readonly string[]): BudgetOptions {
         options.paths.push(...argv[next].split(",").map((entry) => entry.trim()).filter(Boolean));
         consumed += 1;
       }
-      if (consumed === 0) return { base: null, paths: [], trend: false, json: false, help: false, error: "--paths requires at least one path" };
+      if (consumed === 0) return defaults({ error: "--paths requires at least one path" });
       index += consumed;
       continue;
     }
-    if (argument.startsWith("-")) return { base: null, paths: [], trend: false, json: false, help: false, error: `unknown argument: ${argument}` };
+    if (argument.startsWith("-")) return defaults({ error: `unknown argument: ${argument}` });
     options.paths.push(...argument.split(",").map((entry) => entry.trim()).filter(Boolean));
   }
   return options;
@@ -670,6 +770,41 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
   }
   const root = path.resolve(context.root ?? process.cwd());
   const feedback = context.feedback ?? createFeedback({ subject: "agentic-workflow test-budget" });
+
+  if (options.check) {
+    if (!options.coverage) return refuse("--check requires --coverage <lcov>: the measurement it judges");
+    let lcovText: string;
+    try {
+      lcovText = fs.readFileSync(path.resolve(root, options.coverage), "utf8");
+    } catch {
+      return refuse(`--coverage is not a readable lcov file: ${options.coverage}`);
+    }
+    const changes = options.base
+      ? numstatChanges(root, options.base, options.paths.length > 0 ? options.paths.map(normalize) : null)
+      : options.paths.map((entry) => {
+          const candidate = normalize(entry);
+          let added = 0;
+          try {
+            added = fs.readFileSync(path.join(root, candidate), "utf8").split("\n").length;
+          } catch {
+            return null;
+          }
+          return { path: candidate, added, deleted: 0 };
+        }).filter((row): row is ChangeRow => row !== null);
+    if (changes === null) return refuse(`--base is not a revision this repository can diff: ${options.base}`);
+    const records = feedback.stage("reading the lcov measurement", () => parseLcov(lcovText)) as LcovRecord[];
+    const cwd = options.cwd === null ? process.cwd() : path.resolve(root, options.cwd);
+    const receipt = feedback.stage("composing the receipt", () => composeReceipt(changes, records, { root, cwd })) as TestBudgetReceipt;
+    const exitCode = checkExit(receipt);
+    if (options.json) {
+      process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
+    } else {
+      process.stdout.write(formatCoverageCheck(receipt.coverage));
+      if (receipt.diet.refusal) process.stdout.write(formatRejection(receipt.diet.refusal));
+    }
+    feedback.done(receipt.diet.violated ? "violated" : "clean");
+    return exitCode;
+  }
 
   if (options.trend) {
     const tree = feedback.stage("counting lines per surface", () => countLines(root, options.paths.map(normalize))) as Record<string, number>;

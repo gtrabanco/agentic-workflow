@@ -310,8 +310,8 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     family: "sensor",
     resolution: "project",
     probe: "",
-    summary: "the test-economy ladder: a unit's added test LOC against its production LOC (≤10/15/20% ceilings, over → fix-now finding) plus the per-surface trend table",
-    flags: ["--base", "--paths", "--trend", "--json"],
+    summary: "the test-economy ladder: a unit's added test LOC against its production LOC (≤10/15/20% ceilings, over → fix-now finding) plus the per-surface trend table; --check composes one receipt carrying the ratio verdict and the coverage diet (80% line floor / 90% ideal over real src/, generated dist/ excluded) and exits 1 when a surface sits under floor with no grounded exemption",
+    flags: ["--base", "--paths", "--trend", "--check", "--coverage", "--cwd", "--json"],
   },
   "test-route": {
     family: "sensor",
