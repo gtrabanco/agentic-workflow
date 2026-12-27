@@ -78,7 +78,7 @@ Callers of `classifyUnitRetention()`/`RETENTION_STATES`: the retention write pat
 |---------------------|--------------------------|--------|
 | `RETENTION_STATES` closed vocabulary | two new typed states with reasons, published from the schema const and mirrored in the state table | `<where it landed>` |
 | `doc archive --dry-run` / `workflow-status` projection | the plan's summary and rows classify the two refusal classes as non-candidates | `<where it landed>` |
-| CLI refusal rendering | the partial-write branch prints `archived=<n> · refused=<m> (first reason: <code>)` | `<where it landed>` |
+| CLI refusal rendering | the partial-write branch prints `archived=<n> · refused=<m> (first reason: <code>)` | `bin/agentic-workflow.ts` `doc archive` case (P3) |
 
 ## Non-functional requirements
 
@@ -154,7 +154,7 @@ XS/S unit — ledger embedded. Claims and carriers recorded in the Log's E lines
 |---|---|---|---|---|---|---|---|---|
 | OB1 | issue #1132 AC1 | the one eligibility predicate cannot disagree with the write path | P1 | P1 | schema const owner | schema suite | E-line red run + green run | closed (P1) |
 | OB2 | issue #1132 AC2 | dry run / sensor / write path name the same candidate set | P2 | P2, P5 | retention module owner | parity tests | E-line parity output | closed for the write path (P2); dry-run/sensor legs verify at P5 |
-| OB3 | issue #1132 AC3 | the partial-write message never contradicts its own receipt | P3 | P3 | CLI owner | cli suite | E-line rendering output | open |
+| OB3 | issue #1132 AC3 | the partial-write message never contradicts its own receipt | P3 | P3 | CLI owner | cli suite | E-line rendering output | closed (P3) |
 | OB4 | issue #1132 AC4 | docs match what ships | P4 | P4 | docs currency rule | local gate | G-line gate run | open |
 
 ## Triaged steps
@@ -206,9 +206,11 @@ Append-only. `L1` is the issue text verbatim; every later line carries one kind 
 - **L4** — 2026-12-27 — D — task P2's parity wiring: `assessUnit` proves both predicate inputs from the folder's own facts — `hasTrim` from the sorted file list against `UNIT_DOC_TRIM_FILES`, `settledComplete` against the shape's own settled requirement (a `compressed` carrier answers against `UNIT_DOC_COMPRESSED_SECTIONS`, a re-cut carrier against `UNIT_DOC_SETTLED_SECTIONS`). Reason: the write path's refusal classes are then typed states the whole plan shares, and the write path's refusal for those classes becomes unreachable.
 - **L5** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow/test/doc-retention.test.ts` @ 2afcd60e6 (suite-only commit) — 12 pass / 2 fail — `assessUnit` answers `eligible` for a no-trail folder and the write path refuses `manifest-invalid` instead of the typed state. Green run @ 5d126f04c — 14 pass / 0 fail; `workflow-status-retention.test.ts` 4 pass / 0 fail; typecheck clean. Known pre-existing, unrelated: the full package suite carries 2 order-dependent failures in `cli.surface.test.ts` / `runner.extensions.test.ts` — both fail identically at the P1 base commit d7e22614f and both pass in isolation; `does-not-affect` this unit. The `unclassified-file` repro fixture gained a trimmable file so it tests its own class rather than a second no-trail (code unchanged, IR3 respected).
 
+- **L6** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow/test/doc-retention-cli.test.ts` @ 84b24fbbb (suite-only commit) — 5 pass / 1 fail — the partial sweep (one eligible unit archived, a second eligible unit's existing archive target refusing `archive-exists`) exits 2 with archived rows above a refusal claiming "before any byte moved". The case line grew the suite in its own commit. Green run @ 23f47400c — 6 pass / 0 fail; the full retention set (`doc-retention.test.ts` + `doc-retention-cli.test.ts` + `workflow-status-retention.test.ts`) 24 pass / 0 fail. The refusal line now renders `archived=<n> · refused=<m> (first reason: <code>)` once anything was archived and keeps the nothing-moved wording only when `archived.length === 0`; exit contract and skip-and-continue semantics unchanged. OB3 validator satisfied; OB3 closed.
+
 ## Next
 
-Run P3 (CLI `archived=<n> · refused=<m>` rendering branch) via `/execute-phase 1132-retention-eligibility-predicate P3 (tier: cheap)`.
+Run P4 (docs currency: `docs/workflow/RETENTION.md` eligibility table + exit wording) via `/execute-phase 1132-retention-eligibility-predicate P4 (tier: cheap)`.
 
 ## References
 
