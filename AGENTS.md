@@ -645,6 +645,8 @@ inviolable-rules | AGENTS.md | block:inviolable-rules@1 | n/a | no
 closing-hand-offs | skills/*/SKILL.md | fenced:→ Next: | skill | no
 gate-rejection-types | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:GATE_REJECTION_TYPES | gate-rejection-type | yes
 gate-rejection-vocabulary | skills/pre-execution-review/references/POLICY.md | block:gate-rejection-vocabulary@1 | gate-rejection-type | yes
+coverage-exemption-ground | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:COVERAGE_EXEMPTION_GROUNDS | coverage-exemption-ground | no
+coverage-diet-grammar | skills/unit-lane/references/TESTS.md | fenced:coverage-diet@1 | coverage-exemption-ground+gate-rejection-type | no
 preflight-gate-traces | skills/execute-phase/references/PREFLIGHT.md | fenced:GATE REJECTION — | gate-rejection-type | no
 pre-execution-gate-trace | skills/execute-phase/references/PRE_EXECUTION_GATE.md | fenced:GATE REJECTION — | gate-rejection-type | no
 sensor-labels | skills/workflow-status/references/PRE_EXECUTION.md | table:One label per stage | n/a | no
