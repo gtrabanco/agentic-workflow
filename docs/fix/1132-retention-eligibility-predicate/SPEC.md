@@ -153,7 +153,7 @@ XS/S unit — ledger embedded. Claims and carriers recorded in the Log's E lines
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
 | OB1 | issue #1132 AC1 | the one eligibility predicate cannot disagree with the write path | P1 | P1 | schema const owner | schema suite | E-line red run + green run | closed (P1) |
-| OB2 | issue #1132 AC2 | dry run / sensor / write path name the same candidate set | P2 | P2, P5 | retention module owner | parity tests | E-line parity output | open |
+| OB2 | issue #1132 AC2 | dry run / sensor / write path name the same candidate set | P2 | P2, P5 | retention module owner | parity tests | E-line parity output | closed for the write path (P2); dry-run/sensor legs verify at P5 |
 | OB3 | issue #1132 AC3 | the partial-write message never contradicts its own receipt | P3 | P3 | CLI owner | cli suite | E-line rendering output | open |
 | OB4 | issue #1132 AC4 | docs match what ships | P4 | P4 | docs currency rule | local gate | G-line gate run | open |
 
@@ -203,10 +203,12 @@ Append-only. `L1` is the issue text verbatim; every later line carries one kind 
   ```
 - **L2** — 2026-12-27 — D — task P1's ordering decision: the two write-path refusal classes entered `RETENTION_STATES` as the typed states `no-trail` (empty trim list → stageArchive's `manifest-invalid`) and `carrier-incomplete` (SPEC missing a settled section → settleUnitDoc's `missing-settled-section`), with the new predicate inputs `hasTrim` and `settledComplete` checked after the open-findings gate and before the dirty-tree gate. Reason: the states extend the closed vocabulary the write path, sensor and dry run already switch on `state`, so parity (S2) follows without a second predicate.
 - **L3** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow-schema/test/doc-retention.test.ts` @ 6eac0dbd9 (suite-only commit) — 5 pass / 1 fail — the new rows fail because `RETENTION_STATES` lacks `no-trail`/`carrier-incomplete`. Green run @ 32d605ea0 — 6 pass / 0 fail; full schema suite 1287 pass / 0 fail. OB1 validator satisfied.
+- **L4** — 2026-12-27 — D — task P2's parity wiring: `assessUnit` proves both predicate inputs from the folder's own facts — `hasTrim` from the sorted file list against `UNIT_DOC_TRIM_FILES`, `settledComplete` against the shape's own settled requirement (a `compressed` carrier answers against `UNIT_DOC_COMPRESSED_SECTIONS`, a re-cut carrier against `UNIT_DOC_SETTLED_SECTIONS`). Reason: the write path's refusal classes are then typed states the whole plan shares, and the write path's refusal for those classes becomes unreachable.
+- **L5** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow/test/doc-retention.test.ts` @ 2afcd60e6 (suite-only commit) — 12 pass / 2 fail — `assessUnit` answers `eligible` for a no-trail folder and the write path refuses `manifest-invalid` instead of the typed state. Green run @ 5d126f04c — 14 pass / 0 fail; `workflow-status-retention.test.ts` 4 pass / 0 fail; typecheck clean. Known pre-existing, unrelated: the full package suite carries 2 order-dependent failures in `cli.surface.test.ts` / `runner.extensions.test.ts` — both fail identically at the P1 base commit d7e22614f and both pass in isolation; `does-not-affect` this unit. The `unclassified-file` repro fixture gained a trimmable file so it tests its own class rather than a second no-trail (code unchanged, IR3 respected).
 
 ## Next
 
-Run P2 (write-path parity) via `/execute-phase 1132-retention-eligibility-predicate P2 (tier: cheap)`.
+Run P3 (CLI `archived=<n> · refused=<m>` rendering branch) via `/execute-phase 1132-retention-eligibility-predicate P3 (tier: cheap)`.
 
 ## References
 
