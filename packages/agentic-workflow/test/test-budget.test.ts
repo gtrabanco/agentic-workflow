@@ -23,6 +23,9 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const src = (rel: string): string => fileURLToPath(new URL(`../src/test-budget/${rel}`, import.meta.url));
@@ -42,6 +45,8 @@ const {
   formatTrend,
   parseLcov,
   coverageRows,
+  validateCoverageExemptions,
+  formatRejection,
 } = module;
 
 /* ─────────────────────────── the published ladder ──────────────────────── */
@@ -266,4 +271,113 @@ test("coverageRows attributes line coverage per surface and excludes generated d
 test("an empty measurement is unmeasurable by name, never a silent pass", () => {
   const rows = coverageRows([], { root: "/repo", cwd: "/repo/packages/alpha" });
   assert.equal(rows.length, 0, "no record means no surface — the caller names the unmeasurable path");
+});
+
+/* ────────── the exemption carrier + its two fail-closed refusals ────────── */
+
+/** A fixture tree: real sources under one package's `src/`, an lcov record
+ *  that puts two of its lines under the floor, and whatever exemption carrier
+ *  the case lodges beside it. */
+function fixtureTree(options: { carrier?: unknown; src?: string[] } = {}): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-exemption-"));
+  const pkg = path.join(root, "packages", "alpha");
+  fs.mkdirSync(path.join(pkg, "src"), { recursive: true });
+  for (const file of options.src ?? ["alpha.ts"]) {
+    fs.writeFileSync(path.join(pkg, "src", file), Array.from({ length: 5 }, (_, index) => `const line${index} = 1;`).join("\n") + "\n");
+  }
+  if (options.carrier !== undefined) {
+    fs.writeFileSync(path.join(pkg, "coverage-exemptions.json"), JSON.stringify(options.carrier, null, 2) + "\n");
+  }
+  return root;
+}
+
+const UNDER_FLOOR = parseLcov(LCOV);
+
+/** One lodgable exemption row for `packages/alpha`, with the citation and the
+ *  evidence spelled out — the shape D6 fixes. */
+const groundedExemption = (overrides: Record<string, unknown> = {}) => ({
+  surface: "packages/alpha",
+  ground: "defensive-branch",
+  citation: "packages/alpha/src/alpha.ts:1-5",
+  evidence: "the branch is unreachable in the harness by construction (PE fixture)",
+  ...overrides,
+});
+
+test("an exemption is grounded by one ground from the closed vocabulary, a citation that resolves against the tree, and its evidence", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(verdict.refusal, null, "a grounded exemption is not a refusal");
+    const row = verdict.exemptions.find((entry: { surface: string }) => entry.surface === "packages/alpha");
+    assert.notEqual(row, undefined, "the grounded exemption is carried on the receipt");
+    assert.equal(row!.ground, "defensive-branch");
+    assert.equal(row!.grounded, true);
+    assert.equal(row!.citation, "packages/alpha/src/alpha.ts:1-5");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a surface under the 80% line floor with no grounded exemption refuses coverage-under-floor, fail-closed", () => {
+  const root = fixtureTree();
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null, "an under-floor surface without ground is a refusal, never a silent pass");
+    assert.equal(verdict.refusal!.type, "coverage-under-floor");
+    assert.equal(verdict.refusal!.surface, "packages/alpha");
+    assert.match(verdict.refusal!.reason, /80%/u, "the reason names the 80% floor it fell under");
+    assert.match(formatRejection(verdict.refusal!).toString(), /^GATE REJECTION — coverage-under-floor$/mu);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an exemption whose ground is outside COVERAGE_EXEMPTION_GROUNDS refuses exemption-ungrounded", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption({ ground: "because-i-said-so" })] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null, "an invented ground is ungrounded, never accepted");
+    assert.equal(verdict.refusal!.type, "exemption-ungrounded");
+    assert.equal(verdict.refusal!.surface, "packages/alpha");
+    assert.match(verdict.refusal!.reason, /because-i-said-so/u, "the refusal names the ground it rejected");
+    assert.match(formatRejection(verdict.refusal!).toString(), /^GATE REJECTION — exemption-ungrounded$/mu);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an exemption that cites no evidence refuses exemption-ungrounded", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption({ evidence: "" })] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null);
+    assert.equal(verdict.refusal!.type, "exemption-ungrounded");
+    assert.match(verdict.refusal!.reason, /evidence/u, "the refusal names the missing evidence");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a citation that does not resolve against the tree refuses exemption-ungrounded, never a coverage-coupon pass", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption({ citation: "packages/alpha/src/alpha.ts:1-99" })] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null, "a citation naming lines that no longer exist is stale evidence, refused");
+    assert.equal(verdict.refusal!.type, "exemption-ungrounded");
+    assert.match(verdict.refusal!.reason, /alpha\.ts:1-99/u, "the refusal names the unresolvable citation");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a surface above the floor needs no exemption: no exemption carrier, no refusal", () => {
+  const root = fixtureTree({ src: ["alpha.ts", "alpha-extra.ts"] });
+  try {
+    const allHit = parseLcov("SF:src/alpha.ts\n" + "DA:1,1\n".repeat(5) + "end_of_record\n");
+    const verdict = validateCoverageExemptions(allHit, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(verdict.refusal, null, "a surface at or above the floor is not refused");
+    assert.deepEqual(verdict.exemptions, [], "no exemption file means no carried exemption");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
