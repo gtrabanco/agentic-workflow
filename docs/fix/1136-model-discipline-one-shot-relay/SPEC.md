@@ -188,6 +188,8 @@ Budget: strong
 - **E5** — 2026-12-27, `runner skill-context` · exit 0 · PASS 40 skills after the re-pin (ISSUE_PROCESS.md measured 6870 est / 413 lines; ceil computed exactly = 7557 / 455 per F26 in d188241ff); lane suites re-observed 32 + 86 pass after the aw-apply clause.
 - **E6** — 2026-12-27, `bun scripts/skill-lint.ts` · exit 0 · verdict PASS, 0 findings after stripping the seven `issue #1136` forge citations P1 had leaked into distributable prose (SL-10, 93a4c4562) — the citations are records in the unit folder, never in the shipped skills.
 - **E7** — 2026-12-27, `bun scripts/local-gate.ts` (embeddings vars unset) · exit 0 · `local-gate: PASS — 21 step(s) in 426s` (root-suite 94s, crate-suite-bun 306s). Two environmental repairs first: the worktree's dangling `node_modules/.aw-link` symlink (prior session's hand-linking) crashed `packageDirectories`' bare `statSync` in `setup-env --doctor` — reproduced on main with the link injected, repaired by removing it (the test is correct, the environment was not); and merged unit 1125's PR #1134 had not settled its roadmap row (`roadmap-settle` red; row settled `done · [#1134]`, projection regenerated).
+- **E8** — 2026-12-27, review cycle: topology receipt `fused-inline` (review-verify isolated) · isolated verify FAIL (1 blocker: the gate receipt was stale at the reviewed head — two docs-only commits landed after it) · fused finders: code FAIL (4 findings: missing doc currency for the advisory, changeset 7558 vs exact 7557, the count guard's dereference risk, one catalog read per check), security PASS, perf PASS. All four code findings folded in one batch (e30c5585d); the suite's `relay-dispatch@1` grammar pin extended to the six-row block with the advisory's live behavior pinned both ways.
+- **E9** — 2026-12-27, `bun /home/agent/projects/agentic-workflow/packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run` (the producer, embeddings vars unset) at e266f29f6 · exit 0 · `GATE RECEIPT — verdict: pass, 21 passed / 0 failed / 0 skipped`; `gate-receipt verify` → status current, exit 0 (the producer ate two load-driven reds first: the box's OOM kills under load average 9–12 redode the crate suite's long tail; the same suites pass standalone, `corpus-delta-check` included — 43/43, and the shipped tree's corpus sweep PASSes with 25 declared deltas).
 
 ## Next
 
@@ -199,6 +201,15 @@ Budget: strong
 - Implementation observed green, working tree (uncommitted): ORCHESTRATE (floor home), POLICY (cite + same-model exception), ISSUE_PROCESS (one-shot record corrected), ISSUE_WORKFLOW row, RELAY.md (seam + degradation), risk-tiers + STEPS + both _TEMPLATE twins (fused review), Packet.ts (`modelDisciplineAdvisories` in tiers + check).
 - Observed green: `bun test tests/triage-rescope.test.ts tests/model-discipline-docs.test.ts` 32/32 · `bun test packages/agentic-workflow/test/relay-packet.test.ts` 27/27.
 - Remaining per tasks: P1/P2 green commits, P3 docs-currency + budgets + changeset, local gate, review, close-out.
+
+## REVIEW-VERDICT (2026-12-27)
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 4 material (folded, e30c5585d), 1 performance report-note (folded, same batch), 0 report-notes open
+- Evidence reproduced: yes (E1–E9; isolated verify re-ran the suites, the advisory both ways, and the E-row validators; the stale receipt was repaired at the receipt stage and re-verified current)
+- AC integrity: unchanged from triage (Specs section digest 934ec5670a9d… = the triage-cut bytes; the ## Acceptance-criteria carrier is the S1–S3 set)
+```
 
 ## References
 
