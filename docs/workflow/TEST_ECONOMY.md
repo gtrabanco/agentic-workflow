@@ -46,22 +46,30 @@ Main's red gate was repaired at its owners before any measurement:
 
 ## Coverage baseline (R2) — recorded clamp
 
-Captured with `bun test --coverage --coverage-reporter=text` per package on
-2026-12-15 (`scripts/coverage-baseline.json` is the machine baseline):
+Re-registered by recorded decision (unit 1040 D17) on 2026-12-27 from a live
+lcov run per package (`bun test --coverage --coverage-reporter=lcov
+--timeout=<package budget> <package test files>`, run from the package
+directory); `scripts/coverage-baseline.json` is the machine baseline, and the
+clamp measures the line coverage `coverageRows` attributes to real `src/`
+(generated `dist/` excluded from the denominator, a cross-package record
+attributed to the package that owns its source):
 
-| Package | % Funcs | % Lines |
-|---|---:|---:|
-| `packages/agentic-workflow` | 66.60 | 70.63 |
-| `packages/agentic-workflow-schema` | 44.15 | 48.95 |
-| `packages/pi-agentic-workflow` | 57.59 | 60.66 |
-| `packages/pi-nan-agentic-workflow` | 52.96 | 58.82 |
+| Package | Lines % | Covered / total | Floor / ideal | Measured wall |
+|---|---:|---:|---:|---:|
+| `packages/agentic-workflow` | 68.84 | 26890 / 39064 | 80 / 90 | 769.73s |
+| `packages/agentic-workflow-schema` | 91.93 | 7968 / 8667 | 80 / 90 | 11.93s |
+| `packages/pi-agentic-workflow` | 74.94 | 6766 / 9029 | 80 / 90 | 10.73s |
+| `packages/pi-core` | 78.84 | 2749 / 3487 | 80 / 90 | 1.26s |
 
-The clamp: `bun test --coverage` per package must report **≥** the recorded
-baseline for both columns; a drop is a review finding until the unit's Evidence
-row states the measured cause and the baseline is re-recorded by decision. The
-crate's all-in-one coverage command is diagnostic only (the 9 shared-state
-failures under one process are the isolation the per-file gate provides); the
-gate's own per-file run is the correctness surface.
+The clamp (unit 1040, `coverage-diet@1` inside `test-budget`): a surface under
+the 80% line floor without a ground-bearing exemption refuses `GATE REJECTION
+— coverage-under-floor`; 90% is the ideal a surface aims at; an exemption whose
+citation does not resolve refuses `GATE REJECTION — exemption-ungrounded`. The
+pre-2026-12-27 snapshot (2026-12-15, bun's text reporter's `% Funcs` / `% Lines`
+columns, captured before any clamp) is history, never read. The crate's
+all-in-one coverage command is diagnostic only (the 9 shared-state failures
+under one process are the isolation the per-file gate provides); the gate's own
+per-file run is the correctness surface.
 
 ## In-process CLI seam + lazy bin (R3/B1/B2)
 

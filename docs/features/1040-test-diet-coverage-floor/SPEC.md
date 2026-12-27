@@ -537,12 +537,57 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   / `ok` / `ideal`), and the schema package's `COVERAGE_EXEMPTION_GROUNDS` /
   `COVERAGE_VERDICT_FIELDS` re-exported from their one home (IR1). The receipt
   composition, exemption validation and `--check` ride P4/P5.
+- **E19** — 2026-12-27, leg 3 (P3) full per-package lcov runs at branch head
+  `caa1f895e` (`bun test --coverage --coverage-reporter=lcov
+  --timeout=<package budget> test/…` run from each package directory) ·
+  `packages/agentic-workflow` 4026 pass / 3 fail of 4029 across 213 files,
+  769.73s, 281 lcov records → `coverageRows` attributes 26890/39064 = 68.84%
+  lines over 197 `src/` files (the 3 fails are the live-tree drift cases a
+  committed tree passes; the run's own uncommitted `coverage/` output is what
+  they read). The same stream carries 30 `../agentic-workflow-schema/dist/*`
+  records (schema sources executed through the built dist, 100% by the
+  attribution) — a cross-package row, never the schema package's own number.
+- **E20** — 2026-12-27, leg 3 (P3) schema package run: 1289 pass / 0 fail
+  across 70 files, 11.93s, 122 records — 30 `dist/*.js` records, every one
+  src-backed (`ls dist/*.js` = the 30; no record without a `src/` source),
+  7968/8667 = 91.93% lines → state `ideal`. Its own `src/*.ts` imports resolve
+  to `dist/*.js` (the package test script builds first), so the `dist/`
+  records are the package's measurement, not a generated artifact: `dist/`
+  records are admitted here because they are the source's own build, and
+  `test/fixtures` (7 records) are excluded by the `src/` path rule.
+- **E21** — 2026-12-27, leg 3 (P3) pi-nan package run: 138 pass / 0 fail
+  across 11 files, 1.06s, 65 records — its own `dist/*.js` records for the 9
+  `src/*.ts` modules, 1254/2536 = 49.45% (the package's `dist/internal/pi-core/*`
+  copies carry no `src/` source in this package and contribute to no row of
+  its own; the `pi-core` and `agentic-workflow` sources its suite executed
+  are other packages' rows). Recorded, not in the baseline: pi-nan's own
+  surface is not one of the four `coverageRows` surfaces today (its `src/` is
+  the `dist/` above); P7 decides its remediation row.
+- **E22** — 2026-12-27, leg 3 (P3) pi-core package run: 419 pass / 0 fail
+  across 40 files, 1.26s, 87 records — 2749/3487 = 78.84% lines over 31 `src/`
+  files (under floor; 760/3815 of `agentic-workflow/src` executed on the way).
+- **E23** — 2026-12-27, leg 3 (P3) pi package run: 1053 pass / 1 fail of 1054
+  across 81 files, 10.73s, 235 records — 6766/9029 = 74.94% lines over 76
+  `dist/` records (one per `src/` module). The fail is the bundled-projection
+  case that reads the staged `skills/` copy — the package's own test script
+  runs `bundle:skills` first, which this coverage run bypassed.
+- **D17** — 2026-12-27, leg 3 (P3) baseline re-registered by recorded decision
+  (decisions.md D16/D17): `scripts/coverage-baseline.json` now carries the
+  2026-12-27 measured values, command, floor/ideal, state, wall and test
+  counts per surface, superseding the 2026-12-15 snapshot; the TEST_ECONOMY.md
+  table and prose re-recorded beside it in the same change.
+- **P3** — 2026-12-27, leg 3 (relay) — baseline re-registration:
+  `scripts/coverage-baseline.json` + `docs/workflow/TEST_ECONOMY.md` §
+  Coverage baseline (R2) + decisions.md D16/D17; commit recorded in the relay
+  log's leg 3 entry. No implementation code changed (the reader P2 shipped is
+  the measurement surface); `test-budget.test.ts` 18/0 and
+  `test-economy-product.test.ts` 6/0 stay green against the new record.
 
 ## Next
 
-Leg 2 = P2 done (`e612b9187`). Next leg: P3 (baseline re-registration in
-`scripts/coverage-baseline.json` with the decision row superseding the
-2026-12-15 snapshot).
+Leg 3 = P3 done (baseline re-registered). Next leg: P4 (the exemption carrier
+`packages/<pkg>/coverage-exemptions.json` + citation resolution + the two
+fail-closed refusals inside `test-budget`).
 
 ## References
 
