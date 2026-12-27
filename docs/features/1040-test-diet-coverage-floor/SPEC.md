@@ -1,6 +1,7 @@
 ---
 type: feature
 scope: large
+ac-hash: 9934e7bea4592fcb2a824fd26dad27de5cc8a160e9042fe210c0a5ed3b040e07
 roadmap_summary: Issue [#1040](https://github.com/gtrabanco/agentic-workflow/issues/1040) (L): test diet + coverage floor as machine-enforced product and host law — `coverage-diet@1` inside `test-budget` (per-surface 80% line floor / 90% ideal on real `src/`, `dist/` excluded, ground-bearing exemptions, fail-closed `coverage-under-floor`/`exemption-ungrounded` refusals, one receipt with ratio + coverage verdicts, `--check` wired to local-gate + pre-push), `COVERAGE_EXEMPTION_GROUNDS` schema vocabulary, host remediation pi-nan → schema → pi (calibration pilot) → aw, `product-audit` fuga-detector posture, prod-distribution in TEST_ECONOMY.md/TESTS.md/product pin/normative-surfaces.
 ---
 
@@ -329,40 +330,45 @@ the same area.
 
 ## Tasks
 
-- P1 — Schema vocabulary: `COVERAGE_EXEMPTION_GROUNDS` (closed, sorted, frozen) + the test-budget envelope field(s) + the `envelope.schema.json` mirror (red-first: parity + mirror suites observed red, then the implementation commit) (validator: `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` and the mirror suite exit 0)
-  (Implements: S8)
+- P1 — Schema vocabulary: `COVERAGE_EXEMPTION_GROUNDS` (closed, sorted, frozen) + `coverage-under-floor`/`exemption-ungrounded` in `GATE_REJECTION_TYPES` + the test-budget envelope field(s) + the `envelope.schema.json` mirror; minor changeset for schema (red-first: parity + mirror suites observed red, then the implementation commit) (validator: `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` and the normative-drift suite exit 0)
+  (Implements: S8, S2)
   - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/src/doc-envelope.ts
-- P2 — Coverage measurement core in the test-budget module: run the per-surface coverage (bun test --coverage on real `src/`, `dist/`-excluded), floor/ideal classification, live baseline measurement run (validator: the measurement suite exits 0; the measured values are printed as evidence E-lines)
+- P2 — Coverage measurement core in the test-budget module: per-surface line coverage over real `src/` (`dist/` excluded) via the pinned `bun test --coverage`, floor/ideal classification, the live measurement run recorded as evidence (red-first) (validator: `bun test packages/agentic-workflow/test/test-budget.test.ts` exits 0)
   (Implements: S1, S9)
   - Relevant files: packages/agentic-workflow/src/test-budget/index.ts
-- P3 — Baseline re-registration: `scripts/coverage-baseline.json` re-recorded from P2's measured values with the decision row superseding the 2026-12-15 snapshot (validator: the baseline reader suite exits 0 against the new record)
+- P3 — Baseline re-registration: `scripts/coverage-baseline.json` re-recorded from P2's measured values; the decision row (decisions.md) supersedes the 2026-12-15 snapshot (validator: `bun test packages/agentic-workflow/test/test-budget.test.ts` exits 0 against the new record)
   (Implements: S9)
   - Relevant files: scripts/coverage-baseline.json
-- P4 — Exemption carrier + validation inside `test-budget`: the exemption file shape (citing lines/class + evidence), the two fail-closed refusals `coverage-under-floor` / `exemption-ungrounded`, citation resolution against the tree (validator: the refusal suites exit 0 with the named verdicts)
+- P4 — Exemption carrier + validation inside `test-budget`: `packages/<pkg>/coverage-exemptions.json` (D6), the two fail-closed refusals wired to `GATE REJECTION —`, citation resolution against the tree at receipt time (red-first) (validator: `bun test packages/agentic-workflow/test/test-budget.test.ts` exits 0)
   (Implements: S2, S1)
   - Relevant files: packages/agentic-workflow/src/test-budget/index.ts
-- P5 — Receipt composition + `--check`: one envelope carrying ratio + coverage verdicts, the `--check` flag with exit semantics (red under violation, green when clean), IR12 stderr separation (validator: `bun test packages/agentic-workflow/test/test-budget.test.ts` exits 0; the receipt block lands in the crate README)
+- P5 — Receipt composition + `--check`: one envelope carrying ratio + coverage verdicts (D7), the `--check` exit semantics (clean 0 / violated 1), IR12 stderr separation; the crate README's test-budget rows + usage token updated (red-first) (validator: `bun test packages/agentic-workflow/test/test-budget.test.ts` exits 0)
   (Implements: S1, S7, S3)
   - Relevant files: packages/agentic-workflow/src/test-budget/index.ts, packages/agentic-workflow/README.md
-- P6 — Gate wiring: `local-gate.ts` offline step + pre-push hook run `test-budget --check`; the wall declared in `pre-push-budget.json` (measured decision) (validator: `bun scripts/local-gate.ts --only <the new step>` exits 0 on a compliant tree, and the pre-push budget suite exits 0)
+- P6 — Gate wiring: the offline step `test-economy-diet` (`runner test-budget --check`) in `local-gate.ts`, the ids list + pre-push-budget class row + measured wall in the same change (D8) (validator: `bun test tests/local-gate.test.ts` exits 0 and `bun scripts/local-gate.ts --only test-economy-diet` exits 0 on a compliant tree)
   (Implements: S7, S5)
   - Relevant files: scripts/local-gate.ts, scripts/pre-push-budget.json
-- P7 — Host remediation pi-nan: close `test-budget` green with the diet clamps active (rework/consume/delete per the consumer sweep; never weaken assertions) (validator: `runner test-budget --check --paths packages/pi-nan-agentic-workflow` exits 0)
+- P7 — Host remediation pi-nan + the dead-module consumer sweep: close `test-budget --check` green (rework/consume/delete per the sweep's receipts — D10; never weaken assertions) (validator: `runner test-budget --check --paths packages/pi-nan-agentic-workflow` exits 0)
   (Implements: S5, S10)
 - P8 — Host remediation schema: same closure for `packages/agentic-workflow-schema` (validator: `runner test-budget --check --paths packages/agentic-workflow-schema` exits 0)
   (Implements: S5, S10)
-- P9 — Host remediation pi (the calibration pilot): same closure for `packages/pi-agentic-workflow`; if 80%+20% does not close, the receipt justifies the `recorded-decision` exemption (validator: `runner test-budget --check --paths packages/pi-agentic-workflow` exits 0, or the exemption carrier carries the pilot's receipt)
+- P9 — Host remediation pi (the calibration pilot): close `test-budget --check` green for `packages/pi-agentic-workflow` at the closed state — 80% floor + ≤20% ceiling, with the justified `recorded-decision` exemption as the pilot's receipt when needed per S5's clause (validator: `runner test-budget --check --paths packages/pi-agentic-workflow` exits 0)
   (Implements: S5, S10)
-- P10 — Host remediation aw: same closure for `packages/agentic-workflow` (validator: `runner test-budget --check --paths packages/agentic-workflow` exits 0)
+- P10 — Host remediation pi-core then aw: same closure for `packages/pi-core` and `packages/agentic-workflow` (D9) (validator: `runner test-budget --check --paths packages/pi-core,packages/agentic-workflow` exits 0)
   (Implements: S5, S10)
-- P11 — product-audit fuga-detector posture: the Tests dimension paragraph + posture row; `test-surplus@1` block untouched (validator: the product pin suite + skill-context budgets exit 0)
+- P11 — product-audit fuga-detector posture: the Tests dimension paragraph extending § Test-surplus sweep (D11); `test-surplus@1` block untouched; `dimension-regression` re-verified (validator: `bun test packages/agentic-workflow/test/product-audit-surplus.test.ts` exits 0)
   (Implements: S6, S11)
   - Relevant files: skills/product-audit/references/AUDIT_DIMENSIONS.md
-- P12 — Prod-distribution: `template/docs/workflow/TEST_ECONOMY.md` diet slots, `TESTS.md` § Test-economy contract coverage-floor row, the `test-economy-product.test.ts` pin extension, the `normative-surfaces@1` row(s), the AGENTS.md working-rule line, README contract rows, migration note + changeset (validator: `bun test tests/test-economy-product.test.ts` and `bun scripts/local-gate.ts --jobs 4` exit 0)
+- P12 — Prod-distribution: `template/docs/workflow/TEST_ECONOMY.md` diet slots + `coverage-diet@1` section, `TESTS.md` § Test-economy contract coverage-floor row, the `test-economy-product.test.ts` pin extension (proven in scratch, INV-007), the `normative-surfaces@1` row(s), the AGENTS.md working-rule line, README contract rows, migration note + changeset (validator: `bun test tests/test-economy-product.test.ts` exits 0)
   (Implements: S4)
   - Relevant files: template/docs/workflow/TEST_ECONOMY.md, skills/unit-lane/references/TESTS.md, tests/test-economy-product.test.ts, AGENTS.md, README.md
 - P13 — Verification: full local gate green at the unit head; every AC's evidence row recorded (validator: `bun scripts/local-gate.ts --jobs 4 --push-base HEAD` exits 0)
-  (Implements: S1–S11)
+  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11)
+- P14 — Release settle: after the PR exists, settle the roadmap row via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved) (validator: `runner roadmap-settle` exits 0)
+  (Planned consumer: docs/ROADMAP.md § Features row 1040)
+
+The citation set is closed: every task bullet names the `S#` it delivers on its
+`(Implements: …)` line; every `S#` is served or carries `(skip: <reason>)`.
 
 ### Planning evidence
 
@@ -457,10 +463,31 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P0** — 2026-12-27, unit cut — SPEC.md + planning-obligations.md +
   planning-evidence.md + decisions.md + the pre-spec written; `unit-doc
   validate` exit 0 (ok, no violations).
+- **E6** — 2026-12-27, `bun test tests/test-economy-product.test.ts` in
+  `mktemp -d` scratch (network isolated) · base green 6/0 → the diet pin case
+  added, observed red → template + pin extension applied → green 7/0 · INV-007
+  (the distribution change proven before any tree byte).
+- **E7** — 2026-12-27, `runner charter state --guide AGENTS.md --slots
+  "Active objective,Standing requirements"` · exit 1, both slots `absent` ·
+  re-read with this repo's slot names (`Repo purpose,Testing strategy`) ·
+  exit 0, filled 2 · D12 records the alignment; absent slots degrade out loud.
+- **E8** — 2026-12-27, `runner test-budget --trend --json` · exit 0 · live
+  ratios aw 0.93 / schema 1.47 / pi 2.19 / pi-core 0.57 / nan 1.73 · pi-core
+  exists (1109) and joins the remediation (D9).
+- **E9** — 2026-12-27, `runner phase-lint docs/features/1040-…/SPEC.md` ·
+  PASS 6/6 across P1–P14 · fingerprint `430b44d19fe66bdcbddebcdc6796212e9c905e3e3c04a38c679e0b47e7fcb6fc`; `unit-doc validate` exit 0; ac-hash frozen
+  `9934e7be…`.
+- **P1** — 2026-12-27, fused design/plan pass complete (one
+  investigate→orient→ask→decide loop) · sources.md (INV-001…016 + CLAIM-001…003),
+  decisions.md D5–D12 + residual-promise@1 + assumptions, tasks P1–P14 ·
+  commit: this one — next: execution hand-off (the relay seam answer or the
+  inline phase).
 
 ## Next
 
-The single next action.
+The execution hand-off waits for the relay seam answer (relay legs or inline
+`/execute-phase 1040-test-diet-coverage-floor P1` at tier `cheap`) — the seam
+is the owner's; when answered, the plan routes per the triage addendum.
 
 ## References
 

@@ -43,3 +43,25 @@ Resolutions:
   law. Authority: IR10 (ask/measure, don't infer); S9's own wording. *cross-unit
   → recorded here; the promoted fact (if any) names
   `scripts/coverage-baseline.json` as its carrier, not a doc copy.*
+
+## Design decisions (fused pass, 2026-12-27)
+
+- **D5 (2026-12-27) — refusal vocabulary rides `GATE_REJECTION_TYPES` + a dedicated diet vocab (INV-005).** The diet's fail-closed verdicts are gate rejections already (`plugin-ungrounded`-style values the policy restates with `equals-set`), so P1 adds the two new values to `GATE_REJECTION_TYPES`, plus the exemption-grounds closed set `COVERAGE_EXEMPTION_GROUNDS` in the same export; both mirrored + parity-gated in the same PR per the normative-surfaces rows. Authority: issue S2 + the normative drift rows. *cross-unit → owner docs: the schema package's published consts (machine), the AGENTS.md normative-surfaces rows (this unit adds them in P12 — same-PR rule).*
+- **D6 (2026-12-27) — exemption carrier: `packages/<pkg>/coverage-exemptions.json`** (deterministic default; the exemption file rides the surface it exempts, cited lines/class + evidence object). Grounds map 1:1 to the closed vocabulary; `recorded-decision` cites a decisions.md row or issue URL. Validation resolves citations against the tree at receipt time; an unresolvable one refuses `exemption-ungrounded`. The exact path key composition stays P4's fixture-proven detail. Authority: S2's "citing the lines/class and the evidence". *unit-only*
+- **D7 (2026-12-27) — verdict composition (INV-013): the extended receipt keeps `contract: test-budget@1` and grows coverage fields** (a surface rows array with lines/floor/ideal/state; a diet verdict with the refusal value when violated). `--check` re-prints the receipt in check mode: clean → 0; any surface under floor ungrounded or over-ladder → 1 (a refusal; fail closed). IR12: measurement progress to stderr via `createFeedback`. Authority: S1/S7; no backward-compat shim (IR6) — consumers read the widened receipt in this change. *unit-only*
+- **D8 (2026-12-27) — gate wiring (INV-008): a new offline step `test-economy-diet`** (treeState: true, tests: false) running `runner test-budget --check`, inserted before `skill-context-budgets`; `tests/local-gate.test.ts` ids list + a class row in `scripts/pre-push-budget.json` updated in the same change; the measured wall recorded from a live run. Authority: pre-push-budget@1's own rule (declared once in code, measured against per-class rows). *unit-only*
+- **D9 (2026-12-27) — host remediation includes pi-core (INV-009/010)** — the issue predates unit 1109; S10's "every host package" is the tree's law. Order pi-nan → schema → pi → aw gains pi-core after pi, before aw. Authority: S5/S10 verbatim "Every host package". *unit-only*
+- **D10 (2026-12-27) — the 8 possibly-dead modules re-derived from the tree, not the issue (CLAIM-003).** All eight are plan-phase candidates for the consumer sweep (P7's `rg -l` receipts); deletion rides test-surplus's `dead-surface` evidence standard + the retirement rules, never the issue's stale list. Authority: IR10 + evidence-staleness@1. *unit-only*
+- **D11 (2026-12-27) — fuga-detector posture wording (INV-016).** The posture paragraph extends § Test-surplus sweep as a fourth direction (audit-time revision proposal on: ungrounded exemption, ratio creep, coverage drop, trivial-constructor class) with the same evidence standards, `finding-route@1` route and the unchanged `test-surplus@1` block; `dimension-regression` runs over the changed reference. Authority: S6's own words. *unit-only*
+- **D12 (2026-12-27) — objective alignment (INV-012).** The unit advances the charter's "Repo purpose" slot (the custom pi runner applying everything in order: a deterministic diet gate is exactly that surface); `Testing strategy` binds by reference. `Active objective`/`Standing requirements` are `slot absent` — recorded degraded, not invented; the unit owes them nothing. Authority: charter slots read this run. *unit-only*
+
+## Assumptions (dated, correctable)
+
+- 2026-12-27 — D6's default exemption-file path (`packages/<pkg>/coverage-exemptions.json`): cheap to change; the schema of the file is what the parity suite pins, not the path.
+- 2026-12-27 — D7 keeps the receipt's existing consumers parsing (`--json` grows fields additively); any consumer that breaks at the widening is migrated in P12's same-PR sweep.
+
+```text
+residual-promise@1
+surface | consumer | date | owner
+docs/ROADMAP.md § Features row 1040 | release settle (P14 via runner roadmap rowUpsert) | 2026-12-27 | unit:1040-test-diet-coverage-floor
+```
