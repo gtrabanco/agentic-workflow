@@ -1118,7 +1118,7 @@ test("end-to-end: per-suite progress announces start and done on stderr, never o
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.match(result.stderr, /^root gate: start tests\/workspace-lock-policy\.test\.ts$/mu, "the start tick is one stderr line");
-  assert.match(result.stderr, /^root gate: done tests\/workspace-lock-policy\.test\.ts · \d+\.\ds$/mu, "the completion tick names the elapsed seconds");
+  assert.match(result.stderr, /^root gate: done tests\/workspace-lock-policy\.test\.ts · \w+ · \d+\.\ds$/mu, "the completion tick names the verdict and the elapsed seconds");
   assert.ok(!result.stdout.includes("root gate: start"), "the start tick never lands on stdout");
   assert.ok(!result.stdout.includes("root gate: done"), "the completion tick never lands on stdout");
 });
