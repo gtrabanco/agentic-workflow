@@ -254,7 +254,7 @@ test("every PUBLISHED workspace package member has a stable publish job; a priva
       .find((name) => jobBlock(text, name).includes(`working-directory: packages/${dir}`));
     assert.ok(job, `packages/${dir} has no stable publish job — a stable cut would bump its version and never publish it`);
   }
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "qdiv0-publish"]) {
     assert.match(text, new RegExp(`^\\s{2}${job}:$`, "m"), `${job} is one of the stable publish jobs`);
   }
 });
@@ -263,8 +263,8 @@ test("every PUBLISHED workspace package member has a stable publish job; a priva
 // stable publish job moves the dist-tag to the version it just published.
 test("each stable publish job points the canary dist-tag at the stable release", () => {
   const text = read(PUBLISH);
-  assert.equal([...text.matchAll(/npm dist-tag add "\$NAME@\$VERSION" canary/g)].length, 5, "one per publish path (four workspace jobs + the release-binary matrix)");
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "release-binary"]) {
+  assert.equal([...text.matchAll(/npm dist-tag add "\$NAME@\$VERSION" canary/g)].length, 6, "one per publish path (five source-package jobs + the release-binary matrix)");
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "qdiv0-publish", "release-binary"]) {
     assert.match(jobBlock(text, job), /npm dist-tag add/, `${job} promotes canary`);
   }
 });
@@ -276,7 +276,7 @@ test("each stable publish job points the canary dist-tag at the stable release",
 // 4.10.0 on all three packages, orphaning the canary build.
 test("the canary promotion is gated on the publish decision", () => {
   const text = read(PUBLISH);
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "qdiv0-publish"]) {
     const block = jobBlock(text, job);
     const step = block.slice(block.indexOf("- name: Point the canary dist-tag at the stable release"));
     assert.ok(step, `${job} must carry the promotion step`);
@@ -349,7 +349,7 @@ test("every npm-publishing job waits for tarball availability before it signals 
     "the cut waits for every row of publish-plan.tsv",
   );
 
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "qdiv0-publish"]) {
     const block = jobBlock(text, job);
     const publish = block.indexOf("- name: Publish to npm (Trusted Publishing — no token)");
     const wait = block.indexOf("- name: Wait for npm tarball availability");
@@ -369,7 +369,7 @@ test("every npm-publishing job waits for tarball availability before it signals 
 test("the publish jobs run only on mode: publish (no push publishes anything)", () => {
   const text = read(PUBLISH);
   assert.doesNotMatch(text, /^\s{2}push:/m, "the workflow must not trigger on push");
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "qdiv0-publish"]) {
     const block = jobBlock(text, job);
     assert.match(
       block,
@@ -404,6 +404,21 @@ test("publish jobs chain in dependency order: pi waits for schema AND crate (D-4
   assert.match(piBlock, /needs:\s*\[schema-publish, crate-publish\]/);
   const nanBlock = jobBlock(text, "nan-publish");
   assert.match(nanBlock, /needs:\s*\[pi-publish\]/, "the companion peer-depends on the pi package — it publishes after pi-publish");
+  const qdiv0Block = jobBlock(text, "qdiv0-publish");
+  assert.match(qdiv0Block, /needs:\s*\[pi-publish\]/, "the qdiv0 companion peer-depends on the pi package — it publishes after pi-publish");
+});
+
+// The qdiv0 companion is the mirror of nan-publish (#1124 S6): same shape, its
+// own working directory, the never-publish-red gate, the exact-version skip,
+// the provenance publish and the publish-gated canary promotion.
+test("the qdiv0 companion publishes on the same shape as nan-publish", () => {
+  const block = jobBlock(read(PUBLISH), "qdiv0-publish");
+  assert.match(block, /working-directory: packages\/pi-qdiv0-agentic-workflow/, "the job runs in the qdiv0 companion's own directory");
+  assert.match(block, /if: github\.event_name == 'workflow_dispatch' && inputs\.mode == 'publish'/, "the job publishes on the publish mode and nothing else");
+  assert.match(block, /run: bun run test/, "the package's own gate runs before any publish");
+  assert.match(block, /npm-version-gate\.ts/, "the exact-version skip guards the publish");
+  assert.match(block, /npm publish --access public --provenance --tag "latest"/, "the publish is provenance-tagged and never red");
+  assert.match(block, /npm dist-tag add/, "the canary dist-tag is promoted to the stable release");
 });
 
 // The crate-publish gate must run the suite the way its contract runs it:
@@ -425,7 +440,7 @@ test("each package has its own node-compat leg and version gate (never publish r
     assert.match(localGate, new RegExp(`id: "${id}"`), `${id} belongs to the local gate`);
     assert.doesNotMatch(text, new RegExp(`^\\s{2}${id}:`, "m"), `${id} must not stay in the release workflow`);
   }
-  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 6, "4 publish jobs + release-binary + the cut-prerelease loop");
+  assert.equal([...text.matchAll(/npm-version-gate\.ts/g)].length, 7, "5 publish jobs + release-binary + the cut-prerelease loop");
 });
 
 test("the release workflow's trigger names no package tree, because it has none", () => {
@@ -498,7 +513,7 @@ test("least privilege: each job elevates only the permissions it needs", () => {
   const pre = jobBlock(text, "cut-prerelease");
   assert.match(pre, /contents: write/, "the channel cut is recorded as a tag");
   assert.match(pre, /id-token: write/, "the channel publish needs npm OIDC");
-  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish"]) {
+  for (const job of ["schema-publish", "crate-publish", "pi-publish", "nan-publish", "qdiv0-publish"]) {
     const b = jobBlock(text, job);
     assert.match(b, /id-token: write/, `${job} publishes via Trusted Publishing`);
     assert.match(b, /contents: read/);
