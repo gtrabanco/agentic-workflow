@@ -191,13 +191,36 @@ test("doc archive --unit trims one unit and doc restore puts it back", () => {
   }
 });
 
-test("a refusal exits 2 with a DOC REFUSAL line and moves no byte", () => {
+test("a sweep that archives one and refuses one names archived=<n> · refused=<m> and drops the nothing-moved claim (issue #1132 Bug B)", () => {
+  const root = fixture();
+  try {
+    // The genuine partial-write sweep: a second eligible unit whose archive
+    // target already exists refuses with `archive-exists` in the SAME run that
+    // archives `42-example` — so archived rows print above a refusal that the
+    // old wording falsified with "before any byte moved".
+    mkdirSync(join(root, ".agentic-workflow", "archive", "44-twin"), { recursive: true });
+    mkdirSync(join(root, "docs", "features", "44-twin"), { recursive: true });
+    writeFileSync(join(root, "docs", "features", "44-twin", "SPEC.md"), SPEC_REF.replaceAll("42 — example", "44 — twin"));
+    writeFileSync(join(root, "docs", "features", "44-twin", "progress.md"), "twin body");
+    const result = run(root, "archive", "--all-eligible");
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /archived=1 · refused=1/);
+    assert.match(result.stderr, /first reason: archive-exists/);
+    assert.doesNotMatch(result.stderr, /before any byte moved/);
+    assert.equal(existsSync(join(root, ".agentic-workflow/archive/42-example/manifest.json")), true);
+  } finally {
+    rm(root);
+  }
+});
+
+test("a total refusal keeps the before-any-byte-moved wording (issue #1132 AC3)", () => {
   const root = fixture();
   try {
     const before = digestTree(root);
     const result = run(root, "archive", "--unit", "docs/features/43-ancient");
     assert.equal(result.status, 2);
     assert.match(result.stderr, /DOC REFUSAL — unstamped/);
+    assert.match(result.stderr, /before any byte moved/);
     assert.deepEqual(digestTree(root), before);
   } finally {
     rm(root);
