@@ -335,6 +335,31 @@ test("#441-A1/A2 the tutorial index and the portable prompt enumerate the curren
   }
 });
 
+test("#1136 one-shot keeps plan, implement and review — never the implementer's own model for the review", () => {
+  const text = read(ISSUE_PROCESS);
+  // The corrected record replaces "pays no review pass": the ceremony shrinks,
+  // the review never disappears, and its judgment runs on a distinct model.
+  assert.ok(
+    !/pays (\*\*)?no review pass/.test(text),
+    "ISSUE_PROCESS.md still reads \"pays no review pass\" — ceremony reduction is not review elimination (issue #1136)",
+  );
+  assert.match(text, /plan, implementation and review |plan, implement(?:ation)? and review/i,
+    "the one-shot bullet keeps the plan/implement/review set the triage cannot collapse");
+  assert.match(text, /distinct (?:from|than) (?:the )?implement(?:er|ation)'?s? (?:own )?model|model distinct from the implement/i,
+    "the one-shot review runs on a model distinct from the implementer's");
+  assert.match(text, /author's tier or stronger|never weaker than the author/i,
+    "the review respects the review-authority rule (ORCHESTRATE.md)");
+});
+
+test("#1136 the one-shot record names both models beside the gate receipt", () => {
+  const text = read(ISSUE_PROCESS);
+  assert.match(
+    text,
+    /both models|names the (?:two )?models|the models (?:used|named)/i,
+    "the one-shot closing comment records the implement model and the review model beside the gate receipt digest",
+  );
+});
+
 test("#441-A4 no live reference pins triage-issue's SKILL.md by line number", () => {
   const text = read(SENSOR_SIGNALS);
   assert.ok(
