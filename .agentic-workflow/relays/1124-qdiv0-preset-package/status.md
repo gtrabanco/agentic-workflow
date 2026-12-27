@@ -3,7 +3,7 @@
 State: Active
 Legs: 3 → 4
 Phase: P4
-Location: branch `feat/1124-qdiv0-preset-package` @ d61acb478
+Location: branch `feat/1124-qdiv0-preset-package` @ 6d10d6e36
 Progress: P1 + P2 + P3 landed. P3 shipped `@gtrabanco/pi-qdiv0-agentic-workflow` —
 the 14th workspace member (`packages/pi-qdiv0-agentic-workflow/`):
 `src/preset.ts` (`PROFILES` = `qdiv0:balanced` + `qdiv0:unlimited`,
