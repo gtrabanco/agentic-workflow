@@ -113,7 +113,7 @@ within P1.)
 |---|---|---|---|---|---|---|---|---|
 | O1 | IR12 (stderr-only) | stdout stays the machine receipt for every gate step | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts` exits 0 | E2: `bun test tests/run-root-suite.test.ts` exit 0, 85 pass; stdout reads `root gate: …`/`PASS …` only, ticks on stderr | verified |
 | O2 | feedback@1 (docs/workflow/FEEDBACK.md) | a long step says start, per-suite, and total duration | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts tests/local-gate.test.ts` exits 0 | E1: exit 0, 174 pass — per-suite start/done cases + gate heartbeat case pass | verified |
-| O3 | issue #1125 S3 | failure envelope, exit codes and bail semantics unchanged | P1 | P1 | execute-phase | `bun scripts/local-gate.ts` green (or targeted selection exit 0) | E3: targeted `--only typecheck,root-suite --skip-network` exit 0; heartbeats at 30/60/90s on stderr; stdout receipts unchanged; full-gate G-line recorded this leg | verified |
+| O3 | issue #1125 S3 | failure envelope, exit codes and bail semantics unchanged | P1 | P1 | execute-phase | `bun scripts/local-gate.ts` green (or targeted selection exit 0) | E3 targeted run exit 0; E4 the full gate of record: `local-gate: PASS — 21 step(s) in 466s` at leg 2 | verified |
 
 ## Acceptance criteria
 
@@ -149,6 +149,9 @@ Budget: strong
 - **E1** — 2026-12-27, `bun test tests/run-root-suite.test.ts tests/local-gate.test.ts` — exit 0; 174 pass, 0 fail (the new per-suite start/done progress cases and the gate heartbeat case pass; the pinned stdout receipts unmodified)
 - **E2** — 2026-12-27, `bun test tests/run-root-suite.test.ts` — exit 0; 85 pass, 0 fail; stdout reads `root gate: 1 suite(s)…` / `PASS …` only, stderr carries `root gate: start <suite>` + `root gate: done <suite> · ok · 0.1s`
 - **E3** — 2026-12-27, `bun scripts/local-gate.ts --only typecheck,root-suite --skip-network` — exit 0; observed on stderr: `local-gate: start <step> (n/total)`, `local-gate: heartbeat root-suite · 30s/60s/90s elapsed`, `local-gate: done <step> · exit 0 · <s>`; stdout receipts (`[n/total]`, `exit 0 in Ns`, `local-gate: PASS — 2 step(s)`) unchanged (bench-aot red was pre-existing at HEAD — the crate's AOT binary was unbuilt; built and re-run green)
+- **E4** — 2026-12-27 (leg 2), full `bun scripts/local-gate.ts` — exit 0; `local-gate: PASS — 21 step(s) in 466s`; all 21 steps exit 0 including `crate-suite-bun` (348s) and `root-suite` (107s), heartbeats visible throughout — the AC4 gate of record.
+- **E5** — 2026-12-27 (leg 2), `bun scripts/red-first.ts` — exit 0, `0 finding(s)` after the done-tick test edit was split into its own red commit (`99396076c`) ahead of the implementation (`796f56fdc`); the shipped-history walk (O-class case of `tests/red-first.test.ts`) passes inside the runner.
+- **G1** — 2026-12-27 (leg 2), close-out: branch pushed after the identity repair (`PUSH IDENTITY — ok: 7 commit(s) verified`); PR [#1134](https://github.com/gtrabanco/agentic-workflow/pull/1134) opened (`Closes #1125`, this doc as the verification record); `runner review-receipt emit --pr 1134 --scope-base main` posted `review-change:pass sha=2bc908adf…` and `review-receipt verify --pr 1134` exited 0 (current).
 - **L1** — 2026-12-27, the issue, verbatim:
   ```
   gate: crate-suite-bun gives no progress feedback while running
