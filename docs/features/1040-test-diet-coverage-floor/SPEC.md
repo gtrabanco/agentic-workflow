@@ -615,12 +615,42 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (`coverage-diet@1`). Fail-closed: the first refusal wins; a surface at or
   above the floor needs no exemption. Receipt composition and `--check` ride
   P5.
+- **E26** — 2026-12-27, leg 5 (P5) red-first commit `897150638`: the composite
+  receipt cases added and observed red at the base — `bun test
+  packages/agentic-workflow/test/test-budget.test.ts` · 24 pass / 5 fail
+  (`composeReceipt`, `checkExit`, `formatCoverageCheck` undefined).
+- **E27** — 2026-12-27, leg 5 (P5) after the implementation: `bun test
+  packages/agentic-workflow/test/test-budget.test.ts` · 30 pass / 0 fail;
+  `bun run --cwd packages/agentic-workflow typecheck` · 0 errors (452 files);
+  `bun scripts/red-first.ts` · PASS, 49 pairs, 0 findings; `bun test
+  packages/agentic-workflow/test/runner.dispatch.test.ts` · 7/0; `bun test
+  tests/test-economy-product.test.ts` · 6/0; `bun test
+  packages/agentic-workflow-schema/test/normative-drift.test.ts` · 24/0;
+  `runner test-obligation-tags` · 86 suites, 0 findings, PASS; `runner
+  phase-lint docs/features/1040-test-diet-coverage-floor/SPEC.md` · PASS 6/6
+  fingerprint `430b44d1…`; `runner unit-doc 1040-test-diet-coverage-floor
+  validate` · ok, no violations; `runner docs-generate --check` · PASS (3
+  checked, 0 stale). Live `--check` on a real pi-core lcov run: exit 1 with
+  `GATE REJECTION — coverage-under-floor` on stdout and `feedback:` on stderr
+  (IR12).
+- **P5** — 2026-12-27, leg 5 (relay) — receipt composition + `--check` in
+  `packages/agentic-workflow/src/test-budget/index.ts`, implementation commit
+  `3093830a0` (CLI-boundary case `cdfda69d3`): `composeReceipt(changes,
+  records, {root, cwd})` returns one `test-budget@1` receipt carrying the ratio
+  verdict and the per-surface coverage rows (D7, AC1) plus the diet verdict;
+  `checkExit(receipt)` answers 0 clean / 1 violated; `--check --coverage <lcov>
+  [--cwd <dir>]` reads the lcov, composes the receipt and prints the fixed
+  `TEST BUDGET COVERAGE —` block (or `--json`), then the `GATE REJECTION`
+  trace on a violation, exiting 1 fail-closed; `--cwd` names the directory the
+  lcov `SF:` paths are relative to. `formatCoverageCheck` prints the block.
+  Progress stays on stderr through `createFeedback` (IR12). The crate README
+  row and help registry flag list updated; `RUNNER.md` row widened.
 
 ## Next
 
-Leg 4 = P4 done (the exemption carrier + its two refusals). Next leg: P5 (the
-receipt composition carrying ratio + coverage verdicts, `--check` exit
-semantics, IR12 stderr separation, crate README rows).
+Leg 5 = P5 done (the composite receipt + `--check`). Next leg: P6 (the
+`test-economy-diet` offline gate step, the ids list + pre-push-budget class row
++ measured wall, D8).
 
 ## References
 
