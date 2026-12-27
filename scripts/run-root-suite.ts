@@ -456,6 +456,7 @@ export async function runSuites({
   onResult,
   onDeferred,
   onRetry,
+  onStart,
 }: RunSuitesOptions): Promise<number> {
   const controller = new AbortController();
   const queue = [...files];
@@ -475,6 +476,7 @@ export async function runSuites({
     while (next < queue.length && !(bail && firstFailure)) {
       const file = queue[next];
       next += 1;
+      onStart?.(file);
       const result = await spawnSuite(file, controller.signal);
       const timeout = timeoutKind(result);
       if (timeout !== null) {
@@ -731,6 +733,9 @@ export interface RunSuitesOptions {
   onResult?: (file: string, result: SuiteSpawnResult) => void;
   onDeferred?: (file: string, result: SuiteSpawnResult, timeout: string) => void;
   onRetry?: (file: string, timeout: string) => void;
+  /** Issue #1125 S1: one tick per suite the moment a worker pulls it — the
+   *  pool's liveness is visible before the first receipt lands. */
+  onStart?: (file: string) => void;
 }
 
 export interface SchemaDistState {
@@ -963,12 +968,22 @@ async function main(argv: string[]): Promise<number> {
         testBudgetFor(file, allowlist, parsed.testTimeoutMs),
         parsed.cwd,
       ),
+    // Per-suite progress (issue #1125 S1): one stderr line when the suite is
+    // pulled and one when it lands, the elapsed seconds on the done tick. The
+    // receipts on stdout are never touched (S2, IR12).
+    onStart: (file: string) => {
+      process.stderr.write(`root gate: start ${file}\n`);
+    },
     onRetry: (file: string, timeout: string) => {
       process.stderr.write(`root gate: ${file} hit ${timeout} under pool load — retrying alone once after the pool drains\n`);
     },
     onResult: (file: string, result: SuiteSpawnResult) => {
+      const doneTick = (why: string): void => {
+        process.stderr.write(`root gate: done ${file} · ${why} · ${seconds(result.ms)}\n`);
+      };
       if ((result.status ?? 1) === 0) {
         const retryNote = result.retried ? ` — solo retry passed after ${result.retriedFrom}` : "";
+        doneTick("ok");
         process.stdout.write(`PASS ${file} (${seconds(result.ms)})${retryNote}\n`);
         return;
       }
@@ -978,10 +993,12 @@ async function main(argv: string[]): Promise<number> {
         const why = result.retrySkipped === "bail"
           ? "timeout pending solo retry when the first red stopped the dispatch (bail)"
           : "in flight when the first red stopped the dispatch (bail)";
+        doneTick("killed");
         process.stdout.write(`KILLED ${file} (${seconds(result.ms)}) — ${why}\n`);
         return;
       }
       const retryNote = result.retried ? ` (solo retry after ${result.retriedFrom})` : "";
+      doneTick("failed");
       process.stdout.write(`FAIL ${file} (${seconds(result.ms)})${result.verdict ? ` — ${result.verdict}` : ""}${retryNote}\n`);
       const output = result.output.toString().trim();
       if (output) process.stdout.write(`${output}\n`);

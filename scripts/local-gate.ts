@@ -809,6 +809,11 @@ export const GATE_RESULT_SCHEMA = "local-gate-result@1";
  */
 export const WALL_BUDGET_SECONDS = 180;
 
+/** The gate's step heartbeat period (issue #1125, D-OQ1 option B): while a step
+ *  is running, one stderr line every this many seconds proves the gate is alive
+ *  even when the step itself prints nothing. */
+export const GATE_HEARTBEAT_SECONDS = 30;
+
 /** How many slowest suites the wall report names (`SQ`: the bounded tail). */
 export const WALL_REPORT_TOP = 10;
 
@@ -1774,10 +1779,24 @@ async function main(argv: string[]): Promise<number> {
       // The counter numbers the pool's own dispatch: preludes are reported
       // before it, so they never shift the numerator (issue #727 F8).
       process.stdout.write(`\n[${dispatched}/${total}] ${step.id} — ${step.title}${step.resolved ? ` · runner ${(step.resolved as { source: string }).source}` : ""}\n`);
+      // Gate-level liveness (issue #1125, owner decision D-OQ1 option B): the
+      // step's start is one stderr line, a silent step is never mistaken for a
+      // frozen machine, and the done line names its verdict and duration. The
+      // heartbeat walks in while the step itself is quiet — `crate-suite-bun`
+      // prints nothing until its first suite lands. stderr only (S2, IR12):
+      // stdout keeps the dispatch banner and the verdict receipt it prints.
+      process.stderr.write(`local-gate: start ${step.id} (${dispatched}/${total})\n`);
+      let heartbeatCount = 0;
+      const heartbeat = setInterval(() => {
+        heartbeatCount += 1;
+        process.stderr.write(`local-gate: heartbeat ${step.id} · ${heartbeatCount * GATE_HEARTBEAT_SECONDS}s elapsed\n`);
+      }, GATE_HEARTBEAT_SECONDS * 1000);
       const exit = await runStepAsync(step, options.root, onSpawnOutput, { pushBase: options.pushBase ?? null, remote: options.remote ?? null, bail: options.bail, pushRefs: options.pushRefs });
+      clearInterval(heartbeat);
       exits.set(step.id, exit);
       durations.set(step.id, Date.now() - stepStarted);
       const verdict = exit === 0 ? "exit 0" : `exit ${exit}`;
+      process.stderr.write(`local-gate: done ${step.id} · ${verdict} · ${Math.round((Date.now() - stepStarted) / 1000)}s\n`);
       process.stdout.write(`${step.id}: ${verdict} in ${Math.round((Date.now() - stepStarted) / 1000)}s\n`);
       return exit;
     },

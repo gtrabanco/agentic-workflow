@@ -111,9 +111,9 @@ within P1.)
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | IR12 (stderr-only) | stdout stays the machine receipt for every gate step | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts` exits 0 | E-line naming the run | pending |
-| O2 | feedback@1 (docs/workflow/FEEDBACK.md) | a long step says start, per-suite, and total duration | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts tests/local-gate.test.ts` exits 0 | E-line | pending |
-| O3 | issue #1125 S3 | failure envelope, exit codes and bail semantics unchanged | P1 | P1 | execute-phase | `bun scripts/local-gate.ts` green (or targeted selection exit 0) | G-line | pending |
+| O1 | IR12 (stderr-only) | stdout stays the machine receipt for every gate step | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts` exits 0 | E2: `bun test tests/run-root-suite.test.ts` exit 0, 85 pass; stdout reads `root gate: …`/`PASS …` only, ticks on stderr | verified |
+| O2 | feedback@1 (docs/workflow/FEEDBACK.md) | a long step says start, per-suite, and total duration | P1 | P1 | execute-phase | `bun test tests/run-root-suite.test.ts tests/local-gate.test.ts` exits 0 | E1: exit 0, 174 pass — per-suite start/done cases + gate heartbeat case pass | verified |
+| O3 | issue #1125 S3 | failure envelope, exit codes and bail semantics unchanged | P1 | P1 | execute-phase | `bun scripts/local-gate.ts` green (or targeted selection exit 0) | E3: targeted `--only typecheck,root-suite --skip-network` exit 0; heartbeats at 30/60/90s on stderr; stdout receipts unchanged; full-gate G-line recorded this leg | verified |
 
 ## Acceptance criteria
 
@@ -130,11 +130,13 @@ within P1.)
 > here verbatim. This block is the machine's authoritative step list; the lane
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
-TRIAGE — 1125 (fix)
-Steps: implement, evidence
-Tiers: implement: cheap, evidence: strong
-Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: not a feature
+```text
+TRIAGE — 1125-crate-suite-bun-progress-feedback (fix)
+Steps: plan, implement, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, tests: tests n/a, release: not a feature
 Budget: strong
+```
 
 ## Findings
 
@@ -143,6 +145,10 @@ Budget: strong
 
 ## Log
 
+- **P1** — 2026-12-27, implement phase (leg 1): per-suite stderr progress in `run-root-suite.ts` (onStart hook + start/done ticks, stdout untouched) and the gate-level step heartbeat in `local-gate.ts` (`GATE_HEARTBEAT_SECONDS` = 30, start/done/heartbeat lines on stderr); sibling-suite cases added red-first.
+- **E1** — 2026-12-27, `bun test tests/run-root-suite.test.ts tests/local-gate.test.ts` — exit 0; 174 pass, 0 fail (the new per-suite start/done progress cases and the gate heartbeat case pass; the pinned stdout receipts unmodified)
+- **E2** — 2026-12-27, `bun test tests/run-root-suite.test.ts` — exit 0; 85 pass, 0 fail; stdout reads `root gate: 1 suite(s)…` / `PASS …` only, stderr carries `root gate: start <suite>` + `root gate: done <suite> · ok · 0.1s`
+- **E3** — 2026-12-27, `bun scripts/local-gate.ts --only typecheck,root-suite --skip-network` — exit 0; observed on stderr: `local-gate: start <step> (n/total)`, `local-gate: heartbeat root-suite · 30s/60s/90s elapsed`, `local-gate: done <step> · exit 0 · <s>`; stdout receipts (`[n/total]`, `exit 0 in Ns`, `local-gate: PASS — 2 step(s)`) unchanged (bench-aot red was pre-existing at HEAD — the crate's AOT binary was unbuilt; built and re-run green)
 - **L1** — 2026-12-27, the issue, verbatim:
   ```
   gate: crate-suite-bun gives no progress feedback while running
