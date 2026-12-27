@@ -41,6 +41,7 @@ import {
   RETENTION_DECLARATION_DISPOSITIONS,
   RETENTION_DIGEST_PATTERN,
   RETENTION_STATES,
+  UNIT_DOC_COMPRESSED_SECTIONS,
   UNIT_DOC_KEEP_FILES,
   UNIT_DOC_SETTLED_SECTIONS,
   UNIT_DOC_TRIM_FILES,
@@ -48,10 +49,6 @@ import {
   publishedDisposition,
   validateRetentionArchive,
 } from "@gtrabanco/agentic-workflow-schema";
-
-// The vocabulary is the schema package's; this module re-exports it under the
-// names its consumers already import, so a root script never reaches into the
-// package's TypeScript source (owner: `vocabulary-residency@1`).
 export {
   DOC_RETENTION_ARCHIVE_CONTRACT,
   DOC_RETENTION_DEFAULTS,
@@ -370,7 +367,19 @@ export function assessUnit({ unit, text, status, files, dirty = false, reviewFin
   const format = parsed.value === null ? null : parsed.value.format ?? null;
   const present = [...files].sort();
   const openFindings = present.includes("review-findings.md") && hasOpenFindings(reviewFindings);
-  const verdict = classifyUnitRetention({ status, shape, format, dirty, openFindings } as Parameters<typeof classifyUnitRetention>[0]);
+  // Issue #1132: the two write-path refusal classes are predicate inputs, fed
+  // from the folder's own facts, so a unit the write path would refuse is never
+  // offered as `eligible`.
+  const hasTrim = present.some((name) => (UNIT_DOC_TRIM_FILES as readonly string[]).includes(name));
+  const headings = headingsOf(text);
+  // A compressed carrier survives the settle projection too (its required
+  // sections are a subset of the settled list), so the settled gate reads the
+  // shape's own requirement, never one list for every carrier.
+  const settledRequired: readonly string[] = shape === "compressed"
+    ? UNIT_DOC_COMPRESSED_SECTIONS
+    : UNIT_DOC_SETTLED_SECTIONS;
+  const settledComplete = settledRequired.every((section) => headings.includes(section));
+  const verdict = classifyUnitRetention({ status, shape, format, dirty, openFindings, hasTrim, settledComplete } as Parameters<typeof classifyUnitRetention>[0]);
   const trim = present.filter((name) => (UNIT_DOC_TRIM_FILES as readonly string[]).includes(name));
   const kept = present.filter((name) => (UNIT_DOC_KEEP_FILES as readonly string[]).includes(name));
   const unclassified = present.filter((name) => !trim.includes(name) && !kept.includes(name));

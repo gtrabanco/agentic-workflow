@@ -488,9 +488,11 @@ test("the write path refuses before any byte moves, naming the reason", () => {
       },
     },
     {
+      // A trimmable file is present, so the folder is genuinely an
+      // unclassified-file refusal and not also a no-trail one.
       name: "unclassified-file",
       roadmap: ["| 42 | `example` | done | — | shipped |"],
-      files: { "SPEC.md": specRefDoc(), "notes.md": "n" },
+      files: { "SPEC.md": specRefDoc(), "progress.md": "p", "notes.md": "n" },
     },
     {
       name: "no-trail",
