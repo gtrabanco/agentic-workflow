@@ -327,6 +327,15 @@ the same area.
 - `workflow-status` reports 44 untriaged findings on the ledger —
   **does-not-affect**: this unit adds no open rows to that queue; the triage
   step consumes only this unit's folder.
+- `tests/reading-coverage.test.ts` reports `unrowed` for
+  `docs/pre-spec/2026-12-27-1040-test-diet-coverage-floor.md` — **does-not-affect**
+  P4: the pre-spec landed at `e59bcfa36` (leg 0), before any implementation;
+  the finding predates the exemption carrier and no P4 byte touches it. Named
+  for the review leg; an out-of-scope docs-accounting row, not a P4 regression.
+- `tests/red-first.test.ts` case O4 times out at bun's 5s per-test default
+  under solo load — **does-not-affect** P4: `bun scripts/red-first.ts` itself
+  runs PASS (49 pairs, 0 findings) and the ordering holds for this leg's
+  red-first commit `a52e6e582` → implementation `e81435201`.
 
 ## Tasks
 
