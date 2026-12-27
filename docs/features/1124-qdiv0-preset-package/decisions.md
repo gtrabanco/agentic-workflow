@@ -16,6 +16,20 @@ D3 | 2026-12-27 | decision | Q3 | human-owner | pi-web ask form 5200ec6f (2026-1
 D4 | 2026-12-27 | decision | Q4 | human-owner | pi-web ask form 5200ec6f (2026-12-27), transcribed here | relay legs — packet at .agentic-workflow/relays/1124-qdiv0-preset-package, 6 legs (5 phases + coherence review), final leg owns push+PR+receipt | inline hand-offs discarded for this unit | project
 D5 | 2026-12-27 | decision | Q1 | human-owner | pi-web ask form 5200ec6f, owner prose: "Si hay alguna funcionalidad que falte en pi-core, hay que abrir una issue para integrarla antes de seguir con este paquete" | verified in this session: the decision-donation REGISTRY exists (unit 1109 S8) but NO CONSUMER reads `getDecisionProfiles()` — `signal run` resolves the provider only from operator config `decisions.provider` (signalone/templates.ts resolveDecisionProvider), unlike the embed analog whose chain is registry → console → materialization. The donation needs a consumer before Clef 2 preconfiguration works. Owner rule: open a pi-core issue for it BEFORE continuing this package | skip-the-gap assumed — refused; the gap is opened as a tracked pi-core issue | project
 
+## Path-protection records (P3 — the qdiv0 companion suites)
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | packages/pi-qdiv0-agentic-workflow/test/registration.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's both-registered/AC1 suite is the P3 deliverable (issue #1124 P3 — the mirror of the nan registration suite)
+justification | packages/pi-qdiv0-agentic-workflow/test/tier-routing.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's ladder-rule and AC4 suite is the P3 deliverable
+justification | packages/pi-qdiv0-agentic-workflow/test/decision-donation.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's Clef 2 decision-donation suite is the P3 deliverable (AC5)
+justification | packages/pi-qdiv0-agentic-workflow/test/docs-parity.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's README-parity suite is the P3 deliverable
+justification | packages/pi-qdiv0-agentic-workflow/test/catalog-parity.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's catalog-parity suite is the P3 deliverable (AC4)
+justification | packages/pi-qdiv0-agentic-workflow/test/model-facts.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's derived-capability-record suite is the P3 deliverable (S8)
+justification | packages/pi-qdiv0-agentic-workflow/test/phase-batching.test.ts | P3 | 2026-12-27 | execute-phase | the new qdiv0 companion's phase-batching policy suite is the P3 deliverable (S8)
+```
+
 ## Recorded facts (provenance — not questions)
 
 - **pi-core is the edit site**: #1109 landed 2026-12-27 (PR merged, fast-forward
