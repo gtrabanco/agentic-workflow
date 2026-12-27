@@ -37,6 +37,7 @@ import {
   deriveCommandRoute,
   resolvePresetProfile,
   resolveTaskRoute,
+  profileName,
 } from "../dist/preset.js";
 
 const ref = (id: string): string => `${PROVIDER}/${id}`;
@@ -80,7 +81,7 @@ interface RouteRow {
 }
 
 const chainOf = (profile: string, skill: string): RouteRow =>
-  PROFILE_LADDERS[profile as keyof typeof PROFILE_LADDERS].commands[skill] as unknown as RouteRow;
+  PROFILE_LADDERS[profileName(profile)].commands[skill] as unknown as RouteRow;
 
 test("billing facts: every chat model the recorded fleet carries declares a tier", () => {
   assert.deepEqual(Object.keys(NAN_MODELS).sort(), [...UNLIMITED, ...CREDIT].sort(), "the tier map is the recorded fleet");
@@ -98,10 +99,23 @@ test("the zero-credit chain is derived from the billed tier map, in catalog orde
   assert.deepEqual(freeChain(), UNLIMITED.map(ref), "the no-counter chain keeps its catalog order");
 });
 
-test("profile catalog: the five postures are declared, and balanced is the default", () => {
-  assert.deepEqual([...PROFILES], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
-  assert.equal(DEFAULT_PROFILE, "balanced", "an absent selection resolves the mainstream posture");
-  assert.equal(PUBLISHED_LADDER, PROFILE_LADDERS.balanced, "and the published reference ladder is the same data");
+test("profile catalog: the five postures are declared under the provider namespace, and nan:balanced is the default", () => {
+  assert.deepEqual([...PROFILES], [
+    "nan:max",
+    "nan:quality",
+    "nan:balanced",
+    "nan:economy",
+    "nan:no-credits-continue-working",
+  ]);
+  assert.equal(DEFAULT_PROFILE, "nan:balanced", "an absent selection resolves the mainstream posture");
+  assert.equal(PUBLISHED_LADDER, PROFILE_LADDERS["nan:balanced"], "and the published reference ladder is the same data");
+});
+
+test("profile names: the bare and namespaced spellings resolve the same catalog member", () => {
+  for (const name of PROFILES) {
+    assert.equal(profileName(name), name, `${name} keeps its namespaced id`);
+    assert.equal(profileName(name.replace(/^nan:/u, "")), name, `the bare spelling of ${name} resolves the same posture`);
+  }
 });
 
 test("every profile publishes a ladder for every routed command, within the 1-4 rung bound", () => {
@@ -164,9 +178,9 @@ test("thinking is declared on every route, never inherited", () => {
 test("the thinking scheme follows the row class", () => {
   const expected = { judgment: "medium", execution: "medium", cheap: "off", mechanical: "off" };
   for (const name of PROFILES) {
-    const buysReasoning = name === "max";
+    const buysReasoning = name === "nan:max";
     for (const skill of JUDGMENT) {
-      if (name === "no-credits-continue-working") continue;
+      if (name === "nan:no-credits-continue-working") continue;
       const deepseekInChain = ids(chainOf(name, skill)).includes("deepseek-v4-flash");
       const level = buysReasoning ? "high" : deepseekInChain ? expected.judgment : "high";
       assert.equal(chainOf(name, skill).thinking, level, `${name}/${skill}: judgment ${level}`);
@@ -181,21 +195,21 @@ test("the thinking scheme follows the row class", () => {
     assert.equal(PROFILE_LADDERS[name].default?.thinking, expected.cheap, `${name}/default: off`);
   }
   for (const skill of JUDGMENT) {
-    assert.equal(chainOf("no-credits-continue-working", skill).thinking, "high", `the degraded posture keeps its judgment level (free models still reason)`);
+    assert.equal(chainOf("nan:no-credits-continue-working", skill).thinking, "high", `the degraded posture keeps its judgment level (free models still reason)`);
   }
 });
 
 // ── Rule 3: family decorrelation ─────────────────────────────────────────
 
-test("quality: deepseek-1214 executes, GLM plans and reviews, and kimi is the escape executor", () => { for (const skill of EXECUTION) assert.equal(idOf(chainOf("quality", skill).model[0]), "deepseek-v4-flash", `${skill}: the measured executor leads`);
+test("quality: deepseek-1214 executes, GLM plans and reviews, and kimi is the escape executor", () => { for (const skill of EXECUTION) assert.equal(idOf(chainOf("nan:quality", skill).model[0]), "deepseek-v4-flash", `${skill}: the measured executor leads`);
   for (const skill of ["audit-pr", "product-audit", "unit-lane", "review-change"]) {
-    assert.equal(idOf(chainOf("quality", skill).model[0]), "glm5.4", `${skill}: the reviewer/planner is GLM, never the executor's family`);
+    assert.equal(idOf(chainOf("nan:quality", skill).model[0]), "glm5.4", `${skill}: the reviewer/planner is GLM, never the executor's family`);
   }
-  assert.equal(idOf(chainOf("quality", "init-workspace").model[0]), "glm5.3-flash", "init-workspace plans on the GLM flash");
+  assert.equal(idOf(chainOf("nan:quality", "init-workspace").model[0]), "glm5.3-flash", "init-workspace plans on the GLM flash");
 });
 
 test("balanced and economy: the executor is DeepSeek, the reviewer/planner is never DeepSeek", () => {
-  for (const name of ["balanced", "economy"]) {
+  for (const name of ["nan:balanced", "nan:economy"]) {
     for (const skill of EXECUTION) {
       assert.equal(idOf(chainOf(name, skill).model[0]), "deepseek-v4-flash", `${name}/${skill}: the measured implementer leads`);
     }
@@ -203,17 +217,17 @@ test("balanced and economy: the executor is DeepSeek, the reviewer/planner is ne
       assert.equal(idOf(chainOf(name, skill).model[0]), "glm5.3-flash", `${name}/${skill}: the planning/review lead is GLM, a different family`);
     }
   }
-  assert.equal(idOf(chainOf("economy", "audit-pr").model[0]), "glm5.3-flash", "economy's merge gate leads the smoke-validated GLM flash");
-  assert.equal(idOf(chainOf("balanced", "audit-pr").model[0]), "glm5.3-flash", "balanced's merge gate leads with the planner family");
+  assert.equal(idOf(chainOf("nan:economy", "audit-pr").model[0]), "glm5.3-flash", "economy's merge gate leads the smoke-validated GLM flash");
+  assert.equal(idOf(chainOf("nan:balanced", "audit-pr").model[0]), "glm5.3-flash", "balanced's merge gate leads with the planner family");
 });
 
-test("max: kimi executes, GLM plans, and opus is the 3rd execution rung", () => { for (const skill of [...EXECUTION, "fold-findings"]) assert.deepEqual(ids(chainOf("max", skill)), ["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], `${skill}: kimi executes, opus is the 3rd execution rung`);
+test("max: kimi executes, GLM plans, and opus is the 3rd execution rung", () => { for (const skill of [...EXECUTION, "fold-findings"]) assert.deepEqual(ids(chainOf("nan:max", skill)), ["kimi-k3.1-pro", "glm5.4", "claude-opus-5-5", "qwen4-35b-a3b"], `${skill}: kimi executes, opus is the 3rd execution rung`);
   for (const skill of ["audit-pr", "product-audit", "review-change"]) {
-    assert.notEqual(idOf(chainOf("max", skill).model[0]), "claude-opus-5-5", `${skill}: the author's own model never reviews it`);
-    assert.ok(ids(chainOf("max", skill)).includes("claude-opus-5-5"), `${skill}: opus stays reachable as the last resort`);
+    assert.notEqual(idOf(chainOf("nan:max", skill).model[0]), "claude-opus-5-5", `${skill}: the author's own model never reviews it`);
+    assert.ok(ids(chainOf("nan:max", skill)).includes("claude-opus-5-5"), `${skill}: opus stays reachable as the last resort`);
   }
   for (const skill of ["unit-lane", "init-workspace"]) {
-    assert.equal(idOf(chainOf("max", skill).model[0]), "glm5.4", `${skill}: planning is GLM, never the executor's family`);
+    assert.equal(idOf(chainOf("nan:max", skill).model[0]), "glm5.4", `${skill}: planning is GLM, never the executor's family`);
   }
 });
 
@@ -244,8 +258,8 @@ test("no ladder offers a more expensive paid alternative where a cheaper one is 
 });
 
 test("hy4-flash and mimo keep their capacity/reviewer roles", () => {
-  assert.deepEqual(ids(chainOf("balanced", "execute-phase")), ["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "the capacity alternate sits right behind the identical-tariff first rung");
-  assert.ok(ids(chainOf("economy", "audit-pr")).includes("mimo-v2.6-flash"), "mimo reviews economy's merge gate");
+  assert.deepEqual(ids(chainOf("nan:balanced", "execute-phase")), ["deepseek-v4-flash", "hy4-flash", "glm5.3-flash", "qwen4-35b-a3b"], "the capacity alternate sits right behind the identical-tariff first rung");
+  assert.ok(ids(chainOf("nan:economy", "audit-pr")).includes("mimo-v2.6-flash"), "mimo reviews economy's merge gate");
 });
 
 // ── Derivation and resolution ────────────────────────────────────────────
@@ -269,8 +283,8 @@ test("default resolution (no config at all) is the balanced ladder with routing 
   for (const skill of ROUTING_DEMOTE_COMMANDS) {
     assert.deepEqual(resolved.commands[skill].model, freeChain(), `${skill} rides the zero-credit chain`);
   }
-  assert.deepEqual(resolved.commands["audit-pr"], PROFILE_LADDERS.balanced.commands["audit-pr"]);
-  assert.deepEqual(resolved.commands["execute-phase"], PROFILE_LADDERS.balanced.commands["execute-phase"]);
+  assert.deepEqual(resolved.commands["audit-pr"], PROFILE_LADDERS["nan:balanced"].commands["audit-pr"]);
+  assert.deepEqual(resolved.commands["execute-phase"], PROFILE_LADDERS["nan:balanced"].commands["execute-phase"]);
 });
 
 test("profile selection: each name resolves its own ladder; an unknown name falls back to the default", () => {
@@ -285,13 +299,13 @@ test("profile selection: each name resolves its own ladder; an unknown name fall
 });
 
 test("routing-off byte-match: the selected profile's ladder is returned unmodified", () => {
-  assert.deepEqual(resolvePresetProfile({ tierRouting: false, profile: "balanced" }), PUBLISHED_LADDER);
-  assert.deepEqual(resolvePresetProfile({ tierRouting: { enabled: false }, profile: "balanced" }), PUBLISHED_LADDER);
+  assert.deepEqual(resolvePresetProfile({ tierRouting: false, profile: "nan:balanced" }), PUBLISHED_LADDER);
+  assert.deepEqual(resolvePresetProfile({ tierRouting: { enabled: false }, profile: "nan:balanced" }), PUBLISHED_LADDER);
 });
 
 test("routing-off per skill: only that skill keeps the published order", () => {
   const resolved = resolvePresetProfile({ tierRouting: { skills: { "execute-phase": false } } });
-  assert.deepEqual(resolved.commands["execute-phase"], PROFILE_LADDERS.balanced.commands["execute-phase"]);
+  assert.deepEqual(resolved.commands["execute-phase"], PROFILE_LADDERS["nan:balanced"].commands["execute-phase"]);
   assert.deepEqual(resolved.commands["workflow-status"].model, freeChain());
 });
 
@@ -309,21 +323,21 @@ test("routingEnabledFor: the opt-out matrix", () => {
 // ── Spawned task classes ─────────────────────────────────────────────────
 
 test("task-class routing: a strength-sensitive spawned task resolves its command row", () => {
-  assert.deepEqual(resolveTaskRoute("review-axis", { tierRouting: true, profile: "balanced" }), PROFILE_LADDERS.balanced.commands["review-change"]);
-  assert.deepEqual(resolveTaskRoute("audit-verdict", { profile: "quality" }), PROFILE_LADDERS.quality.commands["audit-pr"]);
-  assert.deepEqual(resolveTaskRoute("planning", { profile: "max" }), PROFILE_LADDERS.max.commands["unit-lane"]);
+  assert.deepEqual(resolveTaskRoute("review-axis", { tierRouting: true, profile: "nan:balanced" }), PROFILE_LADDERS["nan:balanced"].commands["review-change"]);
+  assert.deepEqual(resolveTaskRoute("audit-verdict", { profile: "nan:quality" }), PROFILE_LADDERS["nan:quality"].commands["audit-pr"]);
+  assert.deepEqual(resolveTaskRoute("planning", { profile: "nan:max" }), PROFILE_LADDERS["nan:max"].commands["unit-lane"]);
 });
 
 test("task-class routing: a low-stakes spawned task rides the unclassified route, routing on or off", () => {
   for (const tierRouting of [true, false, undefined]) {
-    const route = resolveTaskRoute("summarization", { tierRouting, profile: "balanced" });
-    assert.deepEqual(route, PROFILE_LADDERS.balanced.default, `routing ${tierRouting}: low-stakes work is free work`);
+    const route = resolveTaskRoute("summarization", { tierRouting, profile: "nan:balanced" });
+    assert.deepEqual(route, PROFILE_LADDERS["nan:balanced"].default, `routing ${tierRouting}: low-stakes work is free work`);
     assert.equal(route.thinking, "off", "and it does not reason");
   }
 });
 
 test("task-class routing: an unknown class resolves like the unclassified route", () => {
-  assert.deepEqual(resolveTaskRoute("something-new", { profile: "economy" }), PROFILE_LADDERS.economy.default);
+  assert.deepEqual(resolveTaskRoute("something-new", { profile: "nan:economy" }), PROFILE_LADDERS["nan:economy"].default);
 });
 
 test("the task-class catalog is closed data with boolean classifications and their command rows", () => {
