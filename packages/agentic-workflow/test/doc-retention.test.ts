@@ -357,6 +357,43 @@ test("assessUnit refuses a legacy review-findings.md that still carries an open 
   }
 });
 
+test("assessUnit feeds the write path's refusal classes into the predicate (issue #1132)", () => {
+  const dir = root();
+  try {
+    // no-trail: the folder carries only keep files, so stageArchive's empty trim
+    // list would refuse manifest-invalid; the predicate answers the typed state
+    // first, so `eligible` is never offered for a unit the write path refuses.
+    const noTrail = writeUnit(dir, "42-example", { "SPEC.md": specRefDoc(), "decisions.md": "d" });
+    const nt = assessUnit({
+      unit: "docs/features/42-example",
+      text: readFileSync(join(noTrail, "SPEC.md"), "utf8"),
+      status: "done",
+      files: readdirSync(noTrail).sort(),
+      dirty: false,
+    });
+    assert.equal(nt.state, "no-trail");
+    assert.equal(nt.eligible, false);
+
+    // carrier-incomplete: the carrier resolves spec-by-reference but the settled
+    // carrier is incomplete — settleUnitDoc would refuse missing-settled-section.
+    const incomplete = writeUnit(dir, "43-example", {
+      "SPEC.md": specRefDoc().replace("## Acceptance criteria", "## Future"),
+      "progress.md": "p",
+    });
+    const ci = assessUnit({
+      unit: "docs/features/43-example",
+      text: readFileSync(join(incomplete, "SPEC.md"), "utf8"),
+      status: "done",
+      files: readdirSync(incomplete).sort(),
+      dirty: false,
+    });
+    assert.equal(ci.state, "carrier-incomplete");
+    assert.equal(ci.eligible, false);
+  } finally {
+    rm(dir);
+  }
+});
+
 /* -------------------------------------------------------------- the report */
 
 test("the dry-run report names every candidate and every out-of-scope unit, and writes nothing", () => {
@@ -451,9 +488,21 @@ test("the write path refuses before any byte moves, naming the reason", () => {
       },
     },
     {
+      // A trimmable file is present, so the folder is genuinely an
+      // unclassified-file refusal and not also a no-trail one.
       name: "unclassified-file",
       roadmap: ["| 42 | `example` | done | — | shipped |"],
-      files: { "SPEC.md": specRefDoc(), "notes.md": "n" },
+      files: { "SPEC.md": specRefDoc(), "progress.md": "p", "notes.md": "n" },
+    },
+    {
+      name: "no-trail",
+      roadmap: ["| 42 | `example` | done | — | shipped |"],
+      files: { "SPEC.md": specRefDoc(), "decisions.md": "d" },
+    },
+    {
+      name: "carrier-incomplete",
+      roadmap: ["| 42 | `example` | done | — | shipped |"],
+      files: { "SPEC.md": specRefDoc().replace("## Acceptance criteria", "## Future"), "progress.md": "p" },
     },
   ];
   for (const { name, roadmap, files } of cases) {

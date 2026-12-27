@@ -296,9 +296,10 @@
         }
       },
       "docs/workflow/RETENTION.md": {
-        "linesMax": 236,
-        "estimateMax": 3075,
+        "linesMax": 250,
+        "estimateMax": 3429,
         "sources": {
+          "fix 1132 P4 (the two new eligibility states + partial-sweep wording, 2026-12-27)": "documentation currency in the same PR: the eligibility table gains the two typed non-candidate states (`no-trail`, `carrier-incomplete`) the write-path refusals became (issue #1132), and the refusal bullet states the partial-sweep rendering (`archived=<n> · refused=<m> (first reason: <code>)`, the `before any byte moved` phrase only when nothing archived). Measured at the change with `runner skill-context --documents`: 227 lines / 3,117 est, so both ceilings re-base by the manifest's own arithmetic: ceil(227 x 1.10) = 250 lines and ceil(3117 x 1.10) = 3,429 est. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #651 (doc retention, 2026-11-22)": "the feature's product page: the settled carrier, the eligibility predicate, the four commands, the archive manifest, the trim declaration and the reader contract. It is the home of the four `normative-surfaces@1` blocks the feature publishes, so it joins the guide layer's budget with ceil(measured x 1.10) = 236 / 3,075 at the cut (214 lines / 2,795 est)."
         }
       },

@@ -138,6 +138,12 @@ test("the eligibility predicate has one answer per state and a closed reason set
     [{ ...candidate, format: "unit-doc@1" }, "older-format"],
     [{ ...candidate, dirty: true }, "dirty-unit-dir"],
     [{ ...candidate, shape: null }, "unknown-carrier"],
+    // Issue #1132: the write path refuses a unit whose trim list is empty
+    // (stageArchive -> manifest-invalid) and one whose SPEC misses a settled
+    // section (settleUnitDoc -> missing-settled-section); the predicate must
+    // answer the refusal as its own typed state, never `eligible`.
+    [{ ...candidate, hasTrim: false }, "no-trail"],
+    [{ ...candidate, settledComplete: false }, "carrier-incomplete"],
   ];
   for (const [input, reason] of cases as Array<[Record<string, unknown>, string]>) {
     const result = classifyUnitRetention(input as never);
@@ -148,6 +154,15 @@ test("the eligibility predicate has one answer per state and a closed reason set
   // `done` is the only status that can be a candidate, and it is checked first:
   // an unstamped `done` unit is out of scope, not "older-format".
   assert.equal(classifyUnitRetention({ ...candidate, format: null, dirty: true } as never).reason, "unstamped");
+  // A no-trail/carrier-incomplete answer never reaches an eligibility state:
+  // the fictional `eligible` candidate that would be refused by the write path
+  // keeps its non-candidate answer even when the other facts also fail.
+  assert.equal(
+    classifyUnitRetention({ status: "done", shape: "spec-by-reference", format: "unit-doc@2", hasTrim: false } as never).state,
+    "no-trail",
+  );
+  assert.ok(RETENTION_STATES.includes("no-trail"), "no-trail is a published state");
+  assert.ok(RETENTION_STATES.includes("carrier-incomplete"), "carrier-incomplete is a published state");
 });
 
 test("the docRetention base section ships keep-all and refuses an unknown key", () => {

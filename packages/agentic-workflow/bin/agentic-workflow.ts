@@ -1428,7 +1428,15 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
           }
           if (!receipt.ok) {
             const first = receipt.refused?.[0]?.reason ?? "refused";
-            docRefuse(first, `the write path refused before any byte moved (${receipt.refused?.length ?? 0} unit(s))`);
+            // Issue #1132 Bug B: the refusal line states what the run did, never
+            // a falsehood — archived units print above, so "before any byte
+            // moved" survives only when nothing was archived.
+            const archivedCount = receipt.archived?.length ?? 0;
+            const refusedCount = receipt.refused?.length ?? 0;
+            const summary = archivedCount === 0
+              ? `the write path refused before any byte moved (${refusedCount} unit(s))`
+              : `archived=${archivedCount} · refused=${refusedCount} (first reason: ${first})`;
+            docRefuse(first, summary);
           }
           break;
         }
