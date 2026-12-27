@@ -91,8 +91,8 @@ correction | **S<n><letter> — <title>.** | an appended amendment to requiremen
 
 A `size_tier: small` unit pays a compressed lane — investigate+design+plan in
 **one short document**, implement+log, **one fused review run** on a model
-distinct from the implementer's (`ORCHESTRATE.md`'s model-distinctness floor,
-issue #1136), no `audit-pr`
+distinct from the implementer's (`ORCHESTRATE.md`'s model-distinctness
+floor), no `audit-pr`
 session. The short shape is a fixed grammar, never a tone change: the block
 below pins its required sections, and the schema package's selector resolves a
 document carrying exactly them to the `compressed` shape. The diff-size guard,
