@@ -593,7 +593,9 @@ test("#643 the gate-rejection vocabulary is published by the schema package, not
     "path-protection",
     "stale-or-missing-receipt",
     "stale-unit-doc",
-  ], "the six types the executor's gates print");
+    "coverage-under-floor",
+    "exemption-ungrounded",
+  ], "the six executor types plus the two coverage-diet refusals (issue #1040)");
 });
 
 test("#643 the residency receipt classifies every runner const (class 3 stays, counted)", () => {
@@ -730,4 +732,37 @@ test("#704 the issue process names every published condition kind, and no other"
       .filter(Boolean),
   );
   assert.deepEqual([...kinds].sort(), [...DELIVERY_CONDITION_KINDS].sort());
+});
+
+// ---------------------------------------------------------------------------
+// #1040 — the coverage-diet vocabulary: one home, sorted, frozen
+// ---------------------------------------------------------------------------
+
+test("#1040 the coverage-exemption grounds are a published closed, sorted, frozen vocabulary", async () => {
+  const runtime = await import(schemaRuntimePath);
+  assert.ok(runtime.COVERAGE_EXEMPTION_GROUNDS, "COVERAGE_EXEMPTION_GROUNDS is a schema-published const (a `must-name: yes` vocabulary needs a machine surface that is not the prose naming it)");
+  assert.ok(schemaPublishedNames().has("COVERAGE_EXEMPTION_GROUNDS"),
+    "COVERAGE_EXEMPTION_GROUNDS is declared in committed source, not only in the build");
+  assert.deepEqual([...runtime.COVERAGE_EXEMPTION_GROUNDS], [
+    "dead-surface",
+    "defensive-branch",
+    "generated",
+    "platform-unreachable",
+    "recorded-decision",
+  ], "the five owner-decided exemption grounds, sorted (issue #1040 Goal bullet 3)");
+  assert.ok(Object.isFrozen(runtime.COVERAGE_EXEMPTION_GROUNDS), "the published vocabulary is frozen");
+});
+
+test("#1040 the test-budget coverage envelope fields are published, not invented in the crate", async () => {
+  const runtime = await import(schemaRuntimePath);
+  assert.ok(runtime.COVERAGE_VERDICT_FIELDS, "COVERAGE_VERDICT_FIELDS is a schema-published field list");
+  assert.deepEqual([...runtime.COVERAGE_VERDICT_FIELDS], [
+    "surface",
+    "lines",
+    "floor",
+    "ideal",
+    "state",
+    "exemption",
+  ], "the per-surface coverage verdict fields the receipt carries (AC1)");
+  assert.ok(Object.isFrozen(runtime.COVERAGE_VERDICT_FIELDS), "the published field list is frozen");
 });
