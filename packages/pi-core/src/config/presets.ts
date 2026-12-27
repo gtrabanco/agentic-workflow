@@ -247,6 +247,23 @@ export function presetChainName(preset: ProviderPreset, profileName: string | un
   return profileName === undefined ? preset.provider : `${preset.provider}.${stripProviderPrefix(preset, profileName)}`;
 }
 
+/**
+ * Issue #1124 S3: whether one preset's catalog carries a profile segment. A
+ * catalog member is declared either bare (`balanced`) or under the provider
+ * namespace (`acme:balanced`) — the spelling the shipped companions carry — so
+ * both spellings match, and the catalog member's bare segment is what the
+ * preset's resolver receives and what the one-dot chain entry builds from.
+ */
+function catalogCarries(preset: ProviderPreset, profile: string): boolean {
+  return preset.profiles?.some((member) => member === profile || member === `${preset.provider}:${profile}`) ?? false;
+}
+
+/** One catalog member with the provider namespace stripped: `acme:balanced` →
+ *  `balanced`, the segment the resolver's `profile` input carries. */
+function bareCatalogMember(preset: ProviderPreset, member: string): string {
+  return stripProviderPrefix(preset, member);
+}
+
 /** Which preset (and which of its catalog profiles) one chain name addresses.
  *  An exact provider hit wins (legacy bare name, resolved to the preset's
  *  default profile when it carries a catalog); otherwise a first-dot split —
@@ -255,19 +272,22 @@ export function presetChainName(preset: ProviderPreset, profileName: string | un
 export function resolvePresetEntry(name: string): { preset: ProviderPreset; profile: string | undefined } | undefined {
   const exact = findProviderPreset(name);
   if (exact) {
-    return { preset: exact, profile: exact.profiles ? (exact.defaultProfile ?? exact.profiles[0]) : undefined };
+    return {
+      preset: exact,
+      profile: exact.profiles ? bareCatalogMember(exact, exact.defaultProfile ?? exact.profiles[0]) : undefined,
+    };
   }
   const dot = name.indexOf(".");
   if (dot > 0 && dot < name.length - 1) {
     const preset = findProviderPreset(name.slice(0, dot));
     const profile = name.slice(dot + 1);
-    if (preset && preset.profiles?.includes(profile)) return { preset, profile };
+    if (preset && catalogCarries(preset, profile)) return { preset, profile };
   }
   const colon = name.indexOf(":");
   if (colon > 0 && colon < name.length - 1) {
     const preset = findProviderPreset(name.slice(0, colon));
     const profile = name.slice(colon + 1);
-    if (preset && preset.profiles?.some((member) => member === profile || member === name)) return { preset, profile };
+    if (preset && catalogCarries(preset, profile)) return { preset, profile };
   }
   return undefined;
 }
