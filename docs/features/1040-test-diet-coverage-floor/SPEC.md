@@ -516,11 +516,33 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `bun scripts/version-parity-gate.ts --content --base origin/main` · PASS
   (after adding `@gtrabanco/pi-agentic-workflow` to the changeset — the skills/
   content travels with the pi package; the schema changeset covers the schema).
+- **E17** — 2026-12-27, leg 2 (P2) red-first commit `5e3e59c31`: the coverage
+  cases added and observed red at the base — `bun test
+  packages/agentic-workflow/test/test-budget.test.ts` · 14 pass / 4 fail
+  (`COVERAGE_FLOOR`, `COVERAGE_IDEAL`, `parseLcov`, `coverageRows` undefined).
+- **E18** — 2026-12-27, leg 2 (P2) live measurement run: `bun test --coverage
+  --coverage-reporter=lcov test/test-budget.test.ts` in
+  `packages/agentic-workflow` · 18 pass / 0 fail · 35 lcov records → the
+  reader attributes `packages/agentic-workflow` at 31.09% lines on this narrow
+  single-suite run (the module-level surfaces only; `dist/` records excluded
+  from the denominator, cross-package `../agentic-workflow-schema/dist/*`
+  records excluded as `dist/`). This is the fixture-proven live data shape, not
+  the baseline (P3 re-registers the baseline from the full per-package runs).
+- **P2** — 2026-12-27, leg 2 (relay) — coverage measurement core in
+  `packages/agentic-workflow/src/test-budget/index.ts`; commit `e612b9187`:
+  `COVERAGE_FLOOR = 80` / `COVERAGE_IDEAL = 90` (frozen owner-set bounds),
+  `parseLcov` (lcov stream → `{file, lines, covered}` per record),
+  `coverageRows` (per-surface line attribution over real `src/` with generated
+  `dist/` excluded from the denominator, 80/90 classification → `under-floor`
+  / `ok` / `ideal`), and the schema package's `COVERAGE_EXEMPTION_GROUNDS` /
+  `COVERAGE_VERDICT_FIELDS` re-exported from their one home (IR1). The receipt
+  composition, exemption validation and `--check` ride P4/P5.
 
 ## Next
 
-Leg 1 = P1 done (`efaa2b6e5`). Next leg: P2 (coverage measurement core in the
-crate's test-budget module).
+Leg 2 = P2 done (`e612b9187`). Next leg: P3 (baseline re-registration in
+`scripts/coverage-baseline.json` with the decision row superseding the
+2026-12-15 snapshot).
 
 ## References
 
