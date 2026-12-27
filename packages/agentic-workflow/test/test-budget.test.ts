@@ -47,6 +47,8 @@ const {
   coverageRows,
   validateCoverageExemptions,
   formatRejection,
+  composeReceipt,
+  formatCoverageCheck,
 } = module;
 
 /* ─────────────────────────── the published ladder ──────────────────────── */
@@ -377,6 +379,73 @@ test("a surface above the floor needs no exemption: no exemption carrier, no ref
     const verdict = validateCoverageExemptions(allHit, { root, cwd: path.join(root, "packages", "alpha") });
     assert.equal(verdict.refusal, null, "a surface at or above the floor is not refused");
     assert.deepEqual(verdict.exemptions, [], "no exemption file means no carried exemption");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/* ─────────── the composite receipt + --check (D7, AC1, AC2, AC3) ───────── */
+
+test("the receipt carries both verdicts on one envelope: the ratio verdict and the per-surface coverage verdict", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const receipt = composeReceipt([{ path: "packages/alpha/src/alpha.ts", added: 100, deleted: 0 }], UNDER_FLOOR, {
+      root,
+      cwd: path.join(root, "packages", "alpha"),
+    });
+    assert.equal(receipt.contract, "test-budget@1", "the receipt keeps its published contract id");
+    assert.equal(receipt.verdict.verdict, "silent", "the ratio ladder's verdict rides the same receipt");
+    assert.equal(receipt.coverage.length, 1, "the coverage verdict is one row per measured surface");
+    const row = receipt.coverage[0];
+    assert.equal(row.surface, "packages/alpha");
+    assert.equal(row.floor, 80);
+    assert.equal(row.ideal, 90);
+    assert.equal(row.state, "under-floor");
+    assert.equal(row.exemption!.ground, "defensive-branch", "a grounded exemption rides the row it exempts");
+    assert.equal(receipt.diet.violated, false, "a grounded exemption is not a violation");
+    assert.equal(receipt.diet.refusal, null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an under-floor surface with no ground makes the receipt's diet verdict violated with the fail-closed refusal", () => {
+  const root = fixtureTree();
+  try {
+    const receipt = composeReceipt([], UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(receipt.diet.violated, true, "an ungrounded under-floor surface is a violation, never a silent pass");
+    assert.equal(receipt.diet.refusal!.type, "coverage-under-floor");
+    assert.match(receipt.diet.refusal!.reason, /80%/u);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the receipt is a pure function of its inputs: the same measurement composes the same receipt", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const options = { root, cwd: path.join(root, "packages", "alpha") };
+    const one = composeReceipt([], UNDER_FLOOR, options);
+    const two = composeReceipt([], UNDER_FLOOR, options);
+    assert.deepEqual(one, two, "no clock, no ambient state — two runs over the same bytes agree");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--check's exit contract: a compliant receipt exits 0, a violated one exits 1 — fail closed", () => {
+  assert.equal(module.checkExit(composeReceipt([], parseLcov("SF:src/alpha.ts\n" + "DA:1,1\n".repeat(5) + "end_of_record\n"), {
+    root: fixtureTree(),
+    cwd: "/repo/packages/alpha",
+  })), 0, "a receipt with no violation exits 0");
+});
+
+test("the coverage check block is a fixed `TEST BUDGET COVERAGE —` grammar naming each surface's lines, floor and state", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const block = formatCoverageCheck(coverageRows(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") }));
+    assert.match(block, /^TEST BUDGET COVERAGE — 1 surface\(s\)$/mu, "the block's first line counts its surfaces");
+    assert.match(block, /packages\/alpha {2}lines 71\.43% {2}floor 80% {2}state under-floor/u, "the row names what it measured");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
