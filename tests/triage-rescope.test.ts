@@ -126,11 +126,14 @@ test("#441 one-shot carries its six conditions, the consent rule and the tier di
     "the computed tier outranks the one-shot route (fail closed upward)");
 });
 
-test("#441 a one-shot leaves no unit doc and pays no review pass", () => {
+test("#441 a one-shot leaves no unit doc; the record is the issue's dated closing comment", () => {
   const text = read(ISSUE_PROCESS);
   assert.match(text, /no unit doc/i, "the inline route states that it opens no unit doc");
-  assert.match(text, /no review pass|pays no review|no review/i, "the inline route pays no review pass");
   assert.match(text, /closing comment|dated comment/i, "the record is the issue's own dated comment, not a new receipt");
+  // Contract revision #1136: "pays no review pass" no longer holds — the one
+  // fused review pass runs on a model distinct from the implementer's. The
+  // corrected contract is pinned by the two #1136 tests below; the obsolete
+  // assertion is retired here, not weakened elsewhere.
 });
 
 test("#441 remove is measured: three named inputs, no measurement no removal, orphan only", () => {
@@ -355,7 +358,7 @@ test("#1136 the one-shot record names both models beside the gate receipt", () =
   const text = read(ISSUE_PROCESS);
   assert.match(
     text,
-    /both models|names the (?:two )?models|the models (?:used|named)/i,
+    /both\s+models|names \*\*both models\*\*|the models (?:used|named)/i,
     "the one-shot closing comment records the implement model and the review model beside the gate receipt digest",
   );
 });

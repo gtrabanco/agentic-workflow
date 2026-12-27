@@ -78,7 +78,7 @@ Cite the evidence (paths, counts, line refs) in the decision.
 
 | Verdict | When | Route |
 |---|---|---|
-| **one-shot** | Small and understood, all six eligibility conditions evidenced, and the owner consents | Run inline with the gate only — no unit doc, no review pass; the computed tier must not answer `standard` or `high` |
+| **one-shot** | Small and understood, all six eligibility conditions evidenced, and the owner consents | Run inline with the gate only — no unit doc; the session keeps plan, implementation and the one fused review pass on a model distinct from the implementer's (owner: `ORCHESTRATE.md`); the computed tier must not answer `standard` or `high` |
 | **fix-now** | Defect, or the trigger is met | Lane fix mode → `execute-phase --fix`; add to fix index |
 | **fix-in-unit** | The issue already belongs to a unit that is currently open | Resolve on that unit's own branch via the lane's catalog steps |
 | **promote-to-feature** | It's really new capability | Lane feature mode → triage → catalog steps |

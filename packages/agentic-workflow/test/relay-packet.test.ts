@@ -122,7 +122,7 @@ test("tiers: both leg kinds resolving one model prints the model-discipline advi
     "identical models across the two leg kinds print the advisory line");
   assert.match(result.stdout, /distinct from/i,
     "the advisory names the discipline: the coherence review on a model distinct from the executor's");
-  assert.match(result.stdout, /owner exception|operator|configured/i,
+  assert.match(result.stdout, /recorded exception|operator|configured/i,
     "the advisory names the recorded-exception door, never a refusal");
   assert.equal(line(result.stdout, "verdict"), "PASS", "the advisory never moves the verdict");
 });

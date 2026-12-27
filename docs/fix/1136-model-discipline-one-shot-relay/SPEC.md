@@ -179,10 +179,19 @@ Budget: strong
 - **D1** — 2026-12-27, owner decision from the request: one-shot keeps its six conditions/consent/tier-disqualification and no unit doc; the session continues; plan, implementation and review stay; the review runs on a model distinct from the implementer's at the author's tier or stronger; the general floor is two distinct models per unit of work with the owner's recorded exception. Authority: the issue request (#1136), principles IR6 (no shim language).
 - **E1** — 2026-12-27, `packages/agentic-workflow/dist/bin/agentic-workflow.js unit-route --triage 1136-model-discipline-one-shot-relay` · exit 0 · the block pasted under `## Triaged steps` (steps, tiers, skipped, budget).
 - **E2** — 2026-12-27, `… ceremony tier classify --paths <skill+doc set>` · exit 0 · `tier: passive · reason_kind: no-executable-effect · signals: []` (P2's crate scope raises the unit to standard, never lowers it).
+- **E3** — 2026-12-27, `bun test tests/triage-rescope.test.ts tests/model-discipline-docs.test.ts` · exit 0 · 32 pass / 0 fail (was 2 red + 5 red at 7217a2af8).
+- **E4** — 2026-12-27, `bun test packages/agentic-workflow/test/relay-packet.test.ts` · exit 0 · 27 pass / 0 fail (was 2 red at 7217a2af8); advisory printed on both tiers and check, verdict stays PASS.
 
 ## Next
 
-Run P0 (tier classify) then paste triage, then red-first P1.
+**Owner stopped this session here (2026-12-27): report-only.** The red-first suites (7217a2af8) and the green implementation below are in this worktree, uncommitted-neat-next; the lane continues from the uncommitted tree (or re-cuts first). Remaining: P1/P2 commit split green, P3 (docs currency, budgets re-pin, changeset), full gate, review pack, close-out ladder.
+
+## Implementation state (2026-12-27, session stop)
+
+- Tests red-first landed as `7217a2af8`: triage-rescope (2 cases), model-discipline-docs (6 cases, new suite), relay-packet (2 cases) — observed red before implementation.
+- Implementation observed green, working tree (uncommitted): ORCHESTRATE (floor home), POLICY (cite + same-model exception), ISSUE_PROCESS (one-shot record corrected), ISSUE_WORKFLOW row, RELAY.md (seam + degradation), risk-tiers + STEPS + both _TEMPLATE twins (fused review), Packet.ts (`modelDisciplineAdvisories` in tiers + check).
+- Observed green: `bun test tests/triage-rescope.test.ts tests/model-discipline-docs.test.ts` 32/32 · `bun test packages/agentic-workflow/test/relay-packet.test.ts` 27/27.
+- Remaining per tasks: P1/P2 green commits, P3 docs-currency + budgets + changeset, local gate, review, close-out.
 
 ## References
 

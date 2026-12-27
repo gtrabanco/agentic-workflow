@@ -45,7 +45,8 @@ nothing.
 the lane runs the compressed one-doc modulation of the `standard` ceremony —
 investigate, design and plan fold into one short unit doc (`## Objective`,
 `## Acceptance criteria`, `## Tasks`), then implement + log, **one fused review
-run**, and **no `audit-pr` session**. The modulation never lowers a `high`
+run on a model distinct from the implementer's** ([`ORCHESTRATE.md`](ORCHESTRATE.md)'s
+model-distinctness floor, issue #1136), and **no `audit-pr` session**. The modulation never lowers a `high`
 risk-tier signal and never replaces the expanders: a compressed lane that
 outgrows `small` re-routes to the full ceremony by the existing fail-closed
 rule (the diff-size guard, path-protection and scope guards). Owner:

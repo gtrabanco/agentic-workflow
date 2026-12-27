@@ -38,6 +38,19 @@ degrade stated in the report** — it never silently downgrades, and it is never
 skipped. Every skill that routes or degrades a review pass cites this paragraph
 rather than wording the rule again (owner decision `D4`).
 
+**The model-distinctness floor — owned here, beside the authority rule.** One
+unit of work spans **at least two distinct models** across its plan,
+implementation and review steps: the judgment pass runs on a model **distinct
+from the implementer's**, not only at or above its tier (owner decision #1136).
+An exception is legitimate only when the **owner requested or configured the
+same model** — and it is then recorded where the pass is reported, with the
+honest `same-model` diversity label (`POLICY.md` §Independence owns the label
+vocabulary), never silent. A designed-in session continuation (a one-shot
+route, a relay inline or degraded hand-off) changes nothing here: the session
+continues because a fresh context is not worth it, and the implement steps, the
+plan and the review stay — only the ceremony shrinks, never the discipline;
+the review's judgment still runs on the distinct model.
+
 ## Spawn, verify, check in
 
 - **Spawn** — `subagents_run` (the durable-subagent substrate the package

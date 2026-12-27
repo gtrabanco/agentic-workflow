@@ -15,10 +15,10 @@ what is specific to their artifact set.
 
 | Rule | Contract |
 |---|---|
-| Default shape | One reviewer whose context did not author the artifact. Context cleanliness is the requirement; a different model is not. |
+| Default shape | One reviewer whose context did not author the artifact. Context cleanliness is the requirement. The model is distinct too: a pass that judges work runs on a model distinct from the implementer's at the author's tier or stronger — the review-authority rule and the model-distinctness floor, owned by [`ORCHESTRATE.md`](../../unit-lane/references/ORCHESTRATE.md) and cited here, never reworded (issue #1136). |
 | Self-review | A turn that wrote or edited the artifact may not issue its verdict. Report `contextClean: false` and stop — the absence of cleanliness never becomes a PASS. |
 | Author exclusion | Where the runtime can compare identities, the reviewing identity must differ from the authoring identity: `authorExclusion: enforced`. Where it cannot (manual route, no session identity exposed), say so — `authorExclusion: not-enforceable` — and never imply the guarantee was met. |
-| Diversity label | `same-model` when every reviewer shares one model, `cross-model` only when the models actually differ, `not-applicable` for a single reviewer with no comparison to make. A clean context of the same model is honest as `same-model`; labelling it `cross-model` is a false independence claim. |
+| Diversity label | `same-model` when every reviewer shares one model, `cross-model` only when the models actually differ, `not-applicable` for a single reviewer with no comparison to make. A clean context of the same model is honest as `same-model`; labelling it `cross-model` is a false independence claim. Where the floor above cannot be honoured, the owner exception is recorded beside the label — a `same-model` review with no recorded exception is a finding, never a pass (issue #1136). |
 | Optional plural mode | Fresh reviewers may run in parallel, then a bidirectional critique, then synthesis or arbitration. Every extra role is bounded (below) and optional; the single clean reviewer is always a valid review. |
 
 ### 2. Findings
