@@ -1,0 +1,206 @@
+---
+type: fix
+scope: standard
+# ac-hash: written by the design step
+# roadmap_summary: one-shot and relay inline routes keep plan/implement/review across at least two distinct models
+---
+
+# fix/1136-model-discipline-one-shot-relay
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"GLM 5.3 Flash","version":"zai/glm-5.3-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+SPEC.md | kept
+decisions.md | kept
+```
+
+## Issue
+
+`#1136` — tracked issue in the project's forge. The PR closes it via `Closes #1136`.
+
+## Specs
+
+**S1 — One-shot keeps ceremony-reduction but never model-collapse.**
+> "si bien un triage puede determinar que un fix o una feature es one-shot, eso no significa que use el mismo modelo para todo, simplemente debe continuar la sesión porque no compensa un contexto limpio pero debe respetar la disciplina de modelos. Puede requerir menos ceremonia pero sigue habiendo un plan, implementación y revisión aunque haya menos ceremonia"
+
+**S2 — At least two distinct models per unit of work, exception recorded.**
+> "debe hacerse todo con al menos dos modelos distintos salvo que el usuario haya pedido o configurado otra cosa"
+
+**S3 — Relay inline/degraded routes comply with the same discipline.**
+> "He encontrado un bug en los relays y en el one-shot" (the relay inline hand-off — seam values `inline`/`never` and the `relay: unavailable` degradation — reads as plan+implement+review on the conductor's own model)
+
+## Impact
+
+- The one-shot route (`skills/triage-issue/references/ISSUE_PROCESS.md`) keeps its six conditions, owner consent and tier disqualification; its "no review pass" sentence becomes a review that shrinks but never disappears and never runs on the implementer's own model.
+- The independence table (`skills/pre-execution-review/references/POLICY.md`) states "a different model is not [required]" as the *default shape* rationale only; the cross-model floor for judge passes lives at one home (`ORCHESTRATE.md`) and is cited, never restated.
+- Relay's inline/degraded hand-off and seam table state the same floor for the review step.
+- `docs/workflow/ISSUE_WORKFLOW.md`'s one-shot row (restates the route) gains the same clause.
+- Compressed-lane's fused review (`risk-tiers.md`) keeps one review pass, on a distinct model.
+- `quality-metrics` honest labelling: a review recorded on the implementer's own model is labelled `same-model` and is a recorded owner exception or a defect, never silent.
+
+## Surfaces
+
+- skills/triage-issue
+- skills/unit-lane
+- skills/execute-phase
+- skills/aws
+- docs/workflow
+- packages/agentic-workflow
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `tests/triage-rescope.test.ts` | red-first: the one-shot record sentences are pinned including the two-model clause | planned → P1 |
+| `packages/agentic-workflow/test/relay-packet-check.test.ts` (tiers visibility) | red-first: a same-model advisory when both leg kinds resolve one model | planned → P2 |
+| `runner relay tiers` / `relay check` output | print the same-model advisory line under the block | planned → P2 |
+| `relay-seam` config prose (`RELAY.md`) | the distinctness floor for inline hand-offs | planned → P1 |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| error states | the advisory is a `+` line under the block and advisory family (`+` prefix, exit 0) | planned → P2 |
+| observability | the one-shot record names both models in the issue's dated closing comment | planned → P1 |
+| i18n-and-copy | English-only committed artifacts (IR9) | covered — all edits are English |
+
+## Retirements
+
+Nothing is removed: the "no review pass" sentence is superseded, never left as a second copy that says the opposite. `rg -c "pays no review pass|no review pass" skills/ docs/` returns only `fix/405`, `fix/374`, `docs/features/107` (units that ran no review *in their own execution* — different fact, untouched) and the retired passive-tier table rows, which keep their meaning ("no *review pass for the carrier*") with a clarifying clause.
+
+## Non-goals
+
+- No change to the six eligibility conditions, owner consent, tier disqualification, or the one-shot record's receipt set (gate receipt + passive + closing comment).
+- No change to the review-authority rule's wording ("never weaker than the author"); distinctness is added beside it, never re-wording it.
+- No new config key: the owner's exception is recorded in prose (issue comment / config file the operator already owns), never a new tunable.
+- No change to the schema package's vocabularies (no new verdict, no new tier); the advisory is text output, not a new envelope field.
+- No pi-web/relay-runner skill edits (upstream owns their inherit-by-default wording; our seam supersedes it for our packets, already written in RELAY.md).
+
+## Risk tier
+
+Computed at P0 cut: `runner ceremony tier classify` — the skill+doc scope answers `passive` ("tier: passive · reason: every changed path is documentation, an image or prose: no executable effect", E2), and P2's crate advisory makes the whole unit `standard` (fail-closed upward kept): this doc is the ceremony that runs.
+
+**Task Size = Understood + Contained risk + Resumable-from-diff.**
+
+- **Tier** — `standard` (skill scope `passive`, E2; P2 executable scope raises the unit, never lowers it) · **Task Size** — understood · contained · resumable-from-diff
+- **Named high-risk item** — none — not a high-tier unit
+
+## Future
+
+none
+
+## Future cost
+
+Every future review pass surface (a new review skill, a new fused-review variant) inherits the floor by citing `ORCHESTRATE.md`; the "home" stays single.
+
+## Applicable tests
+
+- `bun test tests/triage-rescope.test.ts` (the one-shot prose pins, extended red-first)
+- `bun test packages/agentic-workflow/test/relay-*.test.ts` (the same-model advisory, red-first)
+
+## Known pre-existing issues
+
+- The deployed pi host's runner-bin pins 5.0.3 while HEAD src targets `.ts` — known (#1053 family); does-not-affect this unit's skill-prose surface, but the crate test runs from source.
+- The crate suites redden when `AGENTIC_WORKFLOW_DOC_EMBEDDINGS_*` variables are set — unset them for every gate run (798's learned rule).
+
+## Tasks
+
+- P0 — cut the unit folder, the pre-spec decision record (`decisions.md`) and the tier verdict (validator: `runner ceremony tier classify --paths skills/triage-issue/references/ISSUE_PROCESS.md skills/unit-lane/references/ORCHESTRATE.md skills/unit-lane/references/RELAY.md skills/pre-execution-review/references/POLICY.md skills/execute-phase/references/risk-tiers.md` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/fix/1136-model-discipline-one-shot-relay/SPEC.md
+- P1 — skill-prose fixes (one-shot record, ORCHESTRATE home, POLICY cite, RELAY inline/seam, ISSUE_WORKFLOW row, risk-tiers compressed clarification, aw-apply box) with the red-first prose pins in `tests/triage-rescope.test.ts` and a new `tests/model-discipline-docs.test.ts` for the non-triage surfaces (validator: `bun test tests/triage-rescope.test.ts tests/model-discipline-docs.test.ts` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: skills/triage-issue/references/ISSUE_PROCESS.md, skills/unit-lane/references/ORCHESTRATE.md, skills/unit-lane/references/RELAY.md, skills/pre-execution-review/references/POLICY.md, skills/execute-phase/references/risk-tiers.md, skills/aw-apply/SKILL.md, docs/workflow/ISSUE_WORKFLOW.md
+- P2 — the crate advisory: when both relay leg kinds resolve the same model reference, `relay tiers`/`relay check` print a `+ model-discipline:` advisory line (distinctness for execute vs coherence-review legs), red-first in `packages/agentic-workflow/test/relay-*.test.ts` (validator: `bun test packages/agentic-workflow/test/relay-config-text.test.ts packages/agentic-workflow/test/relay-packet-check.test.ts` exits 0)
+  (Implements: S2, S3)
+  - Relevant files: packages/agentic-workflow/src/relay/Packet.ts, packages/agentic-workflow/src/relay/dispatch.ts
+- P3 — docs currency (README/pack docs citing one-shot's record) + budgets re-pin + changeset (validator: `bun scripts/local-gate.ts` exits 0)
+  (Implements: S1, S2, S3)
+  - Relevant files: docs/workflow/ISSUE_WORKFLOW.md, docs/workflow/SKILL_CONTEXT_BUDGETS.json, .changeset/, packages/agentic-workflow/README.md
+
+The link grammar (`task-spec-link@1`): every task bullet names the requirements
+it delivers on its own `(Implements: …)` line.
+
+```text
+task-spec-link@1
+kind | shape | what it orders
+link | (Implements: S<n>, S<m>, …) | the requirements this task delivers; metadata, never task text
+```
+
+```text
+citation-closure@1
+kind | shape | what it orders
+planned-consumer-cell | (Planned consumer: <surface, surface…>) | a scaffold task's citation; the named surfaces resolve against the unit folder's decisions.md residual-promise@1 rows, and an unresolved or quarantined surface refuses by name
+requirement-skip-marker | (skip: <reason>) | a criterion served by no task records its skip; the reason must be present — a reasoned skip closes the refusal, an empty reason refuses
+```
+
+### Planning evidence
+
+See `planning-evidence.md` (M/L: ledger beside the doc).
+
+### Obligations
+
+See `planning-obligations.md` (M/L: ledger beside the doc).
+
+## Triaged steps
+
+> Pasted verbatim from `unit-route --triage 1136-model-discipline-one-shot-relay` at P0 (2026-12-27). Never re-derived.
+
+```text
+TRIAGE — 1136-model-discipline-one-shot-relay (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+```
+
+`risk-tier-verdict@1` (P0, scoped to the skill+doc paths — the unit-doc ceremony is what this unit runs, so the tier routes the **change enforcement** prose): `passive` — every changed path is documentation or prose, `signals: []`, verification readback. P2's crate advisory is executable surface: its own red-first suite is the enforcement, and the unit keeps the standard ceremony this doc declares.
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-27, the issue, verbatim:
+  ```
+  He encontrado un bug en los relays y en el one-shot, si bien un triage puede determinar que un fix o una feature es one-shot, eso no significa que use el mismo modelo para todo, simplemente debe continuar la sesión porque no compensa un contexto limpio pero debe respetar la disciplina de modelos. Puede requerir menos ceremonia pero sigue habiendo un plan, implementación y revisión aunque haya menos ceremonia y debe hacerse todo con al menos dos modelos distintos salvo que el usuario haya pedido o configurado otra cosa.
+  ```
+- **D1** — 2026-12-27, owner decision from the request: one-shot keeps its six conditions/consent/tier-disqualification and no unit doc; the session continues; plan, implementation and review stay; the review runs on a model distinct from the implementer's at the author's tier or stronger; the general floor is two distinct models per unit of work with the owner's recorded exception. Authority: the issue request (#1136), principles IR6 (no shim language).
+- **E1** — 2026-12-27, `packages/agentic-workflow/dist/bin/agentic-workflow.js unit-route --triage 1136-model-discipline-one-shot-relay` · exit 0 · the block pasted under `## Triaged steps` (steps, tiers, skipped, budget).
+- **E2** — 2026-12-27, `… ceremony tier classify --paths <skill+doc set>` · exit 0 · `tier: passive · reason_kind: no-executable-effect · signals: []` (P2's crate scope raises the unit to standard, never lowers it).
+
+## Next
+
+Run P0 (tier classify) then paste triage, then red-first P1.
+
+## References
+
+- #1136 (this unit), #1130 precedent worktree layout.
+
+## Branch
+
+`fix/1136-model-discipline`
+
+## Depends on
+
+none
+
+## Regression scope
+
+| Scenario | Verified by |
+|---|---|
+| one-shot still refuses without owner consent; tier disqualification still holds | `bun test tests/triage-rescope.test.ts` |
+| relay tiers fail-closed chain unchanged (absent/inherit/malformed refusals) | `bun test packages/agentic-workflow/test/relay-config-text.test.ts` |
+| the advisory never blocks a dispatch (exit 0, text-only) | `bun test packages/agentic-workflow/test/relay-packet-check.test.ts` |
+| relay budget/packet-write guards unchanged | `bun test packages/agentic-workflow/test/relay-packet.test.ts` |
