@@ -63,3 +63,33 @@
   `unit-doc validate` ok. Retirements census: no bare profile-name match.
 - Obligations: O-2 and O-11 marked verified; Next refreshed to P3.
 - Handoff: dispatch leg 3 (remaining P3–P5, review + docs).
+
+## Leg 3 — P3 qdiv0 companion package (2026-12-27)
+
+- Chose slice P3: build the `@gtrabanco/pi-qdiv0-agentic-workflow` companion —
+  the 14th workspace member — mirroring the nan package's shape.
+- Built: `src/preset.ts` (`PROFILES` = `qdiv0:balanced` + `qdiv0:unlimited`,
+  `DEFAULT_PROFILE` = `qdiv0:balanced`, `QDIV0_MODELS` 15 runged members,
+  `PROFILE_LADDERS` obeying #942's three rules adapted to qdiv0 — Qwen rows
+  reject `minimal`/`max`, so the declared scheme is off/medium/high; GLM
+  planner/reviewer vs DeepSeek executor), `src/decision-profile.ts` (Clef 2
+  donation `{ base_url, model: public:clef-2, auth_env_var: QDIV0_API_KEY }`,
+  switches shadow/disabled, `registerQdiv0DecisionProfile`), `src/phase-batching.ts`
+  + generated `src/model-capabilities.generated.ts` (15 rows, pin
+  `pi-qdiv0-unlimited@1.11.4`), `src/extension.ts`, `catalog/qdiv0-catalog-2026-12.jsonc`,
+  `scripts/derive-model-facts.ts`, `README.md`, 7 suites.
+- Design points recorded in the code: the free chain is the four runged
+  unlimited models (so `freeChain()` stays ≤ the 4-rung `MAX_MODEL_CHAIN`);
+  `unlimited:fusion` and `unlimited:qwen/qwen4-35b` are catalog-only held in the
+  snapshot; the provider publishes `cacheMode: "unmeasured"` for every row, so
+  the phase-batching policy fails closed on `cache-posture-unmeasured` (honest).
+- Red-then-green: first full run 65 pass / 5 fail (E11); green 72 pass / 0 fail
+  (E12). Implementation commits `1801abdd1` (suites), `e14afb11a` (package),
+  `3ac8a3b8d` (bun.lock + path-protection rows), `d61acb478` (evidence/ledger).
+  Also repaired the pre-existing `unit-lineage` print-drift (the `Triaged steps`
+  block's `relay: active (leg 1)` → `leg 3`, dropped the retired `Fused:` line).
+- Checks: qdiv0 72/0, derive check identical, qdiv0 typecheck 0 errors, nan 139/0,
+  pi-core 429/0, vendor-neutral 3/0, phase-lint PASS, unit-lineage OK, unit-doc ok.
+- Note for successor: **the version-parity gate is RED** (`companion-row-missing`)
+  for the new package until P4 adds the CHANGELOG.md companion row + changeset.
+- Handoff: dispatch leg 4 (P4 host-side surfaces, then P5).
