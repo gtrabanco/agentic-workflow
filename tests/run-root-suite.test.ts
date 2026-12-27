@@ -1092,6 +1092,37 @@ test("dispatchReport: a package that does not compile prints the compiler's outp
   assert.ok(report.lines.some((line) => /^root gate: the schema package does not build/.test(line)));
 });
 
+/* ------------------------------------------------- per-suite stderr progress */
+
+// Issue #1125 S1/S2: a multi-minute pool run is never silent — each suite
+// announces itself on stderr when a worker pulls it and again when it lands,
+// with its elapsed seconds. stdout keeps only the receipts it already printed.
+test("runSuites: onStart fires once per suite when the worker pulls it", async () => {
+  const fake = fakeSpawn(new Map([["a.test.mjs", { delay: 20 }], ["b.test.mjs", {}]]));
+  const started: string[] = [];
+  const exit = await runSuites({
+    suites: ["a.test.mjs", "b.test.mjs"],
+    jobs: 2,
+    spawnSuite: fake.spawnSuite,
+    onStart: (file) => started.push(file),
+  });
+  assert.equal(exit, 0, "the pool stays green");
+  assert.deepEqual(started.sort(), ["a.test.mjs", "b.test.mjs"], "one start tick per suite");
+});
+
+test("end-to-end: per-suite progress announces start and done on stderr, never on stdout", () => {
+  const result = spawnSync(process.execPath, [SCRIPT, "--jobs", "1", "tests/workspace-lock-policy.test.ts"], {
+    cwd: ROOT,
+    encoding: "utf8",
+    timeout: 120_000,
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stderr, /^root gate: start tests\/workspace-lock-policy\.test\.ts$/mu, "the start tick is one stderr line");
+  assert.match(result.stderr, /^root gate: done tests\/workspace-lock-policy\.test\.ts · \d+\.\ds$/mu, "the completion tick names the elapsed seconds");
+  assert.ok(!result.stdout.includes("root gate: start"), "the start tick never lands on stdout");
+  assert.ok(!result.stdout.includes("root gate: done"), "the completion tick never lands on stdout");
+});
+
 /* ------------------------------------------------------------ integration */
 
 test("end-to-end: one cheap real suite, two workers, green and reported", () => {
