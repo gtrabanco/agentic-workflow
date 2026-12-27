@@ -152,7 +152,7 @@ XS/S unit — ledger embedded. Claims and carriers recorded in the Log's E lines
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB1 | issue #1132 AC1 | the one eligibility predicate cannot disagree with the write path | P1 | P1 | schema const owner | schema suite | E-line red run + green run | open |
+| OB1 | issue #1132 AC1 | the one eligibility predicate cannot disagree with the write path | P1 | P1 | schema const owner | schema suite | E-line red run + green run | closed (P1) |
 | OB2 | issue #1132 AC2 | dry run / sensor / write path name the same candidate set | P2 | P2, P5 | retention module owner | parity tests | E-line parity output | open |
 | OB3 | issue #1132 AC3 | the partial-write message never contradicts its own receipt | P3 | P3 | CLI owner | cli suite | E-line rendering output | open |
 | OB4 | issue #1132 AC4 | docs match what ships | P4 | P4 | docs currency rule | local gate | G-line gate run | open |
@@ -201,10 +201,12 @@ Append-only. `L1` is the issue text verbatim; every later line carries one kind 
   ```
   Bug A — the eligibility predicate reports `eligible` for documents the write path always refuses (predicate/verdict disagreement): 21 units with an empty trim list → stageArchive composes files: [] → the archive validator refuses → manifest-invalid; 8 legacy units whose SPEC lacks ## Acceptance criteria → settleUnitDoc refuses missing-settled-section. Bug B — the archive receipt's refusal line states a falsehood when the run partially wrote: the CLI renders "the write path refused before any byte moved" while archived · rows print above it.
   ```
+- **L2** — 2026-12-27 — D — task P1's ordering decision: the two write-path refusal classes entered `RETENTION_STATES` as the typed states `no-trail` (empty trim list → stageArchive's `manifest-invalid`) and `carrier-incomplete` (SPEC missing a settled section → settleUnitDoc's `missing-settled-section`), with the new predicate inputs `hasTrim` and `settledComplete` checked after the open-findings gate and before the dirty-tree gate. Reason: the states extend the closed vocabulary the write path, sensor and dry run already switch on `state`, so parity (S2) follows without a second predicate.
+- **L3** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow-schema/test/doc-retention.test.ts` @ 6eac0dbd9 (suite-only commit) — 5 pass / 1 fail — the new rows fail because `RETENTION_STATES` lacks `no-trail`/`carrier-incomplete`. Green run @ 32d605ea0 — 6 pass / 0 fail; full schema suite 1287 pass / 0 fail. OB1 validator satisfied.
 
 ## Next
 
-Run P1 (schema suite red-first) via `/execute-phase 1132-retention-eligibility-predicate P1 (tier: cheap)`.
+Run P2 (write-path parity) via `/execute-phase 1132-retention-eligibility-predicate P2 (tier: cheap)`.
 
 ## References
 
