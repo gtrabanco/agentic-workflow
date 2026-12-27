@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1037-guard-relay-packet-writes",
+  "event": "persist",
+  "before": "0e49560901364c3d47ed1f59391e6b5e9e097732",
+  "after": "23e993118b10d92a0798633f31cc4d9ce5b75c91",
+  "counts": {
+    "findings": 1,
+    "reviewMarks": 0
+  },
+  "rowDigests": [],
+  "rationale": "The close-out review added F6, a workflow report-only note (the pre-existing receipt-staleness-attribution suite flake with its forced-date root cause) to docs/fix/1037-guard-relay-packet-writes/SPEC.md's ## Findings table and its R2 review mark's text (findings +1, reviewMarks +0). The link commit is 23e993118 itself."
+}

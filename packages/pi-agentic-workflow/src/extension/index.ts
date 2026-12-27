@@ -30,6 +30,9 @@ import type { CommandRegistrar } from "./factory.js";
 import { readGitStatusBounded } from "./receipt-guard.js";
 import { planLedgerGuard } from "@gtrabanco/pi-core/guards/plan-ledger";
 import { relayCompleteGuard } from "@gtrabanco/pi-core/guards/relay-complete";
+import { relayBashGuard } from "@gtrabanco/pi-core/guards/relay-bash-guard";
+import { relayJudgmentOf } from "./relay-judgment.js";
+import { RELAY_SETTLE_GUARDED_DOCUMENTS, auditRelaySettle, shaOf } from "@gtrabanco/pi-core/guards/relay-settle-audit";
 import type { DialogBlockedKind, InvocationContext, SettingsUi } from "@gtrabanco/pi-core/routing/types";
 import { createPickerComponent, PICKER_MAX_VISIBLE, pagedSelect } from "../settings/picker.js";
 import { createHintStore, createSerenaReadinessStore, stateFilePath } from "@gtrabanco/pi-core/routing/state";
@@ -525,6 +528,27 @@ export default function extension(pi: ExtensionAPI): void {
     toolChoicePosture = { config, availability, disposition: loaded.config.guard.toolChoice };
     return toolChoicePosture;
   };
+  // Issue #1037 — the L3 settle audit's before-snapshot. The guarded packet
+  // documents are hashed once at the session's first chance (the guarded set
+  // is the closed packet document set, so the cost is O(guarded files) per
+  // settle, never per tool call). The settle boundary diffs the pair and
+  // records a finding with the derived undo/retry; the audit never blocks.
+  let packetSnapshotBefore: Record<string, string | null> | null = null;
+  // The session's own record of what ran: one row per tool execution, read by
+  // the settle audit's attribution rule and never the bash command text (S3/S4).
+  const sessionAttributions: Array<{ toolName: string; path: string; cwd: string }> = [];
+  const packetSnapshot = (workspace: string): Record<string, string | null> => {
+    const roots = relayPacketRoots(workspace);
+    const snapshots: Record<string, string | null> = {};
+    for (const slug of roots) {
+      for (const document of RELAY_SETTLE_GUARDED_DOCUMENTS) {
+        const path = `.agentic-workflow/relays/${slug}/${document}`;
+        const absolute = join(workspace, path);
+        snapshots[path] = existsSync(absolute) ? shaOf(readFileSync(absolute, "utf8")) : null;
+      }
+    }
+    return snapshots;
+  };
   // Issue #383 — the session accumulator. Pi builds a fresh extension instance
   // per session (its runtime factory rebuilds the services, and the resource
   // loader re-runs every factory), so one instance owns one session's sample.
@@ -654,6 +678,10 @@ export default function extension(pi: ExtensionAPI): void {
     const message = serenaReadiness.check(ctx.cwd);
     if (message) ctx.ui.notify(message, "warning");
 
+    // Issue #1037 — the L3 close-out audit's before-snapshot: the guarded
+    // packet documents are hashed once, at the session's first chance, so the
+    // settle boundary diffs a pair instead of re-reading a whole workspace.
+    packetSnapshotBefore = packetSnapshot(ctx.cwd);
     // Issue #413 — the seam-hooks session:start seam. Inert until consent + an
     // `enabled` group exist; a broken hook config is announced here (latched)
     // and then behaves as the declared no-op.
@@ -830,6 +858,29 @@ export default function extension(pi: ExtensionAPI): void {
         command = choice.command;
       }
     }
+    // Issue #1037 — the L2 closed-pattern bash pre-filter over the relay packet
+    // documents. One bash command is inspected only against the published
+    // direct-write pattern set aimed at a guarded packet path; a trigger refuses
+    // the call naming the repair (`runner relay check <slug>`), and every other
+    // command is untouched. The guard reads the command and the workspace, no
+    // shell grammar beyond the closed set (S6) and no audit cost per call (S3).
+    // The #444 judgment (S2/F5) rides beside the deterministic answer: asked
+    // when the `command-risk` consumer is on, recorded, never authority — its
+    // mapping answers `execute` on every input, so the refusal text gains a
+    // signal line and the call's own verdict never moves.
+    if (event.toolName === "bash" && typeof command === "string" && command !== "") {
+      const bashDecision = relayBashGuard({ toolName: "bash", command, cwd: ctx.cwd });
+      if (bashDecision.trigger) {
+        const judgment = await relayJudgmentOf({
+          command,
+          path: bashDecision.paths?.[0] ?? "",
+          slug: bashDecision.slug ?? "",
+          pattern: bashDecision.pattern ?? "",
+          cwd: ctx.cwd,
+        });
+        return { block: true, reason: judgment.record ? `${bashDecision.refusal} ${judgment.record}` : bashDecision.refusal };
+      }
+    }
     const receipt = guards.receiptGuard({ toolName: event.toolName, command }, resolveSessionGuard(ctx).receipt);
     if (receipt.block) return receipt;
     // Issue #514 — the agent-side git identity guard (Layer 1). Only a command
@@ -974,6 +1025,17 @@ export default function extension(pi: ExtensionAPI): void {
   // so it arrives as a warning notice (declared, never silent).
   pi.on("tool_result", (event, ctx) => {
     const command = typeof event.input?.command === "string" ? event.input.command : undefined;
+    // Issue #1037 — the session's own record: every tool execution the host
+    // reports is attributed by its tool name and path, so the L3 settle audit
+    // reads the record and never re-parses a bash command's text (S3/S4).
+    const input = (event.input ?? {}) as { path?: unknown };
+    if (typeof event.toolName === "string") {
+      sessionAttributions.push({
+        toolName: event.toolName,
+        path: typeof input.path === "string" ? input.path : "",
+        cwd: ctx.cwd,
+      });
+    }
     if (event.toolName !== "bash" || command === undefined) return undefined;
     void hooksWiring.onToolResult({ toolName: event.toolName, input: { command }, isError: event.isError }, toHooksContext(ctx));
     return undefined;
@@ -981,6 +1043,49 @@ export default function extension(pi: ExtensionAPI): void {
   pi.on("agent_settled", (event, ctx) => {
     // pi 1.1.0+: event may carry { aborted: true }
     const aborted = (event as unknown as Record<string, unknown>)?.aborted === true;
+    void settleRun(ctx, aborted);
+  });
+
+  /**
+   * Settle the run: the router, the episode, the terminal hygiene — and the
+   * issue #1037 L3 audit of the relay packet documents at that boundary.
+   */
+  const settleRun = (ctx: ExtensionContext, aborted: boolean): void => {
+    // Issue #1037 — the L3 settle audit: the guarded packet documents' shas,
+    // before vs after. A change with a legitimate writer's record (the same
+    // write/edit channel that produced the before-snapshot) is permitted and
+    // left written; a change with no legitimate writer is a finding with the
+    // derived undo/retry. It never blocks and never stops the lane — the
+    // finding is the receipt (the net under L2's closed trigger set).
+    if (packetSnapshotBefore !== null) {
+      const after = packetSnapshot(ctx.cwd);
+      const before = packetSnapshotBefore;
+      // The window's own record: the executions the accumulator saw while this
+      // snapshot pair was live, emptied after the audit reads it so a record
+      // never outlives its settle (F3) — a stale write from an earlier settle
+      // must not permit a later one's change.
+      const windowAttributions = [...sessionAttributions];
+      sessionAttributions.length = 0;
+      // The rows carry the documents' own shas (F4): the pair the audit reads is
+      // what `shaOf(document bytes)` produces, so a finding's undo evidence is
+      // re-hashable against the file — never a digest of a digest.
+      const snapshots = Object.entries(before)
+        .filter(([path]) => after[path] !== before[path])
+        .map(([path, value]) => ({
+          slug: /^\.agentic-workflow\/relays\/([^/]+)\//u.exec(path)?.[1] ?? "",
+          path,
+          before: value,
+          after: after[path],
+        }));
+      const audit = auditRelaySettle(snapshots, windowAttributions);
+      for (const finding of audit.findings) {
+        ctx.ui.notify(
+          `relay packet audit — ${finding.path} changed with no legitimate writer: ${finding.undo}`,
+          "warning",
+        );
+      }
+      packetSnapshotBefore = after;
+    }
     void router.settle(toInvocationContext(ctx), aborted);
     // Issue #174: the episode lifecycle settles on the same event — the stop
     // is dispatched through `sendUserMessage`, which Pi defers while the
@@ -1001,7 +1106,24 @@ export default function extension(pi: ExtensionAPI): void {
     // state for another session.
     const missed = invocations.check(ctx.cwd, sessionIdOf(ctx));
     if (missed) ctx.ui.notify(missed, "warning");
-  });
+  };
+}
+
+/**
+ * Issue #1037 — the packet slugs under a workspace's relay root. The relay
+ * root itself is the crate's own constant (read through the guard module's
+ * owner, never re-declared here).
+ */
+function relayPacketRoots(workspace: string): string[] {
+  const root = join(workspace, ".agentic-workflow", "relays");
+  try {
+    return readdirSync(root, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && existsSync(join(root, entry.name, "status.md")))
+      .map((entry) => entry.name)
+      .sort();
+  } catch {
+    return [];
+  }
 }
 
 /**

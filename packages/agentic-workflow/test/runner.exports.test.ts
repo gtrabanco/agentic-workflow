@@ -67,6 +67,7 @@ const MAP: Record<string, MapEntry> = {
   "./machine-ledger": { types: "dist/machine-ledger/index.d.ts", runtime: "src/machine-ledger/index.ts" },
   "./relay/dispatch": { types: "dist/relay/dispatch.d.ts", runtime: "src/relay/dispatch.ts" },
   "./relay/complete": { types: "dist/relay/complete.d.ts", runtime: "src/relay/complete.ts" },
+  "./signalone": { types: "dist/signalone/index.d.ts", runtime: "src/signalone/index.ts" },
   "./runner/catalog.json": { runtime: "src/runner/catalog.json" },
   "./runner/extensions": { types: "dist/runner/extensions.d.ts", runtime: "src/runner/extensions.ts" },
   "./runner/help": { types: "dist/runner/help.d.ts", runtime: "src/runner/help.ts" },
