@@ -13,3 +13,29 @@
 - Lane prep only: pre-spec, unit doc, ledgers, triage, design ask, decisions D1–D5, #1138 opened. Commits `6dc5a076d`, `ca33aede`.
 - Packet seeded (charter pointer, baton Active at P1, this log); relay tiers resolved with `--global /home/agent/.pi/agent/pi-agentic-workflow.json`: execute = cheap → `qdiv0/subscription:deepseek/deepseek-v4.1-flash-1214` (off), coherence-review = strong → `qdiv0/unlimited:z.ai/glm-5.3-flash` (high); transport pi-web (auto: bridge present).
 - Handoff: dispatch leg 1 (P1 — seam namespacing tests + seam).
+
+## Leg 1 — P1 seam namespacing (2026-12-27)
+
+- Chose slice P1 (per the baton): seam namespacing tests first, then the seam — a self-contained
+  context-sized slice delivering S2, S3 and unblocking P2/P3.
+- Red-first: `test(pi-core)` commit `463548bce` added the namespace cases (colon grammar accepted and
+  malformed forms refused, `COMMAND_NAME` consumers stay strict; `presetChainName` strips the prefix;
+  `resolvePresetEntry` resolves `provider:profile`; a namespaced selection builds the one-dot chain
+  entry; unknown selection falls back to the preset default) — observed `5 failed / 38 pass` (E7).
+- Green: `feat(pi-core)` commit `51f8b9b3b` — `schema.ts` scoped `PRESET_PROFILE_NAME`
+  (`^[a-z0-9][a-z0-9._-]*(?::[a-z0-9][a-z0-9._-]*)?$`), `presets.ts` prefix strip + colon resolve,
+  `profiles.ts` namespaced selection matched to its own preset's catalog (a namespaced entry does not
+  leak into the other provider's entries and never double-prefixes). E8: pi-core 427 pass, both
+  companion/host suites green, typecheck exit 0, red-first gate PASS.
+- Two-provider probe confirmed AC1/AC3 semantics: `["nan:balanced","qdiv0:unlimited"]` →
+  `["default","nan.balanced","qdiv0.unlimited"]`; a single-provider selection appends the other
+  preset's default entry (append-default kept — D1 recorded the provider-purity point, not exhaustion).
+- Record repair: the unit doc's `## Triaged steps` block was never pasted at leg 0 (lineage BLOCKED);
+  pasted the `unit-route --triage` emission; `unit-lineage --stage plan` now OK; O-3/O-4 marked
+  verified; unit doc validation + phase-lint unchanged PASS. Commit `d9961cc8c`.
+- Finding for the record: bare `bun test tests/red-first.test.ts` times out its O4 case at the 5s
+  default budget on this host (the gate walk takes ~22-30s; reproduced at base `f8e2a3a40` → pre-existing,
+  not caused by the extra history rows) — the real gate runs through `run-root-suite.ts`.
+- Gap noted: pi-core vendor-neutral gate rejects any whole-word `\bnan\b` in `packages/pi-core/src`
+  and README — pi-core comments must use provider-neutral example spellings.
+- Handoff: dispatch leg 2 (remaining P2–P5, review + docs).
