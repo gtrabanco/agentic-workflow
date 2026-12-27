@@ -319,6 +319,47 @@ Rules the block encodes:
 - The receipt itself is `/review-change`'s to post at the PR head; this boundary
   reads the state it recorded, and never posts, edits or clears a receipt.
 
+### The packet-write cycle — three layers over the same invariant
+
+The Complete-transition packet gate (§Receipt boundary) is the write/edit
+channel only. A shell call reaches the same packet document with nothing in
+front of it, so the protection is a three-layer cycle over one invariant: **a
+relay packet's documents cannot reach a state a legitimate writer would refuse,
+whatever tool wrote it.**
+
+| layer | where | what it does |
+|---|---|---|
+| L1 — the write/edit gate | every `write`/`edit` | a write that leaves `status.md` at `State: Complete` while `runner relay check <unit>` reports a fault is refused with the existing fault wording and the repair command |
+| L2 — the bash pre-filter | every bash `tool_call` | fires only on the published closed direct-write pattern set (`sed -i`, `>`, `>>`, `tee`, `truncate`, `cp`) aimed at a guarded packet document; the refusal is consent-gated and names `runner relay check <slug>` and the repair |
+| L3 — the settle audit | once per settle | hashes the guarded packet documents before vs after; a change with no legitimate writer's record is a finding with the derived undo/retry — never a block |
+
+**The conduct rule (S5).** A guard keeps doing its job whenever it can; it
+asks the user only when it can no longer continue and needs a decision. When it
+must ask, it **writes the question down first** — where it will ask and what the
+question is, with all context and the options — so an answer can arrive
+**asynchronously without the work stopping**. The L2 refusal carries the written
+question, its options (`allow` / `decline`) and the answer route
+(`.agentic-workflow/relays/<slug>/decisions.md`); the L3 finding carries the
+`undo` and `retry` evidence the owning writer must rebuild from.
+
+**The exclusions stay the host's.** A device sink, a session file,
+an embedded path and an out-of-project path never reach the L2 filter: the
+relay-packet filter owns one invariant only — a packet document cannot reach the
+state a legitimate writer would refuse regardless of the tool used. `rm -rf /`
+and out-of-project writes remain the host permission layer's territory.
+
+**The SystemOne judgment is a signal, never authority (S2).** Where the #444
+decision substrate is configured for the `command-risk` consumer, its verdict
+rides along as a recorded signal; when it is unavailable for any reason (absent,
+unconfigured, timeout, out of credits) the execution proceeds (fail-open) with
+the unavailability reason recorded — never a silent, never a fail-closed block.
+The cycle is inert until an operator enables `decisions.consumers`.
+
+**Growing the pattern set is an owner decision.** `RELAY_BASH_WRITE_PATTERNS` is
+the closed vocabulary; a new direct-write class lands with its row in the owner
+doc (`docs/workflow/CONFIG.md` § guard reference), never as a code-only edit
+(S6).
+
 ## Model routing
 
 The leg's tier comes from the catalog — one source — and resolves to a concrete

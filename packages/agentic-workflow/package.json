@@ -87,6 +87,11 @@
       "import": "./src/relay/dispatch.ts",
       "require": "./src/relay/dispatch.ts"
     },
+    "./signalone": {
+      "types": "./dist/signalone/index.d.ts",
+      "import": "./src/signalone/index.ts",
+      "require": "./src/signalone/index.ts"
+    },
     "./relay/complete": {
       "types": "./dist/relay/complete.d.ts",
       "import": "./src/relay/complete.ts",

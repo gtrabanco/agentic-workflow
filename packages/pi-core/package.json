@@ -189,10 +189,20 @@
       "import": "./src/guards/plugin-core.ts",
       "require": "./src/guards/plugin-core.ts"
     },
+    "./guards/relay-bash-guard": {
+      "types": "./dist/guards/relay-bash-guard.d.ts",
+      "import": "./src/guards/relay-bash-guard.ts",
+      "require": "./src/guards/relay-bash-guard.ts"
+    },
     "./guards/relay-complete": {
       "types": "./dist/guards/relay-complete.d.ts",
       "import": "./src/guards/relay-complete.ts",
       "require": "./src/guards/relay-complete.ts"
+    },
+    "./guards/relay-settle-audit": {
+      "types": "./dist/guards/relay-settle-audit.d.ts",
+      "import": "./src/guards/relay-settle-audit.ts",
+      "require": "./src/guards/relay-settle-audit.ts"
     },
     "./guards/tool-choice": {
       "types": "./dist/guards/tool-choice.d.ts",

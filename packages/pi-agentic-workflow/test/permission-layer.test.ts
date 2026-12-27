@@ -30,7 +30,24 @@ test("the first-party shell guard is gone: module, suite and helpers", () => {
   assert.equal(existsSync(join(coreRoot, "src", "guards", "shell-path.ts")), false, "guards/shell-path.ts is retired");
   assert.equal(existsSync(join(coreRoot, "test", "shell-write-guard.test.mjs")), false, "its suite went with it");
   const guards = readdirSync(join(coreRoot, "src", "guards")).sort();
-  assert.deepEqual(guards, ["git-identity-consent.ts", "git-identity.ts", "index.ts", "plan-ledger.ts", "plugin-core.ts", "relay-complete.ts", "tool-choice.ts"], "no bash parser survives under guards/");
+  // Issue #1037 added the relay packet guards (a closed direct-write pattern
+  // set, never a shell parser); the retired shell guard's module and suite
+  // still stay gone (asserted above).
+  assert.deepEqual(
+    guards,
+    [
+      "git-identity-consent.ts",
+      "git-identity.ts",
+      "index.ts",
+      "plan-ledger.ts",
+      "plugin-core.ts",
+      "relay-bash-guard.ts",
+      "relay-complete.ts",
+      "relay-settle-audit.ts",
+      "tool-choice.ts",
+    ],
+    "no bash parser survives under guards/",
+  );
 });
 
 test("no source in the package names the retired guard, its helpers or its module", () => {

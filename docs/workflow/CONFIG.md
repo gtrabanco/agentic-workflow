@@ -260,6 +260,25 @@ them would be a security regression wearing a UX fix's clothes. Their own
 sections stay the only knobs, and they are tighten-only where they can be
 configured at all.
 
+The relay-packet bash pre-filter (issue #1037) is a closed direct-write
+vocabulary, not a configurable guard:
+
+| pattern id | direct-write form |
+|---|---|
+| `sed-i` | an in-place `sed -i` edit (every flag spelling) |
+| `redirect` | a `>` redirect whose target is a guarded packet document |
+| `append` | a `>>` append to a guarded packet document |
+| `tee` | a `tee` writing a guarded packet document |
+| `truncate` | a `truncate` of a guarded packet document |
+| `cp` | a `cp` whose destination is a guarded packet document |
+
+A guarded packet document is one of the packet's closed document set (its
+normative documents plus the optional reasoning document) under
+`.agentic-workflow/relays/<slug>/`. A device sink, an embedded path and an
+out-of-project path never reach the filter (issues #606/#654), and no shell
+grammar is parsed beyond this set. Growing the vocabulary is an owner decision
+recorded in this section — never a code-only edit (S6).
+
 Three worked examples:
 
 ```jsonc

@@ -1,0 +1,10 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1037-guard-relay-packet-writes",
+  "event": "persist",
+  "before": "b2ac307fca81397d2f6415674bcc4b555071090d",
+  "after": "fa6d45f9cb000b92f3a9fa82ce71ae0885b8fc4d",
+  "counts": { "findings": 5, "reviewMarks": 0 },
+  "rowDigests": [],
+  "rationale": "The close-out review-change run persisted five confirmed fix-now findings (F1-F5) into docs/fix/1037-guard-relay-packet-writes/SPEC.md's ## Findings table (findings +5), together with the V1 finding-verification marks, the R2 review mark, the G2/G3 gate-producer marks and the workflow-verdict note in the ## Log (reviewMarks +0: the R1 coherence-review mark was already declared by the review-1 delta). The link commit that lands the table rows and the log marks is fa6d45f9c itself."
+}
