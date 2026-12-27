@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 1 → 2
-Phase: P1 done → P2
+Phase: P2
 
 Review: no review yet (the coherence-review leg runs last; its close-out half
 pushes the branch, opens the PR with `Closes #1040`, posts the `/review-change`
