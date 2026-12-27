@@ -127,3 +127,68 @@
   ladder (push + PR with `Closes #1124` + review receipt at the PR head).
 - Handoff: dispatch leg 5 (the fresh-context final review of the whole relay
   result; then the delivery ladder).
+
+## Leg 5 - 2026-12-27 - fresh-context final review (aw-review) - VERIFIED
+
+- Slice chosen: the baton's remaining gate - the relay's fresh-context
+  final review of the whole relay result (implementation was complete after
+  leg 4; nothing else was pending except the delivery ladder).
+- Bound: base origin/main = 53f8ba5f3 (= merge-base, clean) - head
+  04f970e89 - no prior EXTERNAL VERIFY receipt: full verdict, once.
+- Method: the repo-internal aw-review skill, read-only profile (the one
+  write is the receipt); the runner package resolved per RUNNER.md two-step
+  (the preinstalled launcher resolves to the same crate at the same 5.0.3
+  pin on this machine).
+- Verdict: VERIFIED - 0 blockers - 0 new advisories - 2 Known (SPEC.md:276
+  un-rooted scripts/derive-model-facts.ts citation - receipt-gate citation
+  path, validator green, file exists at the package-rooted path; and the
+  pre-existing bench-aot environment gap, reproduced at base). Sibling sweep
+  clean; spot check version-parity-gate --content --base origin/main:
+  match; completeness S1-S9 resolved, AC1-AC6 verified (AC5 partial per
+  D3/#1138, carried); obligations O-1-O-12 verified (O-8's validator re-run
+  green during the review; the row is now closed).
+- Substance beyond re-running the shipped suites (the fresh-gate rule: a
+  writer's tests never verify the writer): colon-grammar refuse matrix through
+  parseConfigFile (4 distinct refusal messages, triple-colon refused, a
+  single string preserved); COMMAND_NAME consumers untouched; synthetic
+  both-installed seam run on scratch-registered presets: provider:profile
+  resolves to exactly its preset with chain name provider.profile (no double
+  prefix), bare/dot/unknown forms pinned, provider.provider:profile
+  normalizes harmlessly (same posture, noted, not a finding); qdiv0 ladder
+  closed-map + premium-ban (no 220+ cr/Mtok id in any rung) + no-counter-end
+  over both profiles; freeChain() = 4 all-free members; unknown selection to
+  default identical; bare balanced folds to qdiv0:balanced; donation
+  #444 shape NAME-only (auth_env_var: QDIV0_API_KEY), shadow defaults,
+  malformed donation throws and never half-registers, re-registration
+  idempotent; base-vs-head proof of the [-a-z0-9] matcher widening run in
+  /tmp scratch on a base clone, removed after.
+- Registry validators re-run green at the reviewed head: qdiv0 72
+  (derive-model-facts identical) - nan 139 - pi-core 429 - pi-agentic 1054 -
+  release-workflows 38 - vendor-neutral 3 - seam suites 44 - config-extension
+  3 - normative-drift 24 - release 72 - scaffold-guide 9 - gate-producer-drift
+  13 - typescript-patterns 19 - changeset lint ok - version-parity --content
+  PASS - docs-generate --check PASS - restatement-sweep 0 findings - typecheck
+  clean (bun check per package + local-gate --only typecheck PASS) - unit-doc
+  validate ok - ac-hash still bound (0071fa8b...).
+- One review resolution recorded: runner verify SPEC.md refuses
+  cited-path-missing: scripts/derive-model-facts.ts - SPEC.md:276 cites the
+  generator without its package root while SPEC.md:433 keeps it; the file
+  exists at packages/pi-qdiv0-agentic-workflow/scripts/derive-model-facts.ts
+  and the task's validator (bun run --cwd packages/pi-qdiv0-agentic-workflow
+  test) exits 0. Read-only review cannot edit it; routed as a one-line
+  repair for the PR's docs commit (recorded as E16 + V16 in the unit doc and
+  Known 1 in the receipt). Not a blocker.
+- Durability: receipt persisted at
+  docs/features/1124-qdiv0-preset-package/external-verify.md; unit doc Log
+  gained R1 + E16, Next refreshed; obligations O-8 closed; all committed
+  as 7fe01f785 (docs-only; the relay packet stays out of delivery commits
+  via the local git exclude; the review was fully read-only otherwise -
+  scratch copies in /tmp, all removed).
+- Review budget: 1 of 3 attempts used; verdict VERIFIED, the review gate is
+  closed for this result.
+- Next: leg 6 - the delivery ladder: push the branch, open the PR against
+  main with Closes #1124, post the receipt pointer in the PR body, include
+  the one-line SPEC.md:276 citation repair (rooted path) and re-run the
+  runner verify command to record exit 0. The owner owns merge (an agent
+  never merges; #1124 is blocked-by #1138 natively, read by the merge gate).
+- Handoff: dispatch leg 6.
