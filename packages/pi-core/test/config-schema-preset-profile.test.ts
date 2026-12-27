@@ -45,6 +45,44 @@ test("presetProfile: non-slug names are rejected", () => {
   }
 });
 
+// --- the provider namespace spelling (issue #1124 S3, AC2) ------------------
+// A companion profile name carries its provider prefix: `nan:balanced`,
+// `qdiv0:unlimited`. The colon is legal ONLY in the provider-prefixed form a
+// companion contributes — one colon, a provider slug before it, a profile slug
+// after it. The rest of the config grammar (`COMMAND_NAME` consumers: command
+// names, skill names, model-route keys) stays the strict slug.
+
+test("presetProfile: a provider-namespaced name parses (the colon is legal in the prefixed form)", () => {
+  assert.equal(valid('{"presetProfile": "nan:balanced"}', "string").presetProfile, "nan:balanced");
+  assert.equal(valid('{"presetProfile": "qdiv0:unlimited"}', "string").presetProfile, "qdiv0:unlimited");
+});
+
+test("presetProfile: an ordered array of namespaced names keeps order", () => {
+  const cfg = valid('{"presetProfile": ["nan:balanced", "qdiv0:unlimited"]}', "namespaced array");
+  assert.deepEqual(cfg.presetProfile, ["nan:balanced", "qdiv0:unlimited"]);
+});
+
+test("presetProfile: a malformed namespace is rejected and the offending entry is named", () => {
+  for (const bad of [
+    '{"presetProfile": "nan:"}',
+    '{"presetProfile": ":balanced"}',
+    '{"presetProfile": "nan:balanced:extra"}',
+    '{"presetProfile": "nan:Bad"}',
+    '{"presetProfile": "nan:bad name"}',
+  ]) {
+    const result = parseConfigFile(bad);
+    assert.equal(result.ok, false, bad);
+    assert.deepEqual(result.issues.map((i) => i.path), ["$.presetProfile"], bad);
+  }
+});
+
+test("presetProfile: the colon grammar is scoped to presetProfile — COMMAND_NAME consumers stay strict slugs", () => {
+  const bad = parseConfigFile('{"commands": {"nan:balanced": {"model": "x/1"}}}');
+  assert.equal(bad.ok, false, "a colon is still not a command name");
+  const badProfile = parseConfigFile('{"profiles": {"nan:balanced": {"default": {"model": "x/1"}}}}');
+  assert.equal(badProfile.ok, false, "a colon is still not a user profile key");
+});
+
 test("presetProfile: array entries must each be slugs; the bad entry is named", () => {
   const result = parseConfigFile('{"presetProfile": ["quality", "Bad Name"]}');
   assert.equal(result.ok, false);
