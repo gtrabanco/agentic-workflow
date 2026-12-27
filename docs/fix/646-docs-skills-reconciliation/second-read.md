@@ -507,6 +507,7 @@ template/docs/workflow/VERIFICATION_CRITERIA.md | 2-rarely | scanned | structura
 docs/pre-spec/2026-12-25-fix-1023-product-proj-purge.md | 2-rarely | full | read end-to-end this session (unit 1023's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P2 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-26-fix-1037-guard-relay-packet-writes.md | 2-rarely | full | read end-to-end this session (unit 1037's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P1 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-27-fix-1132-retention-eligibility-predicate.md | 2-rarely | full | read end-to-end this session (unit 1132's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P4 gate repair — same repair as the rows above
+docs/pre-spec/2026-12-27-1124-qdiv0-preset-package.md | 2-rarely | full | read end-to-end this session (unit 1124's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, 0 questions); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:
