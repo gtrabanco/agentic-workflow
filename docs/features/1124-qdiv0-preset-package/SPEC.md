@@ -1,15 +1,13 @@
 ---
 type: feature
 scope: standard
-# Uncomment and set the keys the unit needs; until type/scope are set, the readers fall back to the folder
-# (type) and to the requirement count (scope).
-# ac-hash: <sha256 of the ## Acceptance criteria section — the design step writes it>
-# roadmap_summary: <one line shown in the roadmap's Summary/Notes cell; unset falls back to the One-line>
+ac-hash: 0071fa8ba36461cd5bfa09c98ff99b57b4f6cbdee19cab0e58587c79cabb607c
+roadmap_summary: "Issue #1124 (M/high): add the @gtrabanco/pi-qdiv0-agentic-workflow companion preset (qdiv0:balanced + qdiv0:unlimited, Clef 2 decision donation) and namespace every companion profile by provider (nan:* / qdiv0:*) across both companions and the preset seam"
 ---
 
 # 1124 — qdiv0-preset-package
 
-> One-line: add the `@gtrabanco/pi-qdiv0-agentic-workflow` companion preset (two profiles: `qdiv0:balanced`, `qdiv0:no-credits-continue-working`; Clef 2 decision donation) and namespace every companion profile by provider (`nan:*`, `qdiv0:*`) across both packages plus the preset seam.
+> One-line: add the `@gtrabanco/pi-qdiv0-agentic-workflow` companion preset (profiles `qdiv0:balanced` + `qdiv0:unlimited`, Clef 2 decision donation) and namespace every companion profile by provider (`nan:*`, `qdiv0:*`) across both packages plus the preset seam.
 
 <!-- The fenced block below is the document provenance stamp. Its optional line
      after `grammars:` is the thinking-provenance placeholder: the lane replaces
@@ -80,6 +78,9 @@ adjudications.md | kept
 **S6 — Distribution mechanics for the 13th member.**
 > a 13th workspace member (5th source package) — parity gate, release train and registry-half pick it up by existing in `packages/`; `publish.yml` gains the job chained `needs: [pi-publish]`; **the fifth npm Trusted-Publisher record must be registered once on npmjs.com before first publish** (owner action, flagged below); `.changeset/` intent; `docs/workflow/PACKAGES.md` and the rendered package counts (`README.md` "companion npm packages" facts) update in the same PR.
 
+**S1a — The owner renames the free profile and gates the donation's consumer (2026-12-27 ask).**
+> "El producto en si debe venir con los defaults de qdiv0 exclusivamente. pi-nan-agentic-workflow exclusivamente modelos de nan y pi-qdiv0-agentic-workflow los de qdiv0 exclusivamente. … En cuanto a mi configuración local, quiero mezclar ambos, pero es una petición posterior que haré después, ahora solo el producto pi-qdiv0-agentic-workflow. Si hay alguna funcionalidad que falte en pi-core, hay que abrir una issue para integrarla antes de seguir con este paquete." — plus the Q3 answer naming `qdiv0:unlimited` as the free-profile id. Effect: the free profile is `qdiv0:unlimited` (supersedes the issue's `qdiv0:no-credits-continue-working` spelling in every NEW surface); each preset contributes exclusively its own provider's models; the owner's both-presets local mix is explicitly post-unit work; and a missing pi-core capability is opened as its own issue BEFORE this package continues.
+
 **S7 — The ladders obey the #942 rules on qdiv0's measured fleet.**
 > The three ladder rules from feature #942 hold verbatim (chain ends no-counter, thinking declared never inherited, reviewer/planner family decorrelation), adapted to qdiv0's measured facts (Qwen rows reject `minimal`/`max`; OpenAI family rejects `minimal`).
 
@@ -98,6 +99,8 @@ What consumes this unit's deliverables:
 - `packages/pi-core/src/config/schema.ts` — the `presetProfile` validator's grammar grows `:` without loosening `COMMAND_NAME` consumers (command names, skill names, model-route keys at lines 281/621/671 keep the strict slug).
 - The settings console (`packages/pi-agentic-workflow/src/settings/console.ts`) — preset profile pickers and chain-name previews read `presetChainName`; user-facing strings move to the colon spelling.
 - User shadow profiles (`config.profiles`) may key relay overrides by old chain names — the migration note names the rename; the merge layer reads keys verbatim, so an unrenamed key simply stops matching (documented in the note).
+
+Owner decisions 2026-12-27 (recorded in decisions.md D1–D5): the free profile id is `qdiv0:unlimited` (the issue's `qdiv0:no-credits-continue-working` spelling maps to it in every new surface; AC1's example string keeps the issue's verbatim words — the suite pins `qdiv0:unlimited`); each preset contributes exclusively its own provider's models (the qdiv0 default posture is qdiv0-only); the owner's both-presets local mix is post-unit work; and the donation's pi-core consumer gap (D5: `getDecisionProfiles()` has no consumer — `signal run` reads operator config only) is opened as a tracked pi-core issue BEFORE this package continues.
 
 What this unit consumes from others (all merged): #388's seam, #942's ladder rules, #444's decision substrate + unit 1109's `registerDecisionProfile` donation seam in `packages/pi-core/src/config/decision-profiles.ts`, and #1109's pi-core extraction (which moved the seams this issue edits into `packages/pi-core/config/` — the soft-order dependency is already satisfied).
 
@@ -409,6 +412,9 @@ cited here so the lane types the record right, never restated.
 - **E4** — 2026-12-27, elicitation check (`run elicitation check --bank …ELICITATION.md --spec docs/pre-spec/2026-12-27-1124-qdiv0-preset-package.md`) · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · feature`.
 - **D1** — 2026-12-27, owner decision context: #1109 (pi-core extraction) already landed, so the issue's soft-order dependency ("land #1109 first … so the seams are born in pi-core") is satisfied — the seam edits happen in `packages/pi-core/src/config/` directly. Basis: fast-forward merge of origin/main (53f8ba5f3) + PACKAGES.md lines 9–24. Evidence owner: planning-evidence E-4.
 - **D2** — 2026-12-27, agent decision (design-owned item, resolved by issue text + tree evidence): the seam spelling is the **colon** (`nan:balanced`) — the owner's ask, with dots as the recorded fallback if the schema seam refuses; and the fallback semantics question (+ suppress-vs-default for the other preset) is the design step's first ask batch. Basis: issue § Open questions; evidence E-2 (schema census).
+- **E5** — 2026-12-27, `agentic_workflow_run needs-input docs/features/1124-qdiv0-preset-package` (first run) · exit 0 · `Open questions: 4` (Q1–Q4) — the batched design ask was posted as the pi-web ask form 5200ec6f; `getDecisionProfiles()` consumer census: `rg -rn "getDecisionProfiles" packages --type ts` → seam file + its test only (no consumer) — the D5 gap.
+- **E6** — 2026-12-27, ask form 5200ec6f answered 4/4 → decisions.md D1–D5 recorded (owner: free profile `qdiv0:unlimited`; package name confirmed; relay legs; provider purity + pi-core-gap-first rule). `needs-input` re-run · exit 0 · `Open questions: 0`.
+- **D3** — 2026-12-27, owner (D5 in decisions.md): the donation's missing pi-core consumer (`getDecisionProfiles()` read by nothing; `signal run` uses operator config only) is opened as forge issue **#1138** before this package ships the donation; #1124 now carries the native blocked-by. The unit's AC5 delivery is partial until #1138 lands; P1/P2/P4 continue.
 
 ## Next
 
@@ -418,5 +424,6 @@ Triage (re-run `unit-route --triage` now that the doc exists), then the design s
 
 - Forge issue #1124 (this unit's tracked request; the PR closes it via `Closes #1124`)
 - #388 — the nan companion + preset seam (the mirrored shape); #942 — the ladder rules; #444 — decision substrate (PR #1123); #1109 — pi-core extraction (PR merged 2026-12-27, satisfies the soft-order dependency)
+- #1138 — the donation-consumer gap opened per D5 (blocked-by declared on #1124 natively): the Clef 2 donation's delivery (AC5) lands when #1138's consumer lands; P1/P2/P4 continue independently
 - `docs/workflow/PACKAGES.md` (workspace + parity + publish channels), `docs/workflow/MIGRATION.md` (the breaking-rename note's home), `docs/workflow/CONFIG.md` (the `presetProfile` documentation)
 - Pre-spec: `docs/pre-spec/2026-12-27-1124-qdiv0-preset-package.md` (ELICITATION CHECK PASS)
