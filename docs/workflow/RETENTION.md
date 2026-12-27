@@ -82,6 +82,8 @@ order:
 | `older-format` | stamped `unit-doc@1` (the legacy carrier) |
 | `unknown-carrier` | the headings satisfy no accepted shape |
 | `open-findings` | a legacy `review-findings.md` still carries an unfoleded row |
+| `no-trail` | the unit folder holds no trimmable file (`hasTrim === false`); the same folder fact the write path checks, so `stageArchive`'s `manifest-invalid` refusal is unreachable — **#1132** |
+| `carrier-incomplete` | the SPEC lacks the settled sections its carrier shape requires (`settledComplete === false`); the write path's `missing-settled-section` refusal becomes a typed non-candidate — **#1132** |
 | `dirty-unit-dir` | the unit folder carries uncommitted bytes |
 | `eligible` | every gate passed |
 
@@ -113,7 +115,10 @@ runner doc restore --unit <id>          # put the trail back
   (`unstamped`, `older-format`) named rather than skipped.
 - **A refusal moves no byte.** All preconditions are evaluated over the whole plan
   before the first write; a target that fails one is reported with its reason and
-  skipped.
+  skipped. **A partial sweep's stderr names what actually happened**: once any
+  unit was archived the refusal line reads `archived=<n> · refused=<m> (first
+  reason: <code>)` — "the write path refused before any byte moved" appears
+  only when nothing was archived (**#1132**).
 - **Write order per unit**: the archive is staged and renamed into place (it is
   durable first), then the carrier is settled in place, then the trimmable files
   are removed. A failure at any step leaves either the full carrier or the settled

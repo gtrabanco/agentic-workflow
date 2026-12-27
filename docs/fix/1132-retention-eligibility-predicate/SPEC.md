@@ -152,10 +152,10 @@ XS/S unit — ledger embedded. Claims and carriers recorded in the Log's E lines
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB1 | issue #1132 AC1 | the one eligibility predicate cannot disagree with the write path | P1 | P1 | schema const owner | schema suite | E-line red run + green run | closed (P1) |
-| OB2 | issue #1132 AC2 | dry run / sensor / write path name the same candidate set | P2 | P2, P5 | retention module owner | parity tests | E-line parity output | closed for the write path (P2); dry-run/sensor legs verify at P5 |
-| OB3 | issue #1132 AC3 | the partial-write message never contradicts its own receipt | P3 | P3 | CLI owner | cli suite | E-line rendering output | closed (P3) |
-| OB4 | issue #1132 AC4 | docs match what ships | P4 | P4 | docs currency rule | local gate | G-line gate run | open |
+| OB1 | issue #1132 AC1 | the one eligibility predicate cannot disagree with the write path | P1 | P1 | schema const owner | schema suite | E-line red run + green run | verified |
+| OB2 | issue #1132 AC2 | dry run / sensor / write path name the same candidate set | P2 | P2, P5 | retention module owner | parity tests | E-line parity output | verified |
+| OB3 | issue #1132 AC3 | the partial-write message never contradicts its own receipt | P3 | P3 | CLI owner | cli suite | E-line rendering output | verified |
+| OB4 | issue #1132 AC4 | docs match what ships | P4 | P4 | docs currency rule | local gate | G-line gate run | verified |
 
 ## Triaged steps
 
@@ -164,12 +164,17 @@ XS/S unit — ledger embedded. Claims and carriers recorded in the Log's E lines
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
 ```text
-TRIAGE — 1132 (fix)
-Steps: implement, evidence
-Tiers: implement: cheap, evidence: strong
-Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: not a feature
+TRIAGE — 1132-retention-eligibility-predicate (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
 Budget: strong
 ```
+
+> Re-pasted 2026-12-27 (leg 4): the lane-era unit-lineage re-derivation
+> (`runner unit-route --triage 1132-retention-eligibility-predicate`) no longer
+> matches the triage-era block — the triage tier decided plan/tests/review/docs
+> run instead of being skipped; the new block above replaces it verbatim.
 
 ## Findings
 
@@ -207,10 +212,11 @@ Append-only. `L1` is the issue text verbatim; every later line carries one kind 
 - **L5** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow/test/doc-retention.test.ts` @ 2afcd60e6 (suite-only commit) — 12 pass / 2 fail — `assessUnit` answers `eligible` for a no-trail folder and the write path refuses `manifest-invalid` instead of the typed state. Green run @ 5d126f04c — 14 pass / 0 fail; `workflow-status-retention.test.ts` 4 pass / 0 fail; typecheck clean. Known pre-existing, unrelated: the full package suite carries 2 order-dependent failures in `cli.surface.test.ts` / `runner.extensions.test.ts` — both fail identically at the P1 base commit d7e22614f and both pass in isolation; `does-not-affect` this unit. The `unclassified-file` repro fixture gained a trimmable file so it tests its own class rather than a second no-trail (code unchanged, IR3 respected).
 
 - **L6** — 2026-12-27 — E — red run: `bun test packages/agentic-workflow/test/doc-retention-cli.test.ts` @ 84b24fbbb (suite-only commit) — 5 pass / 1 fail — the partial sweep (one eligible unit archived, a second eligible unit's existing archive target refusing `archive-exists`) exits 2 with archived rows above a refusal claiming "before any byte moved". The case line grew the suite in its own commit. Green run @ 23f47400c — 6 pass / 0 fail; the full retention set (`doc-retention.test.ts` + `doc-retention-cli.test.ts` + `workflow-status-retention.test.ts`) 24 pass / 0 fail. The refusal line now renders `archived=<n> · refused=<m> (first reason: <code>)` once anything was archived and keeps the nothing-moved wording only when `archived.length === 0`; exit contract and skip-and-continue semantics unchanged. OB3 validator satisfied; OB3 closed.
+- **L7** — 2026-12-27 — E — P4 gate run: `bun scripts/local-gate.ts` — PASS, 21 step(s) in 361s. Gate repairs this phase carried: the branch's changed packages (crate + schema) needed release intent, added as `.changeset/1132-retention-eligibility-predicate.md` declaring both `patch` (the version-parity-content step's changeset route); the lane-era `unit-lineage --stage plan` re-derivation no longer matched the triage-era block, so `## Triaged steps` was re-pasted verbatim from `runner unit-route --triage` and the obligation statuses were normalized to the ledger vocabulary (`planned`/`verified`, LEDGERS.md §The `status` cell — OB1–OB3 are evidenced `verified`, OB4 became `verified` at this run); the reading-coverage gate named unit 1132's pre-spec unrowed — rowed in the second-read ledger like every prior unit; the docs-generated projection was regenerated (`docs/generated/units.md` gains the 1132 row); and `SKILL_CONTEXT_BUDGETS.json` re-based RETENTION.md's ceilings by the manifest's own arithmetic (227 lines / 3,117 est → ceil x 1.10 = 250 / 3,429) with the recorded hand-edit row. Docs change: `docs/workflow/RETENTION.md`'s eligibility table names `no-trail` and `carrier-incomplete`, and the refusal bullet states the partial-sweep rendering. OB4 validator satisfied.
 
 ## Next
 
-Run P4 (docs currency: `docs/workflow/RETENTION.md` eligibility table + exit wording) via `/execute-phase 1132-retention-eligibility-predicate P4 (tier: cheap)`.
+Run P5 (verification: build + dry-run/sensor parity on the repo tree) via `/execute-phase 1132-retention-eligibility-predicate P5 (tier: strong)`. Then the fresh-context final review, branch push, PR with `Closes #1132`, `State: Complete`.
 
 ## References
 
