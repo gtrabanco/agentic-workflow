@@ -1,15 +1,67 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 15 → 16
+Legs: 16 → 17
 Phase: P10
 
 > D20 stands (owner, 2026-12-28): the crate's floor closes with real tests — no
-> exemption, no re-scope. Leg 15 landed **campaign batch 2** test-only at
-> `1bee86c81` (E43) — the in-process CLI seam suite; P10 stays open at 71.44%
-> own run, 3361 covered lines short of the 80% floor. The campaign continues on
-> the remaining uncovered modules; P13/P14 follow the floor's closure; the
-> coherence-review leg closes out.
+> exemption, no re-scope. Leg 16 landed **campaign batch 3** test-only at
+> `e9816a349` (E44) — three in-process seam suites (staged-verification,
+> residual-classify, unit-lineage); P10 stays open at 73.70% own run, 2475
+> covered lines short of the 80% floor. The campaign continues on the remaining
+> uncovered modules; P13/P14 follow the floor's closure; the coherence-review
+> leg closes out.
+
+## Progress (leg 16 — P10 campaign batch 3 landed; 73.70% own run, 2475 to floor)
+
+- **Batch 3 landed test-only at `e9816a349`** (E44) — three new package suites,
+  62 cases, no source change, no assertion weakened/deleted/skipped (IR3), each
+  driving an exported in-process surface the spawning suites never instrument:
+  - `packages/agentic-workflow/test/staged-verification-inprocess.test.ts` (30):
+    `resolveUnit`, `readAcceptanceCriteria`/`acceptanceInputsOf`/`readPhases`,
+    `readIntentDriver`, `readGateSteps` (STEPS literal + handshake + absent),
+    `buildPlan`, `candidateSnapshotDigestOf`, `executeCommand`'s outcome matrix
+    (exit/signal/timeout/infrastructure-error/relative cwd), `runStage`,
+    `verifyStage` (fresh + stale-plan/stale-candidate/invalid/missing) and
+    `main`'s plan/run/verify report shapes. **src/staged-verification/index.ts
+    60/608 → 508/608 (+448, 83.6%)**.
+  - `test/residual-classify-inprocess.test.ts` (14): `mentions`,
+    `liveTreeConsumers` (rg-first, grep fallback, unreadable), `unitFolders`,
+    `parsePromises` (well-formed, malformed header/row, unbalanced fence),
+    `classify`'s five consult surfaces + unresolved-consumer/unreadable-live-tree
+    refusals, `inventory` over a git diff, `receipt` (orphan only).
+    **src/residual-classify/index.ts 76/398 → 335/398 (+259, 84.2%)**.
+  - `test/unit-lineage-inprocess.test.ts` (18): `sectionBody`,
+    `parseTriagedBlock`, `parseObligationTable` (+ malformed row), the obligation
+    ledger resolver, `classifyObligations`' two-stage closure rules,
+    `obligationsVerdict`, `compareTriagedLines`, `planOutputsPresent`,
+    `printedBlocks`, `printDriftFindings`, `resolveUnitFromBranch`.
+    **src/unit-lineage/index.ts 19/342 → 185/342 (+166, 54.1%)**.
+- **Re-measured own run**: `bun test --coverage … test/` · 4186 pass / 0 fail /
+  219 files (241.38s) → **28929/39254 = 73.70%** (+886 lines over leg 15's
+  28043). D20's validator on the fresh lcov: `test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `lines 73.70% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **2475 covered lines remain to the floor**.
+- Checks: new suites 62/0 (3 files) · affected suites 158/0 (9 files) · `bun run
+  typecheck` 0 errors (458 files) · `bun scripts/red-first.ts` PASS 49 pairs / 0
+  findings · `runner test-obligation-tags` PASS 86 suites / 0 findings · `runner
+  docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` unchanged · `test-budget --check` fails closed as
+  expected (73.70%). No review surface touched (tests only).
+- Commits: `e9816a349` (the three suites) → `4f91e1152` (unit doc E44/P10 +
+  `## Next`, obligations O7/O9) → packet baton+log. Tree clean.
+- **Leg 17's gap:** continue the campaign — land the next batch on the remaining
+  uncovered modules; top remaining uncovered: `docs-generate` 458,
+  `ceremony/review` 293, `pre-execution-snapshot` 279, `relay/Packet` 258,
+  `ledger-provenance` 250, `review-receipt` 239, `test-obligation-tags` 235,
+  `unit-route` 229, `ceremony/findings` 189, `runner/capabilities` 182,
+  `guard/git-identity` 181, `writer/shared-merge` 181, `test-budget` 179,
+  `diff-guard` 178, `unit-lineage` 157. The in-process seam still applies where
+  an exported entry exists (ceremony ops' `out`/`fail`/`block` exit the process,
+  so those cases stay child-process or drive the pure verdict functions). P10
+  stays open until the crate measures ≥80% own run (2475 lines to go at leg 16).
+  P13/P14 follow the floor's closure; the coherence-review leg closes out.
 
 ## Progress (leg 15 — P10 campaign batch 2 landed; 71.44% own run, 3361 to floor)
 
@@ -446,14 +498,14 @@ leg obeys:
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **71.44% own run / 66.99% merged, under-floor, 3361 covered lines short**
-  (leg 15, E43; leg 14 E41–E42 was 69.32% / 4192; leg 10 E33–E34 was 68.85% /
-  4377 before campaign batch 1).
+  **73.70% own run / 66.99% merged, under-floor, 2475 covered lines short**
+  (leg 16, E44; leg 15 E43 was 71.44% / 3361; leg 14 E41–E42 was 69.32% / 4192;
+  leg 10 E33–E34 was 68.85% / 4377 before campaign batch 1).
   The owner chose **route (a), the campaign leg** (D20, `040979120`): the crate's
   floor closes with real tests, no exemption, no re-scope. The campaign is
   **open** — D20's validator (`runner test-budget --check --paths
-  packages/agentic-workflow` exits 0) is still red at 71.44% and runs as
-  evidence after each batch. 3361 lines remain.
+  packages/agentic-workflow` exits 0) is still red at 73.70% and runs as
+  evidence after each batch. 2475 lines remain.
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).
@@ -536,12 +588,13 @@ P10's campaign is the only open blocker; P13 and P14 follow the floor's closure.
   gate's merged list yet**. The schema package's suite runs first and executes
   the crate's `src/` (79 `../agentic-workflow/src/*` records) — the crate's
   merged row is not its own run's number.
-- **The crate's own-run attribution (leg 15, E43):** 28043/39254 = 71.44% over
-  197 `src/` records; 11211 uncovered lines; 3361 covered lines short of the 80%
-  floor (leg 14 E42 was 27212 = 69.32% / 4192 short; leg 10 E33–E34 was 27027 =
-  68.85% / 12227 uncovered). The gate step's merged row is 29103/43442 = 66.99%
-  (recorded at leg 10). Both are recorded; the floor is unmet either way and
-  D20 holds the owner's route (a), the campaign.
+- **The crate's own-run attribution (leg 16, E44):** 28929/39254 = 73.70% over
+  197 `src/` records; 10325 uncovered lines; 2475 covered lines short of the 80%
+  floor (leg 15 E43 was 28043 = 71.44% / 3361 short; leg 14 E42 was 27212 =
+  69.32% / 4192 short; leg 10 E33–E34 was 27027 = 68.85% / 12227 uncovered).
+  The gate step's merged row is 29103/43442 = 66.99% (recorded at leg 10). Both
+  are recorded; the floor is unmet either way and D20 holds the owner's route
+  (a), the campaign.
 - **The campaign's cheapest honest yield is an in-process seam suite** (found at
   leg 14, proven at legs 14–15): every existing suite for a runner subcommand
   spawns the bin as a child (a child is not instrumented), so the exported

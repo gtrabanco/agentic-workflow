@@ -705,3 +705,48 @@ Environment notes for every leg:
 - Next: leg 16 continues the campaign (batch 3+), re-running D20's validator after
   each; P10 stays open until the crate measures ≥80% own run (3361 lines to go at
   leg 15). P13/P14 follow the floor's closure; the coherence-review leg closes out.
+
+## Leg 16 — campaign batch 3 landed (73.70%, 2475 to floor)
+
+- **Batch 3 test-only at `e9816a349`** (E44): three in-process seam suites, 62
+  cases, no source change, no assertion weakened/deleted/skipped (IR3).
+  `test/staged-verification-inprocess.test.ts` (30) — the staged-verification
+  exported surface (unit resolution, criteria/phase readers, intent driver,
+  gate-step readers, buildPlan, candidate snapshot digest, executeCommand's
+  outcome matrix, runStage, verifyStage's freshness codes, main's report
+  shapes). `test/residual-classify-inprocess.test.ts` (14) — mentions,
+  liveTreeConsumers (rg-first/grep fallback/unreadable), unitFolders,
+  parsePromises, classify's five consult surfaces, inventory over a git diff,
+  receipt. `test/unit-lineage-inprocess.test.ts` (18) — sectionBody,
+  parseTriagedBlock, parseObligationTable, obligationLedger,
+  classifyObligations' two-stage closure rules, obligationsVerdict,
+  compareTriagedLines, planOutputsPresent, printedBlocks, printDriftFindings,
+  resolveUnitFromBranch.
+- Covered-line deltas (targeted lcov runs with each module's existing suite):
+  **src/staged-verification/index.ts 60/608 → 508/608 (+448, 83.6%)**,
+  src/residual-classify/index.ts 76/398 → 335/398 (+259, 84.2%),
+  src/unit-lineage/index.ts 19/342 → 185/342 (+166, 54.1%).
+- Re-measured own run: 4186 pass / 0 fail / 219 files (241.38s) →
+  **28929/39254 = 73.70%**, **+886 covered lines** over leg 15's 28043. D20's
+  validator on the fresh lcov: exit 1 · `lines 73.70% floor 80% state under-floor`
+  · `GATE REJECTION — coverage-under-floor` — **2475 covered lines remain**.
+- **Gotcha recorded:** the ceremony ops' `out()`/`fail()`/`block()` call
+  `process.exit`, and `staged-verification`'s `usageError` calls `process.exit(2)`: a
+  usage-refusal case driven in-process kills the test runner (exit 2 with no
+  failing case reported). Those cases stay through the real CLI boundary; the
+  rest of the exported surface runs in-process.
+- Checks: new suites 62/0 (3 files) · affected suites 158/0 (9 files) ·
+  `typecheck` 0 errors (458 files) · `red-first` PASS 49 / 0 ·
+  `test-obligation-tags` PASS 86 / 0 · `docs-generate --check` PASS ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint `430b44d1…`
+  unchanged · `test-budget --check` fails closed as expected (73.70%). No review
+  surface touched (tests only).
+- Commits: `e9816a349` (the three suites) → `4f91e1152` (unit doc E44/P10 +
+  `## Next`, obligations O7/O9) → packet baton+log. Tree clean.
+- Next: leg 17 continues the campaign on the remaining uncovered modules
+  (docs-generate 458, ceremony/review 293, pre-execution-snapshot 279,
+  relay/Packet 258, ledger-provenance 250, review-receipt 239,
+  test-obligation-tags 235, unit-route 229, …), re-running D20's validator after
+  each; P10 stays open until the crate measures ≥80% own run (2475 lines to go at
+  leg 16). P13/P14 follow the floor's closure; the coherence-review leg closes
+  out.
