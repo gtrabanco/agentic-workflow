@@ -1,5 +1,60 @@
 # Migration notes
 
+## 2026-12-27 — every companion preset profile name carries its provider namespace (issue #1124, **breaking for the bare spellings**)
+
+**What changed.** The companion preset packages namespace every profile name by
+provider — `nan:max`, `nan:quality`, `nan:balanced`, `nan:economy`,
+`nan:no-credits-continue-working` in `@gtrabanco/pi-nan-agentic-workflow`, and
+`qdiv0:balanced`, `qdiv0:unlimited` in the new `@gtrabanco/pi-qdiv0-agentic-workflow`
+— so both companions can install together without a name collision. The bare
+nan profile names (`max`, `quality`, `balanced`, `economy`,
+`no-credits-continue-working`) are **deleted** in this change (IR6, no
+compatibility shims), and `@gtrabanco/pi-nan-agentic-workflow`'s `PROFILES` /
+`PROFILE_LADDERS` keys, README and docs-parity surface carry only the new
+spelling.
+
+**What you have to do.** In your agentic-workflow config:
+
+- **A `presetProfile` selection**: rewrite every bare nan profile name to its
+  namespaced id — `{ "presetProfile": "balanced" }` becomes
+  `{ "presetProfile": "nan:balanced" }`, and an ordered list
+  `["quality", "economy"]` becomes `["nan:quality", "nan:economy"]`. The
+  namespaced entry may be given as-is (the seam strips the prefix so the chain
+  entry stays the one-dot `nan.balanced`, never `nan.nan:balanced`).
+- **A user shadow profile under `profiles`** that keyed a relay override by an
+  old chain name (`"nan.balanced"`) now silently stops matching: the merge layer
+  reads keys verbatim, so rename the key to the new namespaced spelling
+  (`"nan:balanced"`) to keep shadowing the preset's profile. The four EU-only
+  override blocks in the companion README show the new keys.
+
+**What degradation you will see.** A config still spelling a bare nan profile
+name resolves the preset's default profile instead of the posture you meant —
+the seam's documented unknown-selection fallback — rather than failing. In the
+chain view a namespaced selection prints the one-dot spelling (`nan.balanced`,
+`qdiv0.balanced`) for the chain entry while the profile selector shows the
+`nan:` / `qdiv0:` namespaced ids.
+
+**What is new, not breaking.** The QDivZero companion
+`@gtrabanco/pi-qdiv0-agentic-workflow` joins the train as a sixth source
+package: install it beside `@gtrabanco/pi-agentic-workflow` and select its
+postures with `{ "presetProfile": "qdiv0:balanced" }` (the default) or the
+zero-credit chain `{ "presetProfile": "qdiv0:unlimited" }`. It donates the
+Clef 2 decision provider through #444's `registerDecisionProfile` seam with its
+consumer switches defaulting to `shadow` — nothing activates without your
+`QDIV0_API_KEY`.
+
+**How to verify.** `bun test packages/pi-core/test/provider-presets.test.ts
+packages/pi-core/test/config-schema-preset-profile.test.ts` and
+`bun run --cwd packages/pi-nan-agentic-workflow test` pass, and the census
+
+```sh
+rg -n '"balanced"|"economy"|"quality"|"max"|"no-credits-continue-working"' \
+  packages/pi-nan-agentic-workflow/src packages/pi-nan-agentic-workflow/test \
+  packages/pi-nan-agentic-workflow/README.md
+```
+
+reports no bare profile-name match.
+
 ## 2026-12-18 — `ceremony-profile@1` gains the `compressed-lane` slot (slice 2, #827 S6)
 
 **What changed.** The `ceremony-profile@1` block's closed piece vocabulary gains

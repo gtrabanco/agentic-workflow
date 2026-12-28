@@ -1,0 +1,13 @@
+{
+  "after": "7fe01f7859eb57a010100b0e4ab9ede7d86d45d8",
+  "before": "04f970e89aca982d0813123f4351368549203f2c",
+  "contract": "corpus-delta@1",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "event": "review",
+  "rationale": "Leg 5 ran the relay's fresh-context external verify (aw-review, read-only) at base 53f8ba5f344f873295710c7869722be308722cfe · head 04f970e89aca982d0813123f4351368549203f2c, verdict VERIFIED (0 blockers · 0 new advisories · 2 Known), receipt external-verify.md: it recorded the R1 review-mark line in docs/features/1124-qdiv0-preset-package/SPEC.md's ## Log (reviewMarks +1) and left the ## Findings table untouched (findings 0). The link commit that lands the R1 line is 7fe01f785 itself.",
+  "rowDigests": [],
+  "unit": "1124-qdiv0-preset-package"
+}

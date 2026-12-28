@@ -178,6 +178,8 @@ vocabulary is `RELAY_SEAMS` in the schema package):
 | `ask` | the question is printed with no preselection | preselect or act on its own |
 | `inline` | the question is printed with the inline per-phase answer preselected | skip the question, dispatch anything, or bypass pi-web's own `dispatch_relay` human-consent gate |
 
+**The inline routes keep the model discipline.** `never`/`inline` and the degraded hand-off keep the session for continuity (the plan and the implementation), never for the review: the review step still runs on a model **distinct from the implementer's** at the author's tier or stronger — the review-authority rule and the model-distinctness floor, owned by [`ORCHESTRATE.md`](ORCHESTRATE.md), cited here and never re-worded. A same-model review survives only with the honest `same-model` label and the owner's recorded exception (`POLICY.md` §Independence owns the label), never silence.
+
 A decided value executes **by code, not by question**: the lane reads the
 `relay-seam:` line the router prints and acts on it, never prints the bootstrap
 question. `ask` and `inline` keep their behavior byte-identically — a
@@ -436,6 +438,7 @@ relay-dispatch@1
 field | shape | what it orders
 line | dispatch: leg <leg> · kind <kind> · tier <tier> · model <provider/modelId> · thinking <level|inherit> · source <route> | the reference for the leg the baton's cursor names, resolved from the catalog and the two files `--global`/`--project` carry; `kind` distinguishes `execute` from `coherence-review` legs, `thinking inherit` is the field the dispatch omits
 unresolved | dispatch: unresolved — <reason> | the tier's route holds no reference to dispatch with; the packet verdict is unchanged, because a broken route is not a broken packet, and the host seam is what refuses that dispatch
+model-discipline | + model-discipline: <one advisory line> | printed by `relay tiers` and `relay check` when both leg kinds resolve the same model reference, beside the resolved lines: advisory only — the verdict and exit never move, and the line names the floor (`ORCHESTRATE.md`) and the recorded-exception door (the same-model review stays behind the owner's recorded exception, never silent)
 none | dispatch: none — no pending leg | every baton state that owes no leg: `Complete`, `Needs help`, an unreadable state, or no baton at all
 transport | transport: <transport> (<source>) | the transport the pending leg dispatches on and the source that resolved it (issue #963); any degraded probe follows on a `transport-degraded: <reason>` line, and `transport: unresolved — <reason>` never moves the packet verdict
 tool | agentic_workflow_dispatch_relay(packet: "<packet>", leg: "<leg>") | the one dispatch call a workflow packet uses — the router prints it on its `relay-next:` line, and pi-relay's `dispatch_relay` is never the tool for this relay root (D1, §Two dispatch routes)
@@ -498,7 +501,11 @@ the relay is present and unapproved.
 The router says why (`relay: unavailable — …`) and keeps the per-phase command
 printed. Relay is an enhancement of the seam, never a hard dependency: nothing in
 this repository requires a pi-web session, and every packet is inspected by a
-read-only checker rather than by a dispatcher. A leg's transport, and the
+read-only checker rather than by a dispatcher. The degraded per-phase hand-off
+keeps the session for plan and implementation continuity; the review step still
+runs on a model distinct from the implementer's, at the author's tier or stronger
+(§Model routing, and [`ORCHESTRATE.md`](ORCHESTRATE.md)'s floor).
+A leg's transport, and the
 source that resolved it, are always on the receipt: the packet log gains one
 line naming the transport used (AC2/D10), the dispatch output carries it as a
 field, and `relay check`/`relay tiers` print `transport: <transport> (<source>)`
@@ -529,7 +536,7 @@ so reading it costs nothing and decides nothing about consent.
 | packet valid, charter a pointer, baton a position | `runner relay check <unit>` | exit 0, `verdict: PASS` |
 | handover within the ceiling | `runner relay budget <unit>` | exit 0, `measured` under `ceiling` |
 | each leg's dispatch reference | `runner relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
-| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block) |
+| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block), plus the `+ model-discipline:` advisory when both leg kinds resolve one model — the verdict never moves |
 | the transport a leg dispatches on, and why | `runner relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
 | obligations closed before handoff | `runner relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `runner relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |

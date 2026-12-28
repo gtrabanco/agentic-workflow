@@ -17,6 +17,8 @@ import {
   getProviderPresets,
   findProviderPreset,
   getRerankProfiles,
+  presetChainName,
+  resolvePresetEntry,
 } from "@gtrabanco/pi-core/config/presets";
 
 /** The fixture provider id the seam cases register under. */
@@ -342,6 +344,98 @@ test("seam: the provider registry is process-global and shared across module cop
     assert.ok(copy.findProviderPreset("acme-copy"), "a second module copy reads the same process-global registry");
     copy.clearProviderPresets();
     assert.equal(findProviderPreset("acme-copy"), undefined, "clearing through one copy clears the shared registry");
+  } finally {
+    clearProviderPresets();
+  }
+});
+
+// --- the provider-namespaced selection spelling (issue #1124 S2, S3) --------
+// A companion's profile name may carry its namespace prefix — the provider id
+// followed by a colon (`nan:balanced`, `qdiv0:unlimited`) — while the chain
+// entry it produces stays the ONE dot spelling `provider.profile`. The seam
+// strips the prefix when the selection entry arrives already namespaced, so
+// the chain name is never double-prefixed (`nan.nan:balanced`).
+
+test("namespace: presetChainName strips a provider prefix instead of double-prefixing", () => {
+  const preset = { provider: "acme", profiles: ["balanced"] } as never;
+  assert.equal(presetChainName(preset, "acme:balanced"), "acme.balanced");
+  assert.equal(presetChainName(preset, "balanced"), "acme.balanced");
+});
+
+test("namespace: resolvePresetEntry resolves a provider-prefixed profile name to its preset", () => {
+  registerProviderPreset({
+    provider: "acme",
+    profiles: ["balanced"],
+    defaultProfile: "balanced",
+    resolveProfile: () => FIXTURE_PROFILE as never,
+  });
+  try {
+    const namespaced = resolvePresetEntry("acme:balanced");
+    assert.ok(namespaced, "the namespaced name resolves");
+    assert.equal(namespaced?.preset.provider, "acme");
+    assert.equal(namespaced?.profile, "balanced");
+    assert.deepEqual(resolvePresetEntry("acme.balanced"), namespaced, "the dot and colon spellings resolve identically");
+  } finally {
+    clearProviderPresets();
+  }
+});
+
+test("namespace: a namespaced selection builds the single-dot chain entry, never the doubled spelling", () => {
+  registerProviderPreset({
+    provider: "acme",
+    profiles: ["balanced", "acme:balanced", "frugal"],
+    defaultProfile: "frugal",
+    resolveProfile: () => FIXTURE_PROFILE as never,
+  });
+  try {
+    // The catalog carries the namespaced spelling a companion ships; the entry
+    // the chain receives is the one-dot chain name `provider.profile`.
+    const config = mergeConfigs({}, { presetProfile: ["acme:balanced"], profiles: {} });
+    const order = effectiveProfileOrder(config, { providerAvailable: () => true });
+    assert.deepEqual(order, ["default", "acme.balanced"]);
+    assert.ok(!order.includes("acme.acme:balanced"), "the chain name is not double-prefixed");
+  } finally {
+    clearProviderPresets();
+  }
+});
+
+test("namespace: a shipped catalog of namespaced ids resolves its one-dot chain entry to the provider's ladder", () => {
+  registerProviderPreset({
+    provider: "acme",
+    profiles: ["acme:balanced", "acme:frugal"],
+    defaultProfile: "acme:frugal",
+    resolveProfile: (input: { profile?: string }) => ({
+      default: { model: ["acme/big"], thinking: "inherit" },
+      commands: { "audit-pr": { model: [input.profile === "balanced" ? "acme/big" : "acme/small"], thinking: "high" } },
+    }) as never,
+  });
+  try {
+    const entry = resolvePresetEntry("acme.balanced");
+    assert.ok(entry, "the chain entry the seam builds resolves back to its preset");
+    assert.equal(entry?.preset.provider, "acme");
+    assert.equal(entry?.profile, "balanced", "the resolver receives the prefixless catalog member, never the namespaced id");
+    const config = mergeConfigs({ presetProfile: ["acme:balanced"] }, {});
+    const order = effectiveProfileOrder(config, { providerAvailable: () => true });
+    assert.deepEqual(order, ["default", "acme.balanced"]);
+    const candidates = resolveProfileChain(config, "audit-pr", { providerAvailable: () => true });
+    assert.equal(candidates[0]?.profile, "acme.balanced");
+    assert.deepEqual(candidates[0]?.route.model, ["acme/big"], "the namespaced selection reaches its own ladder through the seam");
+  } finally {
+    clearProviderPresets();
+  }
+});
+
+test("namespace: an unknown selection falls back to the preset's default entry (pin of the documented legacy behavior)", () => {
+  registerProviderPreset({
+    provider: "acme",
+    profiles: ["balanced", "frugal"],
+    defaultProfile: "frugal",
+    resolveProfile: () => FIXTURE_PROFILE as never,
+  });
+  try {
+    const config = mergeConfigs({}, { presetProfile: ["acme:does-not-exist"], profiles: {} });
+    const order = effectiveProfileOrder(config, { providerAvailable: () => true });
+    assert.deepEqual(order, ["default", "acme.frugal"], "a typo must not silently drop the provider from the chain");
   } finally {
     clearProviderPresets();
   }

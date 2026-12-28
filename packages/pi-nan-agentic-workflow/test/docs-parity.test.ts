@@ -79,12 +79,18 @@ test("parity: the README's ladder header names the five postures in the preset's
     .split(" | ")
     .slice(3)
     .map((cell) => cell.replace(/\|\s*$/u, "").replace(/\*\*/gu, "").trim().toLowerCase());
-  assert.deepEqual(names, ["max", "quality", "balanced (default)", "economy", "no-credits"]);
-  assert.deepEqual([...PROFILES], ["max", "quality", "balanced", "economy", "no-credits-continue-working"]);
+  assert.deepEqual(names, ["nan:max", "nan:quality", "nan:balanced (default)", "nan:economy", "nan:no-credits"]);
+  assert.deepEqual([...PROFILES], [
+    "nan:max",
+    "nan:quality",
+    "nan:balanced",
+    "nan:economy",
+    "nan:no-credits-continue-working",
+  ]);
 });
 
 test("parity: the README states the default posture the preset resolves", () => {
   const doc = readme();
-  assert.match(doc, /`balanced` is the default posture/iu, "the README names balanced as the default");
-  assert.match(doc, /`max`/u, "and documents the max posture");
+  assert.match(doc, /`nan:balanced` is the default posture/iu, "the README names nan:balanced as the default");
+  assert.match(doc, /`nan:max`/u, "and documents the nan:max posture");
 });

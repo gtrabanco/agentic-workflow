@@ -1,6 +1,0 @@
-## 2026-12-27T16:48:05Z — fix/1132-retention-eligibility-predicate — narrative
-- **Commits:** 15 (`cdb78a48…4be78655`)
-- **Files:** 19 files
-- **Summary:** Relay close-out session for fix/1132-retention-eligibility-predicate: continued the relay chain (legs 3-6 across successor sessions). Leg 3 fixed the partial-sweep refusal line (archived=<n> · refused=<m> with first reason) red-first 84b24fbbb / green 23f47400c, closed OB3; legs 4-6 in successor sessions executed P4 docs currency with gate repairs, P5 build+parity, a VERIFIED fresh-context final review (receipt b66d814f5), pushed the branch (pre-push gate PASS 20/20) and opened PR #1135 with Closes #1132. Relay State: Complete; baton final at legs 6, review passed attempt 1.
-- **Decisions:** Repair route for #1132: two typed non-candidate states (no-trail, carrier-incomplete) in RETENTION_STATES rather than projection-time filtering; skip-and-continue semantics unchanged. P3 wording rule: archived=... refused=... (first reason: <code>) once anything was archived, the nothing-moved wording only when archived.length === 0. Gate repair used the changeset release-intent route (.changeset/1132-...) since the branch ships one train.
-- **Next:** Human merge of PR #1135 (forge-verified OPEN, not merged). No relay leg remains; PR merge closes #1132.

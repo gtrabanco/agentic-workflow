@@ -1,0 +1,191 @@
+// src/phase-batching.ts
+// The qdiv0 preset's phase-batching policy (issue #1124 S8; the mirror of the
+// nan companion's #632 policy).
+//
+// Two halves, both data-first. The **capability record** states, per routed
+// model, the three facts the policy needs — and they arrive as generated data,
+// never as a transcription (`scripts/derive-model-facts.ts` writes
+// `src/model-capabilities.generated.ts` from `pi-qdiv0-unlimited`'s
+// exported `QDIV0_MODEL_FACTS`, and `test/model-facts.test.ts` pins the pair):
+//
+//   context_window           ← the provider's `contextWindow`
+//   tool_harness             ← its `toolCalling`: `openai-tools` is the OpenAI
+//                              `tools` harness the executor path drives, `xml`
+//                              is not, and a model that states neither says
+//                              `unmeasured`
+//   cache_posture            ← its `cacheMode` crossed with this repository's
+//                              credit pair: an automatic cache at a cheaper
+//                              cached rate is `discounted`, opt-in or
+//                              unsupported caching bills the input rate
+//                              (`flat`), and a model that states nothing says
+//                              no economics (`unmeasured`)
+//   max_phases_per_context   ← the declared thresholds below, applied to those
+//                              two facts: policy, computed here, never recorded
+//                              in the generated artifact
+//
+// The **policy** turns an eligible unit plus that record into the published
+// `phase-batching@1` document (owner: `@gtrabanco/agentic-workflow-schema`).
+// It ships OFF: with the key off it answers `one-phase-per-turn` / `config-off`
+// without inspecting anything. Everything it cannot read fails closed on the
+// same posture, and says which fact was missing.
+
+import {
+  PHASE_BATCHING_CONTRACT_ID,
+  PHASE_BATCHING_MAX_PHASES,
+  PHASE_BATCHING_SCHEMA,
+  PHASE_BATCHING_VERSION,
+} from "@gtrabanco/agentic-workflow-schema";
+import type {
+  ModelPhaseCapability,
+  PhaseBatchingDegradation,
+  PhaseBatchingEligibility,
+  PhaseBatchingReason,
+  PhaseBatchingRecommendation,
+} from "@gtrabanco/agentic-workflow-schema";
+
+import { MODEL_CAPABILITY_FACTS } from "./model-capabilities.generated.js";
+import { PROVIDER } from "./preset.js";
+
+/**
+ * The preset's declared thresholds. They are policy, not provider data: the
+ * window bounds come from the fleet itself (pinned by the sibling parity
+ * suite), and the phase counts are this preset's posture — revisable by the
+ * tier-cost corpus (#631).
+ *
+ * `largeContextWindow` is a **band floor**: a window of at least one million
+ * tokens holds four phases. It is the fleet's largest window rounded down to a
+ * whole million (`1_048_576` → `1_000_000`), which is why a model at exactly
+ * `1_000_000` still reaches the top count.
+ */
+export const QDIV0_PHASE_THRESHOLDS = Object.freeze({
+  /** The window at or above which one context holds the most phases, in tokens. */
+  largeContextWindow: 1_000_000,
+  /** The fleet's smallest recorded context window, in tokens. */
+  smallContextWindow: 65_536,
+  /** Phases one context holds on the executor harness and the largest window. */
+  phasesOnLargeWindow: PHASE_BATCHING_MAX_PHASES,
+  /** …and on the smaller window, which reaches half as far. */
+  phasesOnSmallWindow: 2,
+  /** A model without the documented executor harness batches nothing. */
+  phasesWithoutHarness: 1,
+});
+
+/** The phases a record's two facts earn, by the declared thresholds. */
+function phasesFor(facts: { tool_harness: string; context_window: number }): number {
+  if (facts.tool_harness !== "native") return QDIV0_PHASE_THRESHOLDS.phasesWithoutHarness;
+  return facts.context_window >= QDIV0_PHASE_THRESHOLDS.largeContextWindow
+    ? QDIV0_PHASE_THRESHOLDS.phasesOnLargeWindow
+    : QDIV0_PHASE_THRESHOLDS.phasesOnSmallWindow;
+}
+
+/** The capability record: one frozen entry per billed model, made of the
+ *  generated artifact's three facts plus this preset's phase count. */
+export const QDIV0_MODEL_CAPABILITIES: Readonly<Record<string, ModelPhaseCapability>> = Object.freeze(
+  Object.fromEntries(
+    Object.entries(MODEL_CAPABILITY_FACTS).map(([slug, facts]) => [
+      slug,
+      Object.freeze({
+        context_window: facts.context_window,
+        tool_harness: facts.tool_harness,
+        cache_posture: facts.cache_posture,
+        max_phases_per_context: phasesFor(facts),
+      }),
+    ]),
+  ),
+);
+
+/** The model refs this preset routes; `provider/modelId`, exactly as stored. */
+const REF_PREFIX = `${PROVIDER}/`;
+
+/**
+ * The record for one routed model reference, or `undefined` when this preset
+ * has none. A bare model id is not a reference — the router stores
+ * `provider/modelId`, so a lookup that cannot name the provider names nothing.
+ */
+export function capabilityFor(model: string): ModelPhaseCapability | undefined {
+  if (!model.startsWith(REF_PREFIX)) return undefined;
+  const id = model.slice(REF_PREFIX.length);
+  return Object.hasOwn(QDIV0_MODEL_CAPABILITIES, id) ? QDIV0_MODEL_CAPABILITIES[id] : undefined;
+}
+
+/** A malformed reference is a caller error, never a recommendation. The
+ *  reference is `qdiv0/<model-id>`, and the model id itself carries `/`
+ *  (`unlimited:z.ai/glm-5.3-flash`), so the shape check is the provider prefix. */
+function assertModelRef(model: unknown): asserts model is string {
+  if (typeof model !== "string" || !model.startsWith(REF_PREFIX) || model.length === REF_PREFIX.length) {
+    throw new TypeError(`phase-batching: model must be a \`${PROVIDER}/<model-id>\` reference, got ${JSON.stringify(model)}`);
+  }
+}
+
+export interface PhaseBatchingInput {
+  /** The routed model reference (`provider/modelId`). */
+  readonly model: string;
+  readonly eligibility: PhaseBatchingEligibility;
+  /** The resolved `phaseBatching.enabled` switch; absent/false is the shipped OFF. */
+  readonly enabled: boolean;
+}
+
+export interface PhaseBatchingDecisionInput extends PhaseBatchingInput {
+  readonly capability: ModelPhaseCapability;
+}
+
+function documentOf(
+  input: { model: string; eligibility: PhaseBatchingEligibility },
+  capability: ModelPhaseCapability | null,
+  reason: PhaseBatchingReason,
+  phases: number,
+  degradations: readonly PhaseBatchingDegradation[] = [],
+): PhaseBatchingRecommendation {
+  return {
+    contract: PHASE_BATCHING_CONTRACT_ID,
+    version: PHASE_BATCHING_VERSION,
+    schema: PHASE_BATCHING_SCHEMA,
+    decision: phases > 1 ? "batched-phases" : "one-phase-per-turn",
+    phases_per_context: phases,
+    reason,
+    model: input.model,
+    capability,
+    eligibility: input.eligibility,
+    degradations,
+  };
+}
+
+/**
+ * Decide from a known record. The gate order is the published reason order and
+ * never changes: the shipped switch, the unit's eligibility, the model's
+ * harness, the model's cache economics, and finally how much of the unit is
+ * left.
+ */
+export function decidePhaseBatching(input: PhaseBatchingDecisionInput): PhaseBatchingRecommendation {
+  assertModelRef(input.model);
+  const { eligibility, capability } = input;
+  const decline = (reason: PhaseBatchingReason, degradations: readonly PhaseBatchingDegradation[] = []) =>
+    documentOf(input, capability, reason, 1, degradations);
+
+  if (!input.enabled) return documentOf(input, null, "config-off", 1);
+  if (eligibility.risk_tier === "high") return decline("risk-tier-high");
+  if (eligibility.size_tier === "large") return decline("size-tier-large");
+  if (eligibility.relay_in_flow) return decline("relay-in-flow");
+  if (capability.tool_harness === "xml") return decline("tool-harness-xml");
+  if (capability.tool_harness === "unmeasured") return decline("tool-harness-unmeasured", ["unmeasured-capability"]);
+  if (capability.cache_posture === "unmeasured") {
+    return decline("cache-posture-unmeasured", ["unmeasured-capability"]);
+  }
+  if (capability.cache_posture === "flat") return decline("cache-posture-flat");
+  if (eligibility.phases_remaining < 2) return decline("single-phase");
+
+  const phases = Math.min(capability.max_phases_per_context, eligibility.phases_remaining, PHASE_BATCHING_MAX_PHASES);
+  return phases > 1 ? documentOf(input, capability, "phases-batched", phases) : decline("single-phase");
+}
+
+/**
+ * The full policy: validate the reference, honor the switch without inspecting
+ * anything, resolve the record, and fail closed when there is none.
+ */
+export function recommendPhaseBatching(input: PhaseBatchingInput): PhaseBatchingRecommendation {
+  assertModelRef(input.model);
+  if (!input.enabled) return documentOf(input, null, "config-off", 1);
+  const capability = capabilityFor(input.model);
+  if (!capability) return documentOf(input, null, "model-unknown", 1, ["unknown-model"]);
+  return decidePhaseBatching({ ...input, capability });
+}

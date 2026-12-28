@@ -14,10 +14,10 @@ built-in-not-editable rule), and the ladders below apply.
 
 **Flexible, but opinionated by default.** Every choice on this page is a config
 key you can override. With nothing configured, the preset routes everything
-through the **`balanced`** posture: the measured implementer, the owner's
+through the **`nan:balanced`** posture: the measured implementer, the owner's
 planner and an independent reviewer, with every chain falling back to the
-no-counter models. `economy`, `quality` and `max` trade that balance for
-cheaper or stronger rungs, and `max` is the one that ignores cost entirely. If
+no-counter models. `nan:economy`, `nan:quality` and `nan:max` trade that balance for
+cheaper or stronger rungs, and `nan:max` is the one that ignores cost entirely. If
 you want something else, say so once in config — the nearest instruction wins,
 and nothing in the preset fights you.
 One distinction worth reading before you pick: the models are not all processed
@@ -42,25 +42,27 @@ model quality cost me?". Select one (or a fallback list) with the generic
 `presetProfile` config key, which the main package documents:
 
 ```json
-{ "presetProfile": "balanced" }
+{ "presetProfile": "nan:balanced" }
 ```
 
-**`balanced` is the default posture** (owner decision 2026-12-12, replacing
-`economy`): no `presetProfile` selection resolves it.
+**`nan:balanced` is the default posture** (owner decision 2026-12-12, replacing
+`nan:economy`): no `presetProfile` selection resolves it.
 
 An **ordered array** is the interesting one: first entry = most preferred. When
 a profile's route is unusable, the next entry is probed — so a list rides down
 the catalog as capacity runs out:
 
 ```json
-{ "presetProfile": ["quality", "balanced", "economy", "no-credits-continue-working"] }
+{ "presetProfile": ["nan:quality", "nan:balanced", "nan:economy", "nan:no-credits-continue-working"] }
 ```
 
-- Profile names are `max`, `quality`, `balanced`, `economy`,
-  `no-credits-continue-working`; the bare chain entry `nan` always resolves
-  the preset's default (`balanced`), and each named entry travels as
+- Profile names are `nan:max`, `nan:quality`, `nan:balanced`, `nan:economy`,
+  `nan:no-credits-continue-working` — every companion profile carries its
+  provider namespace (issue #1124), so both companion packages install together
+  without a name collision; the bare chain entry `nan` always resolves
+  the preset's default (`nan:balanced`), and each named entry travels as
   `nan.<profile>` in the chain.
-- **`max` is cost-no-object**: it executes on `kimi-k3.1-pro` (the best
+- **`nan:max` is cost-no-object**: it executes on `kimi-k3.1-pro` (the best
   independently measured agentic coder in the fleet), with `glm5.4` second and
   `claude-opus-5-5` the third execution rung. Opus's cache is opt-in and never
   engages on this route, so it bills the input rate on every re-read — and the
@@ -72,7 +74,7 @@ the catalog as capacity runs out:
   the default posture is used — a typo never silently drops NaN out of the
   chain.
 - **Your own profiles win.** Declare a profile under the same chain name in
-  `profiles` (e.g. `"nan.economy"`) and your definition replaces the preset's
+  `profiles` (e.g. `"nan:economy"`) and your definition replaces the preset's
   entirely; add it to `profileOrder` and it takes precedence like any user
   profile (feature 63). Want a hand-tuned ladder? It composes.
 - `tierRouting` still applies (see below): it is the opt-out for the
@@ -527,7 +529,7 @@ chain (the `default` profile and anything not shadowed).
 ```json
 {
   "profiles": {
-    "nan.quality": {
+    "nan:quality": {
       "default": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "minimal" },
       "commands": {
         "audit-pr": { "model": ["nan/glm5.3", "nan/deepseek-v4-flash"], "thinking": "high" },
@@ -546,7 +548,7 @@ chain (the `default` profile and anything not shadowed).
         "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     },
-    "nan.balanced": {
+    "nan:balanced": {
       "default": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash"], "thinking": "minimal" },
       "commands": {
         "audit-pr": { "model": ["nan/glm5.3-flash"], "thinking": "high" },
@@ -565,7 +567,7 @@ chain (the `default` profile and anything not shadowed).
         "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     },
-    "nan.economy": {
+    "nan:economy": {
       "default": { "model": ["nan/deepseek-v4-flash", "nan/glm5.3-flash", "nan/qwen4-35b-a3b"], "thinking": "minimal" },
       "commands": {
         "audit-pr": { "model": ["nan/glm5.3-flash", "nan/deepseek-v4-flash"], "thinking": "high" },
@@ -584,7 +586,7 @@ chain (the `default` profile and anything not shadowed).
         "workflow-status": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" }
       }
     },
-    "nan.no-credits-continue-working": {
+    "nan:no-credits-continue-working": {
       "default": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "off" },
       "commands": {
         "audit-pr": { "model": ["nan/qwen4-35b-a3b", "nan/qwen3.6", "nan/gemma4"], "thinking": "high" },
@@ -624,7 +626,7 @@ boundaries to know:
   `audit-verdict`, `planning`) resolves the row of the command its class names
   — `review-change`, `audit-pr`, `unit-lane` respectively — not a posture-wide
   fallback, and those rows still carry rungs outside the zero-credit EU chain
-  on every posture that spends (for example `mimo-v2.6-flash` on `balanced`'s
+  on every posture that spends (for example `mimo-v2.6-flash` on `nan:balanced`'s
   `audit-verdict` and `planning` rows) — so spawned review and planning are
   not EU-only there. That route is not reachable by either knob above. If
   EU-only spawned planning matters for you, it is a real gap: say so and it
@@ -641,7 +643,7 @@ probes down the chain and the first usable rung serves the command; profiles
 differ in how eagerly they spend credits and in how far a judgment rung is
 allowed to stretch.
 
-| Task | Skills | Thinking | Max | Quality | Balanced (default) | Economy | No-credits |
+| Task | Skills | Thinking | nan:max | nan:quality | nan:balanced (default) | nan:economy | nan:no-credits |
 |---|---|---|---|---|---|---|---|
 | **Merge gate** | `audit-pr` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
 | **Product audit** | `product-audit` | high | 1. **kimi-k3.1-pro** → 2. **glm5.4** → 3. **claude-opus-5-5** → 4. **qwen4-35b-a3b** | 1. **glm5.4** → 2. **kimi-k3.1-pro** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **qwen4-35b-a3b** | 1. **glm5.3-flash** → 2. **mimo-v2.6-flash** → 3. **deepseek-v4-flash** → 4. **qwen4-35b-a3b** | 1. **qwen4-35b-a3b** → 2. **qwen3.6** → 3. **gemma4** |
@@ -676,7 +678,7 @@ Three rules bound the table, and `test/tier-routing.test.ts` pins each one:
    `max` executes on `kimi-k3.1-pro` (Moonshot) and plans and reviews on GLM
    (opus is the *last* rung of a review chain, reachable only when the author
    was not Anthropic); `quality` executes on DeepSeek and plans/reviews on GLM;
-   `balanced` and `economy` execute on DeepSeek and plan and review on the GLM
+   `nan:balanced` and `nan:economy` execute on DeepSeek and plan and review on the GLM
    flash — a **declared exception**: `same-family: review kept glm5.3-flash —
    cross-family candidates are weaker-than-executor; weaker-review rejected at
    the default posture`, because the only cross-family alternatives are
@@ -696,7 +698,7 @@ Three rules bound the table, and `test/tier-routing.test.ts` pins each one:
   cache hit in our December traffic); MIT-licensed, NaN-hosted GPUs. The
   2026-12-15 fixture then measured it on both legs — the best audit of the
   experiment and the full lane in 195 messages with the economy rule (287
-  without) — which is why it leads every `balanced`/`economy` reviewer and
+  without) — which is why it leads every `nan:balanced`/`nan:economy` reviewer and
   planner row, economy's merge gate included.
 - `deepseek-v4-flash` is the measured **implementer**: 0.79 blended cr/1M at a
   96.4% cache hit over 891 December requests, against `glm5.3-flash`'s 1.97 at
@@ -705,7 +707,7 @@ Three rules bound the table, and `test/tier-routing.test.ts` pins each one:
   legs live. The 1214 snapshot behind the same id (portal title: `DeepSeek
   V4-Flash (4.1-1214 version)`) then passed the 2026-12-15 executor fixture
   fully — halt respected, no self-authorization, 39 messages, cache engaged —
-  which is why it heads `balanced`, `economy` and `quality`'s execution rows.
+  which is why it heads `nan:balanced`, `nan:economy` and `nan:quality`'s execution rows.
 - `kimi-k3.1-pro` posts the strongest *independently measured* agentic coding
   numbers in the fleet (67% Terminal-Bench 4.0 per Artificial Analysis;
   GDPval-AA 1,846 Elo, third overall) — which is why it heads `max`'s execution
@@ -837,7 +839,7 @@ the guarantee that it stays true rather than the only place it holds:
   publishes the same row, so the opt-out changes nothing for them.
 - **Everything else runs its profile's ladder verbatim** — judgment slots
   (`audit-pr`, `product-audit`, `review-change`, `unit-lane`) and executor
-  phases included. `balanced` (the default) executes on the measured
+  phases included. `nan:balanced` (the default) executes on the measured
   `deepseek-v4-flash` blend and plans on `glm5.3-flash`.
 - **Spawned tasks follow the row their class names.** `review-axis` resolves
   the review row, `audit-verdict` the merge gate, `planning` the product
@@ -870,7 +872,7 @@ this preset has no such entry, so `relay check` answers
 perfectly healthy install.
 
 **`/nan-command-routes` closes that gap with consent.** The command plans the
-two routes from the **selected posture's ladder** (balanced by default; an
+two routes from the **selected posture's ladder** (nan:balanced by default; an
 ordered `presetProfile` uses its first entry), shows the plan, and writes only
 after you confirm:
 

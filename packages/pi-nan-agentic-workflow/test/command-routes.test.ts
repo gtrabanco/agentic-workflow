@@ -54,9 +54,9 @@ test("plan: an empty project gains both routes from the balanced default", () =>
       assert.deepEqual(fill.keys, ["model", "thinking"], `${fill.command}: both keys are absent`);
     }
     const cheap = plan.fills.find((fill) => fill.command === "execute-phase");
-    assert.deepEqual(cheap?.route.model, PROFILE_LADDERS.balanced.commands["execute-phase"].model);
+    assert.deepEqual(cheap?.route.model, PROFILE_LADDERS["nan:balanced"].commands["execute-phase"].model);
     const strong = plan.fills.find((fill) => fill.command === "review-change");
-    assert.deepEqual(strong?.route.model, PROFILE_LADDERS.balanced.commands["review-change"].model);
+    assert.deepEqual(strong?.route.model, PROFILE_LADDERS["nan:balanced"].commands["review-change"].model);
   } finally {
     f.cleanup();
   }
@@ -69,8 +69,8 @@ test("apply: writes the plan, and a second plan has nothing left to fill", () =>
     assert.equal(receipt.written, true);
     assert.equal(receipt.backup, null, "a file that did not exist needs no backup");
     const written = JSON.parse(readFileSync(projectPath(f.cwd), "utf8"));
-    assert.deepEqual(written.commands["execute-phase"].model, PROFILE_LADDERS.balanced.commands["execute-phase"].model);
-    assert.deepEqual(written.commands["review-change"].model, PROFILE_LADDERS.balanced.commands["review-change"].model);
+    assert.deepEqual(written.commands["execute-phase"].model, PROFILE_LADDERS["nan:balanced"].commands["execute-phase"].model);
+    assert.deepEqual(written.commands["review-change"].model, PROFILE_LADDERS["nan:balanced"].commands["review-change"].model);
     const again = planCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     assert.deepEqual(again.fills, [], "idempotent: every key is present after the first write");
   } finally {
@@ -96,7 +96,7 @@ test("precedence: a user-written key survives, per key, and its sibling still fi
     );
     const written = JSON.parse(readFileSync(projectPath(f.cwd), "utf8"));
     assert.equal(written.commands["execute-phase"].model, "nan/hy4", "the user value is never rewritten");
-    assert.deepEqual(written.commands["execute-phase"].thinking, PROFILE_LADDERS.balanced.commands["execute-phase"].thinking);
+    assert.deepEqual(written.commands["execute-phase"].thinking, PROFILE_LADDERS["nan:balanced"].commands["execute-phase"].thinking);
   } finally {
     f.cleanup();
   }
@@ -124,16 +124,16 @@ test("the selected posture decides the rungs, including an ordered selection's f
       cwd: f.cwd,
       agentDir: f.agentDir,
       projectTrusted: true,
-      profile: "balanced",
+      profile: "nan:balanced",
     });
-    assert.equal((balanced.fills[0]?.route.model as string[])[0], (PROFILE_LADDERS.balanced.commands["execute-phase"].model as string[])[0]);
+    assert.equal((balanced.fills[0]?.route.model as string[])[0], (PROFILE_LADDERS["nan:balanced"].commands["execute-phase"].model as string[])[0]);
     const ordered = planCommandRouteMaterialization({
       cwd: f.cwd,
       agentDir: f.agentDir,
       projectTrusted: true,
-      profile: ["quality", "economy"],
+      profile: ["nan:quality", "nan:economy"],
     });
-    assert.deepEqual(ordered.fills[0].route.model, PROFILE_LADDERS.quality.commands["execute-phase"].model);
+    assert.deepEqual(ordered.fills[0].route.model, PROFILE_LADDERS["nan:quality"].commands["execute-phase"].model);
   } finally {
     f.cleanup();
   }
@@ -201,7 +201,7 @@ test("handler: a decline writes nothing; a confirmation writes and reports the r
     assert.ok(declinedUi.lines.some((line) => /nothing was written/iu.test(line)), "the decline is reported");
 
     const acceptedUi = ui();
-    const written = createCommandRoutesHandler({ agentDir: f.agentDir, loadConfig: () => loaded({ presetProfile: "balanced" }) });
+    const written = createCommandRoutesHandler({ agentDir: f.agentDir, loadConfig: () => loaded({ presetProfile: "nan:balanced" }) });
     await written("", { cwd: f.cwd, isProjectTrusted: () => true, ui: acceptedUi });
     assert.equal(existsSync(projectPath(f.cwd)), true, "the accepted confirmation writes");
     assert.ok(acceptedUi.lines.some((line) => /wrote/iu.test(line)), "the receipt is reported");
@@ -257,12 +257,12 @@ test("relay: after the materialization the crate's resolver answers both tiers",
     applyCommandRouteMaterialization({ cwd: f.cwd, agentDir: f.agentDir, projectTrusted: true });
     const projectText = readFileSync(projectPath(f.cwd), "utf8");
     const cheap = resolveTierReference({ tier: "cheap", projectText });
-    assert.equal(cheap.model, (PROFILE_LADDERS.balanced.commands["execute-phase"].model as string[])[0]);
+    assert.equal(cheap.model, (PROFILE_LADDERS["nan:balanced"].commands["execute-phase"].model as string[])[0]);
     assert.equal(cheap.source, "commands.execute-phase");
     const strong = resolveTierReference({ tier: "strong", projectText });
-    assert.equal(strong.model, (PROFILE_LADDERS.balanced.commands["review-change"].model as string[])[0]);
+    assert.equal(strong.model, (PROFILE_LADDERS["nan:balanced"].commands["review-change"].model as string[])[0]);
     assert.equal(strong.source, "commands.review-change");
-    assert.equal(strong.thinking, PROFILE_LADDERS.balanced.commands["review-change"].thinking, "the ladder's thinking level travels");
+    assert.equal(strong.thinking, PROFILE_LADDERS["nan:balanced"].commands["review-change"].thinking, "the ladder's thinking level travels");
   } finally {
     f.cleanup();
   }

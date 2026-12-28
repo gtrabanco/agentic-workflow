@@ -6,8 +6,12 @@
 
 ## Packages
 
-Thirteen members: five source packages and eight optional platform binary packages.
-Unit 1109 added the fifth source package — the **host-neutral core**
+Fourteen members: six source packages and eight optional platform binary packages.
+Issue #1124 added the sixth source package — the **optional QDivZero companion
+preset** `@gtrabanco/pi-qdiv0-agentic-workflow` (the `qdiv0` provider profile,
+the model ladder, the capability record and the Clef 2 decision donation as
+data, registering into the pi package's provider-preset seam at load time).
+Unit 1109 added the fifth — the **host-neutral core**
 `@gtrabanco/pi-core` (routing, conductor, guards, config, stateflow, telemetry,
 the `capabilities@1` manifest and the donation seams), which
 `@gtrabanco/pi-agentic-workflow` now adapts over rather than carrying. Issue #388
@@ -88,9 +92,11 @@ from the registry and fails).
   publish). CI publishes on merge to `main` when the version differs from the
   registry — one consolidated workflow since 2026-10-28
   (`.github/workflows/publish.yml`; its jobs chain schema → crate → the pi
-  pair → the nan companion, issue #502; D-40-12); Trusted Publisher records
-  pin the workflow filename — the companion's fourth record needs its
-  one-time registration on npmjs.com before its first publish (then: E403). Releases
+  pair → the nan companion → the qdiv0 companion, issue #502 + #1124;
+  D-40-12); Trusted Publisher records pin the workflow filename — the nan
+  companion's fourth record and the qdiv0 companion's fifth record each need
+  their one-time registration on npmjs.com before the first publish (then:
+  E403). Releases
   are cut by dispatching `publish.yml` with `mode: cut` (`channel: stable` =
   train + publish, dist-tag `latest`; `channel: canary` = a FULL-train
   prerelease cut — every package carries the same canary version, pins
