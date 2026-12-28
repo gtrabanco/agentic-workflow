@@ -285,3 +285,30 @@ Environment notes for every leg:
   P6 can land the step (a class row cannot be green with the measured 287s on
   top of the 377s class). Question in status.md; no dispatch.
 
+### Leg 6 continued — the owner answered, P6 landed
+
+- Owner answer (2026-12-27): "1st judge / 2nd run with --skip-network" — the
+  full gate runs the coverage clamp, the pre-push `--skip-network` subset skips
+  it. Implemented as a `fullGateOnly` step flag (the offline skip covers
+  `step.network || step.fullGateOnly`); D8's `treeState: true, tests: false`
+  kept. `scripts/pre-push-budget.json` class rows unchanged; its
+  `measurement.note` records the 287s measurement.
+- Landed: `test-economy-diet` step + `parseCoverageLcov`/`mergeCoverageRuns` +
+  `DEPS` entry in `scripts/local-gate.ts`; pinned ids in
+  `tests/local-gate.test.ts` and `tests/release-workflows.test.ts`; the
+  `normative-surface-grammar` row cites the two P1 surfaces (prose-gate-inventory
+  PASS); the changeset declares `@gtrabanco/agentic-workflow` (fixed the 4
+  base-red local-gate cases — verdict 90/0).
+- Commits: `ce034fe05` (red-first, 83/7) → `3975ed82f` (impl) → `9256d6fb0`
+  (changeset) → `a8dd3fe5d` (unit-doc log/evidence). E28/E29 + P6 in the unit
+  doc; O6 `verified`.
+- Live step run: 3 surfaces — aw 69.32% under-floor, schema 100.00% ideal,
+  pi-core 93.84% ideal — `GATE REJECTION — coverage-under-floor`, exit 1
+  (expected until P7–P10); 855s under load 12. `--skip-network --only
+  test-economy-diet` → "nothing to run".
+- Finding for P9: `packages/pi-agentic-workflow` yields NO coverage row (its
+  records are `dist/` and `coverageRows` excludes every dist record); the D17
+  baseline value for pi does not reproduce through `--check`. Recorded in the
+  unit doc's known issues.
+- Next: leg 7 = P7 (pi-nan remediation + the dead-module consumer sweep).
+

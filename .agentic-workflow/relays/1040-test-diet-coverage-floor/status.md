@@ -1,8 +1,55 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 5 → 6
-Phase: P6
+Legs: 6 → 7
+Phase: P7
+
+## Progress (leg 6 — P6 complete)
+
+- P6 landed: the `test-economy-diet` step in `scripts/local-gate.ts`
+  (`treeState: true`, `fullGateOnly: true`, `tests: false`, inserted before
+  `skill-context-budgets`), its `run` measuring each host package with `bun test
+  --coverage --coverage-reporter=lcov --parallel=<job cap> test/` (paths
+  normalized to repo-relative, merged via `parseCoverageLcov` /
+  `mergeCoverageRuns`) and calling `runner test-budget --check --coverage <tmp>
+  --cwd <root>`. `fullGateOnly` is a new step flag: the pre-push
+  `--skip-network` subset skips it (owner decision 2026-12-27 — "1st judge, 2nd
+  run with --skip-network"). `DEPS["test-economy-diet"] = [workspace-install,
+  schema-build]`. `tests/local-gate.test.ts` pinned ids + offline planned lists
+  and `tests/release-workflows.test.ts`'s ids list updated; the budget's note
+  records the measured wall (class rows unchanged — the step is off the push
+  path).
+- Also fixed in the same leg: the `prose-gate-inventory` fault P1 left (two
+  normative surfaces claimed by no inventory row → cited in the
+  `normative-surface-grammar` row, verdict PASS); the changeset now declares
+  `@gtrabanco/agentic-workflow` (the crate ships the clamp; that was the
+  pre-existing `version-parity-gate --content` failure making 4
+  `tests/local-gate.test.ts` cases red at base).
+- Commits: red-first `ce034fe05` (83 pass / 7 fail) → impl `3975ed82f` →
+  changeset `9256d6fb0` → unit-doc log/evidence `a8dd3fe5d`. E28/E29 + P6 lines
+  in the unit doc; O6 `verified`.
+- Checks: `tests/local-gate.test.ts` 90/0 · `tests/release-workflows.test.ts`
+  37/0 · `packages/agentic-workflow/test/prose-gate-inventory.test.ts` 22/0 ·
+  `version-parity-gate --content` PASS · `red-first` PASS 49 pairs / 0 findings ·
+  `runner prose-gate-inventory --repo .` PASS · `docs-generate --check` PASS ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint `430b44d1…` ·
+  `skill-context --documents` PASS 9 · `normative-drift` 24/0 (with
+  `--timeout=60000`; at bun's 5s default one spawn case times out under load).
+- Live step run (`bun scripts/local-gate.ts --only test-economy-diet --jobs 1`):
+  measured all four host packages, printed `TEST BUDGET COVERAGE — 3
+  surface(s)` (aw 69.32% under-floor · schema 100.00% ideal · pi-core 93.84%
+  ideal), `GATE REJECTION — coverage-under-floor`, exit 1 — expected: the tree
+  is not compliant until P7–P10. Step wall 855s under load 12 (287s at load ~5
+  on a quiet box). `--skip-network --only test-economy-diet` prints `nothing to
+  run — every selected step is skipped`.
+- **New finding for P9:** `packages/pi-agentic-workflow` gets NO coverage row
+  from the merged measurement — its suite executes the built `dist/` (one
+  record per `src/` module) and `coverageRows` excludes every `dist/` record,
+  so the receipt carries aw/schema/pi-core only. The D17 baseline row for pi
+  (74.94% over 76 `dist/` records) does not reproduce through `--check`; P9's
+  validator would find no surface for pi. Recorded in the unit doc's known
+  issues.
+
 
 Review: no review yet (the coherence-review leg runs last; its close-out half
 pushes the branch, opens the PR with `Closes #1040`, posts the `/review-change`
@@ -61,15 +108,11 @@ leg obeys:
   test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
   min expected; the touched + pinning suites above are green).
 
-## Remaining gaps to the goal (P6–P14)
+## Remaining gaps to the goal (P7–P14)
 
-- P6 gate wiring (D8): the offline step `test-economy-diet` (`runner test-budget
-  --check <lcov source>`) in `scripts/local-gate.ts`, the pinned ids list in
-  `tests/local-gate.test.ts` + the class row in `scripts/pre-push-budget.json` +
-  the measured wall in the same change. NOTE the `--check` CLI needs an lcov
-  source — P6 decides where it comes from (a `--coverage <lcov>` file a step
-  produces, or a measurement the step runs), and that wiring is its slice.
-- P7–P10 host remediation (pi-nan, schema, pi pilot, pi-core + aw)
+- P7–P10 host remediation (pi-nan, schema, pi pilot, pi-core + aw). P6's live
+  step run measures aw 69.32% under-floor, schema 100.00% ideal, pi-core 93.84%
+  ideal, and **pi-agentic-workflow no row at all** (see the P9 finding above).
 - P11 product-audit fuga-detector posture
 - P12 prod-distribution (template page, pin, normative-surfaces row already
   partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
@@ -134,9 +177,34 @@ leg obeys:
   `dist/` the other packages import).
 - CP: `scripts/` is exempt from the ladder AND from the coverage surfaces
   (`coverageRows` requires a `packages/<pkg>/src/` path).
-- Gate wiring (P6) updates `tests/local-gate.test.ts`'s pinned step-id list and
-  `scripts/pre-push-budget.json`'s class rows in the same commit; the measured
-  wall comes from a live run, never an estimate.
+- Gate wiring (P6) landed: the `test-economy-diet` step is `treeState: true`,
+  `fullGateOnly: true`, `tests: false`, inserted before
+  `skill-context-budgets`; the new `fullGateOnly` flag is what the pre-push
+  `--skip-network` subset stands down (owner decision 2026-12-27). Its `run`
+  measures each host package with `bun test --coverage --coverage-reporter=lcov
+  --parallel=<job cap> test/` and merges via `parseCoverageLcov` /
+  `mergeCoverageRuns` (repo-relative, hit sums), then spawns `runner test-budget
+  --check --coverage <tmp> --cwd <root>`. `scripts/pre-push-budget.json`'s class
+  rows are unchanged (the step is off the push path); its `measurement.note`
+  carries the wall.
+- `tests/local-gate.test.ts` pinned the step ids AND
+  `tests/release-workflows.test.ts` pins them again by regex over
+  `scripts/local-gate.ts` (4-space `id: "..."` lines): a new step id updates
+  BOTH lists. The offline planned-list expectations read
+  `STEPS.filter(!step.network && !step.fullGateOnly)` — a new full-gate-only step
+  must be excluded there too.
+- The changeset must declare every package whose files the PR changed: P5
+  changed `packages/agentic-workflow` with no changeset entry, which made
+  `version-parity-gate --content` red and 4 `tests/local-gate.test.ts` cases fail
+  at base. Leg 6 added `"@gtrabanco/agentic-workflow": minor` (commit
+  `9256d6fb0`) — the suite is 90/0 now.
+- The `--skip-network` planned-list message now says `skipping N offline step(s)`
+  (it covers both `network` and `fullGateOnly` steps).
+- `prose-gate-inventory` (`runner prose-gate-inventory --repo .`) fails when a
+  `normative-surfaces@1` id is claimed by no `GATE_INVENTORY.md` row: P1 added
+  two surfaces and skipped the `normative-surface-grammar` row's `surfaces`
+  column; leg 6 cited both there (verdict PASS). Run that command whenever
+  AGENTS.md's normative-surfaces block or `GATE_INVENTORY.md` moves.
 - Remediation phases (P7–P10) never weaken, delete or skip an assertion (IR3);
   deletion of dead code rides the consumer sweep's receipts (D10).
 - P12's distribution surfaces are proven in scratch (`mktemp -d`, network
@@ -165,4 +233,14 @@ leg obeys:
 - An existing `.pi/vehicle.env` arms the working-tree runner; source it (`. .pi/vehicle.env`)
   to use `$AGENTIC_WORKFLOW_RUNNER`; unit-doc ops take the slug first
   (`runner unit-doc 1040-test-diet-coverage-floor validate`).
+- `unit-doc <slug> provenance` WRITES the stamp with this checkout's
+  versions (5.0.3 / unit-doc@2) — never run it on the unit doc; it rewrites
+  the 5.1.0-canary stamp. Reverted with `git checkout` at leg 6.
+- `tests/local-gate.test.ts` at base: 85 pass / 4 fail — the 4 fail because
+  `version-parity-gate --content` refuses (crate ships changed content with no
+  changeset entry; pre-existing, also red at HEAD~1). **Fixed at leg 6** by the
+  changeset entry (`9256d6fb0`): the suite is 90/0.
+- `tests/bench-aot.test.ts` fails in this worktree (compiled bench binary
+  absent) and bails a `--skip-network` gate run at `root-suite`.
+- Host: 6 vCPU, load average ~5 during leg 6 measurements.
 - No blockers.
