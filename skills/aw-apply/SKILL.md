@@ -105,7 +105,10 @@ the workflow's own cheapest route, in order:
    evidence disqualifies the verdict, and a `standard` or `high` tier answer
    disqualifies it outright (fail closed upward). When it holds and the
    owner consents, execute the one-shot flow the same file defines and end
-   there — this skill's ledgers and review machinery do not run for it.
+   there — this skill's ledgers and review machinery do not run for it: the
+   ceremony the one-shot record itself pays (the distinct-model fused review,
+   the gate receipt, the closing comment) is owed by that flow, skipped only
+   where the flow skips it.
 2. **`local-minimal`** — one-shot disqualified (typically: the surface is
    consumed elsewhere, or the tier answered `standard`), but the change is
    still small and the owner ordered inline work. Continue with §Process,

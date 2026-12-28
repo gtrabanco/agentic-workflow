@@ -126,11 +126,14 @@ test("#441 one-shot carries its six conditions, the consent rule and the tier di
     "the computed tier outranks the one-shot route (fail closed upward)");
 });
 
-test("#441 a one-shot leaves no unit doc and pays no review pass", () => {
+test("#441 a one-shot leaves no unit doc; the record is the issue's dated closing comment", () => {
   const text = read(ISSUE_PROCESS);
   assert.match(text, /no unit doc/i, "the inline route states that it opens no unit doc");
-  assert.match(text, /no review pass|pays no review|no review/i, "the inline route pays no review pass");
   assert.match(text, /closing comment|dated comment/i, "the record is the issue's own dated comment, not a new receipt");
+  // Contract revision #1136: "pays no review pass" no longer holds — the one
+  // fused review pass runs on a model distinct from the implementer's. The
+  // corrected contract is pinned by the two #1136 tests below; the obsolete
+  // assertion is retired here, not weakened elsewhere.
 });
 
 test("#441 remove is measured: three named inputs, no measurement no removal, orphan only", () => {
@@ -333,6 +336,31 @@ test("#441-A1/A2 the tutorial index and the portable prompt enumerate the curren
   for (const verdict of TRIAGE_VERDICTS) {
     assert.ok(portable.includes(verdict), `docs/workflow/PORTABLE_PROMPT.md never names \`${verdict}\``);
   }
+});
+
+test("#1136 one-shot keeps plan, implement and review — never the implementer's own model for the review", () => {
+  const text = read(ISSUE_PROCESS);
+  // The corrected record replaces "pays no review pass": the ceremony shrinks,
+  // the review never disappears, and its judgment runs on a distinct model.
+  assert.ok(
+    !/pays (\*\*)?no review pass/.test(text),
+    "ISSUE_PROCESS.md still reads \"pays no review pass\" — ceremony reduction is not review elimination (issue #1136)",
+  );
+  assert.match(text, /plan, implementation and review |plan, implement(?:ation)? and review/i,
+    "the one-shot bullet keeps the plan/implement/review set the triage cannot collapse");
+  assert.match(text, /distinct (?:from|than) (?:the )?implement(?:er|ation)'?s? (?:own )?model|model distinct from the implement/i,
+    "the one-shot review runs on a model distinct from the implementer's");
+  assert.match(text, /author's tier or stronger|never weaker than the author/i,
+    "the review respects the review-authority rule (ORCHESTRATE.md)");
+});
+
+test("#1136 the one-shot record names both models beside the gate receipt", () => {
+  const text = read(ISSUE_PROCESS);
+  assert.match(
+    text,
+    /both\s+models|names \*\*both models\*\*|the models (?:used|named)/i,
+    "the one-shot closing comment records the implement model and the review model beside the gate receipt digest",
+  );
 });
 
 test("#441-A4 no live reference pins triage-issue's SKILL.md by line number", () => {

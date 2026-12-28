@@ -1,0 +1,6 @@
+## 2026-12-27T20:59:12Z — fix/1136-model-discipline — narrative
+- **Commits:** 9 (`bdc259e7…b9341f2c`)
+- **Files:** 23 files
+- **Summary:** Correction of the session fragment this branch's stop point superseded: the lane worked past it — P3 landed (8f9dbf86c docs currency: aw-apply clause, budgets re-pin, changeset 1136-one-shot-relay-model-discipline, ledger shape; 0dacfb24f + 93160b39 units projection regen; c1489f87a settled 1125's row after PR #1134 landed; 93a4c4562 SL-10 forge-citation strip from distributable prose). Core contract unchanged: model-distinctness floor (ORCHESTRATE home), corrected one-shot record (one fused review on a distinct model, both-models line), POLICY/RELAY/risk-tiers/templates citations, relay tiers/check '+ model-discipline:' advisory. Red-first holds (7217a2af8 red → 9e5ae8137 green; suites 26+6+27 green at that head; the SL-10 strip touched prose only).
+- **Next:** Before merge: run the full local gate on this worktree (unset the four AGENTIC_WORKFLOW_DOC_EMBEDDINGS_* vars for crate suites), review pack + close-out ladder, then push fix/1136-model-discipline (not pushed yet) and open the PR closing #1136.
+- **Supersedes:** 20261227T205529Z-fix-1136-model-discipline-narrative-local.md

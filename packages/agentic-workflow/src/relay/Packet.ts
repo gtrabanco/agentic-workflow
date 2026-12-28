@@ -364,16 +364,20 @@ function dispatchLineOf({
   catalogPath,
   globalText,
   projectText,
+  preRead = null,
 }: {
   baton: Baton | null;
   catalogPath?: string | null;
   globalText?: string | null;
   projectText?: string | null;
+  /** A catalog the caller already read (one read per `check`, never two). */
+  preRead?: unknown;
 }): string {
   if (baton === null || baton.state === null) return "none — no readable baton state";
   if (typeof catalogPath !== "string" || catalogPath === "") return "unresolved — the catalog path is absent";
-  let catalog: unknown;  try {
-    catalog = readManifest(catalogPath, "the catalog");
+  let catalog: unknown;
+  try {
+    catalog = preRead ?? readManifest(catalogPath, "the catalog");
   } catch (error) {
     if (error instanceof RelayUsageError) return `unresolved — ${error.message}`;
     throw error;
@@ -473,6 +477,30 @@ export function checkPacket({
   }
 
   const bytes = PACKET_DOCUMENTS.map((document) => documents[document] ?? "").join("\u0000");
+  // The model-discipline advisory (issue #1136): when the catalog maps both leg
+  // kinds and their resolved references share one model, the block prints the
+  // same advisory `relay tiers` prints — the reader composes the dispatch here.
+  // The catalog is read once and shared with the dispatch line below.
+  let advisories: string[] = [];
+  let sharedCatalog: unknown = null;
+  if (typeof catalogPath === "string" && catalogPath !== "") {
+    try {
+      sharedCatalog = readManifest(catalogPath, "the catalog");
+      const resolved: Record<string, LegReference> = {};
+      for (const kind of RELAY_LEG_KINDS) {
+        try {
+          resolved[kind] = legReferenceOf({ catalog: sharedCatalog, kind, globalText, projectText });
+        } catch {
+          // A route that resolves nothing is checked's `dispatch:` line's own
+          // business — the advisory speaks only where both references resolved.
+        }
+      }
+      advisories = modelDisciplineAdvisories(resolved);
+    } catch (error) {
+      if (!(error instanceof RelayUsageError)) throw error;
+      // An unreadable catalog is already the dispatch line's business.
+    }
+  }
   let transport: string[] | null = null;
   try {
     transport = transportLine(transportOf({ workspace, env }));
@@ -490,7 +518,8 @@ export function checkPacket({
     `state: ${baton?.state ?? "unreadable"}`,
     `legs: ${baton?.nextLeg ? `${baton.lastLeg} → ${baton.nextLeg}` : "-"}`,
     `phase: ${baton?.phase ?? "-"}`,
-    `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText })}`,
+    `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText, preRead: sharedCatalog })}`,
+    ...advisories,
     ...(transport ?? []),
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
   ];
@@ -583,6 +612,30 @@ function transportLine(resolved: ReturnType<typeof resolveTransport>): string[] 
     : [line, ...resolved.degradations.map((reason) => `transport-degraded: ${reason}`)];
 }
 
+/**
+ * The model-discipline advisory both blocks print (issue #1136): when the two
+ * leg kinds resolve the same model reference, the block names the floor beside
+ * the resolved references, so the conductor and the reviewer both read the
+ * distinctness fact where the dispatch is composed. Advisory-only (D3): the
+ * operator's explicit config is legitimate (the recorded-exception door), so
+ * the line never refuses, never moves the verdict, and names the route a
+ * reviewer reads.
+ */
+function modelDisciplineAdvisories(resolved: Record<string, LegReference>): string[] {
+  // Guard on the kinds the advisory's own message dereferences, never on a
+  // count: the vocabulary is frozen to exactly these two members, and a third
+  // member must not turn the advisory into the throw it may never be.
+  const execute = resolved.execute;
+  const review = resolved["coherence-review"];
+  if (execute === undefined || review === undefined) return [];
+  if (execute.model === review.model) {
+    return [
+      `+ model-discipline: the coherence-review leg resolves model ${review.model} — it must run on a model distinct from the execute leg's (the review-authority and model-distinctness floor, ORCHESTRATE.md); keep it only behind the owner's recorded exception, never silent`,
+    ];
+  }
+  return [];
+}
+
 /* --------------------------------------------------------------------- tiers */
 
 /**
@@ -644,6 +697,7 @@ export function tiersOf({
         (kind) =>
           `${kind}: tier ${resolved[kind].tier} · model ${resolved[kind].model} · thinking ${resolved[kind].thinking} · source ${resolved[kind].source}`,
       ),
+      ...modelDisciplineAdvisories(resolved),
       ...transport,
       `catalog: ${catalogLabel}`,
       "verdict: PASS",
