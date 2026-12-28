@@ -113,6 +113,22 @@
         "@earendil-works/pi-coding-agent": ">=1.1.0",
       },
     },
+    "packages/pi-qdiv0-agentic-workflow": {
+      "name": "@gtrabanco/pi-qdiv0-agentic-workflow",
+      "version": "5.0.3",
+      "dependencies": {
+        "@gtrabanco/agentic-workflow": "5.0.3",
+        "@gtrabanco/agentic-workflow-schema": "5.0.3",
+      },
+      "devDependencies": {
+        "@gtrabanco/pi-core": "5.0.3",
+        "@types/node": "26.6.12",
+        "pi-qdiv0-unlimited": "1.11.4",
+      },
+      "peerDependencies": {
+        "@earendil-works/pi-coding-agent": ">=1.1.0",
+      },
+    },
   },
   "overrides": {
     "undici": "8.12.4",
@@ -205,6 +221,8 @@
     "@gtrabanco/pi-nan-agentic-workflow": ["@gtrabanco/pi-nan-agentic-workflow@workspace:packages/pi-nan-agentic-workflow"],
 
     "@gtrabanco/pi-nan-provider": ["@gtrabanco/pi-nan-provider@1.10.9", "", { "peerDependencies": { "@earendil-works/pi-ai": "^1.4.0", "@earendil-works/pi-coding-agent": "^1.4.0" } }, "sha512-0h/UjXpEWqsJXoINXLWrYdBwkQJZ/k1WpdwN3HPV6FsDOnZBIC4r+MycLBoiWLnAtrSlPMRP5UqbT72E3q3ZWQ=="],
+
+    "@gtrabanco/pi-qdiv0-agentic-workflow": ["@gtrabanco/pi-qdiv0-agentic-workflow@workspace:packages/pi-qdiv0-agentic-workflow"],
 
     "@isaacs/nonrecursive-glob-match": ["@isaacs/nonrecursive-glob-match@1.1.0", "", {}, "sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw=="],
 
@@ -417,6 +435,8 @@
     "path-key": ["path-key@3.1.1", "", {}, "sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q=="],
 
     "pi-extensible-workflows": ["pi-extensible-workflows@6.4.0", "", { "dependencies": { "acorn": "^8.17.0", "minimatch": "^11.0.8" }, "peerDependencies": { "@earendil-works/pi-ai": "*", "@earendil-works/pi-coding-agent": ">=0.99.0", "@earendil-works/pi-tui": "*", "typebox": "*" } }, "sha512-OfGDB9ok5YhzjhERUqbrr2Tnm2P0eLucoUFrIdKtHk4T/bQlgy0ZDWt17eKOBJuD31nebkADcLVyMFEuTGF2fA=="],
+
+    "pi-qdiv0-unlimited": ["pi-qdiv0-unlimited@1.11.4", "", { "peerDependencies": { "@earendil-works/pi-ai": "^1.4.0", "@earendil-works/pi-coding-agent": "^1.4.0", "typebox": "*" } }, "sha512-9Zq5MkkM5wxDPohp5EkmAGn061QaejW3jluX+jsj4ZOT+86SQXwi0X3QpU82s18qmA422f/ufQ3f7wIZo5tO9g=="],
 
     "proper-lockfile": ["proper-lockfile@4.1.2", "", { "dependencies": { "graceful-fs": "^4.2.4", "retry": "^0.12.0", "signal-exit": "^3.0.2" } }, "sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA=="],
 

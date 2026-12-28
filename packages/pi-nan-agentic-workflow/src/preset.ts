@@ -43,10 +43,18 @@
 // and the snapshot says why.
 //
 // Default posture (owner decision, 2026-12-12): no `presetProfile` selection
-// resolves `balanced` — the mainstream posture — replacing the 2026-11-10
+// resolves `nan:balanced` — the mainstream posture — replacing the 2026-11-10
 // `economy` default. The configuration is flexible (any profile name, an
 // ordered fallback list, per-skill overrides, user-defined profiles shadowing
 // preset entries); without any of it, the shipped ladder is what runs.
+//
+// Issue #1124 S2: every profile name carries the provider namespace prefix —
+// `nan:max`, `nan:quality`, `nan:balanced`, `nan:economy`,
+// `nan:no-credits-continue-working` — so both companion presets can install
+// together without profile-name collisions. The bare spellings are gone (IR6):
+// `profileName()` still folds a bare catalog member onto its namespaced id (the
+// preset's own resolution entry point), and the bare `nan` chain entry keeps
+// resolving the default profile.
 
 import type { ModelChain, RecommendedProfile, RouteFile } from "@gtrabanco/pi-core/config/types";
 
@@ -58,15 +66,21 @@ const ref = (id: string) => `${PROVIDER}/${id}` as `${typeof PROVIDER}/${string}
 /**
  * The named cost postures the preset contributes (amendment 2, owner-approved
  * 2026-11-10; `max` added by feature #942). Route selection:
- * `presetProfile: "balanced"`, or an ordered array (`["quality", "economy"]` —
+ * `presetProfile: "nan:balanced"`, or an ordered array (`["nan:quality", "nan:economy"]` —
  * the chain demotes to the next entry when a route fails, e.g. as credits run
  * out). Ordered strongest → cheapest, which is also the README's column order.
  */
-export const PROFILES = ["max", "quality", "balanced", "economy", "no-credits-continue-working"] as const;
+export const PROFILES = [
+  "nan:max",
+  "nan:quality",
+  "nan:balanced",
+  "nan:economy",
+  "nan:no-credits-continue-working",
+] as const;
 export type ProfileName = (typeof PROFILES)[number];
 
-/** Absent selection → `balanced`: the mainstream posture (owner, 2026-12-12). */
-export const DEFAULT_PROFILE: ProfileName = "balanced";
+/** Absent selection → `nan:balanced`: the mainstream posture (owner, 2026-12-12). */
+export const DEFAULT_PROFILE: ProfileName = "nan:balanced";
 
 /**
  * Billing class per model (source: the provider's portal rates table and its
@@ -148,15 +162,15 @@ const ladder = (models: string[], thinking: LadderThinking): RouteFile => ({
  * with zero cache hits and was 402-killed at 22 messages by a user credit cap);
  * `quality` executes on the measured `deepseek-v4-flash` (the 1214 snapshot
  * passed the executor fixture fully) with `kimi-k3.1-pro` as the escape rung
- * and GLM 5.4 on judgment; `balanced`/`economy` pair the measured implementer
+ * and GLM 5.4 on judgment; `nan:balanced`/`nan:economy` pair the measured implementer
  * with a GLM planner and reviewer — `economy`'s merge gate leads the
  * smoke-validated `glm5.3-flash` with the independent Xiaomi reviewer right
- * behind it. `no-credits-continue-working` is the free chain on every row,
+ * behind it. `nan:no-credits-continue-working` is the free chain on every row,
  * because a credit rung 402s with the pool. `glm5.3` names no rung anywhere: its
  * successor is cheaper and its fast sibling covers the fast slots.
  */
 export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> = {
-  max: {
+  "nan:max": {
     // Cost-no-object: `kimi-k3.1-pro` executes (the strongest measured agentic
     // coder), GLM 5.4 plans and judges on price evidence, and the review rows
     // keep their three-family shape with opus only ever their last paid rung.
@@ -178,7 +192,7 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
     },
   },
-  quality: {
+  "nan:quality": {
     // The best *sustainable* posture (fix #1004): the measured executor
     // (`deepseek-v4-flash`, the 1214 snapshot behind the same id) heads
     // execution with `kimi-k3.1-pro` as the escape rung, GLM 5.4 plans and
@@ -202,7 +216,7 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
     },
   },
-  balanced: {
+  "nan:balanced": {
     // The default posture: the measured implementer, the owner's planner, an
     // independent reviewer, and hy4-flash as the identical-tariff capacity rung.
     // same-family: review kept glm5.3-flash — cross-family candidates are weaker-than-executor; weaker-review rejected at the default posture
@@ -229,7 +243,7 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
     },
   },
-  economy: {
+  "nan:economy": {
     // The cheapest sustainable posture (fix #1004 A3): the executor head stays
     // the measured `deepseek-v4-flash`, and every reviewer/planner row leads the
     // smoke-validated GLM flash (the best audit of the 2026-12-15 fixture) —
@@ -254,7 +268,7 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
       "workflow-status": ladder(["qwen4-35b-a3b", "qwen3.6", "gemma4"], "off"),
     },
   },
-  "no-credits-continue-working": {
+  "nan:no-credits-continue-working": {
     // One pure no-counter chain on every row: nothing here can 402.
     default: ladder(["qwen4-35b-a3b"], "off"),
     commands: {
@@ -282,7 +296,7 @@ export const PROFILE_LADDERS: Readonly<Record<ProfileName, RecommendedProfile>> 
  * byte-pin from amendment 1 now points at the data it always meant: the
  * balanced baseline, which is also the default).
  */
-export const PUBLISHED_LADDER: RecommendedProfile = PROFILE_LADDERS.balanced;
+export const PUBLISHED_LADDER: RecommendedProfile = PROFILE_LADDERS["nan:balanced"];
 
 /** Every command a profile publishes. */
 export const ROUTED_COMMANDS: readonly string[] = [
@@ -365,14 +379,41 @@ export function routingEnabledFor(skill: string, tierRouting: TierRoutingSetting
   return tr.enabled !== false;
 }
 
+/**
+ * The catalog id one profile name addresses (issue #1124 S2). A namespaced
+ * spelling resolves itself; a bare catalog member (`balanced`) folds onto its
+ * namespaced id (`nan:balanced`) so a caller holding the prefixless name keeps
+ * addressing the same posture; anything else is not a catalog member.
+ */
+export function profileName(name: string | undefined): ProfileName | undefined {
+  if (name === undefined) return undefined;
+  if ((PROFILES as readonly string[]).includes(name)) return name as ProfileName;
+  const prefixed = `${PROVIDER}:${name}`;
+  return (PROFILES as readonly string[]).includes(prefixed) ? (prefixed as ProfileName) : undefined;
+}
+
 /** The selected profile's name: a catalog member, else the default posture. */
 export function resolveProfileName(profile: string | undefined): ProfileName {
-  return (PROFILES as readonly string[]).includes(profile ?? "") ? (profile as ProfileName) : DEFAULT_PROFILE;
+  return profileName(profile) ?? DEFAULT_PROFILE;
 }
+
+/**
+ * The catalog ladder one selection addresses (issue #1124 S2). The selection
+ * arrives as the catalog member — never the compound chain name — so a chain
+ * name's profile segment (`nan.balanced` → `balanced`) or its namespaced
+ * spelling (`nan:balanced`) both reach the same ladder.
+ */
+function ladderFor(profile: string | undefined): RecommendedProfile {
+  const name = profileName(profile) ?? profileName(segment(profile)) ?? DEFAULT_PROFILE;
+  return PROFILE_LADDERS[name];
+}
+
+/** The profile segment of a compound chain name (`nan.balanced` → `balanced`). */
+const segment = (name: string | undefined): string | undefined => name?.split(".").at(-1);
 
 /** Derive one skill's route from the selected profile + tier policy (pure). */
 export function deriveCommandRoute(skill: string, opts: TierRoutingOptions = {}): RouteFile {
-  const profileLadder = PROFILE_LADDERS[resolveProfileName(opts.profile)];
+  const profileLadder = ladderFor(opts.profile);
   const published = profileLadder.commands[skill] ?? profileLadder.default;
   if (!routingEnabledFor(skill, opts.tierRouting)) return { ...published };
   if (ROUTING_DEMOTE_COMMANDS.includes(skill)) return { model: freeChain(), thinking: published.thinking };
@@ -396,7 +437,7 @@ export function resolvePresetProfile(opts: TierRoutingOptions = {}): Recommended
  */
 export function resolveTaskRoute(taskClass: string, opts: TierRoutingOptions = {}): RouteFile {
   const classification = TASK_CLASSES[taskClass];
-  const profileLadder = PROFILE_LADDERS[resolveProfileName(opts.profile)];
+  const profileLadder = ladderFor(opts.profile);
   if (classification?.strengthSensitive && classification.command !== undefined) {
     return { ...(profileLadder.commands[classification.command] ?? profileLadder.default) };
   }

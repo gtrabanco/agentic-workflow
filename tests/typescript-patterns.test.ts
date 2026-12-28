@@ -41,7 +41,7 @@ const SKILL = path.join(ROOT, "skills/typescript-patterns/SKILL.md");
 const REFERENCES = path.join(ROOT, "skills/typescript-patterns/references");
 const FIXTURES = path.join(ROOT, "scripts/fixtures/typescript-patterns");
 /** The TS packages whose sources the erasability rules cover. */
-const PACKAGES = ["agentic-workflow-schema", "pi-core", "pi-agentic-workflow", "pi-nan-agentic-workflow"];
+const PACKAGES = ["agentic-workflow-schema", "pi-core", "pi-agentic-workflow", "pi-nan-agentic-workflow", "pi-qdiv0-agentic-workflow"];
 /** The flags the mechanical half of S3 rests on (PE-002, PE-003). */
 const ERASABILITY_FLAGS = ["erasableSyntaxOnly", "verbatimModuleSyntax"];
 /** One free set for every invocation: ESM syntax, the disposable lib `using` needs. */

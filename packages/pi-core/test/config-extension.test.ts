@@ -22,3 +22,19 @@ test("the section is package-specific and names its own file", () => {
   assert.equal(PI_CONFIG_EXTENSION.schema.additionalProperties, false);
   assert.equal((PI_CONFIG_EXTENSION.defaults.default as Record<string, unknown>).model, "inherit");
 });
+
+// Issue #1124 S3: the published descriptor advertises the same entry grammar
+// the runtime validator accepts — the provider-namespaced `provider:profile`
+// spelling — or a companion's `nan:balanced` selection is refused by the CLI's
+// descriptor while the package accepts it.
+test("the presetProfile descriptor pattern accepts the provider-namespaced spelling", () => {
+  const preset = (PI_CONFIG_EXTENSION.schema.properties as Record<string, any>).presetProfile;
+  const entryPatterns = [preset.anyOf[0].pattern, preset.anyOf[1].items.pattern];
+  for (const pattern of entryPatterns) {
+    const compiled = new RegExp(pattern, "u");
+    assert.ok(compiled.test("nan:balanced"), `the descriptor pattern ${pattern} accepts a namespaced entry`);
+    assert.ok(compiled.test("qdiv0:unlimited"), "and the other companion's spelling");
+    assert.ok(!compiled.test("nan:balanced:extra"), "one namespace colon, never two");
+    assert.ok(!compiled.test("nan:bad name"), "the profile segment keeps the slug shape");
+  }
+});

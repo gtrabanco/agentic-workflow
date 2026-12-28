@@ -213,7 +213,7 @@ export interface StepSelectionOptions {
   pushRefs?: string[];
 }
 
-const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-core", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow"];
+const TYPECHECK_PACKAGES = ["packages/agentic-workflow", "packages/agentic-workflow-schema", "packages/pi-core", "packages/pi-agentic-workflow", "packages/pi-nan-agentic-workflow", "packages/pi-qdiv0-agentic-workflow"];
 
 /** R8: type-check the TS packages with `bun check --incremental` (faster than tsc; a
  * cold run costs the full check once, then only what a change affects). The cache
@@ -1096,6 +1096,7 @@ const SYNTHETIC_SUITE_STEPS: { id: string; pkg: string; pre?: { cwd?: string; ar
   { id: "pi-core-suite-bun", pkg: "packages/pi-core", pre: [{ cwd: "packages/pi-core", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-suite-bun", pkg: "packages/pi-agentic-workflow", pre: [{ cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "bundle:skills"] }, { cwd: "packages/pi-agentic-workflow", argv: [BUN, "run", "build"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 10 },
   { id: "pi-nan-suite-bun", pkg: "packages/pi-nan-agentic-workflow", pre: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-nan-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.ts", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
+  { id: "pi-qdiv0-suite-bun", pkg: "packages/pi-qdiv0-agentic-workflow", pre: [{ cwd: "packages/pi-qdiv0-agentic-workflow", argv: [BUN, "run", "build"] }], post: [{ cwd: "packages/pi-qdiv0-agentic-workflow", argv: [BUN, "scripts/derive-model-facts.ts", "--check"] }], deps: ["workspace-install", "schema-build", "crate-build"], timeout: 60 },
 ];
 
 /**
@@ -1114,6 +1115,7 @@ function applySuiteSelection(steps: GateStep[], suites: string[], { root }: { ro
   const schemaSuites = suitesUnder("packages/agentic-workflow-schema/test/");
   const piSuites = suitesUnder("packages/pi-agentic-workflow/test/");
   const nanSuites = suitesUnder("packages/pi-nan-agentic-workflow/test/");
+  const qdiv0Suites = suitesUnder("packages/pi-qdiv0-agentic-workflow/test/");
   // Suites live in tests/ now (residency); keep the scripts/ form for a checkout mid-migration.
   const rootSuites = selected.filter((suite) => /^(?:tests|scripts)\/[^/]+\.test\.(?:mjs|ts)$/.test(suite));
 
@@ -1137,6 +1139,7 @@ function applySuiteSelection(steps: GateStep[], suites: string[], { root }: { ro
     ["packages/agentic-workflow-schema", schemaSuites],
     ["packages/pi-agentic-workflow", piSuites],
     ["packages/pi-nan-agentic-workflow", nanSuites],
+    ["packages/pi-qdiv0-agentic-workflow", qdiv0Suites],
   ]);
   for (const template of SYNTHETIC_SUITE_STEPS) {
     const mine = selectedByPkg.get(template.pkg) ?? [];

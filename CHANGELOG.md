@@ -95,6 +95,11 @@ How pinning actually works, verified against the `skills` CLI:
 | 4.10.1 | 2026-11-23 | patch | **Train alignment (D-40-14):** hotfix 01b0a976e published \`@gtrabanco/agentic-workflow\` alone at 4.10.1, leaving `@gtrabanco/pi-nan-agentic-workflow` at 4.10.0 — the one-train assertion in \`scripts/unit-doc-contract.test.mjs\` failed and \`packages/pi-agentic-workflow\`'s exact pin resolved the mis-versioned member from a stale registry tarball. This row restores the uniform 4.10.1 train; no content change — its own post-4.10.0 changes ride the pending changesets at the next cut. |
 | 4.10.0 | 2026-11-09 | minor | feat(388): new package — the optional NaN.builders preset for the pi layer (provider profile, per-skill model ladder, quota-tier routing as data, registration extension; the NaN fleet guidance moved here from the root README). First release. |
 
+#### [`@gtrabanco/pi-qdiv0-agentic-workflow`](packages/pi-qdiv0-agentic-workflow/)
+| Version | Date | Type | What changed |
+|---|---|---|---|
+| 5.0.3 | 2026-12-27 | minor | feat(1124): new package — the optional QDivZero companion preset for the agentic-workflow Pi integration: `qdiv0:balanced` (the default posture) and `qdiv0:unlimited` (the zero-credit chain) as provider-namespaced profiles (`qdiv0:<name>`), the model ladder obeying #942's three rules on the measured fleet, the generated phase-batching capability record (derived from `pi-qdiv0-unlimited`), and the Clef 2 decision donation (`{ base_url, model: public:clef-2, auth_env_var: QDIV0_API_KEY }`, consumer switches default `shadow`). First release. |
+
 #### [`@gtrabanco/agentic-workflow-schema`](packages/agentic-workflow-schema/)
 | Version | Date | Type | What changed |
 |---|---|---|---|
