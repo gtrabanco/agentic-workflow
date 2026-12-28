@@ -1,8 +1,45 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 6 → 7
-Phase: P7
+Legs: 7 → 8
+Phase: P8
+
+## Progress (leg 7 — P7 complete)
+
+- P7 landed: the `dist/` fold and the `--paths` scope in
+  `packages/agentic-workflow/src/test-budget/index.ts`.
+  `sourceOfBuiltRecord` resolves a built `packages/<pkg>/dist/<module>.{js,mjs,cjs}`
+  record against `packages/<pkg>/src/<module>.{ts,tsx,mts,js,mjs,cjs}` on disk
+  and folds it onto that surface; a dist record with no source module behind
+  it (generated data, an embedded copy) contributes to no row. A `scopes`
+  filter threads through `coverageRows` / `validateCoverageExemptions` /
+  `composeReceipt`; a scope selects the surface its path belongs to (never a
+  subset of its lines); `--check --paths <p>` with no measured surface under
+  the scope refuses by name and exits 1 (fail closed).
+- This unblocked P7's real finding: before the fold every dist-built package
+  measured NOTHING (`--check --paths packages/pi-nan-agentic-workflow` exited 0
+  on an empty receipt), so P7's validator would have passed vacuously.
+- Commits: `e91e58691` (red-first, 31 pass / 4 fail at base) → `411eaead0`
+  (implementation) → `efc7c7d9c` (scope names the surface) → `a3e412879`
+  (unit-doc log/evidence/obligations + re-registered baseline). D18 in
+  decisions.md.
+- Measured: pi-nan **97.17% lines** (721/742, state ideal, 138 pass / 0 fail,
+  5.39s) — the P7 validator passes; pi-agentic-workflow **89.70%** (state ok),
+  schema 92.84% (ideal), pi-core 93.84% (ideal), agentic-workflow **69.33%
+  under-floor** (P10's remediation). The gate's `test-economy-diet` run (518s,
+  `--jobs 1`) now reports **4 surfaces** instead of 3: the P9 finding from
+  leg 6 is resolved by the fold.
+- Dead-module consumer sweep (D10): of the issue's eight names only
+  `extension/index` and `extension/relay-dispatch-wiring` exist, both with
+  consumers — no dead module to delete, no deletion authority invoked.
+- Checks: `test-budget.test.ts` 35/0 · `typecheck` 0 errors (452 files) ·
+  `test-economy-product` 6/0 · `normative-drift` 24/0 · `red-first` PASS 49
+  pairs / 0 findings · `test-obligation-tags` 86 suites / 0 findings ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint `430b44d1…` ·
+  `docs-generate --check` PASS · `prose-gate-inventory` PASS ·
+  `skill-context --documents` PASS 9 · `tests/local-gate.test.ts` 90/0 ·
+  `tests/run-root-suite.test.ts` 85/0 (one 5s per-test timeout on a first run
+  under load — flaky, clean on re-run and with the changes stashed).
 
 ## Progress (leg 6 — P6 complete)
 
@@ -42,13 +79,11 @@ Phase: P7
   is not compliant until P7–P10. Step wall 855s under load 12 (287s at load ~5
   on a quiet box). `--skip-network --only test-economy-diet` prints `nothing to
   run — every selected step is skipped`.
-- **New finding for P9:** `packages/pi-agentic-workflow` gets NO coverage row
-  from the merged measurement — its suite executes the built `dist/` (one
-  record per `src/` module) and `coverageRows` excludes every `dist/` record,
-  so the receipt carries aw/schema/pi-core only. The D17 baseline row for pi
-  (74.94% over 76 `dist/` records) does not reproduce through `--check`; P9's
-  validator would find no surface for pi. Recorded in the unit doc's known
-  issues.
+- **RESOLVED at leg 7 (the dist fold + the `--paths` scope):** the P9 finding
+  above stands corrected — `coverageRows` now folds a built `dist/` record
+  back onto its `src/` module, so pi measures 89.70% (state ok) and the
+  gate's step reports 4 surfaces. `--check --paths <pkg>` selects the surface
+  and refuses by name when nothing is measured.
 
 
 Review: no review yet (the coherence-review leg runs last; its close-out half
@@ -108,11 +143,11 @@ leg obeys:
   test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
   min expected; the touched + pinning suites above are green).
 
-## Remaining gaps to the goal (P7–P14)
+## Remaining gaps to the goal (P8–P14)
 
-- P7–P10 host remediation (pi-nan, schema, pi pilot, pi-core + aw). P6's live
-  step run measures aw 69.32% under-floor, schema 100.00% ideal, pi-core 93.84%
-  ideal, and **pi-agentic-workflow no row at all** (see the P9 finding above).
+- P8 host remediation schema · P9 pi (the calibration pilot) · P10 pi-core +
+  aw. Post-fold measurements (leg 7): aw **69.33% under-floor** (P10), schema
+  92.84% ideal, pi 89.70% ok, pi-core 93.84% ideal, pi-nan 97.17% ideal.
 - P11 product-audit fuga-detector posture
 - P12 prod-distribution (template page, pin, normative-surfaces row already
   partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
@@ -141,6 +176,21 @@ leg obeys:
 
 ## Facts every leg carries
 
+- **The dist fold (D18, leg 7)**: a built `packages/<pkg>/dist/<module>.{js,mjs,cjs}`
+  record folds back onto its `src/` module (`sourceOfBuiltRecord` resolves it
+  on disk against `.ts/.tsx/.mts/.js/.mjs/.cjs`); a dist record with no source
+  module behind it (generated data, an embedded copy) contributes to no row.
+  Without this fold `coverageRows` dropped every dist record and a dist-built
+  package (`pi-agentic-workflow`, `pi-nan-agentic-workflow`) measured NOTHING.
+- **`--paths` scope semantics**: a scope selects the surface its path belongs
+  to (never a subset of its lines); `--check --paths <p>` with no measured
+  surface under the scope refuses by name and exits 1 (fail closed).
+- **Merged gate receipt vs a package's own run**: the gate merges every host
+  package's lcov, so values differ (schema 92.84% merged / 91.93% own;
+  pi-core 93.84% merged / 78.84% own; pi 89.70% merged / 89.74% own). The
+  baseline's `lines` cell is the merged value; own-run values are the D17
+  history. `COVERAGE_PACKAGES` in `scripts/local-gate.ts` holds the other
+  four — **pi-nan is not in the gate's merged list yet**.
 - `Deepseek` legs tend to narration loops at their closure boundary (leg 1,
   reconciled): the Leg discipline section above is binding — work → verify →
   log → dispatch once; the dispatch note is informational (dispatch, no model

@@ -312,3 +312,53 @@ Environment notes for every leg:
   unit doc's known issues.
 - Next: leg 7 = P7 (pi-nan remediation + the dead-module consumer sweep).
 
+
+## Leg 7 (P7 — the dist fold, the --paths scope, the pi-nan closure, the sweep)
+
+- What: P7's real finding was upstream of the remediation. `coverageRows`
+  excluded EVERY `dist/` record, so any package whose suite executes its build
+  measured nothing — pi-agentic-workflow and pi-nan-agentic-workflow got zero
+  rows, and `--check --paths <pkg>` exited 0 on an empty receipt (the P7
+  validator would have passed vacuously). Fixed in
+  `packages/agentic-workflow/src/test-budget/index.ts`: `sourceOfBuiltRecord`
+  resolves `packages/<pkg>/dist/<module>.{js,mjs,cjs}` against
+  `packages/<pkg>/src/<module>.{ts,tsx,mts,js,mjs,cjs}` on disk and folds the
+  record onto that surface; a dist record with no source module behind it
+  (generated data, an embedded copy) still contributes to no row. A `scopes`
+  filter threads through `coverageRows` / `validateCoverageExemptions` /
+  `composeReceipt`; a scope selects the surface its path belongs to (never a
+  subset of its lines); `--check --paths <p>` with no measured surface under
+  the scope refuses by name and exits 1.
+- Commits: `e91e58691` (red-first, 31 pass / 4 fail at base) → `411eaead0`
+  (implementation) → `efc7c7d9c` (scope names the surface) → `a3e412879`
+  (unit-doc log/evidence/obligations + re-registered baseline). D18 added to
+  decisions.md (the fold + the scope semantics, and why D16's dist exclusion
+  did not mean "a dist-built package is unmeasured").
+- Measured: pi-nan 97.17% lines (721/742, state ideal, 138 pass / 0 fail,
+  5.39s) — `runner test-budget --check --coverage <lcov> --cwd
+  packages/pi-nan-agentic-workflow --paths packages/pi-nan-agentic-workflow`
+  exits 0, the P7 validator passes; pi-agentic-workflow 89.70% (state ok),
+  schema 92.84%, pi-core 93.84%, agentic-workflow 69.33% under-floor — the
+  gate's `test-economy-diet` full run (518s, `--jobs 1`) now reports 4
+  surfaces instead of 3. The P9 finding recorded at leg 6 is resolved by the
+  fold (pi has a row now, and it is over the floor).
+- Dead-module consumer sweep (D10, re-derived from the tree): of the issue's
+  eight names only `extension/index` and `extension/relay-dispatch-wiring`
+  exist, and both have consumers (`rg -l` receipts: telemetry/`receipt-guard`/
+  `runner-citation`/`relay-dispatch-seam` tests, `scripts/mutation-check.ts`).
+  No dead module to delete; no deletion authority invoked.
+- Checks: `test-budget.test.ts` 35/0 · `typecheck` 0 errors (452 files) ·
+  `test-economy-product` 6/0 · `normative-drift` 24/0 · `red-first` PASS 49
+  pairs / 0 findings · `test-obligation-tags` 86 suites / 0 findings ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint `430b44d1…` ·
+  `docs-generate --check` PASS · `prose-gate-inventory` PASS ·
+  `skill-context --documents` PASS 9 · `tests/local-gate.test.ts` 90/0 ·
+  `tests/run-root-suite.test.ts` 85/0 (one 5s per-test timeout on a first run
+  under load; the same suite passes clean on re-run and passed clean with
+  the changes stashed — load flakiness, not a P7 regression).
+- Next: leg 8 = P8 (host remediation schema, `runner test-budget --check
+  --paths packages/agentic-workflow-schema` — schema already measures 92.84%
+  ideal through the fold, so P8's closure is the receipt + any exemption
+  decision it needs). Then P9 (pi, the calibration pilot), P10 (pi-core + aw —
+  aw still measures 69.33% under-floor), P11–P14.
+
