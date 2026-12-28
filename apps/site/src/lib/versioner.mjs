@@ -23,7 +23,7 @@
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix as pathPosix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { emitDerivedPages } from "./catalog.mjs";
@@ -97,7 +97,28 @@ const normalizeBuiltLinks = (outDir, linkBase, { dropSitemapLink = false } = {})
  * (`git show <tag>:docs/workflow/MIGRATION.md`) and the canary reads the
  * working tree. A ref that predates the owner file falls back to the working
  * tree's copy, recorded in the page.
+ *
+ * The owner file is a repo doc, so its markdown links are repo-relative
+ * (`CLI.md`, `../../README.md#…`) and a bare relative link would resolve inside
+ * the docs tree instead of the repo. Every repo-relative link is rewritten to
+ * the GitHub blob at the version's own ref (`editUrl`'s pattern) — the site
+ * links to the owner, never to a copy of it.
  */
+const GITHUB_BLOB = "https://github.com/gtrabanco/agentic-workflow/blob/main";
+const MIGRATION_DIR = "docs/workflow";
+
+/** Rewrite repo-relative markdown links to the GitHub blob at the version's ref. */
+const toGithubLinks = (markdown, ref) => {
+  const rev = ref ?? "main";
+  return markdown.replace(/\]\(([^)\s]+)\)/g, (whole, target) => {
+    if (/^(?:[a-z][a-z0-9+.-]*:|#|\/)/i.test(target)) return whole;
+    const [pathPart, anchor] = target.split("#");
+    const normalised = pathPosix.normalize(pathPosix.join(MIGRATION_DIR, pathPart));
+    if (normalised.startsWith("..")) return whole;
+    return `](${GITHUB_BLOB.replace("/main", `/${rev}`)}/${normalised}${anchor ? `#${anchor}` : ""})`;
+  });
+};
+
 const writeMigrationPage = (version, ref) => {
   const tagRef = version === "canary" ? null : ref;
   const body = (tagRef && gitShow(tagRef, MIGRATION_OWNER)) ?? readFileSync(join(SITE_ROOT, "../../", MIGRATION_OWNER), "utf8");
@@ -112,7 +133,7 @@ const writeMigrationPage = (version, ref) => {
     "",
     `> Rendered for this version from ${MIGRATION_OWNER} at ${source}.`,
     "",
-    stripped.trim(),
+    toGithubLinks(stripped.trim(), tagRef),
     "",
   ].join("\n");
   writeFileSync(MIGRATION_PAGE, page, "utf8");
