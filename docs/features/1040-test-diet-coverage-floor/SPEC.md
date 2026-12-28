@@ -945,6 +945,24 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
 
 ## Next
 
+Leg 14 = the crate coverage campaign begins (D20, the owner's route (a)).
+Leg 14 composes and starts the campaign: derive the uncovered-module worklist
+from the D18 fold attribution (per-module uncovered-line counts from the E33
+lcov), order it by yield, and land the first campaign batch as a real red-first
+suite — observed red at base if it adds cases, then green — asserting real
+behaviour on the uncovered modules (IR3/IR10 hold; no number-moving assertion).
+Record the batch's module list, its covered-line delta against the 4377 figure,
+and the re-measured own-run percentage in the unit doc; P10 stays open and
+D20's validator (`runner test-budget --check --paths packages/agentic-workflow`
+exit 0) is run as evidence after each batch. P13 and P14 follow the floor's
+closure; the coherence-review leg still closes out.
+
+Leg 13 (2026-12-28) = D19 resolved, route (a) chosen by the owner (D20): the
+crate's floor closes with real tests — no exemption lodged, no floor lowered,
+no validator dump changed — and P10's validator text is amended by the same
+decision to name the campaign. This leg's changes are docs-only (D20 in
+decisions.md; this `## Next`); phase-lint fingerprint unchanged.
+
 Leg 12 = P12 done (the coverage floor ships as product — template page, TESTS.md
 contract owner, template guide, README row, changeset, at `3b8500bcb`, red-first
 `4c9886b35`, E40). Remaining: P10's validator still awaits the owner's route
