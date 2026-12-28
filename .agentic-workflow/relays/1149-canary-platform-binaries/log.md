@@ -38,3 +38,31 @@
   (581/1200 est, 40/120 lines).
 - Handoff: dispatch leg 1 (P1 — the AOT-cross capability probe, red-first) as
   the session's final operational action.
+
+## Leg 1 — execution (2026-12-28, relay leg 1)
+
+- Chose slice: P1 (AOT-cross probe), then P3 (release-binary payload mode), P4 (launcher
+  platform-JS step), and the AC4 flip wiring — a coherent increment of the AOT/JS payload
+  policy end to end (probe → mode → staging → launcher), all red-first (IR4).
+- P1: `supportsAotCrossCompile` in `scripts/compile-surface.ts` — measures `bun build
+  --compile --aot --target <foreign>` on a scratch entry via the spawn seam; real bun 1.5.0
+  answers false on the foreign targets. Red `ca58444a4` → green `c4efc9c56`.
+- P3: `RELEASE_MATRIX` `mode: aot|jit|js` (aot native ×4, js non-native ×4), `payloadModeOf`
+  (jit only with a beatsJs receipt), `stagePlatformJs` (stages the emitted
+  `dist/bin/agentic-workflow-cli.js` as `bin/cli.mjs`), `stage-all` per-row mode,
+  `resolveRowMode` consults the probe. Red `4f981e087` → green `29e546237`/`97393ed81`.
+- P4: launcher platform-JS resolution step (platform binary → platform `bin/cli.mjs` via
+  `process.execPath` → crate fallback). Red `057d30c3b` → green `b03e6b719`. Note: the first
+  run of the new pack-bin case passed falsely on a stale gitignored workspace binary in
+  `packages/agentic-workflow-linux-x64/bin/` (staged by an earlier compile test); cleaned the
+  build output and re-confirmed red before implementing.
+- AC4 flip: `compileArgv aotCross` + `ensureCompileBuild` passes `target` + measured
+  `aotCross`. Red `0a93d3a50`/`6fcc15521`/`79f1b740f` → green `3950ba712`/`97393ed81`.
+- Checks: compile-surface 29/29 · release-binary 24/24 · aot-artifact-verification +
+  compile-surface + release-binary 61/61 · pack-bin 2/2 · runner.distribution 4/4 ·
+  release-workflows green · red-first PASS · typecheck clean · obligation-tags PASS ·
+  phase-lint PASS 7/7 · unit-doc validate ok.
+- Record: unit-doc `## Log` E3–E6 (commit `c58fc075e`); ledger OB-1/3/4/5 verified.
+- Handoff: dispatch leg 2. Gaps P2 (bench-aot js arm; pre-existing `--smoke` absent-binary
+  failure), P5 (publish.yml mode branching), P6 (docs + e2e), P7 (local gate), then the
+  coherence-review leg and delivery ladder.
