@@ -147,13 +147,23 @@ function checkTierRouting(value: unknown, issues: ConfigIssue[]): NonNullable<Co
   return out;
 }
 
+/**
+ * The `presetProfile` entry grammar (issue #1124 S3): one lowercase slug, or a
+ * provider-namespaced name — a provider slug, one colon, a profile slug — the
+ * spelling both companions ship (`provider:profile`). Scoped to THIS key
+ * only: `COMMAND_NAME` stays the strict slug for every other consumer (command
+ * names, skill names, model-route keys).
+ */
+const PRESET_PROFILE_NAME = /^[a-z0-9][a-z0-9._-]*(?::[a-z0-9][a-z0-9._-]*)?$/u;
+
 /** Strict validator for the `presetProfile` selection (issue #388 amendment
  *  2): one profile slug or an ordered array of profile slugs. The NAMES are
  *  companion-defined — this validates the shape only; the registry filters
- *  unknown names at chain build. */
+ *  unknown names at chain build. Issue #1124 S3 adds the provider-namespaced
+ *  `provider:profile` spelling to the entry grammar. */
 function checkPresetProfile(value: unknown, issues: ConfigIssue[]): NonNullable<ConfigFile["presetProfile"]> | undefined {
   const slug = (v: unknown, path: string): string | undefined => {
-    if (typeof v !== "string" || !COMMAND_NAME.test(v)) {
+    if (typeof v !== "string" || !PRESET_PROFILE_NAME.test(v)) {
       issues.push({ path, message: `must be a lowercase slug, got ${describe(v)}` });
       return undefined;
     }

@@ -418,7 +418,7 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
     if (cells.length < 2) continue;
     rows.set(cells[0], cells[1]);
   }
-  assert.deepEqual([...rows.keys()], ["line", "unresolved", "none", "transport", "tool"], "the block's five rows, in order (the transport and tool rows joined in issue #963)");
+  assert.deepEqual([...rows.keys()], ["line", "unresolved", "model-discipline", "none", "transport", "tool"], "the block's six rows, in order (transport/tool joined in issue #963; the model-discipline advisory in issue #1136)");
 
   // A placeholder form becomes a pattern: `<name>` is one non-empty field.
   const patternOf = (shape: string): RegExp =>
@@ -452,6 +452,20 @@ test("relay-dispatch@1 is published on the relay contract and its rows resolve",
   const completeGlobal = routingConfig(completeRoot, { "execute-phase": { model: "nan/deepseek-v4-flash" }, "review-change": { model: "anthropic/claude-opus-4-5" } });
   const none = run(["check", UNIT, "--global", completeGlobal], { root: completeRoot });
   assert.match(`dispatch: ${line(none.stdout, "dispatch")}`, patternOf(rows.get("none")!), "the none row is what a complete packet prints");
+
+  // The advisory row (issue #1136): a same-model pair prints the line, a
+  // distinct pair does not, and neither moves the verdict (exit stays 0).
+  const advisoryRoot = tree();
+  const advisoryGlobal = routingConfig(advisoryRoot, { "execute-phase": { model: "nan/deepseek-v4-flash" }, "review-change": { model: "nan/deepseek-v4-flash" } });
+  const advisory = run(["check", UNIT, "--global", advisoryGlobal], { root: advisoryRoot });
+  assert.equal(advisory.status, 0, advisory.stderr || advisory.stdout);
+  assert.equal(line(advisory.stdout, "verdict"), "PASS", "the advisory never moves the verdict");
+  assert.match(String(advisory.stdout), /^\+ model-discipline: /mu, "the model-discipline row is what a same-model packet prints");
+  const distinctRoot = tree();
+  const distinctGlobal = routingConfig(distinctRoot, { "execute-phase": { model: "nan/deepseek-v4-flash" }, "review-change": { model: "anthropic/claude-opus-4-5" } });
+  const distinct = run(["check", UNIT, "--global", distinctGlobal], { root: distinctRoot });
+  assert.equal(distinct.status, 0, distinct.stderr || distinct.stdout);
+  assert.doesNotMatch(String(distinct.stdout), /\+ model-discipline:/u, "a distinct pair prints no advisory");
 });
 
 /* --------------------------------------------------------------- the contract */

@@ -20,13 +20,27 @@ export function normalizePresetProfile(config: EffectiveConfig): string[] | unde
  *  contribute one `provider.profile` entry per requested catalog member, in
  *  request order, falling back to the preset's default entry when the
  *  selection is empty or names nothing the catalog carries (a typo must not
- *  silently drop the provider out of the chain). */
+ *  silently drop the provider out of the chain).
+ *
+ *  A selection entry may carry the provider namespace prefix (issue #1124
+ *  S3): both `provider:profile` and the bare catalog member name match, and
+ *  the chain name is built from the catalog member so it is never
+ *  double-prefixed. Only an entry naming THIS preset's provider belongs here —
+ *  a `other:profile` entry addresses the other companion, not this catalog. */
 function presetEntries(config: EffectiveConfig, preset: NonNullable<ReturnType<typeof findProviderPreset>>): string[] {
   const catalog = preset.profiles;
   if (catalog === undefined) return [preset.provider];
   const selection = normalizePresetProfile(config);
   const names = (selection ?? [])
-    .filter((name) => catalog.includes(name))
+    .map((entry) => {
+      if (catalog.includes(entry)) return entry;
+      const prefix = `${preset.provider}:`;
+      if (entry.startsWith(prefix) && catalog.includes(entry.slice(prefix.length))) {
+        return entry.slice(prefix.length);
+      }
+      return undefined;
+    })
+    .filter((name): name is string => name !== undefined)
     .map((name) => presetChainName(preset, name));
   if (names.length === 0) {
     names.push(presetChainName(preset, preset.defaultProfile ?? catalog[0]));

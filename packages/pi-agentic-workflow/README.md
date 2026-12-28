@@ -673,15 +673,17 @@ set of routes, and you can define as many as you like under `profiles`:
   **no** companion installed, `recommendedModels: true` is a documented no-op
   — every command routes on your session's model.
   A preset may carry several **named profiles** (issue #388 amendment 2) — a
-  cost-posture catalog such as `quality` / `balanced` / `economy` — each under
-  the chain name `<provider>.<profile>`; the bare `<provider>` entry resolves
-  the preset's default profile. Select with **`presetProfile`** — one profile
+  cost-posture catalog such as `nan:quality` / `nan:balanced` / `nan:economy`
+  — each under the chain name `<provider>.<profile>`; the bare `<provider>`
+  entry resolves the preset's default profile. Every companion profile carries
+  its provider namespace (issue #1124), so both companions install together
+  without a name collision. Select with **`presetProfile`** — one profile
   name or an ordered array (first = most preferred; when a profile's models
   are unusable, profile fallback demotes to the next entry, which is how you
   ride down the catalog as credits run out):
 
   ```json
-  { "presetProfile": ["quality", "economy"] }
+  { "presetProfile": ["nan:quality", "nan:economy"] }
   ```
 
   Profile names are companion-defined; the registry filters unknown names at

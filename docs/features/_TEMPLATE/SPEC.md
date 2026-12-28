@@ -90,7 +90,9 @@ correction | **S<n><letter> — <title>.** | an appended amendment to requiremen
 ### The compressed lane (`size_tier: small`)
 
 A `size_tier: small` unit pays a compressed lane — investigate+design+plan in
-**one short document**, implement+log, **one fused review run**, no `audit-pr`
+**one short document**, implement+log, **one fused review run** on a model
+distinct from the implementer's (`ORCHESTRATE.md`'s model-distinctness
+floor), no `audit-pr`
 session. The short shape is a fixed grammar, never a tone change: the block
 below pins its required sections, and the schema package's selector resolves a
 document carrying exactly them to the `compressed` shape. The diff-size guard,
@@ -106,7 +108,7 @@ section | ## Acceptance criteria | the criteria the unit is judged by (AC1…)
 section | ## Tasks | the phases to run, one bullet each
 section | ## Log | the implement+log record: P/E lines, the fused review receipt
 half | implement+log | the work and its record live in the same short document
-review | one fused review | a single fused review run replaces the per-axis sessions
+review | one fused review | a single fused review run replaces the per-axis sessions — distinct model from the implementer's (`ORCHESTRATE.md`'s floor)
 session | no audit-pr | the compressed lane opens no audit-pr session
 expander | re-route on outgrow | the diff-size guard, path-protection and scope guards re-route to the full ceremony
 ```

@@ -160,14 +160,29 @@ remove | none | the unit that performs the deletion, carrying its measured recei
      closed upward, because the classifier is not overridable by a prompt and
      `high` never runs without its named high-risk item. The owner's explicit
      consent is the last gate: without it, the answer is a unit.
-     A `one-shot` opens **no unit doc** and pays **no review pass**. It does not
+     A `one-shot` opens **no unit doc** and pays the **one fused review pass**
+     the session can carry — the ceremony shrinks, the discipline never does.
+     The session continues (a fresh context is not worth it at this size), and
+     it still runs plan, implementation and review; the review's
+     judgment runs on a **model distinct from the implementer's**, at the
+     author's tier or stronger, per the review-authority rule and the
+     model-distinctness floor ([`ORCHESTRATE.md`](../../unit-lane/references/ORCHESTRATE.md)
+     owns both — cited here, never re-worded). Where the host can put only one
+     model to work, the route is not a one-shot: the review degrades inline
+     only with the honest `same-model` label and the owner's recorded exception
+     (owner: `skills/pre-execution-review/references/POLICY.md` §Independence),
+     never silence. It does not
      skip the producer: the gate is executed as `runner gate-receipt run` (owner:
      `LEDGERS.md` §The producer, `gate-producer@1`), so the run leaves the receipt
      the consumers read instead of standing beside one. Its record is the issue's
      dated closing comment carrying that receipt's digest and status — its
      per-check rows, or the `absent` form the block declares when the project
      names no handshake gate — plus `docs/passive/<id>.md` (`ceremony passive add`)
-     when the classifier answered `passive`. The record written before this verdict
+     when the classifier answered `passive`. The closing comment names **both
+     models used** — the plan/implement model and the review model — and the
+     review's verdict beside the receipt's digest, so the record a reviewer
+     reads proves the floor held (or shows the recorded exception). The record
+     written before this verdict
      (`docs/pre-spec/<id>.md`, owner: `skills/unit-lane/references/ELICITATION.md`)
      is part of that record: it is where `questions: none` was written and what
      the conditions above were evidenced from. Nothing else is emitted: no **new**

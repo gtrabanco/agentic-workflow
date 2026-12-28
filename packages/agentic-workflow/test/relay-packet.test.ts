@@ -107,6 +107,44 @@ test("tiers: each leg resolves the route's reference, naming the route it came f
   });
   assert.equal(line(result.stdout, "catalog"), CATALOG_LABEL);
   assert.equal(line(result.stdout, "verdict"), "PASS");
+  assert.doesNotMatch(result.stdout, /model-discipline:/,
+    "two distinct legs models print no advisory — the line is the same-model signal only");
+});
+
+test("tiers: both leg kinds resolving one model prints the model-discipline advisory, still PASS (issue #1136)", () => {
+  const global = routes({
+    "execute-phase": { model: "zhipuai/glm-5.3-flash", thinking: "low" },
+    "review-change": { model: "zhipuai/glm-5.3-flash", thinking: "high" },
+  });
+  const result = run(["tiers", UNIT, "--global", global]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /^\+ model-discipline: /m,
+    "identical models across the two leg kinds print the advisory line");
+  assert.match(result.stdout, /distinct from/i,
+    "the advisory names the discipline: the coherence review on a model distinct from the executor's");
+  assert.match(result.stdout, /recorded exception|operator|configured/i,
+    "the advisory names the recorded-exception door, never a refusal");
+  assert.equal(line(result.stdout, "verdict"), "PASS", "the advisory never moves the verdict");
+});
+
+test("check: the pending dispatch line carries the model-discipline advisory for a same-model pair (issue #1136)", async () => {
+  const { checkPacket } = await import("../src/relay/Packet.ts");
+  const catalog = JSON.parse(fs.readFileSync(new URL("../src/runner/catalog.json", import.meta.url), "utf8"));
+  const globalText = JSON.stringify({
+    commands: {
+      "execute-phase": { model: "zhipuai/glm-5.3-flash", thinking: "low" },
+      "review-change": { model: "zhipuai/glm-5.3-flash", thinking: "high" },
+    },
+  });
+  const block = checkPacket({
+    workspace: process.cwd(),
+    unit: { slug: UNIT } as never,
+    packet: { absolute: path.join(scratch, "no-packet"), relative: ".agentic-workflow/relays/none" },
+    catalogPath: new URL("../src/runner/catalog.json", import.meta.url).pathname,
+    globalText,
+  });
+  assert.ok(block.lines.some((value: string) => value.startsWith("+ model-discipline:")),
+    `the check block prints the advisory:\n${block.lines.join("\n")}`);
 });
 
 test("tiers: two runs print byte-identical blocks", () => {

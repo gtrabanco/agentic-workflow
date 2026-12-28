@@ -125,8 +125,13 @@ const PI_SCHEMA = {
     presetProfile: {
       description: "A provider preset's contributed profile; omitted when no preset registers one.",
       anyOf: [
-        { type: "string", pattern: "^[a-z0-9][a-z0-9._-]*$" },
-        { type: "array", items: { type: "string", pattern: "^[a-z0-9][a-z0-9._-]*$" }, minItems: 1, maxItems: 8 },
+        { type: "string", pattern: "^[a-z0-9][a-z0-9._-]*(?::[a-z0-9][a-z0-9._-]*)?$" },
+        {
+          type: "array",
+          items: { type: "string", pattern: "^[a-z0-9][a-z0-9._-]*(?::[a-z0-9][a-z0-9._-]*)?$" },
+          minItems: 1,
+          maxItems: 8,
+        },
       ],
     },
     tierRouting: {
