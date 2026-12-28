@@ -989,6 +989,55 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E46** — 2026-12-28, leg 18 (P10, D20 campaign) batch 5 landed test-only at
+  `6766b92f7`: one new package suite, 37 cases, no source change, no assertion
+  weakened/deleted/skipped (IR3). `packages/agentic-workflow/test/ceremony-crud-capabilities-inprocess.test.ts`
+  drives the ceremony CRUD modules IN-PROCESS — every existing suite spawns the
+  bin as a child process (a child is not instrumented), so the modules measured
+  6–11% while the boundary looked pinned. The suite swaps `process.stdout.write`
+  + `process.exit` for the call only, capturing the JSON document the child
+  would print and the exit code: `findings` (read, append with the closed
+  severity/impact/class vocabulary + BLOCKER-never-report-only + duplicate/explicit
+  id, update + the folded flip that splices the table and appends the F line,
+  folded-false refusal, delete by id/axis/severity + missing-flag, delete-all,
+  delete-section, merge with the higher-severity winner + merge-needs-two,
+  summarize's axis/severity/class counts, the legacy read-only refusal and the
+  no-Findings-section refusal), `ledger` (read, count, append a known mark +
+  unknown-mark/missing-detail refusals, delete by 1-based index/mark/type +
+  out-of-range and missing-flag, delete-all, delete-section, verify pass and the
+  exit-2 block, the legacy long-form count and read-only refusal, countLegacy on
+  the side file), `passive` (add writing the five-field record + the tier
+  computed from the scope, record-exists block, invalid-id/path/gate-exit
+  refusals, the not-passive route block, read, list over empty/ok/invalid,
+  unknown-record, unknown-subcommand), `unit` (create + slug/type/template/
+  unit-exists refusals, read's sections/counts/sha, update section + full,
+  delete-section, delete, select-next over a logged/unlogged task, descope,
+  list's status index), `parseRecord`'s every grammar refusal (missing-block,
+  field-count, field-order, tier, id-mismatch, invalid-id, gate), and
+  `capabilities.ts` driven directly (the published contract/kind set,
+  languageOf, analyseSource over js/implicit-provider/py/sh, the relative-import
+  graph reaching a declaration-level and a module-level removal + the unresolved
+  specifier without a resolver, shell flag removals `find -delete`/`git clean`/
+  `rm`, python `shutil.rmtree`, the embedded-statement DROP, analyseChange over a
+  record and a Map, the tier classifier's passive prose vs a removal change,
+  sizeTierOf/taskSizeOf). Covered-line deltas (targeted lcov with this suite
+  alone): **src/runner/ceremony/findings.ts 12/201 → 196/201 (+184)**, **ledger
+  9/134 → 134/134 (+125)**, **passive 15/139 → 139/139 (+124)**, **unit
+  9/147 → 104/147 (+95)**, **capabilities 391/573 → 518/573 (+127)** — +655
+  targeted. Re-measured own run: `bun test --coverage … test/` in the crate ·
+  **4259 pass / 0 fail across 221 files** (278.75s) → **29924/39254 = 76.23%**,
+  **+734 covered lines** over leg 17's 29190. D20's validator on the fresh
+  lcov: `test-budget --check --coverage <lcov> --cwd packages/agentic-workflow
+  --paths packages/agentic-workflow` · exit 1 · `lines 76.23% floor 80% state
+  under-floor` · `GATE REJECTION — coverage-under-floor` — **1480 covered lines
+  remain to the floor**.
+- **P10** — 2026-12-28, leg 18 (relay) — campaign batch 5 landed test-only at
+  `6766b92f7` (E46). P10 stays **open** — 76.23% own run, 1480 lines short.
+  Checks: new suite 37/0; affected suites 65/0 (3 files, with the module's
+  existing ceremony suites); `bun run typecheck` 0 errors (460 files); `bun
+  scripts/red-first.ts` PASS 49 pairs / 0 findings; `runner docs-generate
+  --check` PASS; `unit-doc validate` ok; `test-budget --check` fails closed as
+  expected (76.23%). No review surface touched (tests only).
 - **E45** — 2026-12-28, leg 17 (P10, D20 campaign) batch 4 landed test-only at
   `972878881`: one new package suite, 36 cases, no source change, no assertion
   weakened/deleted/skipped (IR3). `packages/agentic-workflow/test/ceremony-review-relay-inprocess.test.ts`
@@ -1093,6 +1142,26 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   fails closed as expected (71.44%). No review surface touched (tests only).
 
 ## Next
+
+Leg 18 (2026-12-28) = the campaign's fifth batch landed (E46): the in-process
+ceremony-CRUD + capability-analyser suite
+(`ceremony-crud-capabilities-inprocess.test.ts`, 37 cases) took the crate from
+29190 to **29924/39254 = 76.23%** (+734 covered lines), leaving **1480 covered
+lines to the 80% floor** (findings 196/201, ledger 134/134, passive 139/139,
+unit 104/147, capabilities 518/573). The highest remaining uncovered modules are
+`docs-generate` 458, `pre-execution-snapshot` 279, `ledger-provenance` 250,
+`review-receipt` 239, `test-obligation-tags` 235, `unit-route` 229,
+`ceremony/review` 190, `guard/git-identity` 181, `writer/shared-merge` 181,
+`test-budget` 179, `diff-guard` 178, `audit-pr-gate` 176, `repair-receipt` 168,
+`gate-receipt` 159, `materialize` 158, `unit-lineage` 157, `setup-env` 154,
+`needs-input` 150, `workflow-status` 148, `config/api` 144, `telemetry/query`
+139, `ceremony/roadmap` 126, `scope-manifest` 124, `session-close` 124,
+`quality-metrics` 123. The in-process stdout/exit seam now proven for the
+ceremony CRUD modules applies to any module whose entry ends in `out`/`fail`/
+`block` (workspace 111, roadmap 126, the remaining ceremony objects, the guards
+whose `main` writes JSON then exits). P13 (full local gate green) and P14
+(release settle) follow the floor's closure; the coherence-review leg still
+closes out.
 
 Leg 17 (2026-12-28) = the campaign's fourth batch landed (E45): the in-process
 pure-verdict suite (`ceremony-review-relay-inprocess.test.ts`, 36 cases) took
