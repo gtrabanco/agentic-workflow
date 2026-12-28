@@ -1,5 +1,9 @@
 # @gtrabanco/pi-core
 
+> The reader-facing documentation — install guides, journey walkthroughs,
+> reference and release notes — lives on the site: [agwo.party](https://agwo.party).
+> This README stays development-facing: the package surface and how to work on it.
+
 The host-neutral core of the agentic-workflow Pi integration: routing, the
 conductor, the guards, config, state flow, telemetry, and the `capabilities@1`
 manifest every host adapter composes.

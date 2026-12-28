@@ -24,6 +24,7 @@ stack, framework, or architecture pattern.
 skills/                  the workflow skills (one SKILL.md each) — the installable source
 template/                the exportable documentation scaffold (generic, copyable)
 packages/                twelve companion npm packages (bun-managed islands — docs/workflow/PACKAGES.md)
+apps/site/               the docs website at agwo.party — an app (apps/site/README.md)
 scripts/                 the deterministic gates and generators, each with its sibling *.test.mjs
 docs/workflow/           the tutorial: feature flow, issue flow, skill reference, replication
 docs/ROADMAP.md          the single Features+Fixes index — the worklist
@@ -71,7 +72,7 @@ new doc takes ownership of a task:
 | Anything under `packages/` — including a new Pi host release | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md); a host-version delta runs the method in [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — its single owner, with fix 694 and feature 752 cited there as precedents; a host composes from [`docs/workflow/HOSTS.md`](docs/workflow/HOSTS.md) — the host matrix's owner |
 | Picking up work, sequencing a unit | [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/workflow/LANE_FLOW.md`](docs/workflow/LANE_FLOW.md) |
 | Writing a unit doc | [`docs/features/_TEMPLATE/SPEC.md`](docs/features/_TEMPLATE/SPEC.md), [`docs/fix/_TEMPLATE/SPEC.md`](docs/fix/_TEMPLATE/SPEC.md) |
-| An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `runner materialize apply` writes when an outcome is declared, never hand-written |
+| An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `runner materialize apply` writes, never hand-written |
 | A new capability or integration surface | [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) |
 | Resuming a session, or what happened last | [`docs/LOGS.md`](docs/LOGS.md), [`docs/workflow/REPOSITORY_STATE.md`](docs/workflow/REPOSITORY_STATE.md) — the domain-separation safeguard's detail is [`docs/workflow/DOMAIN_SEPARATION.md`](docs/workflow/DOMAIN_SEPARATION.md) |
 | The tutorial as a whole | [`docs/workflow/README.md`](docs/workflow/README.md) — it owns the pages index |
@@ -127,10 +128,10 @@ and `bun scripts/inviolable-rules.ts` refuses a row whose owner or state does no
 resolve:
 
 - `materialized: <gate-id|path>` — a gate of the [gate inventory](docs/workflow/GATE_INVENTORY.md), or the suite that pins it.
-- `soft-by-design: <reason>` — prose because no offline check can decide it, with the reason recorded.
+- `soft-by-design: <reason>` — prose because no offline check can decide it.
 - `materializable: #<issue>` — the carrier is a filed unit, and the row names it.
 
-A genuinely new law is its own unit; this section structures the laws that exist.
+A new law is its own unit; this section structures the laws that exist.
 
 ```text
 inviolable-rules@1
@@ -284,13 +285,13 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
 
 ## Verification
 
-**Where tests live:** tests live where the code lives — product code tests in
-`packages/*/test/`, gate/tooling tests in `scripts/` (issue #840, 2026-12-15). A
-suite that protects or imports `packages/*/src` code lives beside the module it
-judges; `scripts/*.test.mjs` keeps the gate machinery and the documented
-CLI-integration suites (the dated structural/gate-scripts exception: gate scripts
-keep their sibling-suite rule there, neither law amended). `runner test-budget`
-measures the per-unit test-LOC ceiling.
+**Where tests live:** product code tests live in `packages/*/test/`, gate/tooling
+tests in `scripts/` (issue #840, 2026-12-15). A suite that protects or imports
+`packages/*/src` code lives beside the module it judges; `scripts/*.test.mjs`
+keeps the gate machinery and the documented CLI-integration suites (the dated
+structural/gate-scripts exception: gate scripts keep their sibling-suite rule
+there, neither law amended). `runner test-budget` measures the per-unit test-LOC
+ceiling.
 
 This repo has no application build. "Green" means:
 
@@ -358,9 +359,8 @@ is `docs/generated/**`'s driver, armed by `runner docs-generated-merge
 --install`. Either way the gate's `docs-generated-projection` step runs
 `docs-generate --check` on every push — offline and not test-gated, because a
 prose-only push is exactly the push that stales the projection.
-The remote
-gate is manual only — `gh workflow run root-suite.yml --ref <branch>` — for a
-branch you cannot run locally.
+The remote gate is manual only — `gh workflow run root-suite.yml --ref <branch>` —
+for a branch you cannot run locally.
 
 **Runtime convention — bun runs scripts and tests; the runner is a compiled
 bun-only binary.** `AGENTIC_WORKFLOW_RUNTIME=bun|node` wins everywhere it is set.
@@ -819,6 +819,7 @@ flow-approval | docs/workflow/LIFECYCLE.md | block:flow-approval@1 | n/a | no
 flow-session-modes | docs/workflow/LIFECYCLE.md | block:flow-session-modes@1 | n/a | no
 extension-contract-states | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:EXTENSION_STATES | extension-state | no
 extension-contract | packages/agentic-workflow/README.md | block:extension-contract@1 | n/a | no
+site-doctor-vocabulary | apps/site/README.md | block:site-doctor@1 | n/a | no
 ```
 
 ### Rendered facts (prose that restates a machine value)

@@ -633,6 +633,18 @@ export const STEPS: GateStep[] = [
     network: true,
     mirrors: "dependency-pin-gate job",
   },
+  {
+    id: "site-doctor",
+    title: "Site doctor: links resolve, doc map complete, derived inputs fresh, prose contained (offline)",
+    cwd: ".",
+    argv: [BUN, "scripts/site-doctor.mjs"],
+    // Not a `tests:` step on purpose: the site checks read the built dist/
+    // and the doc map, and a prose-only push is exactly the push that stales a
+    // guide page, breaks a link or lands a narrative install outside the site
+    // (unit 802, S7/S14). The step's own sibling suite pins the refusals.
+    tests: false,
+    mirrors: "no former remote job — the site gate is local-first by definition (unit 802)",
+  },
 ];
 
 /**
@@ -769,6 +781,10 @@ export const DEPS: Record<string, string[]> = {
   // checkout, so it waits for nothing — it runs before the pool by its own
   // declaration, never by a graph edge.
   "machine-ledger-commit": [],
+  // The site doctor reads the site's built dist/ and its content config; it
+  // spawns git for the tracked-file check, which the workspace install does
+  // not provide, so it waits for nothing (unit 802).
+  "site-doctor": [],
 };
 
 /** The default worker count: one per CPU, capped at DEFAULT_JOBS_CAP (6) under

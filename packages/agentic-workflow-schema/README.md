@@ -1,5 +1,9 @@
 # @gtrabanco/agentic-workflow-schema
 
+> The reader-facing documentation — install guides, journey walkthroughs,
+> reference and release notes — lives on the site: [agwo.party](https://agwo.party).
+> This README stays development-facing: the package surface and how to work on it.
+
 Zero-runtime-dependency machine contracts for
 [agentic-workflow](https://github.com/gtrabanco/agentic-workflow). Version 3
 keeps the established `workflow-status` envelope while giving headless drivers
