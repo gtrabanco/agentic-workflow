@@ -114,12 +114,12 @@ the planned-path run governs the unit's ceremony. The full review pass is owed a
 
 ## Applicable tests
 
-- scripts/release-binary.test.mjs — new cases: per-row mode staging, js-payload staging, stage-all
+- tests/release-binary.test.ts — new cases: per-row mode staging, js-payload staging, stage-all
   respects per-row mode, refusal when a js row has no JS build staged
-- scripts/compile-surface.test.mjs (or its sibling) — new cases: AOT-cross-capability probe shape,
-  argv stays JIT when probe false, JS fallback staged when probe false
-- packages/agentic-workflow test — launcher's resolution order: binary → platform JS → own JS
-- scripts/release.test.mjs — no behavioral change (train sort/pins read package names only)
+- tests/compile-surface.test.ts — new cases: AOT-cross-capability probe shape, argv unchanged when
+  the probe fails, js payload staged when the probe fails
+- tests/pack-bin.test.ts — the launcher resolution order: binary → platform JS → crate fallback
+- tests/release.test.ts — no behavioral change (train sort/pins read package names only)
 
 ## Known pre-existing issues
 
@@ -131,47 +131,50 @@ the planned-path run governs the unit's ceremony. The full review pass is owed a
 
 ## Tasks
 
-- P1 — Launcher resolution order grows the platform-JS step (binary → platform JS → own JS
-  fallback), with its suite first (red commit) then the implementation (green).
-  (validator: `bun test packages/agentic-workflow/test/launcher-resolution.test.ts` exits 0)
-  (Implements: S2, S2a)
-  - Relevant files: packages/agentic-workflow/bin/launcher.ts, packages/agentic-workflow/test/launcher-resolution.test.ts
-- P2 — bench-aot.ts gains the JS mode (three arms: binary/JIT/JS) so "JIT faster than JS" is
-  measurable in one harness, with its suite first.
-  (validator: `bun test scripts/bench-aot.test.mjs` exits 0)
+- P1 — compile-surface: the measured AOT-cross capability probe (`supportsAotCrossCompile` — probe
+  compiles a tiny entry with `--aot --target <foreign>` through the existing spawn seam; probe pass
+  answers true, fail answers false; argv unchanged when false). Suite first (red commit), then
+  implementation (green).
+  (validator: `bun test tests/compile-surface.test.ts` exits 0)
+  (Implements: S2a)
+  - Relevant files: scripts/compile-surface.ts, tests/compile-surface.test.ts
+- P2 — bench-aot: the JS arm (mode `node` running the emitted dist CLI beside the binary and
+  `bun run` modes), so a beats-JS receipt for win/musl is measurable in one harness. Suite first.
+  (validator: `bun test tests/bench-aot.test.ts` exits 0)
   (Implements: S2)
-  - Relevant files: scripts/bench-aot.ts, scripts/bench-aot.test.mjs
-- P3 — Release matrix carries the per-row payload mode; release-binary.ts stages per-row (AOT
-  binary native rows, JS payload js rows, JIT binary only with a beats-JS receipt); stage-all
-  respects the mode; the workflow calls stay one path for both cut paths; suites first (red
-  commit), then implementation (green).
-  (validator: `bun test scripts/release-binary.test.mjs` exits 0)
+  - Relevant files: scripts/bench-aot.ts, tests/bench-aot.test.ts
+- P3 — release-binary: the per-row payload mode on RELEASE_MATRIX (`mode: aot|jit|js`, default
+  derived: native aot rows `aot`; non-native rows `js` unless a beats-JS receipt row says `jit`),
+  `stage-platform`/`stage-all` respect the mode (js rows stage the already-emitted
+  `dist/bin/agentic-workflow-cli.js` as `bin/cli.mjs`), `compile` skips/stages accordingly; suites
+  first (red commit), then implementation (green).
+  (validator: `bun test tests/release-binary.test.ts` exits 0)
   (Implements: S1, S2, S2a)
-  - Risky: touches .github/workflows/publish.yml (ci signal) — phase-local gate = `runner
-    diff-guard`; the workflow edit is yaml-lint-shaped (parse check) + matrix JSON print check
-  - Relevant files: scripts/release-binary.ts, scripts/compile-surface.ts, .github/workflows/publish.yml, packages/<platform>/payload staging
-- P4 — The principle: the benchmark arms decide nothing by themselves — the J-table shows
-  JIT-vs-JS receipts; publish policy (`aot | js` only when no AOT… — the mode vocabulary close
-  set) — *this task is absorbed into P3; the estate row in Impact names the receipt the release
-  contract reads*.
-  (validator: `bun test scripts/release-binary.test.mts` exits 0)
+  - Relevant files: scripts/release-binary.ts, tests/release-binary.test.ts, packages/agentic-workflow-linux-x64/package.json
+- P4 — launcher: the platform-JS resolution step — platform binary wins when present, then the
+  staged platform `bin/cli.mjs` (run via `process.execPath`, win32-safe), then the crate JS
+  fallback. Suite first.
+  (validator: `bun test tests/pack-bin.test.ts` exits 0)
+  (Implements: S2, S2a)
+  - Relevant files: packages/agentic-workflow/bin/launcher.ts, tests/pack-bin.test.ts, packages/agentic-workflow/test/runner.distribution.test.ts
+- P5 — publish.yml: the stable matrix job branches per mode (js rows: stage the JS payload +
+  upload payload asset + sidecar, skip the compile step); the canary job's stage-all call stays one
+  line (payload-aware behind the P3 CLI); workflow-shape suite extended + red-first.
+  (validator: `bun test tests/release-workflows.test.ts` exits 0)
+  (Implements: S1, S2, S2a)
+  - Relevant files: .github/workflows/publish.yml, tests/release-workflows.test.ts
+- P6 — Docs + end-to-end: update the release-binary contract and README D12 wording for the
+  payload modes; then run the canary staging path's disposable-clone verification — publish-plan,
+  publish-stage and the restore step — and record the restore-cleanness receipt.
+  (validator: `bun test tests/release.test.ts` exits 0)
   (Implements: S1, S2)
-  - Relevant files: docs/... release-binary contract section
-- P5 — Docs: the release-binary contract and README sections updated (+ the platform packages'
-  payloads), docs-language gate green, and the unit close-out ladder: receipt stage (`gate-receipt
-  run` → `review-receipt verify --pr <N>`).
-  (validator: `node scripts/run-root-suite.ts` exits 0)
-  P5 task absorbed into P3/P4 — the close-out ladder is the conductor's, not a task.
-- P6 — End-to-end verification: run the canary publish path's local half (publish-plan → stage →
-  gate → restore) in a disposable clone; restore leaves no diff; the plan TSV carries the train.
-  (validator: `cd /tmp/tpl && node scripts/release.ts publish-plan --channel canary --date 2026-12-28` exit 0 on fresh clone; the staged tree restores clean with `git status --porcelain` empty)
+  - Relevant files: packages/agentic-workflow/README.md, scripts/release.ts, docs/ROADMAP.md
+- P7 — Final verification: full local gate green at head.
+  (validator: `bun scripts/local-gate.ts` exits 0)
+  (Implements: S1, S2, S2a)
 
-P6's local verification half — the executor reads a disposable /tmp clone; the staged-tree restore
-contract (publish.yml's restore step) is verified there.
-P6's validator names the disposable-clone run; the actual command sequence is the P6 task's body:
-  cd /tmp/tpl && git clone --local . tpl-1149 && cd tpl- AGENTS.md — the destroy-clean contract
-  (publish.yml:561-564) verified (git status --garbage ... )
-  - Relevant files: .github/workflows canary job's steps; scripts/release.ts publish-plan|publish-stage
+Citation-closure note: every S# is served (S1: P3/P5/P6/P7; S2: P2/P3/P4/P7; S2a: P1/P3/P4/P5);
+no skip markers. P7 is the verification task (final task, per plan contract).
 
 ## Triaged steps
 
@@ -200,11 +203,28 @@ relay-next: create .agentic-workflow/relays/1149-canary-platform-binaries/ (char
   failed (ambiguous_active_runtime_sessions ×1, sync_target_closed_space ×20); http-health,
   mcp-runner, binary-version, sync-staleness, instance-id all ok. Recorded and kept working; the
   unit-start save landed under `unit/1149-canary-platform-binaries/doc`.
+- **P1** — 2026-12-28 19:5x, pre-spec written, unit doc created + validated, triage block pasted
+  verbatim, obligations ledger cut at planning-obligations.md · commit 74fb28261 — next: plan
+  phases + red-first execution.
+- **E2** — 2026-12-28, `runner unit-doc 1149-canary-platform-binaries validate` · exit 0 · ok,
+  no violations.
+- **P2** — 2026-12-28 20:0x, plan step: sources.md (INV-001..013, CLAIM-001..004), decisions.md
+  (open-questions none + D1..D4), phases P1..P7 cut with validators; phase-lint PASS 7/7
+  (fingerprint debd89e6…4db1), unit-doc validate ok — next: P1 red-first (AOT-cross probe suite).
+
+### Planning evidence
+
+The claim ledger is [sources.md](sources.md) beside this doc (INV/CLAIM rows, provenance +
+certainty each). Shape owned by `skills/pre-execution-review/references/LEDGERS.md`.
+
+The claim that bounds the unit: **a JIT-binary vs node-run JS CLI comparison has never been
+measured** for the win/musl rows (sources.md INV-006 — the committed benchmark's "source" mode is
+`bun <entry>`, bun startup, not the node+dist-CLI route a js payload serves). No beats-JS receipt
+exists until P2 lands the arm, so every non-native row defaults `js` (planning-obligations OB-2).
 
 ## Next
 
-Run the triage (`runner unit-route --triage 1149-canary-platform-binaries`), paste the block
-verbatim into `## Triaged steps`, then move to the Fused design/plan pass.
+Execute P1 (red-first): the AOT-cross capability probe in compile-surface + its suite.
 
 ## References
 
@@ -230,6 +250,6 @@ verbatim into `## Triaged steps`, then move to the Fused design/plan pass.
   `RELEASE_MATRIX` rows (asset, sidecar, platform package) — all rows keep their shape.
 - The canary full-train publish: `node scripts/release.ts publish-plan --channel canary` keeps
   printing one TSV row per train package (`bun test scripts/release.test.mjs`).
-- The launcher's binary→JS fallback: exercised by `bun test
-  packages/agentic-workflow/test/launcher-resolution.test.ts` (existing test extended).
+- The launcher's binary→JS fallback: exercised by `bun test tests/pack-bin.test.ts` +
+  `packages/agentic-workflow/test/runner.distribution.test.ts` (existing suites extended).
 - The tag/restore/record flow: P6's disposable-clone verification.
