@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * bench-aot.ts — the interleaved user-CPU benchmark of the compiled runner
- * binary against `bun run` of the crate entry (unit 1045, D5).
+ * binary against `bun run` of the crate entry (unit 1045, D5) and against the
+ * node-run emitted JS CLI (fix 1149, P2 — the third arm a js payload serves).
  *
  * The unit's benchmark-first / benchmark-last instrument: the AOT binary's
  * source is converted to strict TypeScript and the performance pass follows,
@@ -16,26 +17,37 @@
  *     comment reports (oven-sh/bun#51085); wall-clock is carried beside it but
  *     the delta and its verdict rest on user-CPU, never on wall time;
  *   * **binary vs `bun run`** — the two modes spawn the compiled binary and
- *     `bun <entry>`; no third launcher, no source-mode caching.
+ *     `bun <entry>`; no third launcher, no source-mode caching;
+ *   * **the js arm (fix 1149, P2)** — a third mode, `js`, runs `node` over the
+ *     crate's emitted `dist/bin/agentic-workflow-cli.js`: the route a js-mode
+ *     platform payload serves (a platform package ships that file as
+ *     `bin/cli.mjs` and the launcher runs it via `process.execPath`). A
+ *     beats-JS receipt — whether the compiled binary is faster than the JS
+ *     payload OUTSIDE the noise band — is what a `jit`-mode row needs (D1);
+ *     `beatsJsVerdict` renders that verdict and the document carries it per row
+ *     as `beatsJs` beside the binary ÷ js ratio.
  *
- * A row is one measured command: `binaryMs` and `sourceMs` are the medians
- * over the samples, `deltaMs` the signed binary − source difference, `ratio`
- * binary ÷ source, and the verdict maps the ratio through the noise band (a
- * delta inside the band is `within-noise`, never a reported win). No number is
- * asserted — the exit code never depends on how fast the host is: 0 when the
- * measurement ran (a within-noise or slower result is still a result), 1 on a
- * refusal (an absent binary, a child that did not answer), 2 on a usage error.
+ * A row is one measured command: `binaryMs`, `sourceMs` and `jsMs` are the
+ * medians over the samples, `deltaMs` the signed binary − source difference,
+ * `ratio` binary ÷ source, `jsRatio` binary ÷ js, and the verdicts map a ratio
+ * through the noise band (a delta inside the band is `within-noise`, never a
+ * reported win; an unmeasured js arm is `null`, never a fabricated 0 ms). No
+ * number is asserted — the exit code never depends on how fast the host is: 0
+ * when the measurement ran (a within-noise or slower result is still a
+ * result), 1 on a refusal (an absent binary, a child that did not answer), 2
+ * on a usage error.
  *
  * Usage
  *   bun scripts/bench-aot.ts [--json] [--smoke] [--reps <n>] [--samples <n>]
- *                            [--binary <path>] [--entry <rel>] [--command "<args>"]…
+ *                            [--binary <path>] [--entry <rel>] [--js-cli <path>]
+ *                            [--mode js] [--command "<args>"]…
  *   bun scripts/bench-aot.ts --list      # the measured commands, one per line
  *   bun scripts/bench-aot.ts --help
  *
  * The harness is a benchmark, never a gate: it is never composed into
  * `scripts/local-gate.ts` or the root suite. Its sibling suite is
- * `tests/bench-aot.test.ts`. Read-only: it spawns the two modes, writes
- * nothing, calls no network.
+ * `tests/bench-aot.test.ts`. Read-only: it spawns the modes, writes nothing,
+ * calls no network.
  */
 
 import { spawnSync } from "node:child_process";
@@ -52,9 +64,12 @@ const CRATE_DIR = path.join(ROOT, "packages", "agentic-workflow");
 export const DEFAULT_ENTRY = "packages/agentic-workflow/bin/agentic-workflow.ts";
 /** The compiled binary the binary mode runs (the compile surface owns the path). */
 export const DEFAULT_BINARY = compileBinaryPath();
+/** The crate's emitted JS CLI the js arm runs — the js-mode payload (INV-005). */
+export const DEFAULT_JS_CLI = "packages/agentic-workflow/dist/bin/agentic-workflow-cli.js";
 
-/** The contract id the `--json` document carries. */
-export const CONTRACT_ID = "bench-aot@1";
+/** The contract id the `--json` document carries. `@2` adds the js arm and its
+ *  beats-Js receipt fields; the pre-js-arm document shape is superseded (IR6). */
+export const CONTRACT_ID = "bench-aot@2";
 
 /** A ratio inside this band is noise, never a win (`perf-benchmarks`' band). */
 export const NOISE_BAND = 0.05;
@@ -79,7 +94,8 @@ export const DEFAULT_COMMANDS = Object.freeze([
 ]);
 
 const USAGE = `usage: bun scripts/bench-aot.ts [--json] [--smoke] [--reps <n>] [--samples <n>]
-                                 [--binary <path>] [--entry <rel>] [--command "<args>"]…
+                                 [--binary <path>] [--entry <rel>] [--js-cli <path>]
+                                 [--mode js] [--command "<args>"]…
        bun scripts/bench-aot.ts --list
        bun scripts/bench-aot.ts --help
 
@@ -89,6 +105,8 @@ const USAGE = `usage: bun scripts/bench-aot.ts [--json] [--smoke] [--reps <n>] [
   --samples <n>     sequential samples per rep per mode (default ${DEFAULT_SAMPLES}; --smoke ${SMOKE_SAMPLES})
   --binary <path>   the compiled binary to measure (default the host target's compile output)
   --entry <rel>     the crate entry the source mode runs (default ${DEFAULT_ENTRY})
+  --js-cli <path>   the emitted JS CLI the js arm runs (default ${DEFAULT_JS_CLI})
+  --mode <m>        the one arm to measure: binary | source | js (default all three)
   --command "<args>"  one measured command; repeatable (default the startup rows)
   --list            print the measured commands, one per line, and exit
 
@@ -97,8 +115,12 @@ child failed) · 2 usage error.`;
 
 /* ── pure statistics ─────────────────────────────────────────────────────── */
 
-/** The two measurement modes the harness compares. */
-export type Mode = "binary" | "source";
+/** The three measurement modes the harness compares: the compiled binary, the
+ *  crate source under bun, and the emitted JS CLI under node (the js payload). */
+export type Mode = "binary" | "source" | "js";
+
+/** All three arms, in their rotation order. */
+export const MODES: readonly Mode[] = Object.freeze(["binary", "source", "js"]);
 
 /** One step of the interleaved run order. */
 export interface OrderStep {
@@ -110,6 +132,7 @@ export interface OrderStep {
 export interface ModeArgvs {
   source: string[];
   binary: string[];
+  js: string[];
 }
 
 /** One timed invocation's readings. */
@@ -124,7 +147,8 @@ export interface Reading {
 /** The spawn boundary `measureOnce` and `measureCommand` accept. */
 export type Spawn = typeof spawnSync;
 
-/** One measured command Row of the document. */
+/** One measured command Row of the document. `jsMs` and `jsRatio` are null when
+ *  the js arm was not measured; `beatsJs` is null then too, never a fake false. */
 export interface BenchRow {
   command: string;
   argv: ModeArgvs;
@@ -133,10 +157,15 @@ export interface BenchRow {
   deltaMs: number;
   ratio: number;
   verdict: string;
+  jsMs: number | null;
+  jsRatio: number | null;
+  beatsJs: boolean | null;
   binarySamples: number[];
   sourceSamples: number[];
+  jsSamples: number[];
   binaryWallMs: number | null;
   sourceWallMs: number | null;
+  jsWallMs: number | null;
 }
 
 /** The `--json` machine document. */
@@ -144,6 +173,8 @@ export interface BenchDocument {
   contract: string;
   binary: string;
   entry: string;
+  jsCli: string;
+  modes: Mode[];
   reps: number;
   samples: number;
   noiseBand: number;
@@ -165,6 +196,8 @@ export interface BenchOptions {
   samples: number;
   binary: string;
   entry: string;
+  jsCli: string;
+  modes: Mode[];
   commands: string[][];
 }
 
@@ -186,23 +219,47 @@ export function verdictFor(ratio: number): string {
   return "within-noise";
 }
 
-/** The two modes' run order: the sequence alternates binary/source for every
- *  step, so a monotonic load drift lands on both modes equally and no rep can
- *  repeat its predecessor's mode. Each rep runs once per mode. */
-export function interleaveOrder(reps: number): OrderStep[] {
+/** The beats-JS verdict a jit-mode row needs (fix 1149, D1): a compiled binary
+ *  that is faster than the JS payload OUTSIDE the noise band licenses `jit`;
+ *  parity, a slower reading, or a degenerate ratio does not. */
+export function beatsJsVerdict(binaryOverJsRatio: number): "jit-licensed" | "provenance-slower" | "within-noise" {
+  if (!Number.isFinite(binaryOverJsRatio) || binaryOverJsRatio <= 0) return "within-noise";
+  if (binaryOverJsRatio < 1 - NOISE_BAND) return "jit-licensed";
+  if (binaryOverJsRatio > 1 + NOISE_BAND) return "provenance-slower";
+  return "within-noise";
+}
+
+/** The modes' run order: every rep runs each mode once in rotation
+ *  (`binary/source/js`), so a monotonic load drift lands on every mode equally
+ *  and no step can repeat its predecessor's mode. */
+export function interleaveOrder(reps: number, modes: readonly Mode[] = MODES): OrderStep[] {
   const order: OrderStep[] = [];
-  for (let step = 0; step < reps * 2; step += 1) {
-    order.push({ rep: Math.floor(step / 2), mode: step % 2 === 0 ? "binary" : "source" });
+  const rotation = modes.length > 0 ? modes : MODES;
+  for (let step = 0; step < reps * rotation.length; step += 1) {
+    order.push({ rep: Math.floor(step / rotation.length), mode: rotation[step % rotation.length] });
   }
   return order;
 }
 
-/** The argv each mode spawns for one command: `bun <entry>` and the binary,
- *  each followed by the command's own args. */
-export function modeArgvs({ binary, entry, command }: { binary: string; entry: string; command: string[] }): ModeArgvs {
+/** The argv each mode spawns for one command: the binary, `bun <entry>` and
+ *  `node <jsCli>`, each followed by the command's own args. The js arm runs
+ *  under `process.execPath` — the same runtime the published launcher uses for
+ *  a js payload. */
+export function modeArgvs({
+  binary,
+  entry,
+  jsCli,
+  command,
+}: {
+  binary: string;
+  entry: string;
+  jsCli?: string;
+  command: string[];
+}): ModeArgvs {
   return {
     source: ["bun", entry, ...command],
     binary: [binary, ...command],
+    js: [process.execPath, jsCli ?? DEFAULT_JS_CLI, ...command],
   };
 }
 
@@ -235,16 +292,21 @@ export function measureOnce(argv: string[], { cwd = ROOT, spawn = spawnSync }: {
 /** The fixed table: one header, one line per command. */
 export function renderTable(document: BenchDocument): string {
   const width = Math.max(...document.commands.map((row) => row.command.length), 7);
+  const fixed = (value: number | null): string => (value === null ? "—" : value.toFixed(1));
+  const ratio = (value: number | null): string => (value === null ? "—" : value.toFixed(2));
   const lines = [
     `${CONTRACT_ID} — ${document.commands.length} command(s) · ${document.reps} rep(s) · ${document.samples} sample(s) · user-CPU medians (ms)`,
-    `${"command".padEnd(width)}  ${"binary ms".padStart(10)}  ${"source ms".padStart(10)}  ${"delta ms".padStart(9)}  ${"ratio".padStart(7)}  verdict`,
+    `${"command".padEnd(width)}  ${"binary ms".padStart(10)}  ${"source ms".padStart(10)}  ${"js ms".padStart(10)}  ${"delta ms".padStart(9)}  ${"ratio".padStart(7)}  ${"js ratio".padStart(8)}  verdict`,
   ];
   for (const row of document.commands) {
     lines.push(
-      `${row.command.padEnd(width)}  ${row.binaryMs.toFixed(1).padStart(10)}  ${row.sourceMs.toFixed(1).padStart(10)}  ${row.deltaMs.toFixed(1).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}  ${row.verdict}`,
+      `${row.command.padEnd(width)}  ${row.binaryMs.toFixed(1).padStart(10)}  ${row.sourceMs.toFixed(1).padStart(10)}  ${fixed(row.jsMs).padStart(10)}  ${row.deltaMs.toFixed(1).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}  ${ratio(row.jsRatio).padStart(8)}  ${row.verdict}`,
     );
   }
   lines.push(`noise band: ±${Math.round(NOISE_BAND * 100)}% — inside it the delta is within-noise, never a win`);
+  if (document.modes.includes("js")) {
+    lines.push("beats-Js receipt: binary ÷ js below the band licenses jit; parity or slower does not");
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -253,34 +315,41 @@ export function renderTable(document: BenchDocument): string {
 export function measureCommand({
   binary,
   entry,
+  jsCli,
   command,
   reps,
   samples,
+  modes = MODES,
   spawn = spawnSync,
   cwd = ROOT,
 }: {
   binary: string;
   entry: string;
+  jsCli?: string;
   command: string[];
   reps: number;
   samples: number;
+  modes?: readonly Mode[];
   spawn?: Spawn;
   cwd?: string;
 }): CommandOutcome {
-  const argvs = modeArgvs({ binary, entry, command: command });
+  const argvs = modeArgvs({ binary, entry, jsCli, command: command });
   const binarySamples: number[] = [];
   const sourceSamples: number[] = [];
-  const wallSamples: { binary: number[]; source: number[] } = { binary: [], source: [] };
+  const jsSamples: number[] = [];
+  const wallSamples: Record<Mode, number[]> = { binary: [], source: [], js: [] };
+  const measured = new Set<Mode>();
   let failure: { mode: Mode; command: string; reading: Reading } | null = null;
-  for (const step of interleaveOrder(reps)) {
+  for (const step of interleaveOrder(reps, modes)) {
     const argv = argvs[step.mode];
+    measured.add(step.mode);
     for (let sample = 0; sample < samples; sample += 1) {
       const reading = measureOnce(argv, { cwd, spawn });
       if (reading.error !== null || reading.status !== 0 || reading.userMs === null) {
         failure = failure ?? { mode: step.mode, command: command.join(" "), reading };
         break;
       }
-      (step.mode === "binary" ? binarySamples : sourceSamples).push(reading.userMs);
+      (step.mode === "binary" ? binarySamples : step.mode === "source" ? sourceSamples : jsSamples).push(reading.userMs);
       wallSamples[step.mode].push(reading.wallMs);
     }
     if (failure !== null) break;
@@ -289,6 +358,10 @@ export function measureCommand({
   const binaryMs = median(binarySamples) ?? 0;
   const sourceMs = median(sourceSamples) ?? 0;
   const ratio = sourceMs === 0 ? 1 : binaryMs / sourceMs;
+  const jsMeasured = measured.has("js");
+  const binaryMeasured = measured.has("binary");
+  const jsMs = jsMeasured ? (median(jsSamples) ?? 0) : null;
+  const jsRatio = jsMs === null || jsMs === 0 || !binaryMeasured ? null : binaryMs / jsMs;
   return {
     row: {
       command: command.join(" "),
@@ -298,10 +371,15 @@ export function measureCommand({
       deltaMs: binaryMs - sourceMs,
       ratio,
       verdict: verdictFor(ratio),
+      jsMs,
+      jsRatio,
+      beatsJs: jsRatio === null ? null : beatsJsVerdict(jsRatio) === "jit-licensed",
       binarySamples,
       sourceSamples,
+      jsSamples,
       binaryWallMs: median(wallSamples.binary),
       sourceWallMs: median(wallSamples.source),
+      jsWallMs: jsMeasured ? median(wallSamples.js) : null,
     },
   };
 }
@@ -323,6 +401,8 @@ export function parseArgs(argv: string[]): BenchOptions {
     samples: number | null;
     binary: string;
     entry: string;
+    jsCli: string;
+    modes: Mode[];
     commands: string[][];
   } = {
     json: false,
@@ -333,6 +413,8 @@ export function parseArgs(argv: string[]): BenchOptions {
     samples: null,
     binary: DEFAULT_BINARY,
     entry: DEFAULT_ENTRY,
+    jsCli: DEFAULT_JS_CLI,
+    modes: [...MODES],
     commands: [],
   };
   const positiveInteger = (flag: string, value: string | undefined): number => {
@@ -362,6 +444,18 @@ export function parseArgs(argv: string[]): BenchOptions {
       const value = argv[index + 1];
       if (!value || value.startsWith("--")) usage("--entry needs a path");
       options.entry = value;
+      index += 1;
+    } else if (arg === "--js-cli") {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("--")) usage("--js-cli needs a path");
+      options.jsCli = path.resolve(value);
+      index += 1;
+    } else if (arg === "--mode") {
+      const value = argv[index + 1];
+      if (!value || !MODES.includes(value as Mode)) {
+        usage(`--mode needs one of ${MODES.join("|")}${value === undefined ? "" : `, got ${JSON.stringify(value)}`}`);
+      }
+      options.modes = [value as Mode];
       index += 1;
     } else if (arg === "--command") {
       const value = argv[index + 1];
@@ -394,18 +488,27 @@ function main(argv: string[]): number {
     for (const command of options.commands) process.stdout.write(`${command.join(" ")}\n`);
     return 0;
   }
-  if (!existsSync(options.binary)) {
+  if (options.modes.includes("binary") && !existsSync(options.binary)) {
     process.stderr.write(`bench-aot: the compiled binary is absent at ${options.binary} — run \`bun run build:compile\` in the crate (or pass --binary <path>)\n`);
     return 1;
   }
-  const entryPath = path.resolve(ROOT, options.entry);
-  if (!existsSync(entryPath)) {
-    process.stderr.write(`bench-aot: the source entry is absent at ${entryPath}\n`);
-    return 1;
+  if (options.modes.includes("source")) {
+    const entryPath = path.resolve(ROOT, options.entry);
+    if (!existsSync(entryPath)) {
+      process.stderr.write(`bench-aot: the source entry is absent at ${entryPath}\n`);
+      return 1;
+    }
+  }
+  if (options.modes.includes("js")) {
+    const jsCliPath = path.resolve(ROOT, options.jsCli);
+    if (!existsSync(jsCliPath)) {
+      process.stderr.write(`bench-aot: the emitted JS CLI is absent at ${jsCliPath} — run \`bun run build\` in the crate (or pass --js-cli <path>)\n`);
+      return 1;
+    }
   }
   const commands: BenchRow[] = [];
   for (const command of options.commands) {
-    const outcome = measureCommand({ binary: options.binary, entry: options.entry, command, reps: options.reps, samples: options.samples });
+    const outcome = measureCommand({ binary: options.binary, entry: options.entry, jsCli: options.jsCli, command, reps: options.reps, samples: options.samples, modes: options.modes });
     if (outcome.failure !== undefined) {
       process.stderr.write(
         `bench-aot: the ${outcome.failure.mode} mode failed for \`${outcome.failure.command}\` (status ${outcome.failure.reading.status ?? "?"}${outcome.failure.reading.error ? `, ${outcome.failure.reading.error}` : ""})\n`,
@@ -414,10 +517,12 @@ function main(argv: string[]): number {
     }
     commands.push(outcome.row);
   }
-  const document = {
+  const document: BenchDocument = {
     contract: CONTRACT_ID,
     binary: options.binary,
     entry: options.entry,
+    jsCli: options.jsCli,
+    modes: options.modes,
     reps: options.reps,
     samples: options.samples,
     noiseBand: NOISE_BAND,
