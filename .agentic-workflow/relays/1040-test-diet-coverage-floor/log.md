@@ -576,3 +576,33 @@ Environment notes for every leg:
   unit head) is blocked until P10's floor is met: `test-economy-diet` refuses
   fail-closed on the crate's 68.85% measurements. P14 (release settle) needs
   the PR, which the coherence-review leg opens at close-out.
+
+## Leg 13 (stall surfaced — Needs help, no dispatch)
+
+- What: leg 13 checked the finish line against the tree at HEAD `7df2763d0`
+  and found **no useful slice that is not behind the D19 owner decision**.
+  P1–P9, P11 and P12 are closed with verified obligations; the only `partial`
+  obligations (O7/O9) hang on the crate's under-floor number; P13 is
+  hard-blocked by the `test-economy-diet` refusal (68.85% own / 66.99% merged)
+  and P14 needs the PR the coherence-review leg opens. Three consecutive legs
+  (10, 11, 12) ended citing the same blocker with no new evidence, so the
+  relay method's stall rule applies: surface it instead of dispatching another
+  attempt into it.
+- No code, test, assertion, skill or doc was touched. The only writes are the
+  packet record itself: status.md (State: Needs help; a leg-13 progress section
+  pointing at the open question) and this entry.
+- Decisions: none new — D19 already records the arithmetic and the three
+  routes; the choice remains the owner's.
+- Checks: none owed — a leg that attempts no work runs no gate. Confirmations
+  only: `git status` clean at start; packet tracked, tree clean after commit
+  `8c9f267e7`.
+- Commits: `8c9f267e7` (relay baton leg 13 — status.md only).
+- Stop reason: **Needs help (owner decision D19 blocks P10 → P13 → P14).**
+  The smallest question for the owner: pick D19's route for P10's validator —
+  (a) authorise a campaign leg and amend the validator text, (b) lodge the
+  `recorded-decision` exemption in `packages/agentic-workflow/coverage-exemptions.json`
+  citing D19 + S10 (the unit's own mechanism, no validator amendment), or
+  (c) re-scope S10's floor for this unit. Once the answer lands in
+  decisions.md (and the validator text if (a) or (c)), the next leg closes
+  P10 on the chosen route and proceeds to P13/P14 and the coherence-review
+  close-out.

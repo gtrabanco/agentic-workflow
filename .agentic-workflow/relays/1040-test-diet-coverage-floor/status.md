@@ -21,7 +21,7 @@ Phase: done
   clean and the packet log agrees with the baton.
 - Leg 13 attempted nothing and changed no code, test, assertion or doc; the
   only writes are this record (status + log) and the baton commit
-  `b9f7448a7`.
+  `8c9f267e7`.
 
 ## Progress (leg 12 — P12 complete, the coverage floor ships as product)
 
