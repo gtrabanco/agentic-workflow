@@ -458,7 +458,7 @@ async function runSignal(
     section = undefined;
   }
   const consumerSwitch = consumerSwitchOf(section, template.consumer);
-  const provider = resolveDecisionProvider(section);
+  const provider = resolveDecisionProvider(section, env);
   const effectiveMode = effectiveModeOf(consumerSwitch, flaggedMode);
 
   const auditLogPath = options.auditLogPath ?? path.join(root, ...DECISION_AUDIT_LOG_REL.split("/"));

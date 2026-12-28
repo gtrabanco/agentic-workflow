@@ -100,30 +100,67 @@ export function listDecisionTemplateIds(root: string): string[] {
 }
 
 export type ProviderResolution =
-  | { configured: true; provider: DecisionProviderEntry; authEnvVar: string }
+  | { configured: true; provider: DecisionProviderEntry; authEnvVar: string; source: "config" | "env-fallback" }
   | { configured: false; reason: string };
 
 /**
- * Resolve the provider from the resolved `decisions` config value.
+ * The declared env trio the decision-profile donation travels as (pi-core's
+ * `DECISION_DIRECT_ENV` — the one env-channel transport `signal run` can see
+ * from the runner process, unit 1138 S1/D1). The names are re-typed here, the
+ * crate's own copy: a package boundary is not crossed by importing pi-core's
+ * constant, and the vocabulary is public either way.
+ */
+export const DECISION_ENV_FALLBACK = Object.freeze({
+  baseUrl: "AGENTIC_WORKFLOW_SIGNAL_BASE_URL",
+  model: "AGENTIC_WORKFLOW_SIGNAL_MODEL",
+  apiKey: "AGENTIC_WORKFLOW_SIGNAL_API_KEY",
+});
+
+/**
+ * Resolve the provider from the resolved `decisions` config value, falling back
+ * to the donated env trio when operator config declares no provider.
  *
  * The input is the section's resolved object (or undefined when the section is
- * absent). A valid non-null `provider` entry is the configured answer; every
- * other shape is `configured: false` with the reason the caller records — no
- * section, `provider: null`, or an entry the formula refuses.
+ * absent). A valid non-null `provider` entry is the configured answer and
+ * outranks any donation; otherwise the env trio (`env` defaults to
+ * `process.env`) is a valid provider when all three names are present and it
+ * passes the same formula — fail-closed on any missing, empty or malformed
+ * value, never a guess.
  */
-export function resolveDecisionProvider(section: unknown): ProviderResolution {
-  if (section === undefined || section === null) return { configured: false, reason: "no decisions section" };
-  if (typeof section !== "object" || Array.isArray(section)) {
-    return { configured: false, reason: "decisions is not an object" };
+export function resolveDecisionProvider(
+  section: unknown,
+  env: Record<string, string | undefined> = process.env,
+): ProviderResolution {
+  if (section !== undefined && section !== null) {
+    if (typeof section !== "object" || Array.isArray(section)) {
+      return { configured: false, reason: "decisions is not an object" };
+    }
+    const provider = (section as Record<string, unknown>).provider;
+    if (provider !== undefined && provider !== null) {
+      const verdict = validateDecisionProviderEntry(provider, "decisions.provider");
+      if (!verdict.ok) {
+        const detail = verdict.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
+        return { configured: false, reason: `invalid provider entry: ${detail}` };
+      }
+      return { configured: true, provider: verdict.entry, authEnvVar: verdict.entry.auth_env_var, source: "config" };
+    }
   }
-  const provider = (section as Record<string, unknown>).provider;
-  if (provider === undefined || provider === null) return { configured: false, reason: "no provider configured" };
-  const verdict = validateDecisionProviderEntry(provider, "decisions.provider");
-  if (!verdict.ok) {
-    const detail = verdict.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
+
+  const baseUrl = env[DECISION_ENV_FALLBACK.baseUrl]?.trim();
+  const model = env[DECISION_ENV_FALLBACK.model]?.trim();
+  const apiKey = env[DECISION_ENV_FALLBACK.apiKey]?.trim();
+  if (!baseUrl || !model || !apiKey) {
+    return { configured: false, reason: section === undefined || section === null ? "no decisions section" : "no provider configured" };
+  }
+  const donated = validateDecisionProviderEntry(
+    { base_url: baseUrl, model, auth_env_var: DECISION_ENV_FALLBACK.apiKey },
+    "decision env",
+  );
+  if (!donated.ok) {
+    const detail = donated.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
     return { configured: false, reason: `invalid provider entry: ${detail}` };
   }
-  return { configured: true, provider: verdict.entry, authEnvVar: verdict.entry.auth_env_var };
+  return { configured: true, provider: donated.entry, authEnvVar: donated.entry.auth_env_var, source: "env-fallback" };
 }
 
 /** The switch a consumer carries on the resolved `decisions` section (S8).
