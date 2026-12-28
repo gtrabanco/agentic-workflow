@@ -1,0 +1,52 @@
+/* agentic-workflow site palette — one palette matched to docs/assets/logo.svg.
+   Navy ground (#0E0F1C), mint accent (#2FD4AE), violet secondary (#6E5DE8),
+   near-white text (#EEF1F7). Both colour modes share the palette; only the
+   neutral ramp flips so light mode stays readable. */
+
+:root,
+:root[data-theme="light"] {
+  --sl-color-accent-low: #d9f6ef;
+  --sl-color-accent: #128b73;
+  --sl-color-accent-high: #0a5a4b;
+
+  --sl-color-violet: #6e5de8;
+
+  --sl-color-white: #0e0f1c;
+  --sl-color-gray-1: #1b1d30;
+  --sl-color-gray-2: #2c2952;
+  --sl-color-gray-3: #6b6f86;
+  --sl-color-gray-4: #a7abc0;
+  --sl-color-gray-5: #d6d9e6;
+  --sl-color-gray-6: #eef1f7;
+  --sl-color-black: #ffffff;
+}
+
+:root[data-theme="dark"] {
+  --sl-color-accent-low: #0d3b34;
+  --sl-color-accent: #2fd4ae;
+  --sl-color-accent-high: #a8f2df;
+
+  --sl-color-violet: #8f82f0;
+
+  --sl-color-white: #eef1f7;
+  --sl-color-gray-1: #c9cde0;
+  --sl-color-gray-2: #9aa0bd;
+  --sl-color-gray-3: #6b7191;
+  --sl-color-gray-4: #3a3d5c;
+  --sl-color-gray-5: #232046;
+  --sl-color-gray-6: #141527;
+  --sl-color-black: #0e0f1c;
+}
+
+/* The logo palette carries into the site chrome. */
+:root {
+  --aw-ground: #0e0f1c;
+  --aw-ground-soft: #141527;
+  --aw-mint: #2fd4ae;
+  --aw-violet: #6e5de8;
+  --aw-ink: #eef1f7;
+}
+
+.site-title {
+  letter-spacing: -0.01em;
+}
