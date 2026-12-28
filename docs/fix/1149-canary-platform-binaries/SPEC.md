@@ -1,6 +1,7 @@
 ---
 type: fix
 scope: medium
+ac-hash: 6880700a944099b080491f9fded31bf58ff343e2866bca9431f60d694854e9b8
 ---
 # fix/1149-canary-platform-binaries
 
@@ -64,6 +65,31 @@ stable channel's per-row job shape beyond the payload mode it compiles.
 | launcher (bin/launcher.ts) | resolution order grows a platform-package JS step: platform binary → platform JS → own JS fallback | delivered when P1 lands |
 | eight platform packages | payload = AOT binary (native rows), JS build (js rows), AOT binary later (probe flips rows) | delivered when P3 lands |
 | benchmark instrument (bench-aot.ts) | gains the JS mode so the "JIT faster than JS" question is measurable in one harness | delivered when P2 lands |
+
+## Acceptance criteria
+
+Induced from the owner's scenarios (S1/S2/S2a); each is command-verified at its phase:
+
+- **AC1** — the release matrix carries one closed payload mode per row (`aot | jit | js`): the four
+  native rows are `aot`, every non-native row is `js` while no beats-JS receipt exists, and `jit`
+  never ships without its receipt row (`bun scripts/release-binary.ts matrix` prints 8 rows whose
+  modes follow that rule).
+- **AC2** — a non-native row's platform package publishes with the JS payload at `bin/cli.mjs` and
+  keeps its npm selectors; a `jit`-mode row compiles a cross binary, never ships one without a
+  receipt (`bun test tests/release-binary.test.ts` js-payload + refusal cases green).
+- **AC3** — the launcher resolves platform binary first, then a staged platform `bin/cli.mjs` via
+  `process.execPath`, then the crate's own JS fallback; a platform package carrying only the JS
+  payload still serves `--help` under plain node (`bun test tests/pack-bin.test.ts` green).
+- **AC4** — the AOT-cross flip is measured, never assumed: the probe (`--aot --target <foreign>` on
+  a tiny entry) gates the mode; probe-fail stages `js`; when bun ships AOT cross-compilation the
+  same rows flip to `aot` with no data edit (`bun test tests/compile-surface.test.ts` probe cases
+  green).
+- **AC5** — both cut paths respect the per-row mode: the stable matrix job skips compiling js rows
+  and uploads their payload asset + sidecar; the canary full-train `stage-all` stages per-row mode
+  with the single call site unchanged (`bun test tests/release-workflows.test.ts` green).
+- **AC6** — the train's behavior is untouched by the payload decision: release.ts plan/stage keeps
+  publishing all 12 packages at the canary version and the restore contract still returns a clean
+  tree (disposable-clone run recorded in the unit `## Log`; `bun test tests/release.test.ts` green).
 
 ## Non-functional requirements
 
