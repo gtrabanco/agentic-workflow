@@ -1,6 +1,0 @@
-## 2026-12-27T16:47:01Z — fix/1125-crate-suite-bun-progress-feedback — narrative
-- **Commits:** 9 (`acb803bd…d9eefb2e`)
-- **Files:** 10 files
-- **Summary:** fix/1125 lane (conductor + relay legs): cut the unit doc, resolved owner answers OQ1 (both mechanisms) and OQ2 (relay legs), froze ACs, bootstrapped the packet, dispatched leg 1; leg 1 delivered P1 (per-suite stderr ticks in run-root-suite.ts + gate heartbeat in local-gate.ts, red-first), leg 2 ran the coherence review (APPROVE, 4 dispositions incl. red-first history repair and projection re-emit), pushed the branch, opened PR #1134 (Closes #1125), posted the review receipt (current at d8ac5876d), baton Complete — PR open, awaiting the human merge.
-- **Decisions:** D-OQ1 'both' progress mechanisms (exact per-suite state from the runner + coarse gate liveness); D-OQ2 relay legs at the ask seam (ask_user b6ae188e); receipt per the close-out ladder (relay-closeout@1).
-- **Next:** Verify PR #1134 (/audit-pr 1134) and merge; folding + roadmap row removal happen after the merge. Parked in the baton: full gate exceeds the 180s wall on this box (report-only); red-first standalone run trips bun's 5s default (pre-existing allowlist row).
