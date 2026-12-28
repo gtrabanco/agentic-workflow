@@ -534,3 +534,45 @@ Environment notes for every leg:
   options are on the baton); P12 (prod-distribution), P13 (full local gate),
   P14 (release settle) are open and independent of it, and the coherence-review
   leg still closes out the relay.
+
+## Leg 12 (P12 complete — the coverage floor ships as product)
+
+- What: P12 landed the distribution half (S4, AC7).
+  `template/docs/workflow/TEST_ECONOMY.md` declares the floor — a
+  `coverage floor` slot in the `test-economy@1` block, a § Coverage floor
+  (`coverage-diet@1`) section carrying the same `coverage-diet@1` grammar block
+  `TESTS.md` prints (floor/exemption/compose rows + the two fixed
+  `GATE REJECTION — <type>` traces), and the migration route (a tree green
+  before the clamp goes red: add the missing tests or lodge a grounded
+  exemption, never lower the floor or silence the step).
+  `skills/unit-lane/references/TESTS.md`'s coverage-floor row now cites
+  `template/docs/workflow/TEST_ECONOMY.md` as the floor's owner and names the
+  carrier `packages/<pkg>/coverage-exemptions.json` and the
+  `COVERAGE_EXEMPTION_GROUNDS` owner; `template/AGENTS.md`'s test-economy
+  paragraph names the floor; `docs/workflow/README.md`'s TEST_ECONOMY row cites
+  `coverage-diet@1`; the changeset declares the distribution.
+- Red-first `4c9886b35` (three new cases appended to
+  `tests/test-economy-product.test.ts`, no existing case edited — 6 pass / 3
+  fail) → implementation `3b8500bcb` (9/0) → log/evidence `b0726f205`.
+- E40: `bun test tests/test-economy-product.test.ts` 9/0 · `bun run --cwd
+  packages/agentic-workflow test` 213 suites / 0 FAIL · `tests/guide-split.test.ts`
+  + `check-skill-context.test.ts` + `tests/domain-separation.test.ts` 24/0 ·
+  `runner skill-context --documents` PASS 9 (AGENTS.md 870 / 268 / 602 / 19,150
+  unchanged) · `runner skill-context --skill unit-lane --budgets` PASS 1 (no
+  re-base owed: TESTS.md stayed inside its reference ceilings) · `runner
+  prose-gate-inventory --repo .` PASS · `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings · `runner test-obligation-tags` PASS 86 suites / 0 findings
+  · `runner docs-generate --check` PASS (3 checked, 0 stale) · `local-gate
+  --only docs-generated-projection` PASS · `--only skill-context-budgets` PASS
+  · `runner dimension-regression --root . --base 5799ee5f6` · `changed review
+  surfaces 1` · `verdict | clean` (the committed run line is in E40; the
+  `skills/unit-lane/references/TESTS.md` edit is inside that range).
+- O5 and O14 `verified`; O9 stays `partial` (nothing weakened). No assertion
+  weakened/deleted/skipped (IR3); no runner verb added.
+- Commits: `4c9886b35` (red-first) → `3b8500bcb` (implementation) →
+  `b0726f205` (unit doc `## Log` P12/E40 + `## Next`, obligations O5/O14).
+- Next: leg 13 — P10's validator still awaits the owner's route (D19's three
+  options; nothing changed on that front). P13 (full local gate green at the
+  unit head) is blocked until P10's floor is met: `test-economy-diet` refuses
+  fail-closed on the crate's 68.85% measurements. P14 (release settle) needs
+  the PR, which the coherence-review leg opens at close-out.

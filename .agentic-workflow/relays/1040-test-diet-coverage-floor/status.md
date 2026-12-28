@@ -1,8 +1,48 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 11 → 12
-Phase: P12
+Legs: 12 → 13
+Phase: P12 done · P10's validator awaiting the owner (D19) · P13/P14 open
+
+## Progress (leg 12 — P12 complete, the coverage floor ships as product)
+
+- **P12 landed (issue #1040 S4, AC7):** the coverage floor is product.
+  `template/docs/workflow/TEST_ECONOMY.md` declares it — a `coverage floor`
+  slot in the `test-economy@1` block and a § Coverage floor (`coverage-diet@1`)
+  section carrying the same `coverage-diet@1` grammar block `TESTS.md` prints
+  (floor / exemption / compose rows plus the two fixed `GATE REJECTION —
+  <type>` traces), the ground-bearing exemption carrier, and the migration
+  route (a tree green before the clamp goes red: add the missing tests or lodge
+  a grounded exemption — never lower the floor, delete the step or silence it).
+  `skills/unit-lane/references/TESTS.md`'s coverage-floor row cites the
+  template page as the floor's owner and names `packages/<pkg>/coverage-exemptions.json`
+  + the `COVERAGE_EXEMPTION_GROUNDS` owner; `template/AGENTS.md`'s test-economy
+  paragraph names the floor; `docs/workflow/README.md`'s TEST_ECONOMY row
+  cites `coverage-diet@1`; the changeset declares the distribution.
+- Red-first `4c9886b35` (three new cases in `tests/test-economy-product.test.ts`,
+  no existing case touched, observed 6 pass / 3 fail) → implementation
+  `3b8500bcb` (9/0) → log/evidence `b0726f205`. O5 and O14 `verified`.
+- Checks: `test-economy-product.test.ts` 9/0 · `bun run --cwd
+  packages/agentic-workflow test` 213 suites / 0 FAIL (the crate's
+  `check-skill-context.test.ts` and `test-budget.test.ts` green inside it) ·
+  `tests/guide-split.test.ts` + `check-skill-context.test.ts` +
+  `tests/domain-separation.test.ts` 24/0 · `runner skill-context --documents`
+  PASS 9 (AGENTS.md 870 / 268 / 602 / 19,150 unchanged — the templates are not
+  budgeted) · `runner skill-context --skill unit-lane --budgets` PASS 1 (no
+  re-base owed: `TESTS.md` stayed inside its per-skill reference ceilings) ·
+  `runner prose-gate-inventory --repo .` PASS · `bun scripts/red-first.ts` PASS
+  49 pairs / 0 findings · `runner test-obligation-tags` PASS 86 suites / 0
+  findings · `runner docs-generate --check` PASS (3 checked, 0 stale) ·
+  `local-gate --only docs-generated-projection` PASS · `local-gate --only
+  skill-context-budgets` PASS · `runner dimension-regression --root . --base
+  5799ee5f6` · `changed review surfaces 1` · `verdict | clean` (the `TESTS.md`
+  edit is a review surface; the run line is committed in E40).
+- No assertion weakened, deleted or skipped (IR3); no runner verb added.
+- **Open across legs (unchanged at leg 12):** P10's validator still awaits the
+  owner's route (D19's three options — campaign leg, the D6
+  `recorded-decision` exemption, or a re-scope). P13 cannot close until the
+  crate's floor is met (`test-economy-diet` refuses on 68.85% own run / 66.99%
+  merged). P14 needs the PR the coherence-review leg opens at close-out.
 
 ## Progress (leg 11 — P11 complete)
 
@@ -325,7 +365,7 @@ leg obeys:
   test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
   min expected; the touched + pinning suites above are green).
 
-## Remaining gaps to the goal (P10, P12–P14)
+## Remaining gaps to the goal (P10, P13–P14)
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
@@ -334,15 +374,21 @@ leg obeys:
   packages/pi-core,packages/agentic-workflow` exits 0) needs the owner's
   route from `Needs owner decision` above: a campaign leg, the D6
   `recorded-decision` exemption, or a re-scope. **Nothing in P10's validator
-  changed at leg 11 — the owner decision is still the open question.**
+  changed at leg 11 or 12 — the owner decision is still the open question.**
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).
-- P12 prod-distribution (template page, pin, normative-surfaces row already
-  partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
-- P13 verification gate · P14 release settle (the coherence-review leg closes out)
+- P12 prod-distribution — **CLOSED at leg 12** (`3b8500bcb`, red-first
+  `4c9886b35`, E40; O5 and O14 verified; the `TESTS.md` review-surface touch
+  has its committed `dimension-regression` run line).
+- P13 verification gate — blocked on P10's floor: the `test-economy-diet` step
+  refuses fail-closed on the crate's 68.85% measurements, so `bun
+  scripts/local-gate.ts --jobs 4 --push-base HEAD` cannot exit 0 until the floor
+  is met.
+- P14 release settle — needs the PR, which the coherence-review leg opens at
+  close-out.
 
-P10's validator / P12–P14 do not depend on each other and can run in any order.
+P10's validator is the only open blocker; P13 and P14 follow it.
 
 ## Progress (leg 4 — P4 complete)
 
