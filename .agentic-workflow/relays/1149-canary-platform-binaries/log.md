@@ -131,3 +131,4 @@
 - Handoff: dispatch leg 4 — the fresh-context coherence review of the whole relay result, then
   the delivery ladder (push, PR with `Closes #1149`, `/review-change` receipt, `runner relay
   check` PASS, `State: Complete`).
+- 2026-12-28 — Leg 4 dispatched on transport: pi-web (auto: bridge present)
