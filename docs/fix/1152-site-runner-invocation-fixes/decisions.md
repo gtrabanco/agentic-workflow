@@ -101,3 +101,18 @@ render at native size on every breakpoint. `architecture.md` (TB, 1023×680, a
 subgraph diagram) and `lane-flow.md` (TB, 183×798, a tall pipeline) already
 fit — untouched. A CSS max-width override only shrinks further; `useMaxWidth`
 false would overflow and clip — both worse. OB-4's viewBox table is the gate.
+
+## D6 addendum — arch-wide figures measured after the rebuild
+
+Rebuilt dist (post-P2), viewBox per figure: first-feature 201×902 (was
+1819×70), release 228×486 (was 1067×70), gate-lifecycle 540×614 (was
+1358×209), release-train 276×614 (was 1396×94), lane-flow 183×798 (unchanged),
+architecture 1023×680 (unchanged). Content column: Starlight's
+`--sl-content-width` 45rem = 720px (desktop), 67.5rem = 1080px on the wide
+breakpoint. Every changed figure now sits well inside 720px and renders at
+native font size; `architecture` (unchanged) measures 1.42× at 720px → labels
+at ~11.3px on the default width and native on the wide breakpoint — a defensible
+edge case recorded here rather than silently widened: its subgraph layout is a
+two-panel diagram where a TB fold would trade real readability on desktop for
+rows, so it stays. OB-4's gate is the four changed pages; the architecture
+figure is noted, not found.

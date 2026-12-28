@@ -10,13 +10,20 @@ through the lane from request to merged PR.
 
 | Step | Where it lands | Machine surface |
 |---|---|---|
-| Pre-spec | `docs/pre-spec/<date>-<slug>.md` | `runner elicitation check` |
-| Unit doc | `docs/features/<NN>-<slug>/SPEC.md` | `runner unit-doc <slug> validate` |
-| Triage | the unit doc's `## Triaged steps` block | `runner unit-route --triage <NN>` |
-| Evidence | the unit doc's `## Log` `E` lines | `runner unit-doc <slug> evidence` |
-| Review | the review receipt | `runner review-receipt verify --pr <N>` |
+| Pre-spec | `docs/pre-spec/<date>-<slug>.md` | `agentic-workflow elicitation check` |
+| Unit doc | `docs/features/<NN>-<slug>/SPEC.md` | `agentic-workflow unit-doc <slug> validate` |
+| Triage | the unit doc's `## Triaged steps` block | `agentic-workflow unit-route --triage <NN>` |
+| Evidence | the unit doc's `## Log` `E` lines | `agentic-workflow unit-doc <slug> evidence` |
+| Review | the review receipt | `agentic-workflow review-receipt verify --pr <N>` |
+
+Every surface column is the workflow CLI's subcommand (`agentic-workflow <service>
+[ops]`); inside pi the agent runs the same through the workflow's own runner
+tool mapping, outside a host resolve the CLI from npm at a dist-tag —
+`bunx -y @gtrabanco/agentic-workflow@latest <service> …` on this stable tree,
+`@canary` on the canary one.
 
 ## 1. Ask for the unit
+| Step | Where it lands | Machine surface |
 
 Start the lane in your host agent with the request:
 
@@ -52,7 +59,7 @@ current review produces.
 ## The lane flow at a glance
 
 ```mermaid
-flowchart LR
+flowchart TD
   A[idea or issue] --> B[pre-spec]
   B --> C[unit doc SPEC]
   C --> D[triage]

@@ -267,6 +267,7 @@ V | V<n> | a finding's verification
   ```
 - **D1** — 2026-12-28, routing decision (`aw-apply` §Routing): `ceremony tier classify` → `standard` (executable-content) disqualifies `one-shot` (fail closed upward); no pending design decision (the per-version tag mapping is S1's own text), change contained (site pages + one gate check + suite cases) → `local-minimal`, the owner is the external verifier.
 - **P1** — P1 — RED observed: the two new runner-commands cases refuse (the gate answers unknown check id) before the script change; every pre-existing case's assertion untouched
+- **P2** — P3+P4+P5 — pages rewritten per version (wizard channel step, install/who-for/first-feature/receipts/gate-lifecycle/release/release-train/lane-flow), four LR fences to TB, seven es pages written; site-doctor runner-commands 0 findings; suite 17/17 green
 
 ## Next
 

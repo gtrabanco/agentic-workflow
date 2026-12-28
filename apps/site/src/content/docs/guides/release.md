@@ -16,8 +16,20 @@ corpus and moves the versions the intents name.
 3. **Merge** once the review receipt is current.
 4. **Cut the release** — the train reads the `.changeset/` corpus, moves the
    pinned versions and publishes.
-5. **Check parity** — `runner version-parity-gate --content` refuses a tree
-   where a shipped version disagrees with the train.
+5. **Check parity** — `agentic-workflow version-parity-gate --content` refuses a
+   tree where a shipped version disagrees with the train. The gate is newer
+   than the published stable release at this docs tree: at the stable tag you
+   get the CLI's own refusal —
+
+   ```text
+   EDIT REFUSAL — Unknown service: version-parity-gate — this install is
+   @gtrabanco/agentic-workflow@5.0.0; a service added after that version is not
+   in it. Check the pin in the `runner-contract` skill's references/RUNNER.md,
+   or set AGENTIC_WORKFLOW_RUNNER to a crate that carries the service.
+   ```
+
+   — and the repair is the canary line where the service ships today:
+   `bunx -y @gtrabanco/agentic-workflow@canary version-parity-gate --content`.
 
 ## What the gates check
 
@@ -30,7 +42,7 @@ corpus and moves the versions the intents name.
 ## The release train
 
 ```mermaid
-flowchart LR
+flowchart TD
   C[changeset intent] --> R[release cut]
   R --> V[version-parity gate]
   V --> P[publish]

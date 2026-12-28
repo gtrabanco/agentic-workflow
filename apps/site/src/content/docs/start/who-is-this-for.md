@@ -36,4 +36,5 @@ description: "Honest fit: the two audiences this workflow serves, and who should
 - You review the **plan** when the lane means to stop — never invented from
   your review.
 - You supply the environment: an agent host, a git repository, and the
-  toolchain `runner setup-env --check` verifies.
+  toolchain `bunx -y @gtrabanco/agentic-workflow@latest setup-env --check`
+  verifies.

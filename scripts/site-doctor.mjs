@@ -236,12 +236,17 @@ const sidebarSlugs = (root) => {
   return slugs;
 };
 
-/** The shipped content pages: `.md`/`.mdx` under the docs tree, minus derived inputs. */
+/** The shipped content pages: `.md`/`.mdx` under the docs tree, minus derived inputs.
+ *  A locale-tree page (`es/<slug>`) resolves through the same sidebar row as its
+ *  root twin (Starlight's `locales` config carries the tree; the row's
+ *  slug names the root id both locales render), so the slug a row must own is
+ *  the locale prefix stripped. */
 const shippedPages = (root) => {
   const base = AT(root, ...CONTENT);
   if (!isDir(root, ...CONTENT)) return [];
   return walkFiles(base, { suffixes: [".md", ".mdx"] })
     .map((file) => posix(path.relative(base, file)).replace(/\.(?:md|mdx)$/, ""))
+    .map((slug) => slug.replace(/^es\//, ""))
     .filter((slug) => !DERIVED_PAGES.includes(slug))
     .sort();
 };
