@@ -1218,7 +1218,7 @@ test("without --push-base no impact check runs and every offline step is planned
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      offlineIds(),
+      STEPS.filter((step) => !step.network && !step.fullGateOnly && !step.pushBase).map((step) => step.id),
       "the optimization only exists when a base proves it; a range-bound step has no range here",
     );
   } finally {

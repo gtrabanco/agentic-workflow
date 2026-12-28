@@ -121,6 +121,10 @@ export interface GateStep {
   worktreeScope?: boolean;
   bailFlag?: boolean;
   prelude?: boolean;
+  /** A step the pre-push offline subset (`--skip-network`) skips while the full
+   *  gate runs it: the full-tree coverage measurement (~287s) cannot ride the
+   *  480s pre-push budget (owner decision, 2026-12-27; unit 1040 A5). */
+  fullGateOnly?: boolean;
   pre?: { cwd?: string; argv: string[] }[];
   post?: { cwd?: string; argv: string[] }[];
   runner?: { command: string; args: string[] };
@@ -248,6 +252,122 @@ function typecheckPackages({ root }: { root: string }): number {
     }
   }
   return 0;
+}
+
+/** One host surface the coverage clamp judges (`packages/<pkg>` with both `src/` and `test/`). */
+const COVERAGE_PACKAGES = ["packages/agentic-workflow-schema", "packages/pi-core", "packages/pi-agentic-workflow", "packages/agentic-workflow"];
+
+/** Parse one lcov stream into records the gate can merge: each record's `SF:` path
+ *  is resolved against the measurement's cwd to a repo-relative path, and the
+ *  per-line hit counts are summed. A malformed stream yields what it could read. */
+export function parseCoverageLcov(text: string, { root, cwd }: { root: string; cwd: string }): Map<string, Map<number, number>> {
+  const files = new Map<string, Map<number, number>>();
+  let current: Map<number, number> | null = null;
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("SF:")) {
+      const file = path.posix.relative(root, path.posix.resolve(cwd, line.slice(3).trim()));
+      current = files.get(file) ?? new Map<number, number>();
+      files.set(file, current);
+      continue;
+    }
+    if (line === "end_of_record") {
+      current = null;
+      continue;
+    }
+    if (current === null || !line.startsWith("DA:")) continue;
+    const parts = line.slice(3).split(",");
+    const lineNo = Number(parts[0]);
+    const hits = Number(parts[1]);
+    if (!Number.isFinite(lineNo) || lineNo < 1) continue;
+    current.set(lineNo, (current.get(lineNo) ?? 0) + (Number.isFinite(hits) ? hits : 0));
+  }
+  return files;
+}
+
+/** One merged lcov document over every host surface's records: the line hits are
+ *  summed per repo-relative file, so one surface's full run is not diluted by
+ *  another's cross-package reads. */
+export function mergeCoverageRuns(runs: readonly { text: string; cwd: string }[], { root }: { root: string }): string {
+  const files = new Map<string, Map<number, number>>();
+  for (const run of runs) {
+    for (const [file, lines] of parseCoverageLcov(run.text, { root, cwd: run.cwd })) {
+      const target = files.get(file) ?? new Map<number, number>();
+      for (const [lineNo, hits] of lines) target.set(lineNo, (target.get(lineNo) ?? 0) + hits);
+      files.set(file, target);
+    }
+  }
+  const out: string[] = [];
+  for (const file of [...files.keys()].sort()) {
+    const lines = files.get(file)!;
+    out.push("TN:", `SF:${file}`);
+    for (const lineNo of [...lines.keys()].sort((a, b) => a - b)) out.push(`DA:${lineNo},${lines.get(lineNo)}`);
+    out.push("end_of_record");
+  }
+  return `${out.join("\n")}\n`;
+}
+
+/**
+ * The coverage clamp's gate step (issue #1040 AC5, D8): measure each host
+ * surface's line coverage with `bun test --coverage --coverage-reporter=lcov`
+ * (the pinned command, `--parallel` sized like the gate's own pool), merge the
+ * runs into one repo-relative lcov and hand it to `runner test-budget --check`,
+ * which fails closed on an under-floor surface without a grounded exemption.
+ *
+ * It is a `fullGateOnly` step: the pre-push offline subset (`--skip-network`)
+ * skips it — the full-tree measurement is ~287s on the reference host and the
+ * pre-push budget is 480s total (owner decision, 2026-12-27). A missing
+ * measurement is never a silent pass: an unreadable run refuses by name.
+ */
+function runEconomyDiet({ root }: { root: string }): number {
+  const runs: { text: string; cwd: string }[] = [];
+  for (const rel of COVERAGE_PACKAGES) {
+    const dir = path.join(root, rel);
+    if (!fs.existsSync(path.join(dir, "src")) || !fs.existsSync(path.join(dir, "test"))) continue;
+    const coverageDir = path.join(dir, "coverage");
+    fs.rmSync(coverageDir, { recursive: true, force: true });
+    process.stdout.write(`test-economy-diet: measuring ${rel} (bun test --coverage --coverage-reporter=lcov --parallel=${defaultJobs()} test/)\n`);
+    const measured = spawnSync(BUN, ["test", "--coverage", "--coverage-reporter=lcov", "--parallel", String(defaultJobs()), "--timeout=30000", "test/"], {
+      cwd: dir,
+      encoding: "utf8",
+      env: stepEnv(),
+    });
+    if (measured.error || measured.status === null) {
+      process.stderr.write(`local-gate: test-economy-diet could not measure ${rel} (bun test exit ${measured.status ?? "?"})\n`);
+      return measured.status ?? 1;
+    }
+    const lcov = path.join(coverageDir, "lcov.info");
+    if (!fs.existsSync(lcov)) {
+      process.stderr.write(`local-gate: test-economy-diet measured no lcov for ${rel} — the clamp cannot judge an unmeasured surface\n`);
+      return 1;
+    }
+    runs.push({ text: fs.readFileSync(lcov, "utf8"), cwd: dir });
+  }
+  if (runs.length === 0) {
+    process.stderr.write("local-gate: test-economy-diet found no host surface to measure\n");
+    return 1;
+  }
+  const scratch = path.join(os.tmpdir(), `aw-coverage-diet-${process.pid}.lcov`);
+  fs.writeFileSync(scratch, mergeCoverageRuns(runs, { root }));
+  try {
+    const answer = resolveRunner({
+      args: ["test-budget", "--check", "--coverage", scratch, "--cwd", root],
+      env: process.env,
+      installed: { program: NODE, script: path.join(root, CRATE_ENTRY) },
+    });
+    const [program, ...argv] = answer.argv;
+    process.stdout.write(`test-economy-diet: runner test-budget --check --coverage <merged lcov> --cwd ${root}\n`);
+    const result = spawnSync(program, argv, { cwd: root, encoding: "utf8", env: stepEnv() });
+    if (result.stdout) process.stdout.write(result.stdout);
+    if (result.stderr) process.stderr.write(result.stderr);
+    if (result.error || result.status !== 0) {
+      process.stderr.write(`local-gate: test-economy-diet failed — the coverage clamp refused (runner test-budget --check exit ${result.status ?? "?"})\n`);
+      return result.status ?? 1;
+    }
+    return 0;
+  } finally {
+    fs.rmSync(scratch, { force: true });
+  }
 }
 
 /**
@@ -466,6 +586,24 @@ export const STEPS: GateStep[] = [
     treeState: true,
     tests: false,
     mirrors: "no former remote job — the plan-close obligations verdict had no push-time caller (issue #842)",
+  },
+  {
+    id: "test-economy-diet",
+    title: "The coverage diet: every host surface at or above the 80% line floor (full gate)",
+    // Issue #1040 A5/D8: the coverage clamp runs on the tree the full gate
+    // judges — measure every host surface with `bun test --coverage
+    // --coverage-reporter=lcov`, merge the runs and hand them to `runner
+    // test-budget --check`, which fails closed on an under-floor surface with
+    // no grounded exemption. fullGateOnly: the full-tree measurement (~287s
+    // here) cannot ride the 480s pre-push budget, so the offline push subset
+    // (`--skip-network`) skips it (owner decision, 2026-12-27). treeState:
+    // its input is the checkout, never the range, so an empty impact verdict
+    // cannot stand it down.
+    treeState: true,
+    fullGateOnly: true,
+    tests: false,
+    run: runEconomyDiet,
+    mirrors: "no former remote job — the coverage floor is a product law the full gate enforces (issue #1040)",
   },
   {
     id: "skill-context-budgets",
@@ -738,6 +876,10 @@ export const DEPS: Record<string, string[]> = {
   "unit-lineage": ["workspace-install", "schema-build"],  // The budget sweep reads the crate's own module, whose workspace import
   // resolves the schema dist — same edge as journal-carrier-check.
   "skill-context-budgets": ["workspace-install", "schema-build"],
+  // test-economy-diet spawns the crate runner and the host packages' suites,
+  // whose workspace imports resolve the schema dist — same edge as
+  // journal-carrier-check (issue #1040).
+  "test-economy-diet": ["workspace-install", "schema-build"],
   // journal-carrier-check spawns the crate CLI, whose workspace import resolves
   // the schema's dist — without the edge it raced schema-build's tsc and read
   // a stale or half-written dist ('does not provide an export named ...').
@@ -1676,10 +1818,12 @@ async function main(argv: string[]): Promise<number> {
     }
   }
 
-  const skipped = selected.filter((step) => options.skipNetwork && step.network);
-  const runnable = selected.filter(
-    (step) => !(options.skipNetwork && step.network) && !skippedByImpact.includes(step),
-  );
+  // The pre-push offline subset (`--skip-network`) stands down the registry
+  // steps and the full-gate-only steps (the coverage clamp's measurement):
+  // both are steps a full run keeps and a push does not pay for.
+  const offlineSkipped = (step: GateStep): boolean => options.skipNetwork === true && (step.network === true || step.fullGateOnly === true);
+  const skipped = selected.filter(offlineSkipped);
+  const runnable = selected.filter((step) => !offlineSkipped(step) && !skippedByImpact.includes(step));
 
   if (runnable.length === 0) {
     process.stdout.write("local-gate: nothing to run — every selected step is skipped\n");
@@ -1697,7 +1841,7 @@ async function main(argv: string[]): Promise<number> {
     `local-gate: ${runnable.length} step(s) · jobs ${options.jobs ?? defaultJobs()} · fail-fast ${options.bail ? "on" : "off"}\n`,
   );
   if (skipped.length > 0) {
-    process.stdout.write(`local-gate: skipping ${skipped.length} network step(s): ${skipped.map((step) => step.id).join(", ")}\n`);
+    process.stdout.write(`local-gate: skipping ${skipped.length} offline step(s): ${skipped.map((step) => step.id).join(", ")}\n`);
   }
 
   if (options.dryRun) {
