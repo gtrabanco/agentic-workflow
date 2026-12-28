@@ -5,7 +5,7 @@ Legs: 22 → 22
 Phase: done
 Location: branch `feat/1040-test-diet-coverage-floor` pushed to origin; PR
   [#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141) (`Closes #1040`);
-  head `717c97ac231c0670afb5afee240b1f0174e7e0bb`.
+  head `e8d9d164d4e7ce90ad1c366adfcaa8d48cde7f36`.
 Progress: the plan is closed (P1–P14), the floor is met (merged **80.78%**, own
 run 80.53%, 5 host surfaces measured by the gate step — pi-nan 97.17% ideal now
 included, aw 80.77% ok), the coherence review ran (R1 REVIEW-FAIL → F2–F4
@@ -28,7 +28,7 @@ Checks: `relay check` PASS · `relay closeout` PASS · `review-receipt verify --
 pairs / 0 findings · `roadmap-settle` PASS · `unit-lineage` LINEAGE OK ·
 `unit-doc validate` ok · `phase-lint` PASS 6/6 `430b44d1…` · ac-hash
 `9934e7be…` unchanged · `corpus-delta-check` PASS.
-Review: receipt current at 717c97ac231c0670afb5afee240b1f0174e7e0bb · pr https://github.com/gtrabanco/agentic-workflow/pull/1141
+Review: receipt current at e8d9d164d4e7ce90ad1c366adfcaa8d48cde7f36 · pr https://github.com/gtrabanco/agentic-workflow/pull/1141
 Blockers: none — F1 is the owner's call (recorded above), not a blocker.
 
 ## Leg 23 — the close-out
