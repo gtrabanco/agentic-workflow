@@ -12,7 +12,10 @@ Q2 | 2026-12-28 | open-question | Version-archive build mode — the issue defer
 
 | Asked | Resolution |
 |---|---|
-| (pending — the batched ask closes them) | — |
+| Q1 — execution route | **relay legs** — human-owner via pi-web ask form 60513429 (2026-12-28); packet at .agentic-workflow/relays/802-docs-website-apps-site, 8 legs = execution phases + coherence review; the final leg owns push + PR + `/review-change` receipt + `runner relay check` PASS; inline hand-offs discarded |
+| Q2 — version-archive build mode | **frozen snapshots** — human-owner via pi-web ask form 60513429 (2026-12-28); historical tags render as real static builds of that tag's docs at `/docs/<tag>/`, rebuilt only on explicit re-render; the versioner pins assets per tag-build; redirects-to-stable discarded (deep links must resolve to archived content) |
+
+Both rows' scope: `unit-only` — each binds this unit's route/behaviour alone; nothing is promoted to a cross-unit owner doc.
 
 ## Recorded owner answers (already decided — never re-asked)
 
