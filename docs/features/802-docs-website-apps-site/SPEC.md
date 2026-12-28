@@ -307,10 +307,12 @@ Append-only. `L1` is the request verbatim; every later line carries one kind tok
 - **E7** — 2026-12-28, `runner charter state --guide AGENTS.md --slots "Active objective,Standing requirements"` · exit 1 · `filled 0 · placeholder 0 · absent 2` — both slots absent, recorded degradation; no objective-alignment question owed
 - **P1** — 2026-12-28 04:55, unit opened: pre-spec written; SPEC carried (provenance stamp, specs S1–S17, AC1–AC13 frozen, impact/surfaces/integration/NFRs, tasks P1–P7 with the closed citation set, triaged steps pasted verbatim); decisions.md (open-questions Q1–Q2 + owner-answer table + assumptions + residual-promise@1), sources.md (INV-001…INV-023), both planning ledgers, BRIEF.md; premature AGENTS.md normative-surfaces row reverted (lands with P5); commit `74ac205ac` — next: the owner's batched ask closes Q1+Q2, then P2 executes at the hand-off
 - **L2** — 2026-12-28, design+plan fused pass (tier `standard`, block `activity-fusion@1`): provenance search ran first (sources.md INV-001…INV-023, tree + issue + registry receipts); charter read degraded loudly (both slots absent — no alignment question owed); AC1–AC13 cut 1:1 from the issue and frozen (`ac-hash` e3ec2f07…e70c, verified stable); tasks P1–P7 topologically re-cut with the citation set closed (P6 covers S1–S17); planning ledgers cut at their M/L home; the batched ask reduced to 2 slots (Q1 relay route, Q2 archive mode) after re-ask and cheap-default rules were applied to the other candidates — Q2/Q5-style page recall and Q4/Q6-style implementation defaults are recorded as assumptions
+- **D1** — 2026-12-28, owner decision (pi-web ask form 60513429): Q1 closed — **relay legs**; packet .agentic-workflow/relays/802-docs-website-apps-site, 8 legs = execution phases + coherence review; the final leg owns push + PR + `/review-change` receipt + `runner relay check` PASS; inline hand-offs discarded — scope: unit-only
+- **D2** — 2026-12-28, owner decision (pi-web ask form 60513429): Q2 closed — **frozen snapshots** for historical tags; real static builds of each tag's docs at `/docs/<tag>/`, rebuilt only on explicit re-render; redirects-to-stable discarded (deep links must resolve to archived content) — scope: unit-only
 
 ## Next
 
-The batched ask (Q1 + Q2) runs now — the owner's answers close the lane's last open questions; execution hand-off follows one phase per turn.
+Leg 1 (P2 — scaffold `apps/site`) dispatches on the relay; the packet's baton carries the position, the charter carries the goal.
 
 ## References
 
