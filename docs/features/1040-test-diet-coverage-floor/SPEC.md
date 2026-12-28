@@ -989,7 +989,50 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E43** — 2026-12-28, leg 15 (P10, D20 campaign) batch 2 landed test-only at
+  `1bee86c81`: `packages/agentic-workflow/test/runner-dispatch-inprocess.test.ts`
+  (34 cases, no source change, no assertion weakened/deleted/skipped — IR3). It
+  drives the runner family through the exported in-process `run(argv, io)` seam
+  instead of the child process every existing suite spawns (a child is not
+  instrumented): `unit-route` routed block + `--triage`/`--triage --json` +
+  `--help` + the fail-closed unknown/ambiguous/usage exits, `ceremony review`
+  (`read-summary`, unknown-op, missing-flag) plus the ceremony object/usage
+  refusals, `ledger-provenance` (`--json` row buckets, usage exit 2, outside-checkout
+  and non-markdown refusals), `test-impact` (`--help`, empty verdict block,
+  missing/directory/unreadable refusals, executable-path block), `quality-metrics`
+  (`--help`, `--version`, the refusal exit 2 on bad `--window`/unknown flag), and
+  `runner/lib`'s `parseFlags` through the ceremony seam. Covered-line deltas:
+  **src/runner/unit-route.ts 165/781 → 552/781 (+387)**, src/test-impact/index.ts
+  75/351 → 268/351 (+193), src/runner/sensors/ledger-provenance.ts 9/365 →
+  115/365 (+106), src/runner/ceremony/review.ts 65/415 → 122/415 (+57), plus the
+  runner/lib + quality-metrics bodies. Re-measured own run: `bun test --coverage
+  … test/` in the crate · 4124 pass / 0 fail across 216 files (246.74s) →
+  **28043/39254 = 71.44%**, **+831 covered lines** over leg 14's 27212. D20's
+  validator re-run on the fresh lcov: `test-budget --check --coverage <lcov> --cwd
+  packages/agentic-workflow --paths packages/agentic-workflow` · exit 1 · `lines
+  71.44% floor 80% state under-floor` · `GATE REJECTION — coverage-under-floor` —
+  expected: **3361 covered lines remain to the floor**.
+- **P10** — 2026-12-28, leg 15 (relay) — the campaign continues: batch 2 landed
+  test-only at `1bee86c81` (E43). P10 stays **open** — 71.44% own run, 3361 lines
+  short. Checks: new suite green (34/0); affected suites 198/0 (9 files);
+  `bun run typecheck` 0 errors (455 files); `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings; `runner test-obligation-tags` PASS 86 suites / 0 findings;
+  `runner docs-generate --check` PASS; `unit-doc validate` ok; `test-budget --check`
+  fails closed as expected (71.44%). No review surface touched (tests only).
+
 ## Next
+
+Leg 15 (2026-12-28) = the campaign's second batch landed (E43): the in-process
+CLI seam suite (`runner-dispatch-inprocess.test.ts`, 34 cases) took the crate
+from 27212 to **28043/39254 = 71.44%** (+831 covered lines), leaving **3361
+covered lines to the 80% floor**. The highest remaining uncovered modules are
+`staged-verification` 548, `docs-generate` 458, `unit-lineage` 323,
+`residual-classify` 322, `ceremony/review` 293, `pre-execution-snapshot` 279,
+`relay/Packet` 258, `ledger-provenance` 250, `review-receipt` 239,
+`test-obligation-tags` 235, `unit-route` 229, `ceremony/findings` 189,
+`runner/capabilities` 182 — the same in-process-seam seam still applies where the
+entry is exported. P13 (full local gate green) and P14 (release settle) follow the
+floor's closure; the coherence-review leg still closes out.
 
 Leg 14 (2026-12-28) = the crate coverage campaign opened (D20, owner route (a)):
 the worklist is derived from a live own-run lcov (E41: 27027/39254 = 68.85%,
