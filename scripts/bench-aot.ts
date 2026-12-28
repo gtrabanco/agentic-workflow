@@ -289,22 +289,28 @@ export function measureOnce(argv: string[], { cwd = ROOT, spawn = spawnSync }: {
   };
 }
 
-/** The fixed table: one header, one line per command. */
+/** The fixed table: one header, one line per command. The js columns carry the
+ *  arm's medians whenever the js arm was measured; the beats-Js receipt line prints
+ *  only when both the binary and js arms ran, so a bounded run cannot read as one. */
 export function renderTable(document: BenchDocument): string {
   const width = Math.max(...document.commands.map((row) => row.command.length), 7);
   const fixed = (value: number | null): string => (value === null ? "—" : value.toFixed(1));
   const ratio = (value: number | null): string => (value === null ? "—" : value.toFixed(2));
+  const jsMeasured = document.modes.includes("js");
+  const beatsJsMeasured = jsMeasured && document.modes.includes("binary");
+  const head = `${"command".padEnd(width)}  ${"binary ms".padStart(10)}  ${"source ms".padStart(10)}`;
+  const tail = `${"delta ms".padStart(9)}  ${"ratio".padStart(7)}  verdict`;
   const lines = [
     `${CONTRACT_ID} — ${document.commands.length} command(s) · ${document.reps} rep(s) · ${document.samples} sample(s) · user-CPU medians (ms)`,
-    `${"command".padEnd(width)}  ${"binary ms".padStart(10)}  ${"source ms".padStart(10)}  ${"js ms".padStart(10)}  ${"delta ms".padStart(9)}  ${"ratio".padStart(7)}  ${"js ratio".padStart(8)}  verdict`,
+    jsMeasured ? `${head}  ${"js ms".padStart(10)}  ${"js ratio".padStart(8)}  ${tail}` : `${head}  ${tail}`,
   ];
   for (const row of document.commands) {
-    lines.push(
-      `${row.command.padEnd(width)}  ${row.binaryMs.toFixed(1).padStart(10)}  ${row.sourceMs.toFixed(1).padStart(10)}  ${fixed(row.jsMs).padStart(10)}  ${row.deltaMs.toFixed(1).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}  ${ratio(row.jsRatio).padStart(8)}  ${row.verdict}`,
-    );
+    const base = `${row.command.padEnd(width)}  ${row.binaryMs.toFixed(1).padStart(10)}  ${row.sourceMs.toFixed(1).padStart(10)}`;
+    const js = jsMeasured ? `  ${fixed(row.jsMs).padStart(10)}  ${ratio(row.jsRatio).padStart(8)}` : "";
+    lines.push(`${base}${js}  ${row.deltaMs.toFixed(1).padStart(9)}  ${row.ratio.toFixed(2).padStart(6)}  ${row.verdict}`);
   }
   lines.push(`noise band: ±${Math.round(NOISE_BAND * 100)}% — inside it the delta is within-noise, never a win`);
-  if (document.modes.includes("js")) {
+  if (beatsJsMeasured) {
     lines.push("beats-Js receipt: binary ÷ js below the band licenses jit; parity or slower does not");
   }
   return `${lines.join("\n")}\n`;
