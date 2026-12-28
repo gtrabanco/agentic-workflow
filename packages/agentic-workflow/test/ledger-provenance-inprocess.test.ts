@@ -59,8 +59,11 @@ function seam(argv: string[], cwd: string): SeamResult {
   const prevCode = process.exitCode;
   process.exitCode = 0;
   let exit: number | null = null;
-  (process.stdout as unknown as { write: (c: unknown) => boolean }).write = (c: unknown) => { out.push(String(c)); return true; };
-  (process.stderr as unknown as { write: (c: unknown) => boolean }).write = (c: unknown) => { err.push(String(c)); return true; };
+  const setWrite = (stream: NodeJS.WriteStream, sink: string[]): void => {
+    (stream as unknown as Record<string, unknown>).write = (c: unknown) => { sink.push(String(c)); return true; };
+  };
+  setWrite(process.stdout, out);
+  setWrite(process.stderr, err);
   (process as unknown as { exit: (code?: number) => never }).exit = ((code?: number): never => {
     exit = code ?? 0;
     throw new Error("__EXIT__");
@@ -76,8 +79,8 @@ function seam(argv: string[], cwd: string): SeamResult {
     }
   } finally {
     process.chdir(prevCwd);
-    (process.stdout as unknown as { write: (c: unknown) => boolean }).write = origOut;
-    (process.stderr as unknown as { write: (c: unknown) => boolean }).write = origErr;
+    (process.stdout as unknown as Record<string, unknown>).write = origOut;
+    (process.stderr as unknown as Record<string, unknown>).write = origErr;
     (process as unknown as { exit: (code?: number) => never }).exit = origExit;
   }
   const exitCode = Number(process.exitCode ?? 0);

@@ -72,14 +72,17 @@ async function seam(argv: string[]): Promise<Captured> {
   const origErr = process.stderr.write;
   const prevCode = process.exitCode;
   process.exitCode = 0;
-  (process.stdout as unknown as { write: (c: unknown) => boolean }).write = (c: unknown) => { out.push(String(c)); return true; };
-  (process.stderr as unknown as { write: (c: unknown) => boolean }).write = (c: unknown) => { err.push(String(c)); return true; };
+  const setWrite = (stream: NodeJS.WriteStream, sink: string[]): void => {
+    (stream as unknown as Record<string, unknown>).write = (c: unknown) => { sink.push(String(c)); return true; };
+  };
+  setWrite(process.stdout, out);
+  setWrite(process.stderr, err);
   try {
     const result = main(argv);
     if (result && typeof (result as Promise<unknown>).then === "function") await result;
   } finally {
-    (process.stdout as unknown as { write: (c: unknown) => boolean }).write = origOut;
-    (process.stderr as unknown as { write: (c: unknown) => boolean }).write = origErr;
+    (process.stdout as unknown as Record<string, unknown>).write = origOut;
+    (process.stderr as unknown as Record<string, unknown>).write = origErr;
   }
   const exitCode = typeof process.exitCode === "number" ? process.exitCode : 0;
   process.exitCode = prevCode;
