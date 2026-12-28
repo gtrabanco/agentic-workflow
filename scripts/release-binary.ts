@@ -34,7 +34,7 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -212,20 +212,58 @@ export function stagePlatformBinary({
 }
 
 /**
- * Stage the emitted JS CLI build as a js-mode row's payload (fix 1149, D3).
- * The js payload is the crate's already-emitted `dist/bin/agentic-workflow-cli.js`
- * copied to the platform package's `bin/cli.mjs` — no second build. A row whose
- * mode is not `js` is refused here: the wrong staging route must never silently
- * replace a binary payload with JS or the reverse.
+ * Bundle one JS CLI entry into a self-contained payload file (fix 1149, D3).
+ * The crate's emitted `dist/bin/agentic-workflow-cli.js` is a no-bundle
+ * transpile that imports sibling `dist/` modules; a js-mode platform package
+ * ships only `bin/`, so the payload must resolve its dependencies inside one
+ * file. `bun build --target=node` (the same bundler the crate emit uses,
+ * without `--no-bundle`) produces that file: whatever entry is handed in —
+ * the emitted CLI or an already-bundled payload — the output is a lone file
+ * that runs under plain node from any directory.
+ */
+export function bundleJsPayload({
+  cli,
+  outfile,
+  spawn = spawnSync,
+}: {
+  cli: string;
+  outfile: string;
+  spawn?: typeof spawnSync;
+}): { outfile: string; bytes: number } {
+  if (!existsSync(cli)) throw new Error(`JS CLI build absent: ${cli}`);
+  mkdirSync(path.dirname(path.resolve(outfile)), { recursive: true });
+  const result = spawn("bun", ["build", cli, "--target=node", "--outfile", outfile], {
+    cwd: REPO_ROOT,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.error !== undefined || result.status !== 0) {
+    const detail = result.error?.message ?? ((result.stderr ?? "").trim() || `exit ${result.status ?? "?"}`);
+    throw new Error(`JS payload bundle failed for ${cli}: ${detail}`);
+  }
+  if (!existsSync(outfile)) throw new Error(`JS payload bundle wrote nothing: ${outfile}`);
+  return { outfile, bytes: statSync(outfile).size };
+}
+
+/**
+ * Stage the crate's JS CLI as a js-mode row's payload (fix 1149, D3).
+ * The payload lands at the platform package's `bin/cli.mjs` **bundled** — the
+ * crate's emitted `dist/bin/agentic-workflow-cli.js` is a no-bundle transpile
+ * whose sibling imports do not resolve inside a platform package's `bin/`, so
+ * staging bundles it with `bundleJsPayload` into a lone runnable file. A row
+ * whose mode is not `js` is refused here: the wrong staging route must never
+ * silently replace a binary payload with JS or the reverse.
  */
 export function stagePlatformJs({
   target,
   cli,
   root = REPO_ROOT,
+  spawn = spawnSync,
 }: {
   target: string;
   cli: string;
   root?: string;
+  spawn?: typeof spawnSync;
 }): { target: string; packageName: string; dir: string; binary: string; staged: string; mode: PayloadMode } {
   const pkg = platformPackageFor(target);
   if (pkg === null) throw new Error(`unknown target: ${target}`);
@@ -240,8 +278,7 @@ export function stagePlatformJs({
   if (manifest.name !== pkg.name) throw new Error(`platform package manifest names ${String(manifest.name)}, expected ${pkg.name}`);
   if (!existsSync(cli)) throw new Error(`JS CLI build absent: ${cli}`);
   const dest = path.join(packageDir, "bin", "cli.mjs");
-  mkdirSync(path.dirname(dest), { recursive: true });
-  copyFileSync(cli, dest);
+  bundleJsPayload({ cli, outfile: dest, spawn });
   chmodSync(dest, 0o755);
   return { target, packageName: pkg.name, dir: packageDir, binary: dest, staged: dest, mode: "js" };
 }
@@ -414,6 +451,23 @@ export function runCli(argv: string[]): CliResult {
       return { status: 1, stdout: "", stderr: `stage: ${error instanceof Error ? error.message : String(error)}\n` };
     }
   }
+  if (command === "bundle-js") {
+    const flag = (name: string): string | null => {
+      const index = rest.indexOf(name);
+      return index === -1 ? null : rest[index + 1] ?? null;
+    };
+    const cli = flag("--cli");
+    const outfile = flag("--outfile");
+    if (!cli || !outfile) {
+      return { status: 2, stdout: "", stderr: "release-binary bundle-js needs --cli <entry> --outfile <path>\n" };
+    }
+    try {
+      const bundled = bundleJsPayload({ cli, outfile });
+      return { status: 0, stdout: `${JSON.stringify(bundled)}\n`, stderr: "" };
+    } catch (error) {
+      return { status: 1, stdout: "", stderr: `bundle-js: ${error instanceof Error ? error.message : String(error)}\n` };
+    }
+  }
   if (command === "stage-js") {
     const flag = (name: string): string | null => {
       const index = rest.indexOf(name);
@@ -447,7 +501,7 @@ export function runCli(argv: string[]): CliResult {
   return {
     status: 2,
     stdout: "",
-    stderr: `release-binary: unknown command ${JSON.stringify(command ?? "")} — use matrix | sidecar <path> | compile --target <t> --outfile <path> | stage --target <t> --binary <path> | stage-js --target <t> --cli <path> | stage-all [--outdir <dir>]\n`,
+    stderr: `release-binary: unknown command ${JSON.stringify(command ?? "")} — use matrix | sidecar <path> | compile --target <t> --outfile <path> | stage --target <t> --binary <path> | stage-js --target <t> --cli <path> | bundle-js --cli <entry> --outfile <path> | stage-all [--outdir <dir>]\n`,
   };
 }
 

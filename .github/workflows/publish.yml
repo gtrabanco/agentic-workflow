@@ -1030,9 +1030,6 @@ jobs:
       - name: Build the schema dist (the compiled crate imports the workspace schema)
         shell: bash
         run: bun run --cwd packages/agentic-workflow-schema build
-      - name: Build the crate's emitted JS CLI (the js-mode row's payload — fix 1149)
-        shell: bash
-        run: bun run --cwd packages/agentic-workflow build
       - name: Compile the target through scripts/compile-surface.ts (--aot where the row is native — #1046)
         shell: bash
         if: ${{ env.MODE != 'js' }}
@@ -1050,7 +1047,7 @@ jobs:
         if: ${{ env.MODE == 'js' }}
         run: |
           mkdir -p release-out
-          cp packages/agentic-workflow/dist/bin/agentic-workflow-cli.js "release-out/$ASSET"
+          bun scripts/release-binary.ts bundle-js --cli packages/agentic-workflow/bin/agentic-workflow.ts --outfile "release-out/$ASSET"
       - name: Derive the SHA-256 sidecar beside the asset
         run: bun scripts/release-binary.ts sidecar "release-out/$ASSET"
       - name: smoke the compiled binary before it can publish (O5)
