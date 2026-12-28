@@ -569,6 +569,36 @@ test("`test-budget --check --paths` scopes the receipt to the named surface, and
   }
 });
 
+test("`test-budget --check` never reads an empty coverage measurement as a clean pass, scoped or not", () => {
+  // The obligation this case covers: the clamp is fail-closed on a measurement
+  // that attributes to no surface — an unmeasured tree refuses by name.
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const empty = path.join(root, "empty.lcov");
+    fs.writeFileSync(empty, "SF:unrelated.ts\nDA:1,1\nend_of_record\n");
+    const unscoped = runCli(["test-budget", "--check", "--coverage", empty, "--cwd", root], root);
+    assert.equal(unscoped.status, 1, "an lcov that attributes nothing never exits 0");
+    assert.match(unscoped.stderr, /no measured surface/u, "the refusal names what it could not measure");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("`test-budget --check` refuses an unreadable `--paths` entry instead of silently reporting the ratio silent", () => {
+  // The obligation this case covers: a `--paths` entry the ratio half cannot
+  // read is a refusal, not a silent pass.
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const lcov = path.join(root, "coverage.lcov");
+    fs.writeFileSync(lcov, LCOV);
+    const refused = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(root, "packages", "alpha"), "--paths", "packages/alpha"], root);
+    assert.equal(refused.status, 1, "a directory --paths entry never exits 0");
+    assert.match(refused.stderr, /is not a readable file/u, "the refusal names the unreadable path");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("`test-budget --check` exits 1 with the GATE REJECTION trace when a surface sits under floor ungrounded, and 0 when it is grounded", () => {
   const clean = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
   const violated = fixtureTree();

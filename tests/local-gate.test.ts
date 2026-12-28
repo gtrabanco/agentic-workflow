@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
+import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, coverageSurfaceDirs, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
 import type { GateStep, StepOutput } from "../scripts/local-gate.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 
@@ -212,6 +212,18 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "machine-ledger-commit",
     "dependency-advisories",
   ]);
+});
+
+test("the coverage clamp's measured surfaces derive from the workspace — every package with src and test, pi-nan included", () => {
+  // The obligation this case covers: the gate's coverage step measures every
+  // host surface (issue #1040 AC6) from the tree, never a hand-kept list.
+  const surfaces = coverageSurfaceDirs(ROOT);
+  const expected = [...workspacePackageDirs(ROOT).values()]
+    .filter((dir) => fs.existsSync(path.join(dir, "src")) && fs.existsSync(path.join(dir, "test")))
+    .map((dir) => path.relative(ROOT, dir).split(path.sep).join("/"))
+    .sort();
+  assert.deepEqual(surfaces, expected, "every workspace package with src and test is a measured surface");
+  assert.ok(surfaces.includes("packages/pi-nan-agentic-workflow"), "pi-nan is a host surface the clamp judges");
 });
 
 test("the test-economy-diet step judges the coverage clamp in the full gate and is skipped by the offline push subset", () => {
