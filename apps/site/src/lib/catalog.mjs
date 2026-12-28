@@ -42,8 +42,8 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 /**
  * Read one repo path from a version's own ref, or from the working tree when
- * no ref is given (canary). A path missing at an older ref falls back to the
- * working tree, logged by the caller — like the migration-notes page does.
+ * no ref is given (canary). A path missing at an older ref returns null — the
+ * caller decides whether that is a fallback or a refusal.
  */
 const readAt = (root, ref, path) => {
   if (!ref) {
@@ -54,12 +54,41 @@ const readAt = (root, ref, path) => {
   return result.status === 0 ? result.stdout : null;
 };
 
+/**
+ * Read one repo path at a ref, falling back to the working tree only when the
+ * path itself predates the ref. A ref the repository cannot resolve is a
+ * refusal, never a silent fallback: `versions.json` naming a tag the forge does
+ * not carry must fail the build by name instead of parsing the working tree's
+ * bytes as that version's catalog.
+ */
+const readRef = (root, ref, path) => {
+  if (!ref) return readAt(root, null, path);
+  const exists = spawnSync("git", ["-C", root, "cat-file", "-e", `${ref}:${path}`], { encoding: "utf8" });
+  if (exists.status === 0) return readAt(root, ref, path);
+  const known = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { encoding: "utf8" });
+  if (known.status !== 0) throw new Error(`unknown version ref \`${ref}\`: the repository has no such tag or commit`);
+  return null;
+};
+
+/** Parse one ref-read path, naming the ref when the read returned nothing. */
+const jsonAt = (root, ref, path) => {
+  const raw = readRef(root, ref, path);
+  if (raw === null) return null;
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    throw new Error(`${path} at \`${ref ?? "the working tree"}\` is not valid JSON: ${error.message}`);
+  }
+};
+
 /** List one repo directory at a ref (via git ls-tree) or in the working tree. */
 const listAt = (root, ref, dir) => {
   if (!ref) {
     const full = join(root, dir);
     return existsSync(full) ? readdirSync(full) : [];
   }
+  const known = spawnSync("git", ["-C", root, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { encoding: "utf8" });
+  if (known.status !== 0) throw new Error(`unknown version ref \`${ref}\`: the repository has no such tag or commit`);
   const result = spawnSync("git", ["-C", root, "ls-tree", "--name-only", `${ref}:${dir}`], { encoding: "utf8" });
   return result.status === 0 ? result.stdout.split(/\r?\n/).filter(Boolean) : [];
 };
@@ -102,7 +131,7 @@ const frontmatterValue = (frontmatter, key) => {
  * `user-invocable`). `args` is present only where the skill declares one.
  */
 export function readSkillCatalog(root = REPO_ROOT, ref = null) {
-  const plugin = JSON.parse(readAt(root, ref, ".claude-plugin/plugin.json") ?? readJson(join(root, ".claude-plugin/plugin.json")));
+  const plugin = jsonAt(root, ref, ".claude-plugin/plugin.json") ?? readJson(join(root, ".claude-plugin/plugin.json"));
   const entries = [];
   for (const rel of plugin.skills ?? []) {
     const dir = rel.replace(/^\.\//, "");
@@ -127,9 +156,8 @@ export function readPackageCatalog(root = REPO_ROOT, ref = null) {
   return listAt(root, ref, "packages")
     .filter((name) => name.endsWith(".json") === false)
     .map((dir) => {
-      const raw = readAt(root, ref, `packages/${dir}/package.json`);
-      if (raw === null) return null;
-      const manifest = JSON.parse(raw);
+      const manifest = jsonAt(root, ref, `packages/${dir}/package.json`);
+      if (manifest === null) return null;
       return {
         name: manifest.name,
         version: manifest.version,
