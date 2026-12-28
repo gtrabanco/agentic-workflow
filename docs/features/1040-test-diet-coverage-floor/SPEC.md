@@ -802,14 +802,75 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   89.74% floor 80% state ok`, `diet.violated false`, `diet.exemptions []`. P9's
   validator is green: the calibration pilot closes at 89.74% lines with no
   exemption, no assertion touched and no test added.
+- **E33** — 2026-12-27, leg 10 (P10) the crate surface re-measured through the
+  D18 fold at the branch head `d8ac463c7`: `bun test --coverage
+  --coverage-reporter=lcov --coverage-dir <scratch> --parallel=4
+  --timeout=60000 test/*.test.ts` in `packages/agentic-workflow` · **4046 pass /
+  0 fail across 213 files** (307.84s) → `runner test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `TEST BUDGET COVERAGE — 1 surface(s)` · `packages/agentic-workflow
+  lines 68.85% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor`. Attribution over the 197 own `src/` records:
+  27027/39254 = 68.85% — the shortfall to the 80% floor is **4377 covered
+  lines** (31324 needed against 27027 measured).
+- **E34** — 2026-12-27, leg 10 (P10) the triple calculation that decides the
+  route: (a) the gate's measurement is not the package's own run — the gate
+  merges `packages/agentic-workflow-schema` first, whose suite executes the
+  crate's `src/` on the way (79 `../agentic-workflow/src/*` records in the
+  schema run; merged attribution gives the crate 29103/43442 = 66.99% — that
+  merged number is what the gate step prints, the 68.85% is the own run); (b)
+  the crate's own run carries the schema's built `dist/` records (30 records,
+  5167/8667 = 59.62%) — attributing them to the crate instead of the schema
+  would lift it only to 73.03%, still under floor, so no attribution change
+  closes it; (c) the floor needs **4377** new covered lines. Closing the 12
+  worst modules in full (unit-route 616, staged-verification 548, docs-generate
+  458, ledger-provenance 356, ceremony/review 350, unit-lineage 323,
+  residual-classify 322, pre-execution-snapshot 279, test-impact 276,
+  relay/Packet 258, review-receipt 239, test-obligation-tags 235) sums 4260 and
+  reaches only **79.70%**; closing the 38 worst non-ceremony modules (7730
+  uncovered) would reach 88.54% but is a full-surface test campaign — the crate
+  carries 197 `src/` files and 12227 uncovered lines. The decisive arithmetic:
+  even the 12-worst closure leaves it 117 lines short, so no single slice
+  closes the floor; a campaign leg is the honest unit of work for it.
+- **E35** — 2026-12-27, leg 10 (P10) the second AC6 clause measured: `runner
+  test-budget --trend --json` reads the ratio ceiling at **packages/agentic-
+  workflow 0.93**, schema 1.47, pi 2.19, pi-core 0.57, pi-nan 1.73. AC6 asks
+  every host package to end ≤20% **ratio** and ≥80% lines; the ratio half is a
+  per-unit added-line ladder (an existing 0.93 whole-surface ratio is history,
+  not a per-unit finding — `--base HEAD~1 --paths packages/agentic-workflow`
+  answers `TEST BUDGET — silent`), so the only half a remediation phase can
+  move is the coverage floor. P10's validator is still `runner test-budget
+  --check --paths packages/pi-core,packages/agentic-workflow` exits 0, and that
+  is the question the baton carries to the owner as a pending decision: the 80%
+  floor on the crate is not closeable without a campaign the unit's own scope
+  never priced (S5's wording: "each closing `test-budget` green with the diet
+  clamps active").
+- **E36** — 2026-12-27, leg 10 (P10) `packages/pi-core` re-measured under the
+  D18 fold: its own run attributes 78.84% over 31 `src/` files (2749/3487,
+  1.26s, 419/0) — that is the D17 number carried as history; the merged gate
+  measurement puts the same surface at 93.84% (ideal) because the other
+  packages' records name its sources. Its closure is a receipt like P8's/P9's:
+  the validator `runner test-budget --check --paths packages/pi-core` is not
+  green on the own-run number, and the merged number is the baseline's cell
+  (93.84%, state ideal). Both numbers are recorded; the surface is above the
+  floor in the measurement the gate actually composes.
 
 ## Next
 
-Leg 9 = P9 done (pi, the calibration pilot — 89.74% lines, state ok, exit 0 on
-its own receipt, no exemption; the ledger and the baseline's pi cell are brought
-current with it). Next leg: P10 (pi-core 93.84% ideal + agentic-workflow still
-measuring 69.33% under-floor through the gate step — the only surface left
-below the floor). Then P11–P14.
+Leg 10 = P10 opened and the blocker surfaced: the crate surface measures
+68.85% own run (merged 66.99%) on the D18 fold — 3625 lines short of its own
+floor even with every least-covered non-runner module closed, 73.03% even if
+the schema's dist records were attributed to it. P10's validator cannot close
+in this unit's remaining budget without a coverage campaign across ~12k
+uncovered lines that the unit's plan never priced (S5). The next leg is the
+owner's call: either authorise the campaign leg (a new slice covering the
+crate's ceremony/sensor/relay blocks), or amend P10's validator to the
+merged gate measurement plus the shipped `coverage-exemptions.json`
+`recorded-decision` route (D6's carrier is exactly what an under-floor surface
+with a recorded ground is for), or re-scope S10's floor for this unit. The
+remaining phases P11–P14 are unaffected — P11 (fuga-detector posture), P12
+(prod-distribution), P13 (full gate), P14 (release settle) stay open and do
+not need the crate's floor to close first.
 
 ## Next (leg 8 record)
 
