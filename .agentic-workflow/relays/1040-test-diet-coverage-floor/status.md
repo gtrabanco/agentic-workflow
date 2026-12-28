@@ -1,67 +1,60 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 14 → 15
+Legs: 15 → 16
 Phase: P10
 
 > D20 stands (owner, 2026-12-28): the crate's floor closes with real tests — no
-> exemption, no re-scope. Leg 14 derived the uncovered-module worklist (E41) and
-> landed **campaign batch 1** test-only at `9d072cf1c` (E42); P10 stays open at
-> 69.32% own run, 4192 covered lines short of the 80% floor. The campaign
-> continues on the remaining uncovered modules; P13/P14 follow the floor's
-> closure; the coherence-review leg closes out.
+> exemption, no re-scope. Leg 15 landed **campaign batch 2** test-only at
+> `1bee86c81` (E43) — the in-process CLI seam suite; P10 stays open at 71.44%
+> own run, 3361 covered lines short of the 80% floor. The campaign continues on
+> the remaining uncovered modules; P13/P14 follow the floor's closure; the
+> coherence-review leg closes out.
 
-## Progress (leg 14 — P10 campaign opened; batch 1 landed, floor still unmet)
+## Progress (leg 15 — P10 campaign batch 2 landed; 71.44% own run, 3361 to floor)
 
-- **Worklist derived (E41).** Live own-run lcov at the leg-14 base: `bun test
-  --coverage --coverage-reporter=lcov --coverage-dir <scratch> --parallel=4
-  --timeout=60000 test/` in `packages/agentic-workflow` · 4050 pass / 0 fail /
-  213 files (240.72s) → 27027/39254 = **68.85%** over the 197 own `src/`
-  records (12227 uncovered; matches E33). Top uncovered by yield:
-  `runner/unit-route` 616 · `staged-verification` 548 · `docs-generate` 458 ·
-  `runner/sensors/ledger-provenance` 356 · `runner/ceremony/review` 350 ·
-  `unit-lineage` 323 · `residual-classify` 322 · `pre-execution-snapshot` 279 ·
-  `test-impact` 276 · `relay/Packet` 258 · `review-receipt` 239 ·
-  `test-obligation-tags` 235 · (`runner/capabilities` 182 · `test-budget` 179 ·
-  `audit-pr-gate` 176 · `runner/lib` 167 · `quality-metrics` 162 · `gate-receipt`
-  159 · `materialize` 158 · `setup-env` 154 · `needs-input` 150 · `substrate`
-  150). **Recurring finding: the spawned-CLI suites leave every in-process
-  `main()`/`run()` body uncovered** (a child process is not instrumented), so an
-  in-process suite over the exported entry is the cheapest honest yield.
-- **Batch 1 landed test-only at `9d072cf1c`** (E42) — two new package suites, no
+- **Batch 2 landed test-only at `1bee86c81`** (E43) — one new package suite, no
   source change, no assertion weakened/deleted/skipped (IR3):
-  - `packages/agentic-workflow/test/substrate-census.test.ts` (25 cases) — the
-    substrate sensor's exported pure functions + in-process `run()`:
-    **src/runner/sensors/substrate.ts 32/182 (17.6%) → 182/182 (100.0%), +150
-    covered lines**.
-  - `packages/agentic-workflow/test/self-supervising-diff-main.test.ts`
-    (15 cases) — the judge-immunity detector's `main()` non-exiting arms
-    (`--list`, `--list --json`, clean/dirty `--diff`, `--json`) and its pure
-    helpers against synthetic surface tables: **src/self-supervising-diff/
-    index.ts 134/196 (68.4%) → 172/196 (87.8%), +38 lines**.
-- **Re-measured own run**: `bun test --coverage … test/` · 4090 pass / 0 fail /
-  215 files (257.63s) → **27212/39254 = 69.32%** (+185 lines; a −3 flake on
-  `src/memory/probe.ts` is instrumentation variance, 0 fail in the run).
-  D20's validator on the fresh lcov: `test-budget --check --coverage <lcov>
-  --cwd packages/agentic-workflow --paths packages/agentic-workflow` · exit 1 ·
-  `lines 69.32% floor 80% state under-floor` · `GATE REJECTION —
-  coverage-under-floor` — **4192 covered lines remain to the floor**.
-- Checks: both new suites green (25/0, 15/0) · affected suites 86/0 (7 files) ·
-  `bun run typecheck` 0 errors (454 files) · `bun scripts/red-first.ts` PASS 49
-  pairs / 0 findings · `runner test-obligation-tags` PASS 86 suites / 0 findings
-  (both new suites `keep` in the estate view) · `runner docs-generate --check`
-  PASS · `version-parity-gate --content --base origin/main` PASS ·
-  `dimension-regression --base 040979120` → `changed review surfaces 0`
-  (not-applicable, tests only — no run line needed) · `unit-doc validate` ok ·
-  `phase-lint` PASS 6/6 fingerprint `430b44d1…` unchanged.
-- Commits: `9d072cf1c` (the two suites) → `e6283e903` (unit doc E41/E42/P10 +
-  `## Next`, obligations O7/O9). Tree clean.
-- **Leg 15's gap:** continue the campaign — land more campaign batches on the
-  remaining uncovered modules (E41's list; the in-process `main()`/`run()` bodies
-  are the cheapest honest yield), each a real behaviour suite with the module
-  list, covered-line delta and re-measured own-run percentage recorded; re-run
-  D20's validator after each. P10 stays open until the crate measures ≥80% own
-  run (4192 lines to go at leg 14). P13/P14 follow the floor's closure; the
+  `packages/agentic-workflow/test/runner-dispatch-inprocess.test.ts` (34 cases)
+  drives the runner family through the exported in-process `run(argv, io)` CLI
+  seam (the boundary every existing suite spawns a child process for — a child
+  is not instrumented): `unit-route` routed block + `--triage`/`--triage --json`
+  + `--help` + fail-closed unknown/ambiguous/usage exits; `ceremony review`
+  (`read-summary`, unknown-op, missing-flag) + ceremony object/usage refusals;
+  `ledger-provenance` (`--json` row buckets, usage exit 2, outside-checkout and
+  non-markdown refusals); `test-impact` (`--help`, empty verdict block,
+  missing/directory/unreadable refusals, executable-path block); `quality-metrics`
+  (`--help`, `--version`, refusal exit 2 on bad `--window`/unknown flag);
+  `runner/lib`'s `parseFlags` through the ceremony seam. Covered-line deltas:
+  **src/runner/unit-route.ts 165/781 → 552/781 (+387)**, src/test-impact/index.ts
+  75/351 → 268/351 (+193), src/runner/sensors/ledger-provenance.ts 9/365 →
+  115/365 (+106), src/runner/ceremony/review.ts 65/415 → 122/415 (+57), plus
+  runner/lib + quality-metrics bodies.
+- **Re-measured own run**: `bun test --coverage … test/` · 4124 pass / 0 fail /
+  216 files (246.74s) → **28043/39254 = 71.44%** (+831 lines over leg 14's
+  27212). D20's validator on the fresh lcov: `test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `lines 71.44% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **3361 covered lines remain to the floor**.
+- Checks: new suite 34/0 · affected suites 198/0 (9 files) · `bun run typecheck`
+  0 errors (455 files) · `bun scripts/red-first.ts` PASS 49 pairs / 0 findings ·
+  `runner test-obligation-tags` PASS 86 suites / 0 findings · `runner
+  docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` unchanged · `test-budget --check` fails closed as
+  expected (71.44%). No review surface touched (tests only).
+- Commits: `1bee86c81` (the suite) → `04849e3fb` (unit doc E43/P10 + `## Next`,
+  obligations O7/O9). Tree clean.
+- **Leg 16's gap:** continue the campaign — land more campaign batches on the
+  remaining uncovered modules (E41's list at the leg-15 base; the in-process
+  `run()`/`main()` seams remain the cheapest honest yield), each a real
+  behaviour suite with the module list, covered-line delta and re-measured
+  own-run percentage recorded; re-run D20's validator after each. Top remaining
+  uncovered: `staged-verification` 548, `docs-generate` 458, `unit-lineage`
+  323, `residual-classify` 322, `ceremony/review` 293, `pre-execution-snapshot`
+  279, `relay/Packet` 258, `ledger-provenance` 250, `review-receipt` 239,
+  `test-obligation-tags` 235, `unit-route` 229, `ceremony/findings` 189,
+  `runner/capabilities` 182. P10 stays open until the crate measures ≥80% own
+  run (3361 lines to go at leg 15). P13/P14 follow the floor's closure; the
   coherence-review leg closes out (pushes the branch, opens the PR `Closes
   #1040`, posts the `/review-change` receipt, `runner relay check` to PASS).
 
@@ -453,13 +446,14 @@ leg obeys:
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **69.32% own run / 66.99% merged, under-floor, 4192 covered lines short**
-  (leg 14, E41–E42; leg 10's E33–E34 was 68.85% / 4377 before campaign batch 1).
+  **71.44% own run / 66.99% merged, under-floor, 3361 covered lines short**
+  (leg 15, E43; leg 14 E41–E42 was 69.32% / 4192; leg 10 E33–E34 was 68.85% /
+  4377 before campaign batch 1).
   The owner chose **route (a), the campaign leg** (D20, `040979120`): the crate's
   floor closes with real tests, no exemption, no re-scope. The campaign is
   **open** — D20's validator (`runner test-budget --check --paths
-  packages/agentic-workflow` exits 0) is still red at 69.32% and runs as
-  evidence after each batch. 4192 lines remain.
+  packages/agentic-workflow` exits 0) is still red at 71.44% and runs as
+  evidence after each batch. 3361 lines remain.
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).
@@ -467,7 +461,7 @@ leg obeys:
   `4c9886b35`, E40; O5 and O14 verified; the `TESTS.md` review-surface touch
   has its committed `dimension-regression` run line).
 - P13 verification gate — blocked on P10's floor: the `test-economy-diet` step
-  refuses fail-closed on the crate's 69.32% measurement, so `bun
+  refuses fail-closed on the crate's 71.44% measurement, so `bun
   scripts/local-gate.ts --jobs 4 --push-base HEAD` cannot exit 0 until the floor
   is met.
 - P14 release settle — needs the PR, which the coherence-review leg opens at
@@ -536,16 +530,28 @@ P10's campaign is the only open blocker; P13 and P14 follow the floor's closure.
   package's lcov, so values differ (schema 92.84% merged / 91.93% own — P8
   closed on the own-run number; it is above the 90% ideal either way;
   pi-core 93.84% merged / 78.84% own; pi 89.70% merged / 89.74% own;
-  **agentic-workflow 66.99% merged / 68.85% own**). The baseline's `lines` cell
+  **agentic-workflow 66.99% merged / 71.44% own**). The baseline's `lines` cell
   is the merged value; own-run values are the D17 history. `COVERAGE_PACKAGES`
   in `scripts/local-gate.ts` holds the other four — **pi-nan is not in the
   gate's merged list yet**. The schema package's suite runs first and executes
   the crate's `src/` (79 `../agentic-workflow/src/*` records) — the crate's
   merged row is not its own run's number.
-- **The crate's own-run attribution (leg 10, E33–E34):** 27027/39254 = 68.85%
-  over 197 `src/` records; 12227 uncovered lines; 4377 covered lines short of
-  the 80% floor. The gate step's merged row is 29103/43442 = 66.99%. Both are
-  recorded; the floor is unmet either way and D19 holds the three routes.
+- **The crate's own-run attribution (leg 15, E43):** 28043/39254 = 71.44% over
+  197 `src/` records; 11211 uncovered lines; 3361 covered lines short of the 80%
+  floor (leg 14 E42 was 27212 = 69.32% / 4192 short; leg 10 E33–E34 was 27027 =
+  68.85% / 12227 uncovered). The gate step's merged row is 29103/43442 = 66.99%
+  (recorded at leg 10). Both are recorded; the floor is unmet either way and
+  D20 holds the owner's route (a), the campaign.
+- **The campaign's cheapest honest yield is an in-process seam suite** (found at
+  leg 14, proven at legs 14–15): every existing suite for a runner subcommand
+  spawns the bin as a child (a child is not instrumented), so the exported
+  `run(argv, io)` CLI seam or a module's exported `run()`/`main()` body stays
+  uncovered. Leg 14 batch 1 + leg 15 batch 2 (34 cases, `runner-dispatch-
+  inprocess.test.ts`) took unit-route from 21% to 71% and test-impact from 21%
+  to 76% this way. NOTE: `unit-route.ts` binds `PROJECT` from `UNIT_ROUTE_REPO`
+  at module load — the first dispatch in a process fixes it, so a seam suite that
+  wants a different fixture root must use the fixture the first dispatch reads
+  (or `runTriage`/`computeRoute` directly for that root).
 - **The `rate = measured / budget` reading of AC6's "≤20% ratio":** the ratio
   clamp is the per-unit added-line ladder (`--base`), not a whole-surface law;
   `runner test-budget --trend --json` shows the crate at 0.93 (a whole-surface

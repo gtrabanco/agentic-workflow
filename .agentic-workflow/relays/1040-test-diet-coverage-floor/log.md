@@ -670,3 +670,38 @@ Environment notes for every leg:
   after each; P10 stays open until the crate measures ≥80% own run (4192 lines
   to go at leg 14). P13/P14 follow the floor's closure; the coherence-review
   leg closes out.
+
+## Leg 15 (2026-12-28 — P10 campaign batch 2 landed; 71.44% own run, 3361 to floor)
+
+- **Batch 2 landed test-only at `1bee86c81`** (E43): `packages/agentic-workflow/
+  test/runner-dispatch-inprocess.test.ts` (34 cases, no source change, no
+  assertion weakened/deleted/skipped — IR3). It drives the runner family through
+  the exported in-process `run(argv, io)` seam (the in-process CLI dispatch seam)
+  instead of the child process every existing suite spawns — a child is not
+  instrumented: `unit-route` (routed block, `--triage`/`--triage --json`, `--help`,
+  the fail-closed unknown/ambiguous/usage exits), `ceremony review` (`read-summary`,
+  unknown-op, missing-flag) + the ceremony object/usage refusals,
+  `ledger-provenance` (`--json` row buckets, usage exit 2, outside-checkout and
+  non-markdown refusals), `test-impact` (`--help`, empty verdict block, missing/
+  directory/unreadable refusals, executable-path block), `quality-metrics`
+  (`--help`, `--version`, refusal exit 2 on bad `--window`/unknown flag), and
+  `runner/lib`'s `parseFlags` through the ceremony seam.
+- Covered-line deltas: **src/runner/unit-route.ts 165/781 → 552/781 (+387)**,
+  src/test-impact/index.ts 75/351 → 268/351 (+193),
+  src/runner/sensors/ledger-provenance.ts 9/365 → 115/365 (+106),
+  src/runner/ceremony/review.ts 65/415 → 122/415 (+57), plus runner/lib +
+  quality-metrics bodies.
+- Re-measured own run: 4124 pass / 0 fail / 216 files (246.74s) →
+  **28043/39254 = 71.44%**, **+831 covered lines** over leg 14's 27212. D20's
+  validator on the fresh lcov: exit 1 · `lines 71.44% floor 80% state under-floor`
+  · `GATE REJECTION — coverage-under-floor` — **3361 covered lines remain**.
+- Checks: new suite 34/0 · affected suites 198/0 (9 files) · `typecheck` 0 errors
+  (455 files) · `red-first` PASS 49 / 0 · `test-obligation-tags` PASS 86 / 0 ·
+  `docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` unchanged · `test-budget --check` fails closed as
+  expected (71.44%). No review surface touched (tests only).
+- Commits: `1bee86c81` (suite) → `04849e3fb` (unit doc E43/P10 + `## Next`,
+  obligations O7/O9) → packet baton+log. Tree clean.
+- Next: leg 16 continues the campaign (batch 3+), re-running D20's validator after
+  each; P10 stays open until the crate measures ≥80% own run (3361 lines to go at
+  leg 15). P13/P14 follow the floor's closure; the coherence-review leg closes out.
