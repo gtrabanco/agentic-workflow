@@ -833,3 +833,57 @@ Environment notes for every leg:
   ceremony objects, guards whose `main` writes JSON then exits). P10 stays open
   until the crate measures ≥80% own run (1480 lines to go at leg 18). P13/P14
   follow the floor's closure; the coherence-review leg closes out.
+
+## Leg 19 — campaign batch 6 landed (77.40%, 1020 to floor)
+
+- **Batch 6 test-only at `88dbd38ee`** (E47): `packages/agentic-workflow/test/
+  docs-generate-inprocess.test.ts` (25 cases), no source change, no assertion
+  weakened/deleted/skipped (IR3). It drives `src/docs-generate/index.ts`
+  IN-PROCESS — every case in `docs-generate.test.ts` spawns the bin as a child
+  (a child is not instrumented), so the module measured 54/595 while its
+  boundary looked pinned. The suite calls the exported surface directly
+  (`collectSources`, `parseDocsSiteBlock`, `resolveFormat`, `projectionDir`,
+  `syncRoadmapDocument`, `buildPages`, `renderPage`, `planProjection`,
+  `syncProjection`, `run`) and swaps `process.stdout.write` /
+  `process.stderr.write` / `process.exit` for `main` only, restoring every
+  boundary in a `finally`: discovery (doc-site slot parsing, comment stripping,
+  menu/absent/none degradation, every format alias, projectionDir
+  normalization), collectSources (units, roadmap rows, packages, skills with
+  folded descriptions, scripts, sorting, root-manifest title fallback),
+  syncRoadmapDocument (derived rows appended, fixed-point rerun, ambiguous-NN
+  stderr verdict, summary-cell rewrite + pipe quoting, dependent cell, missing
+  section), buildPages/renderPage (md/mdx/html/latex + escaping, unknown emitter
+  and block throws), planProjection, syncProjection (write the missing/stale
+  pages, delete orphans, dry check reports stale/orphaned), run (dry-run/check
+  drift/generate + refusal on an unknown declared format, generate rewriting a
+  stale roadmap table, an aliased declared format) and main (report to stdout,
+  refusal to stderr exit 2, malformed argv usage exit 2, cwd root).
+- Covered-line delta (targeted lcov, this suite alone): **src/docs-generate/
+  index.ts 54/595 → 595/595 (+541, 100%)**.
+- Re-measured own run: `bun test --coverage … test/` in the crate · 4284 pass /
+  0 fail / 222 files (332.74s) → **30382/39254 = 77.40%**, **+458 covered lines**
+  over leg 18's 29924. D20's validator on the fresh lcov: `test-budget --check
+  --coverage <lcov> --cwd packages/agentic-workflow --paths
+  packages/agentic-workflow` · exit 1 · `lines 77.40% floor 80% state
+  under-floor` · `GATE REJECTION — coverage-under-floor` — **1020 covered lines
+  remain to the floor**.
+- Checks: new suite 25/0 · `bun run typecheck` 0 errors (461 files) · `red-first`
+  PASS 49 pairs / 0 findings · `test-obligation-tags` PASS 86 suites / 0
+  findings · `docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint`
+  PASS 6/6 fingerprint `430b44d1…` unchanged · `test-budget --check` fails closed
+  as expected (77.40%). No review surface touched (tests only).
+- Commits: `88dbd38ee` (the suite) → `26015afcb` (unit doc E47/P10 + `## Next`,
+  obligations O7/O9) → packet baton+log. Tree clean.
+- Next: leg 20 continues the campaign on the remaining uncovered modules
+  (pre-execution-snapshot 279, ledger-provenance 250, review-receipt 239,
+  test-obligation-tags 235, unit-route 229, ceremony/review 190,
+  guard/git-identity 181, writer/shared-merge 181, test-budget 179, diff-guard
+  178, audit-pr-gate 176, repair-receipt 168, gate-receipt 159, materialize 158,
+  unit-lineage 157, setup-env 154, needs-input 150, workflow-status 148,
+  config/api 144, telemetry/query 139, ceremony/roadmap 126, scope-manifest 124,
+  session-close 124, quality-metrics 123), re-running D20's validator after
+  each. The in-process seam (call the exported surface in a fixture, swap
+  `process.stdout.write`/`process.exit`, restore in `finally` — E45/E46/E47)
+  still applies where an exported entry exists. P10 stays open until the crate
+  measures ≥80% own run (1020 lines to go at leg 19). P13/P14 follow the floor's
+  closure; the coherence-review leg closes out.
