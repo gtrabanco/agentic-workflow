@@ -1332,6 +1332,8 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
 
 ## Next
 
+Leg 23 (2026-12-28) = **close-out**: the PR [#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141) was opened (branch pushed, pre-push 20-step gate PASS), the review-change coherence review ran (R1 REVIEW-FAIL: F1 self-supervising-diff decision-required + F2–F4 review-code fix-now; F2–F4 folded in leg 23, red-first `a6785b4ff` → `5dceb68bf`), the delta re-review passed (R2 REVIEW-PASS; the gate's `test-economy-diet` re-measured 5 surfaces — pi-nan 97.17% ideal now measured, aw 80.77% ok), the roadmap row 1040 settled to `done · [#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141)` (P14; `roadmap-settle` PASS) and the review receipt emitted current at the head. **F1 stays the owner's call** (a diff touching the supervisory surfaces AGENTS.md normative rows / GATE_INVENTORY.md / vocabularies.ts is confirmed by the owner — the owner-approved plan P1/P6/P12 is the standing decision).
+
 Leg 22 (2026-12-28) = **stop with an owner decision needed — the close-out
 cannot start without the PR**: the plan is closed (P1–P13), the floor is met
 at 80.78% merged / 80.53% own run, and the only remaining work (P14 release
@@ -1533,6 +1535,7 @@ state ok), then P10 (pi-core 93.84% ideal + agentic-workflow still measuring
 - Issue [#1040](https://github.com/gtrabanco/agentic-workflow/issues/1040) —
   the request (feature, tests); sub-issue of the 5.1.0 stable-cut tracker
   [#1024](https://github.com/gtrabanco/agentic-workflow/issues/1024).
+- PR [#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141) — this unit's PR (`Closes #1040`).
 - #1008 — the test-economy contract (red gate + publish tests) this unit
   machine-enforces for the host itself; #840 — the ratio ladder (unit 840) the
   coverage verdict joins.
