@@ -196,6 +196,25 @@ test("payloadModeOf: a jit mode without a recorded beats-JS receipt is refused â
   );
 });
 
+test("payloadModeOf: the AOT-cross probe flips a js row to aot the day bun compiles AOT across targets (AC4)", async () => {
+  const { payloadModeOf } = await contract();
+  assert.equal(
+    payloadModeOf("bun-windows-x64", { receipts: [], probeCross: true }),
+    "aot",
+    "a passing probe flips the row to aot with no data edit â€” the owner's S2a flip",
+  );
+  assert.equal(
+    payloadModeOf("bun-windows-x64", { receipts: [], probeCross: false }),
+    "js",
+    "a failing probe keeps the row on js",
+  );
+  assert.equal(
+    payloadModeOf("bun-windows-x64", { receipts: [{ target: "bun-windows-x64", beatsJs: true }], probeCross: true }),
+    "aot",
+    "a passing probe outranks a beats-JS receipt: AOT is the fastest path",
+  );
+});
+
 test("stagePlatformJs: a js row stages the emitted JS CLI build as bin/cli.mjs and never a binary (AC2)", async () => {
   const { stagePlatformJs } = await contract();
   const dir = fs.mkdtempSync(path.join(tmpdir(), "release-js-"));
