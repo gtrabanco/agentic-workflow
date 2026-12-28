@@ -323,7 +323,7 @@ Append-only. `L1` is the request verbatim; every later line carries one kind tok
 
 ## Next
 
-Leg 2 (P3 — versioned docs + generated outputs) dispatches on the relay; the packet's baton carries the position, the charter carries the goal.
+Leg 3 (P4 — derived pages + search) dispatches on the relay; the packet's baton carries the position, the charter carries the goal.
 
 ## References
 
