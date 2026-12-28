@@ -192,3 +192,47 @@
   runner verify command to record exit 0. The owner owns merge (an agent
   never merges; #1124 is blocked-by #1138 natively, read by the merge gate).
 - Handoff: dispatch leg 6.
+
+## Leg 6 - 2026-12-28 - the delivery ladder - COMPLETE
+
+- Slice chosen: the baton's remaining gap - push the branch, open the PR
+  against main with Closes #1124, and land the one-line docs repair in the
+  PR's own commit.
+- Repair first: the two verify@1 refusals Known-1 named sat in SPEC itself -
+  E12 cited `scripts/derive-model-facts.ts` un-rooted (a9c2f5b84 roots it) and
+  R1 carried short shas (extended to full 40-hex in the same commit). `runner
+  verify` on SPEC now exits 0, 0 violations. Review gate stays closed (prose
+  lines in the unit's own carrier; attempt ledger 1 of 3, VERIFIED).
+- Push gate repairs (real defects the pre-push hook caught):
+  1. corpus-delta REJECTION - leg 5's R1 review mark (+1 reviewMarks) had no
+     declared delta; declared `20261227-1124-qdiv0-preset-package-review-1.json`
+     (before 04f970e89a, after 7fe01f785, findings 0 / reviewMarks +1),
+     commit ce5697dde; scanner confirms 265+1=266.
+  2. reading-coverage `unrowed` - the unit's own pre-spec had no 646
+     second-read row; added the 2-rarely/full row (1fb1c32b5), gate 6/6 green.
+  3. roadmap-settle `slug-mismatch` - pre-existing hand row for NN 1124 said
+     `qdiv0-preset-provider-namespaced-profiles` while the doc folder says
+     `qdiv0-preset-package`; the docs-generate sync never touches slug cells,
+     so it survived legs 1-5 (their gate runs bailed at root-suite before
+     reaching it). Settled to the doc-folder slug through the crate's typed
+     writer (`roadmap rowUpsert --expect`, commit 0dd90e57, the 3e65d789d
+     precedent); roadmap-settle PASS 0 violations, docs-generate --check PASS.
+- Environment notes (not tree defects): bench-aot needed the gitignored crate
+  binary built in this fresh worktree (`bun run build:compile` in the crate);
+  receipt-staleness-attribution and doc.docops are load-flaky on this box
+  (load 10-14, concurrent agent sessions) and pass solo + in the green gate;
+  corpus-delta-check's real-tree case crossed its 180s per-test bound under
+  load once but passes standalone (98s) and inside the green gate.
+- Delivery: pushed feat/1124-qdiv0-preset-package to origin (gate PASS at
+  0dd90e57 through the pre-push hook; incremental 15 steps PASS at
+  723d72f4d) and opened PR #1140 against main - Closes #1124, receipt
+  pointer, package/changeset notes (nan major / qdiv0 minor / pi-core minor /
+  pi-agentic minor), AC5-partial (D3/#1138) note.
+- Unit doc: E17 recorded, Next refreshed; verify + unit-doc validate stay
+  green; corpus-delta-check PASS (no new corpus events - E lines are Log
+  entries, not review marks).
+- Relay hand-back: the finish line is met - AC1-AC6 verified (AC5 partial per
+  D3/#1138, carried), review gate closed (VERIFIED, 1 of 3), delivery ladder
+  complete. Merge is the owner's call (#1124 blocked-by #1138 natively);
+  optional owner portal item: the fifth npm Trusted-Publisher record before
+  the first qdiv0-publish run. No successor dispatched - Complete.
