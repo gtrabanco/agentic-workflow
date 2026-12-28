@@ -14,10 +14,19 @@
  * an npm optional platform package (`@gtrabanco/agentic-workflow-<os>-<arch>`)
  * whose `os`/`cpu`/`libc` selectors make npm/bun install only the host package.
  * The crate's `optionalDependencies` pin those packages exactly; its launcher
- * executes the host package's binary and falls back to the shipped JS CLI when
+ * executes the host package's payload and falls back to the shipped JS CLI when
  * the optional package is absent. D5: the release toolchain is the committed
  * bun pin (`.bun-version`); the workflow reads it like every other workflow
  * here.
+ *
+ * fix 1149 — the per-row payload mode (`aot | jit | js`, D1–D3): a native row
+ * compiles an AOT binary; a non-native row publishes the crate's emitted
+ * `dist/bin/agentic-workflow-cli.js` as `bin/cli.mjs` (no second build) unless a
+ * recorded beats-JS receipt — measured by `scripts/bench-aot.ts`'s `js` arm —
+ * licenses `jit`. `resolveRowMode` consults the measured AOT-cross probe
+ * (`supportsAotCrossCompile`), so a row flips to `aot` the day bun compiles AOT
+ * across targets, with no data edit. The eight platform packages keep
+ * publishing; only their payload content is mode-decided.
  *
  * Everything here is a pure decision over strings and files so the suite can
  * prove it without a compiler or a network.
