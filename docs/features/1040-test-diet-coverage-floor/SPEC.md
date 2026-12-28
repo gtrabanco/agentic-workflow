@@ -845,6 +845,17 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   floor on the crate is not closeable without a campaign the unit's own scope
   never priced (S5's wording: "each closing `test-budget` green with the diet
   clamps active").
+- **E37** — 2026-12-27, leg 10 (P10) the attribution quirk that changes the route:
+  the crate's own run carries `bin/agentic-workflow.ts` (1,667 records, 159
+  covered = **9.54%**, 1508 uncovered) as a `DA:` record, but `bin/` is **not
+  counted by any surface** — `coverageRows` attributes only `packages/<pkg>/src/`
+  paths and `countLines` counts only `packages/<pkg>/{src,test}` — so its 1508
+  uncovered lines sit **outside the 39254 denominator**. Closing `bin/` adds
+  1508 covered lines at zero denominator cost (27027 → 28535 / 39254 = **72.69%**, a
+  **+3.84** point swing) with test-pure work: the CLI-boundary suites already
+  spawn it, but the in-process seam `run(argv, io)` is unpinned. Not a route to
+  the floor alone, but the cheapest first slice of the campaign D19 records,
+  and it is P2's own surface (the seam is the shipped one), not a P10 amendment.
 - **E36** — 2026-12-27, leg 10 (P10) `packages/pi-core` re-measured under the
   D18 fold: its own run attributes 78.84% over 31 `src/` files (2749/3487,
   1.26s, 419/0) — that is the D17 number carried as history; the merged gate
