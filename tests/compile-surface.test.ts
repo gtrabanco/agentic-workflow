@@ -205,6 +205,14 @@ test("compileArgv aot: the host target compiles ahead of time -- --aot is in arg
   assert.ok(argv.includes("--aot"), "the host build carries --aot (machine code, no startup parse)");
 });
 
+test("compileArgv aot: a passing AOT-cross probe flips a cross target to --aot --target (fix 1149 AC4)", () => {
+  const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-windows-x64", aotCross: true });
+  assert.ok(argv.includes("--aot"), "a passing probe compiles --aot for the foreign target");
+  assert.equal(argv[argv.indexOf("--target") + 1], "bun-windows-x64", "the foreign target is still named");
+  const off = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-windows-x64", aotCross: false });
+  assert.ok(!off.includes("--aot"), "a failing/absent probe keeps the JIT cross-compile");
+});
+
 test("compileArgv aot: a cross-compile target drops --aot -- --aot cannot cross-compile (#1046)", () => {
   const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-darwin-arm64" });
   const other = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-windows-x64" });
