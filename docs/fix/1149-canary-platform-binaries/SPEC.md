@@ -341,6 +341,41 @@ The claim that bounds the unit: **a JIT-binary vs node-run JS CLI comparison has
 measured** for the win/musl rows (sources.md INV-006 — the committed benchmark's "source" mode is
 `bun <entry>`, bun startup, not the node+dist-CLI route a js payload serves). No beats-JS receipt
 exists until P2 lands the arm, so every non-native row defaults `js` (planning-obligations OB-2).
+- **R1** — HEAD fba2068c234b, cycle 1,  — the fresh-context coherence review of the whole relay result. Axes run (isolated topology `high`; three passes degraded inline after a repeated harness spawn failure, recorded per pass): review-code, review-security, review-verify, review-perf — each returned an empty findings table, Decision PASS; skipped with reasons: review-design (no UI), review-seo (no web surface), review-a11y (no user-facing textual surface changed), review-brand (changed copy is two README bullets + the changeset, terminology consistent). Frozen acceptance: `unit-doc section-hash` recomputed `6880700a…e9b8` — exact match with the `ac-hash:` frontmatter. Per-criterion coverage AC1–AC6 all met (AC1: `matrix` 8 rows mode rule live; AC2: stage-js e2e → 2.77 MB bundle at `bin/cli.mjs` + aot-row/unknown-target/absent-cli refusals rc≠0; AC3: payload `--help`+`config list` under plain node v26.13.0, mutant check red→green; AC4: probe suite 29/29, live probe false 0.17 s → js rows stay js; AC5: publish.yml mode gates + suite 43/43; AC6: release.ts zero diff, release.test.ts green on re-run — one load-flake case on a sibling-session-loaded box, not a branch defect). Self-supervising-diff at the unit's merge-base: PASS (0 findings). Staged verification: plan frozen, fast stage executed; receipt verdict `fail` on a harness artifact (the frozen executable was the ambient canary run-ner binary via `process.execPath`, and its argv carried the citation tail `exits 0` as bun-test filters — every real case in the P1 evidence passed; suites re-ran green directly, recorded honestly). Gate receipt re-run under the AOT-binary runner's `process.execPath` + bun `--gate` argv (detached). No findings → no fold debts; proposals: none; manual checks: none., verdict: PASS
+
+## Next
+
+P7 is closed (E13 — `local-gate` PASS 17/17). The final review is still owed: a fresh-context
+coherence review of the whole relay result, then the delivery ladder (push, PR with `Closes #1149`,
+review receipt, `runner relay check`).
+
+## References
+
+- Issue #1149
+- docs/research/2026-12-20-aot-benchmark-typescript-crate.md (the JIT-slower-than-JS evidence)
+- commit c294eb772 / 2b5e434af (the benchmark's two readings)
+- docs/features/1011-aot-runner-binary (the crate's AOT surface: COMPILE_ASSETS, compile surface)
+- #1046 (the native-AOT matrix), unit 1011 (D12: the asset+sidecar+package contract)
+- docs/pre-spec/2026-12-28-fix-1149-canary-platform-binaries.md
+
+## Branch
+
+`fix/1149-canary-platform-binaries`
+
+## Depends on
+
+(none — independent)
+
+## Regression scope
+
+- The stable channel's per-row matrix compile+publish: verified by `bun test
+  scripts/release-binary.test.mjs` (the matrix row contract) + the publish.yml stable job reads
+  `RELEASE_MATRIX` rows (asset, sidecar, platform package) — all rows keep their shape.
+- The canary full-train publish: `node scripts/release.ts publish-plan --channel canary` keeps
+  printing one TSV row per train package (`bun test scripts/release.test.mjs`).
+- The launcher's binary→JS fallback: exercised by `bun test tests/pack-bin.test.ts` +
+  `packages/agentic-workflow/test/runner.distribution.test.ts` (existing suites extended).
+- The tag/restore/record flow: P6's disposable-clone verification.
 
 ## Next
 
