@@ -237,6 +237,24 @@ relay-next: create .agentic-workflow/relays/1149-canary-platform-binaries/ (char
 - **P2** — 2026-12-28 20:0x, plan step: sources.md (INV-001..013, CLAIM-001..004), decisions.md
   (open-questions none + D1..D4), phases P1..P7 cut with validators; phase-lint PASS 7/7
   (fingerprint debd89e6…4db1), unit-doc validate ok — next: P1 red-first (AOT-cross probe suite).
+- **E3** — 2026-12-28, leg 1: P1 AOT-cross capability probe, red-first — red `ca58444a4`
+  (`tests/compile-surface.test.ts` probe cases, export missing) → green `c4efc9c56`
+  (`supportsAotCrossCompile` in `scripts/compile-surface.ts`: `bun build --compile --aot --target
+  <foreign>` on a scratch entry through the spawn seam; real bun 1.5.0 answers false on the three
+  foreign targets). `bun test tests/compile-surface.test.ts` 29/29.
+- **E4** — 2026-12-28, leg 1: P3 release-binary per-row payload mode, red-first — red `4f981e087`
+  (`mode` on RELEASE_MATRIX rows, `payloadModeOf`, `stagePlatformJs` cases) → green `29e546237` +
+  `97393ed81` (`mode: aot|jit|js` default derived, `stagePlatformJs` stages the emitted
+  `dist/bin/agentic-workflow-cli.js` as `bin/cli.mjs`, `stage-all` respects the mode, `resolveRowMode`
+  consults the probe). `bun test tests/release-binary.test.ts` 24/24.
+- **E5** — 2026-12-28, leg 1: P4 launcher platform-JS step, red-first — red `057d30c3b` → green
+  `b03e6b719` (launcher resolves platform binary → platform `bin/cli.mjs` via `process.execPath` →
+  crate JS fallback). `bun test tests/pack-bin.test.ts` 2/2; `runner.distribution.test.ts` 4/4.
+- **E6** — 2026-12-28, leg 1: AC4 flip wired — red `0a93d3a50`/`6fcc15521`/`79f1b740f` → green
+  `3950ba712`/`97393ed81` (`compileArgv aotCross`, `ensureCompileBuild` passes `target` + measured
+  `aotCross`). `bun test tests/compile-surface.test.ts tests/release-binary.test.ts
+  tests/aot-artifact-verification.test.ts` 61/61; `bun scripts/red-first.ts` PASS; crate typecheck
+  clean (452 files). P1/P3/P4 done; P2/P5/P6/P7 open.
 
 ### Planning evidence
 
