@@ -1,16 +1,81 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 17 → 18
+Legs: 18 → 19
 Phase: P10
 
 > D20 stands (owner, 2026-12-28): the crate's floor closes with real tests — no
-> exemption, no re-scope. Leg 17 landed **campaign batch 4** test-only at
-> `972878881` (E45) — the in-process pure-verdict suite (ceremony `review`'s
-> three `*Verdict` functions + relay `Packet.ts`'s exported grammar and mode
-> readers); P10 stays open at 74.36% own run, 2134 covered lines short of the
-> 80% floor. The campaign continues on the remaining uncovered modules;
-> P13/P14 follow the floor's closure; the coherence-review leg closes out.
+> exemption, no re-scope. Leg 18 landed **campaign batch 5** test-only at
+> `6766b92f7` (E46) — the in-process ceremony-CRUD + capability-analyser suite
+> (findings/ledger/passive/unit through a stdout/exit capture, plus the
+> capabilities module driven directly); P10 stays open at 76.23% own run, 1480
+> covered lines short of the 80% floor. The campaign continues on the remaining
+> uncovered modules; P13/P14 follow the floor's closure; the coherence-review
+> leg closes out.
+
+## Progress (leg 18 — P10 campaign batch 5 landed; 76.23% own run, 1480 to floor)
+
+- **Batch 5 landed test-only at `6766b92f7`** (E46) — one new package suite,
+  37 cases, no source change, no assertion weakened/deleted/skipped (IR3):
+  `packages/agentic-workflow/test/ceremony-crud-capabilities-inprocess.test.ts`
+  drives the ceremony CRUD modules in-process (every existing suite spawns the
+  bin as a child, which is not instrumented) by swapping `process.stdout.write`
+  + `process.exit` for the call only and asserting the JSON the child would
+  print plus the exit code:
+  - `findings`: read, append (closed severity/impact/class vocabulary, BLOCKER
+    never report-only, duplicate/explicit id, missing-flag), update + the
+    folded flip (table splice + F line), folded-false refusal, delete by
+    id/axis/severity + missing-flag, delete-all, delete-section, merge (higher
+    severity wins, merge-needs-two), summarize counts, the legacy read-only
+    refusal and the no-Findings-section refusal;
+  - `ledger`: read, count, append a known mark + unknown-mark/missing-detail,
+    delete by index/mark/type + out-of-range/missing-flag, delete-all,
+    delete-section, verify pass and the exit-2 block, the legacy long-form count
+    and read-only refusal, countLegacy;
+  - `passive`: add (tier computed from the scope), record-exists block,
+    invalid-id/path/gate-exit refusals, the not-passive route block, read, list
+    over empty/ok/invalid, unknown-record, unknown-subcommand;
+  - `unit`: create + slug/type/template/unit-exists refusals, read's
+    sections/counts/sha, update section + full, delete-section, delete,
+    select-next over logged/unlogged tasks, descope, list's status index;
+  - `parseRecord`'s every grammar refusal, and `capabilities.ts` driven directly
+    (contract/kind set, languageOf, analyseSource over js/py/sh, the
+    relative-import graph to a declaration-level and a module-level removal plus
+    the unresolved specifier, shell flag removals, python rmtree, the
+    embedded-statement DROP, analyseChange, the tier classifier's passive vs
+    removal, sizeTierOf/taskSizeOf).
+  Covered-line deltas (targeted lcov with this suite alone): `findings.ts`
+  12/201 → 196/201 (+184), `ledger.ts` 9/134 → 134/134 (+125), `passive.ts`
+  15/139 → 139/139 (+124), `unit.ts` 9/147 → 104/147 (+95), `capabilities.ts`
+  391/573 → 518/573 (+127) — +655 targeted.
+- **Re-measured own run**: `bun test --coverage … test/` · 4259 pass / 0 fail /
+  221 files (278.75s) → **29924/39254 = 76.23%** (+734 lines over leg 17's
+  29190). D20's validator on the fresh lcov: `test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `lines 76.23% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **1480 covered lines remain to the floor**.
+- Checks: new suite 37/0 · affected ceremony suites 65/0 (3 files) · `bun run
+  typecheck` 0 errors (460 files) · `bun scripts/red-first.ts` PASS 49 pairs / 0
+  findings · `runner test-obligation-tags` PASS 86 suites / 0 findings · `runner
+  docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` unchanged · `test-budget --check` fails closed as
+  expected (76.23%). No review surface touched (tests only).
+- Commits: `6766b92f7` (the suite) → `799277dcc` (unit doc E46/P10 + `## Next`,
+  obligations O7/O9) → packet baton+log. Tree clean.
+- **Leg 19's gap:** continue the campaign — land the next batch on the remaining
+  uncovered modules; top remaining uncovered: `docs-generate` 458,
+  `pre-execution-snapshot` 279, `ledger-provenance` 250, `review-receipt` 239,
+  `test-obligation-tags` 235, `unit-route` 229, `ceremony/review` 190,
+  `guard/git-identity` 181, `writer/shared-merge` 181, `test-budget` 179,
+  `diff-guard` 178, `audit-pr-gate` 176, `repair-receipt` 168, `gate-receipt`
+  159, `materialize` 158, `unit-lineage` 157, `setup-env` 154, `needs-input` 150,
+  `workflow-status` 148, `config/api` 144, `telemetry/query` 139,
+  `ceremony/roadmap` 126, `scope-manifest` 124, `session-close` 124. The
+  stdout/exit in-process seam now proven for ceremony CRUD applies to any module
+  whose entry ends in `out`/`fail`/`block` (workspace 111, roadmap 126, the
+  remaining ceremony objects, guards whose `main` writes JSON then exits). P10
+  stays open until the crate measures ≥80% own run (1480 lines to go at leg
+  18). P13/P14 follow the floor's closure; the coherence-review leg closes out.
 
 ## Progress (leg 17 — P10 campaign batch 4 landed; 74.36% own run, 2134 to floor)
 
@@ -552,15 +617,15 @@ leg obeys:
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **74.36% own run / 66.99% merged, under-floor, 2134 covered lines short**
-  (leg 17, E45; leg 16 E44 was 73.70% / 2475; leg 15 E43 was 71.44% / 3361;
-  leg 14 E41–E42 was 69.32% / 4192; leg 10 E33–E34 was 68.85% / 4377 before
-  campaign batch 1).
+  **76.23% own run / 66.99% merged, under-floor, 1480 covered lines short**
+  (leg 18, E46; leg 17 E45 was 74.36% / 2134; leg 16 E44 was 73.70% / 2475;
+  leg 15 E43 was 71.44% / 3361; leg 14 E41–E42 was 69.32% / 4192; leg 10
+  E33–E34 was 68.85% / 4377 before campaign batch 1).
   The owner chose **route (a), the campaign leg** (D20, `040979120`): the crate's
   floor closes with real tests, no exemption, no re-scope. The campaign is
   **open** — D20's validator (`runner test-budget --check --paths
-  packages/agentic-workflow` exits 0) is still red at 74.36% and runs as
-  evidence after each batch. 2134 lines remain.
+  packages/agentic-workflow` exits 0) is still red at 76.23% and runs as
+  evidence after each batch. 1480 lines remain.
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).

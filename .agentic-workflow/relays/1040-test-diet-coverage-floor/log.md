@@ -787,3 +787,49 @@ Environment notes for every leg:
   test-budget 179, diff-guard 178, …), re-running D20's validator after each;
   P10 stays open until the crate measures ≥80% own run (2134 lines to go at leg
   17). P13/P14 follow the floor's closure; the coherence-review leg closes out.
+
+## Leg 18 — campaign batch 5 landed (76.23%, 1480 to floor)
+
+- **Batch 5 test-only at `6766b92f7`** (E46): `packages/agentic-workflow/test/
+  ceremony-crud-capabilities-inprocess.test.ts` (37 cases), no source change, no
+  assertion weakened/deleted/skipped (IR3). It drives the ceremony CRUD modules
+  IN-PROCESS — every existing suite spawns the bin as a child (a child is not
+  instrumented), so findings/ledger/passive/unit measured 6–11%. The suite
+  swaps `process.stdout.write` + `process.exit` for the call only, capturing the
+  JSON the child would print and the exit code: `findings` (read, append +
+  vocabulary/BLOCKER/duplicate-id refusals, update + folded flip, delete by
+  id/axis/severity, delete-all, delete-section, merge, summarize, legacy
+  read-only refusal, no-Findings refusal), `ledger` (read, count, append,
+  delete index/mark/type, delete-all, delete-section, verify pass/block, legacy
+  long-form counts + read-only, countLegacy), `passive` (add + tier computed,
+  record-exists block, not-passive route block, read, list, refusals),
+  `unit` (create/read/update/delete-section/delete/select-next/descope/list),
+  `parseRecord`'s every grammar refusal, and `capabilities.ts` driven directly
+  (contract/kind set, languageOf, analyseSource over js/py/sh, the relative-import
+  graph to a declaration-level and module-level removal + unresolved specifier,
+  shell flag removals, python rmtree, the embedded-statement DROP, analyseChange,
+  the tier classifier's passive vs removal, sizeTierOf/taskSizeOf).
+- Covered-line deltas (targeted lcov): **findings 12/201 → 196/201 (+184)**, **ledger
+  9/134 → 134/134 (+125)**, **passive 15/139 → 139/139 (+124)**, **unit 9/147 →
+  104/147 (+95)**, **capabilities 391/573 → 518/573 (+127)** — +655 targeted.
+- Re-measured own run: 4259 pass / 0 fail / 221 files (278.75s) → **29924/39254
+  = 76.23%**, **+734 covered lines** over leg 17's 29190. D20's validator on the
+  fresh lcov: exit 1 · `lines 76.23% floor 80% state under-floor` · `GATE
+  REJECTION — coverage-under-floor` — **1480 covered lines remain**.
+- Checks: new suite 37/0 · affected ceremony suites 65/0 (3 files) · `bun run
+  typecheck` 0 errors (460 files) · `red-first` PASS 49 / 0 · `docs-generate
+  --check` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` unchanged · `test-budget --check` fails closed as expected (76.23%).
+  No review surface touched (tests only).
+- Commits: `6766b92f7` (the suite) → `799277dcc` (unit doc E46/P10 + `## Next`,
+  obligations O7/O9) → packet baton+log. Tree clean.
+- Next: leg 19 continues the campaign on the remaining uncovered modules
+  (docs-generate 458, pre-execution-snapshot 279, ledger-provenance 250,
+  review-receipt 239, test-obligation-tags 235, unit-route 229, ceremony/review
+  190, guard/git-identity 181, writer/shared-merge 181, test-budget 179,
+  diff-guard 178, …), re-running D20's validator after each. The stdout/exit
+  in-process seam now proven for ceremony CRUD applies to any module whose entry
+  ends in `out`/`fail`/`block` (workspace 111, roadmap 126, the remaining
+  ceremony objects, guards whose `main` writes JSON then exits). P10 stays open
+  until the crate measures ≥80% own run (1480 lines to go at leg 18). P13/P14
+  follow the floor's closure; the coherence-review leg closes out.
