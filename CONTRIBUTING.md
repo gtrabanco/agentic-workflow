@@ -56,10 +56,14 @@ bun install --frozen-lockfile
 runner setup-env --check
 ```
 
-`runner` is the project's one invocation route. From a checkout that has not
-installed the released package, the same entry point is
-`bun packages/agentic-workflow/bin/agentic-workflow.ts <subcommand>`; the
-contract is owned by
+`runner` is the project's one invocation route — it is resolved for you inside
+an authoring pi session (the tool mapping, `RUNNER.md` §runner-mapping@1; not
+a shell executable). From a checkout that has not installed the released
+package, the same entry point is
+`bun packages/agentic-workflow/bin/agentic-workflow.ts <subcommand>`; from a
+plain shell outside an agent session the same check is
+`bunx -y @gtrabanco/agentic-workflow@latest setup-env --check`. The contract is
+owned by
 [`skills/runner-contract/references/RUNNER.md`](skills/runner-contract/references/RUNNER.md).
 
 Then run the gate once, before you change anything, so you know what green looks
