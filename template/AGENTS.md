@@ -45,7 +45,7 @@ your domains.
 | Session journal / resuming work | `docs/LOGS.md` *(written by `/log-session` + the `.claude/` hooks + headless CI runs through the journal action)* |
 | Project identity, deployment, license & policies | the **Project charter** section (below) — written by `/init-workspace`, read before any design or plan |
 | Acceptance criteria & review passes per surface | `docs/workflow/VERIFICATION_CRITERIA.md` *(the project's criteria catalogue; extended only with a recorded decision)* |
-| Test economy, gate wall and runtime matrix | `docs/workflow/TEST_ECONOMY.md` *(the project's declared wall, fail-closed selective gate, runtime portability subset, audited concurrency, coverage baseline/clamp and type-check step)* |
+| Test economy, gate wall and runtime matrix | `docs/workflow/TEST_ECONOMY.md` *(the project's declared wall, fail-closed selective gate, runtime portability subset, audited concurrency, coverage baseline/clamp and the coverage floor, type-check step)* |
 | User-facing flows, and what demonstrates each one | `docs/workflow/FEATURE_MAP.md` *(seeded at bootstrap, maintained by the lane's docs step)* |
 | Declared boundaries and how each is enforced | `docs/workflow/BOUNDARY_ENFORCEMENT.md` *(written by `runner materialize apply`, never by hand)* |
 | Cross-session memory | Engram, the workflow's memory substrate *(ask-first: provisioned by `/init-workspace` on a non-pi host, or by the pi package's `memory.engram` consent; the save/recall protocol is `unit-lane`'s `references/MEMORY.md`)* |
@@ -377,8 +377,10 @@ optimizes or widens the gate. It owns the fail-closed selective gate (an
 unmatched, refused or unreadable route runs the full gate; an empty impact
 verdict skips only test-bearing steps), the declared runtime portability subset
 (full corpus on the preferred runtime, declared subset on the fallback), audited
-concurrency, coverage baseline/clamp, the stderr wall report and the dedicated
-type-check step. An in-process CLI seam's stdout capture is scoped to its own
+concurrency, coverage baseline/clamp, the coverage floor (80% lines per surface
+/ 90% ideal, fail-closed, ground-bearing exemptions), the stderr wall report and
+the dedicated type-check step. An in-process CLI seam's stdout capture is
+scoped to its own
 async context: a foreign write inside the seam's window is never captured —
 the same bytes a spawned run answers. The workflow's
 test-integrity rules (no weakened, deleted or

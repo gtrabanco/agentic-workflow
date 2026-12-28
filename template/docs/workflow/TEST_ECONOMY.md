@@ -28,6 +28,7 @@ portability subset | <path to the declared fallback subset list, or none>
 selective route map | <path to the committed path-to-suite route map, or none>
 concurrency allowlist | <path to the audited concurrent-suite list, or none>
 coverage baseline | <path to the recorded per-surface coverage baseline, or none>
+coverage floor | <the per-surface line floor, or none — the diet clamp's floor is spelled out below>
 typecheck command | <the type-check command, or none>
 ```
 
@@ -97,6 +98,54 @@ typecheck command | <the type-check command, or none>
 - Coverage is a guardrail beside the obligation tags, never a replacement for
   them: an assertion is not deleted to move a line-coverage or test-LOC number.
 
+## Coverage floor (`coverage-diet@1`)
+
+The second diet clamp is a **coverage floor**, and like the ratio ladder it is
+fail-closed: a surface under the floor with no grounded exemption never passes.
+The rules page for tests (owner: the workflow's `unit-lane` tests reference)
+restates this contract's fixed grammar block; this page declares the floor a
+project fills in.
+
+- **80% line floor / 90% ideal** — per surface, measured over real `src/`
+  only: generated `dist/` is excluded from the denominator. The floor is a
+  floor, never a target to prune toward; the ideal is what a surface aims at,
+  not a gate.
+- **One receipt carries both clamps** — the ratio verdict (the per-unit test
+  ladder) and the coverage verdict (each surface's lines %, floor, ideal and
+  exemption state) compose into a single receipt; pruning tests cannot break
+  the floor and adding code cannot break the ratio ceiling.
+- **Ground-bearing exemptions** — a surface under the floor lodges an
+  exemption in `packages/<pkg>/coverage-exemptions.json` naming the surface,
+  the cited lines or class, one ground from the closed
+  `COVERAGE_EXEMPTION_GROUNDS` vocabulary (owner:
+  `packages/agentic-workflow-schema/src/vocabularies.ts`) and the evidence that
+  justifies it. A citation that does not resolve against the tree refuses —
+  no coverage-coupon pass.
+- **Migrating under the floor** — a tree that was green before the clamp lands
+  can go red, and that is the law's fail-closed posture, not a bug: add the
+  missing tests or lodge a grounded exemption (a `recorded-decision` ground
+  citing the recorded decision). The fix is never to lower the floor, delete
+  the step or silence the step.
+
+The floor's two refusals are fixed traces — the gate prints the type line and
+returns the route:
+
+```text
+coverage-diet@1
+kind | shape | what it orders
+floor | 80% lines per surface | a surface's measured line coverage over real `src/` (generated `dist/` excluded from the denominator) at or above 80%, with 90% the ideal; an under-floor surface with no grounded exemption refuses fail-closed and never exits 0
+exemption | ground-bearing | an exemption names the surface, the cited lines or class, and one ground from `COVERAGE_EXEMPTION_GROUNDS` (owner: `packages/agentic-workflow-schema/src/vocabularies.ts`) with the evidence that justifies it; a citation that does not resolve against the tree refuses — no coverage-coupon pass
+compose | two clamps on one receipt | one receipt carries the ratio verdict (the existing ladder) and the coverage verdict; pruning tests cannot break the floor and adding code cannot break the ratio ceiling
+
+GATE REJECTION — coverage-under-floor
+Reason: <a surface is under the 80% line floor with no grounded exemption>
+Return route: <add the missing tests, or lodge a grounded exemption in packages/<pkg>/coverage-exemptions.json>
+
+GATE REJECTION — exemption-ungrounded
+Reason: <the exemption cites no ground, or its citation does not resolve against the tree>
+Return route: <fix the citation or delete the exemption>
+```
+
 ## In-process CLI seam and lazy loading
 
 - A project with a CLI entry point can export an in-process dispatch seam —
@@ -124,6 +173,9 @@ Record the measured outcome here and update it in the same change that moves it:
 | Surface | Coverage (funcs / lines) | Test:source ratio | Measured wall |
 |---|---:|---:|---:|
 | `<surface>` | `<% / %>` | `<ratio>` | `<seconds>` |
+
+The coverage columns are measured against the declared floor and ideal; an
+under-floor surface either closes its gap or carries a grounded exemption.
 
 The per-unit test-LOC ladder trend is measured by `runner test-budget --trend`;
 the baseline above is the clamp, never a target to prune toward.

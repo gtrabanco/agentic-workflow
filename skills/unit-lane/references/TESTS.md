@@ -65,7 +65,12 @@ apply them at this step and audit them at review:
   line coverage over the real `src/` (generated `dist/` excluded from the
   denominator), 80% floor and 90% ideal; a surface under the floor with no
   grounded exemption refuses fail-closed, and an exemption with no ground
-  refuses too. The grammar block below is the contract's fixed surface.
+  refuses too. The template page that declares the floor is
+  `template/docs/workflow/TEST_ECONOMY.md`; the exemption carrier is
+  `packages/<pkg>/coverage-exemptions.json` and its closed ground vocabulary is
+  `COVERAGE_EXEMPTION_GROUNDS` (owner:
+  `packages/agentic-workflow-schema/src/vocabularies.ts`). The grammar block
+  below is the contract's fixed surface.
 - **Fail-closed selective gate** — a targeted run uses the impact set
   (`runner test-impact --base <rev>`) and the committed route map
   (`runner test-route --check <path>`); an unmatched path, refusal or unreadable
