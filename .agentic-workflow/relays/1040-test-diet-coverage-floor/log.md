@@ -1040,3 +1040,48 @@ Environment notes for every leg:
   receipt current at <40-hex>[ · pr <url>]`, `runner relay check` PASS →
   `State: Complete`) then P14 (release settle via `runner roadmap rowUpsert`,
   `runner roadmap-settle` exits 0).
+
+## Leg 23 (the close-out — PR opened, review run, fold, re-review, P14 settled, Complete)
+
+- Owner instruction (leg 22 answer): "open pr and make all the reviews in relay
+  legs as always".
+- Opened PR [#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141)
+  (`Closes #1040`); push 1 pre-push gate PASS 20 steps (677s).
+- Review (attempt 1 of 3, cycle 1, at the PR head `6c7592e52`): review-change
+  coherence review, topology `review-topology@1` standard → fused-inline with
+  review-verify isolated. Axes: review-code FAIL (3 WARNING fix-now + 3 SUGGESTION),
+  review-security PASS, review-perf PASS (1 SUGGESTION), review-verify PASS
+  (evidence re-run: test-economy-product 9/0, vocabulary-parity 40/0,
+  normative-drift 24/0, test-budget 35/0, product-audit-surplus 17/0,
+  test-economy-diet 4 surfaces 80.78% PASS). `self-supervising-diff` fired on 3
+  supervisory surfaces (AGENTS.md, GATE_INVENTORY.md, vocabularies.ts) → the
+  mandatory F1 finding (CRITICAL/blocking/source, route decision-required).
+  Findings persisted: F1 (owner's call) + F2–F4 (review-code fix-now). R1
+  REVIEW-FAIL; `review-change:fail` marker posted at the PR head.
+- Fold (F2–F4): F2 = `test-budget --check` now refuses an empty coverage
+  measurement scoped or not; F3 = the gate's measured surfaces derive from the
+  workspace (`coverageSurfaceDirs`, pi-nan included — 5 surfaces); F4 = an
+  unreadable `--paths` entry refuses instead of a silent ratio. Red-first
+  `a6785b4ff` (observed red) → implementation `5dceb68bf` (test-budget 37/0,
+  local-gate 91/0, bun check 468 files 0 errors).
+- Re-review (attempt 2 of 3, cycle 2 of 2, delta): F2–F4 re-verified, gate step
+  re-measured 5 surfaces PASS (aw 80.77% ok, schema 92.84% ideal, pi 89.70% ok,
+  pi-core 93.84% ideal, pi-nan 97.17% ideal) → R2 REVIEW-PASS.
+- P14: roadmap row 1040 settled to `done · [#1141](...#1141)` via
+  `ceremony roadmap row-upsert`, `roadmap-settle` PASS, `docs-generate`
+  emitted units.md.
+- Receipt: `review-receipt emit --pr 1141 --head 717c97ac2 --scope-base main` →
+  `review-change:pass` current at the PR head; `relay check` PASS (fingerprint
+  `89995e98…`), `relay closeout` PASS → `/audit-pr
+  https://github.com/gtrabanco/agentic-workflow/pull/1141`.
+- Checks: gate receipt `current` + `degraded` (`partial-gate-selection` — the
+  offline `--skip-network` subset; the full gate's `pi-compat-guard` fails on
+  registry E404 for the unpublished local version — environment, not branch);
+  `test-economy-diet` 5 surfaces PASS; corpus-delta-check PASS (findings −3
+  fold delta, reviewMarks +1 review delta); unit-lineage LINEAGE OK; unit-doc
+  validate ok; phase-lint PASS 6/6; ac-hash unchanged.
+- Open: **F1** (self-supervising-diff decision-required) is the owner's call —
+  the owner-approved plan P1/P6/P12 is the standing decision on those
+  yardstick changes.
+- Next: the owner runs `/audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1141`
+  (the merge gate) and merges. The relay is Complete.

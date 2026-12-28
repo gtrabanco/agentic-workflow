@@ -1,47 +1,52 @@
 # Baton — 1040-test-diet-coverage-floor
 
-State: Needs help
-Legs: 21 → 22
-Phase: P14
-Location: branch `feat/1040-test-diet-coverage-floor` @ `af2c57f4d`
-Progress: P1–P13 done, plan closed, obligations 14/14 verified, floor met
-(merged 80.78% / own run 80.53%, no exemption). Nothing in the plan or the AC
-set is left to implement.
+State: Complete
+Legs: 22 → 22
+Phase: done
+Location: branch `feat/1040-test-diet-coverage-floor` pushed to origin; PR
+  [#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141) (`Closes #1040`);
+  head `717c97ac231c0670afb5afee240b1f0174e7e0bb`.
+Progress: the plan is closed (P1–P14), the floor is met (merged **80.78%**, own
+run 80.53%, 5 host surfaces measured by the gate step — pi-nan 97.17% ideal now
+included, aw 80.77% ok), the coherence review ran (R1 REVIEW-FAIL → F2–F4
+folded → R2 REVIEW-PASS), and the roadmap row 1040 is settled `done ·
+[#1141](https://github.com/gtrabanco/agentic-workflow/pull/1141)`.
 Evidence: `docs/features/1040-test-diet-coverage-floor/SPEC.md` · `## Log`
-E/P lines (last: E49/P13 at `d48f01304`, E50 at this leg)
-Gaps: close-out ladder — push → PR `Closes #1040` → `/review-change` receipt
-at the PR head → `Review: receipt current at <40-hex>[ · pr <url>]` →
-`relay check` PASS → `State: Complete` → P14 release settle (`runner roadmap
-rowUpsert`, `roadmap-settle` exit 0).
-Checks: `relay check` PASS `5fbde1ab…` · `relay obligations` 14/14 ·
-`roadmap-settle --root .` 411 docs 0 violations · `unit-lineage --branch`
-LINEAGE OK · `docs-generate --check` PASS · `red-first` PASS 49 pairs / 0
-findings · `unit-doc validate` ok · `phase-lint` PASS 6/6 `430b44d1…` · AC
-hash `9934e7be…` unchanged · `relay closeout` FAIL (`receipt: not-current`).
-Review: pending (no receipt yet — the coherence-review leg posts it at the
-PR head)
-Blockers: **the PR does not exist and the lane may not open it**. The branch
-is 115 commits ahead of `origin/main` (69 behind `230338229`); `gh pr list
---head feat/1040-test-diet-coverage-floor --state all` → `[]`. The close-out
-leg's first step (push, PR `Closes #1040`) cannot begin here. Human question:
-push the branch and open the PR, or handle it yourself — and is a main-sync
-yours (AGENTS.md § Working rules: the owner integrates `main`; no rebase or
-force-push authorized)?
+(E49–E51, P13–P14, R1–R2, F1–F4)
+Gaps: none in the plan. Open review item: **F1** — the self-supervising-diff
+finding (decision-required, the owner's call: a diff touching the supervisory
+surfaces AGENTS.md normative rows / GATE_INVENTORY.md / vocabularies.ts); the
+owner-approved plan P1/P6/P12 is the standing decision on those yardstick
+changes. The gate receipt is `current` + `degraded` (`partial-gate-selection` —
+the offline `--skip-network` subset; the full gate's `pi-compat-guard` network
+step fails on registry E404 for the unpublished local version — environment,
+not branch).
+Checks: `relay check` PASS · `relay closeout` PASS · `review-receipt verify --pr
+1141` current at `717c97ac2` · `test-economy-diet` 5 surfaces PASS · `test-budget
+37/0` · `local-gate 91/0` · `vocabulary-parity 40/0` · `normative-drift 24/0` ·
+`test-economy-product 9/0` · `product-audit-surplus 17/0` · `red-first` PASS 49
+pairs / 0 findings · `roadmap-settle` PASS · `unit-lineage` LINEAGE OK ·
+`unit-doc validate` ok · `phase-lint` PASS 6/6 `430b44d1…` · ac-hash
+`9934e7be…` unchanged · `corpus-delta-check` PASS.
+Review: receipt current at 717c97ac231c0670afb5afee240b1f0174e7e0bb · pr https://github.com/gtrabanco/agentic-workflow/pull/1141
+Blockers: none — F1 is the owner's call (recorded above), not a blocker.
 
-## Leg 22 — stop at the close-out boundary
+## Leg 23 — the close-out
 
-Checked at the unit head, read-only. `relay closeout` exits 1 with `receipt:
-not-current` — the receipt binds an open PR's head and there is none (E50 in
-the unit doc). Wrote E50 + the leg-22 `## Next` into the unit doc; compacted
-this baton to the `relay-status@1` shape (64 KB accumulated over 22 legs); the
-`## Leg 22` entry in `log.md` owns the detail. No successor dispatched — a
-successor would re-derive the same state. Commits: unit-doc record → packet
-baton+log. Tree clean.
+- Opened PR #1141 (push → pre-push 20-step gate PASS 593s), ran the review-change
+  coherence review (axes: code FAIL → F2–F4 fix-now, security PASS, perf PASS,
+  verify PASS; topology fused-inline with review-verify isolated), persisted
+  F1–F4, posted the `review-change:fail` marker, folded F2–F4 (red-first
+  `a6785b4ff` → `5dceb68bf`), ran the delta re-review (R2 REVIEW-PASS), re-ran
+  `test-economy-diet` (5 surfaces PASS), settled the roadmap row (P14), emitted
+  the `review-change:pass` receipt at the PR head.
+- Commits: `ee751fd6c` (R1 + F1–F4 persist) → `5ddf688f9` (persist delta) →
+  `a6785b4ff` (red-first cases) → `5dceb68bf` (F2–F4 impl) → `aa68aca6c` (F
+  lines + E51) → `cc15f7c90` (fold delta) → `d8f7f2fcb` (R2) → `06fb06746`
+  (review delta) → `717c97ac2` (P14 settle) → packet baton+log.
 
 ## Pointers
 
 History and per-leg detail: `log.md`. Evidence carrier: the unit doc's
 `## Log`. Decisions: `docs/features/1040-test-diet-coverage-floor/decisions.md`
-(D1–D20). Packet discipline: `skills/unit-lane/references/RELAY.md`. Write
-packet files with `write`/`edit` only. Source `.pi/vehicle.env` for
-`$AGENTIC_WORKFLOW_RUNNER`; `runner memory probe` is degraded — continue.
+(D1–D20). Packet discipline: `skills/unit-lane/references/RELAY.md`.
