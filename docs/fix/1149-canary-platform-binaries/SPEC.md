@@ -317,6 +317,21 @@ relay-next: create .agentic-workflow/relays/1149-canary-platform-binaries/ (char
   changeset — `.changeset/1149-canary-platform-binaries.md` added (patch, crate only). The P7 gate
   stays RED until the corpus-delta carrier is compacted by its own unit or the bound is re-measured.
 
+- **E13** — 2026-12-28, leg 3: P7 green — the corpus-delta carrier's two compaction triggers had
+  fired by leg 2's gate (E12): `deltas/` carried 26 files (threshold 24, `corpus-deltas/README.md`
+  §Base compaction) and the per-commit sweep over the 2299-commit range `d6815b0..HEAD` cost 5 m 52 s
+  at load ~14 (the shipped check PASSed there; the real-tree case died at its 180 s bound). The
+  README's compaction clause sanctions a unit that finds the threshold crossed to record it in its
+  doc and take the compaction as a task (same shape as `611b31722` unit 1040 and `4eabda427` unit
+  1138). `bun scripts/corpus-delta-check.ts --refreeze --root .` → base re-frozen at `1e153dc` — at
+  or after every absorbed event (all 26 delta commits are ancestors of HEAD) — scanner-measured
+  counts findings 1161 · reviewMarks 266, the 26 delta files absorbed and deleted; commit
+  `29918002e`. Check PASS in 1.8 s (`swept: 2 commit(s) 1e153dc..2991800`, expectation == measured);
+  `bun test tests/corpus-delta-check.test.ts` 43/43 in 35 s (was killed at its bound);
+  `packages/agentic-workflow/test/findings-corpus.test.ts` 18/18. `bun scripts/local-gate.ts
+  --skip-network --jobs 2 --no-bail` → **PASS, 17 step(s) in 920 s** (root-suite and crate-suite-bun
+  both green; the wall-budget note names the slowest suites only, never a red). P7 closed.
+
 ### Planning evidence
 
 The claim ledger is [sources.md](sources.md) beside this doc (INV/CLAIM rows, provenance +
@@ -329,9 +344,9 @@ exists until P2 lands the arm, so every non-native row defaults `js` (planning-o
 
 ## Next
 
-P7: re-run `bun scripts/local-gate.ts` once the corpus-delta carrier is compacted (its own unit) —
-the only remaining red. Then the fresh-context coherence review leg and the delivery ladder (push,
-PR with `Closes #1149`, review receipt, `runner relay check`).
+P7 is closed (E13 — `local-gate` PASS 17/17). The final review is still owed: a fresh-context
+coherence review of the whole relay result, then the delivery ladder (push, PR with `Closes #1149`,
+review receipt, `runner relay check`).
 
 ## References
 
