@@ -1,12 +1,27 @@
 # Baton — 1040-test-diet-coverage-floor
 
-State: Active
+State: Needs help
 Legs: 12 → 13
 Phase: done
 
-> P12 closed at leg 12; P10's validator is the open blocker (D19's three options
-> await the owner) and P13/P14 follow it — the phase cursor above is `done`
-> because no `P<n>` starts: P13 needs the crate floor met, P14 needs the PR.
+> Leg 13 surfaced the stall: no slice remains that is not blocked by D19's
+> owner decision (P10's validator route). The smallest question is the owner
+> picking (a), (b) or (c); see `Needs owner decision` below.
+
+## Progress (leg 13 — no slice, stall surfaced)
+
+- Leg 13 checked the tree against the finish line and found **no context-sized
+  slice that is not behind the D19 owner decision**: P1–P9, P11 and P12 are
+  closed; O7/O9's only `partial` remnant is the crate's under-floor number;
+  P13 is hard-blocked (the `test-economy-diet` step refuses fail-closed on the
+  crate's 68.85%) and P14 needs the PR the coherence-review leg opens. Three
+  consecutive legs (10, 11, 12) ended citing the same blocker with no new
+  evidence — per the relay method the stall is surfaced, not re-dispatched.
+  A pre-check confirmed no new work appears at HEAD `7df2763d0`; the tree is
+  clean and the packet log agrees with the baton.
+- Leg 13 attempted nothing and changed no code, test, assertion or doc; the
+  only writes are this record (status + log) and the baton commit
+  `b9f7448a7`.
 
 ## Progress (leg 12 — P12 complete, the coverage floor ships as product)
 
@@ -137,7 +152,7 @@ Phase: done
   `test-economy-product.v2` — `bun test tests/test-economy-product.test.ts` 6/0 ·
   `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` 24/0.
 
-## Needs owner decision (blocks P10's validator, not the remaining phases)
+## Needs owner decision (blocks P10's validator, and through it P13/P14 and every AC close-out)
 
 P10's validator is `runner test-budget --check --paths
 packages/pi-core,packages/agentic-workflow` exits 0 and it cannot be satisfied
