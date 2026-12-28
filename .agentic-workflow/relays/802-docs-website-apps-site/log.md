@@ -19,3 +19,17 @@
 - Checks: `bun run --cwd apps/site build` exit 0 (landing + 29/html per tree, `llms.txt` both trees, zero unprefixed root-relative links); `unit-doc validate` ok + ac-hash unchanged; `local-gate --only docs-generated-projection,secret-scan,temp-hygiene` PASS and `--only unit-lineage,log-immutability,rigidity-review,dimension-regression` PASS.
 - Environment note: the Mermaid build still needs the local Chromium libs prefix (`/tmp/chromium-libs`) — carried in status.md; rebuildable per `apps/site/README.md`.
 - Next: leg 3.
+
+## Leg 3 — P4 (derived pages + search)
+
+- 2026-12-28 — P4 landed. `apps/site` gained the catalog-derived build inputs and the search pipeline:
+  - `src/lib/catalog.mjs` — ref-aware catalog reads (`plugin.json` `skills` array, each skill's `SKILL.md` frontmatter, `packages/*/package.json`, `.changeset/`, `docs/workflow/TIER_COST.md`) and `emitDerivedPages`; reads a version's own ref (`git show`/`ls-tree`) or the working tree for canary.
+  - `src/lib/whats-new.mjs` — the what's-new page from the changeset corpus (excerpted, per ref) + `corpusStamp` (build-time corpus fingerprint); `src/lib/tier-cost.mjs` — the `tier-cost@2` grammar render.
+  - `src/components/WhatsNewBell.astro` + `Header.astro` — the bell island in the header, `localStorage` only (`aw:whats-new:last-visit`), `data-stamp` = corpus fingerprint per version.
+  - `src/lib/search-index.mjs` — one Pagefind index at `dist/pagefind` over stable + canary only (archive excluded, staged without the tag dirs); `src/components/Search.astro` — Starlight Search override pointing `bundlePath` at `/pagefind/` and `baseUrl: '/'`.
+  - Versioner emits the derived pages per version build, builds the root index last, then re-emits from the working tree; `.gitignore` covers the four derived build inputs.
+  - Pinned exact: `pagefind@1.6.0`, `@pagefind/default-ui@1.6.0`.
+- Commits: `fb70332b7` (P4 code) · `36e2b671d` (unit-log E16–E18 + P4 + obligations O-9/O-10).
+- Checks: `bun run --cwd apps/site build` exit 0 (37 html/tree, root pagefind 74 pages = 36+36, archive 0); `unit-doc validate` ok + ac-hash unchanged; `local-gate --only docs-generated-projection,secret-scan,temp-hygiene` PASS; `local-gate --only unit-lineage,log-immutability,rigidity-review,dimension-regression` PASS; `bun test tests/guide-split.test.ts tests/inviolable-rules.test.ts` 36 pass; `bun install --frozen-lockfile` clean.
+- Environment note: Mermaid build still needs the local Chromium libs prefix (`/tmp/chromium-libs`) — carried in status.md.
+- Next: leg 4.
