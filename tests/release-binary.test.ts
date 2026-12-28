@@ -230,7 +230,7 @@ test("stagePlatformJs: a js row stages the emitted JS CLI build as bin/cli.mjs a
     assert.equal(staged.mode, "js");
     assert.equal(staged.target, "bun-linux-x64-musl");
     assert.equal(staged.packageName, "@gtrabanco/agentic-workflow-linux-x64-musl");
-    assert.equal(fs.readFileSync(dest, "utf8"), fs.readFileSync(cli, "utf8"), "the JS CLI bytes land at bin/cli.mjs");
+    assert.match(fs.readFileSync(dest, "utf8"), /console\.log\(["']cli["']\)/u, "the JS CLI's own code lands at bin/cli.mjs (bundled, so the bytes are the bundler's, not a raw copy)");
     assert.equal(fs.existsSync(path.join(pkgDir, "bin", "agentic-workflow")), false, "a js row never stages a binary");
     assert.throws(() => stagePlatformJs({ target: "bun-linux-x64-musl", cli: path.join(dir, "absent.js"), root: dir }), /absent|missing|ENOENT|not/i, "an absent JS build is refused, never a silent empty payload");
   } finally {
@@ -384,4 +384,37 @@ test("the module CLI refuses a sidecar request for a file that does not exist", 
   const out = runCli(["sidecar", path.join(tmpdir(), "definitely-absent-release-binary-asset")]);
   assert.notEqual(out.status, 0);
   assert.match(out.stderr, /ENOENT|no such file|absent/u);
+});
+
+test("stagePlatformJs: the staged bin/cli.mjs is self-contained — it answers --help as a lone file (AC2/AC3)", async () => {
+  const { stagePlatformJs } = await contract();
+  const { spawnSync } = await import("node:child_process");
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "release-js-runs-"));
+  try {
+    const crateFake = path.join(dir, "fake-crate");
+    fs.mkdirSync(crateFake, { recursive: true });
+    // A payload that imports a sibling module: exactly the no-bundle dist CLI
+    // shape — whether it is staged raw or resolved by the bundler is the
+    // behaviour this case judges.
+    const emitted = path.join(crateFake, "agentic-workflow-cli.js");
+    fs.writeFileSync(emitted, '#!/usr/bin/env node\nimport { detail } from "./detail.js";\nconsole.log(`staged-cli ${detail}`);\n');
+    fs.writeFileSync(path.join(crateFake, "detail.js"), 'export const detail = "OK";\n');
+    const pkgDir = path.join(dir, "packages", "agentic-workflow-linux-x64-musl");
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "@gtrabanco/agentic-workflow-linux-x64-musl", version: "1.0.0" }));
+    const staged = stagePlatformJs({ target: "bun-linux-x64-musl", cli: emitted, root: dir });
+    assert.equal(staged.staged, path.join(pkgDir, "bin", "cli.mjs"));
+    const lone = fs.mkdtempSync(path.join(tmpdir(), "release-js-lone-"));
+    try {
+      const loneCopy = path.join(lone, "cli.mjs");
+      fs.copyFileSync(staged.staged, loneCopy);
+      const answered = spawnSync(process.execPath, [loneCopy, "--help"], { cwd: lone, encoding: "utf8", timeout: 30_000 });
+      assert.equal(answered.status, 0, `the staged payload must run without its build siblings:\n${answered.stderr}`);
+      assert.match(answered.stdout, /staged-cli OK/u, "the staged payload carries its dependencies");
+    } finally {
+      fs.rmSync(lone, { recursive: true, force: true });
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

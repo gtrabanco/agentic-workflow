@@ -720,12 +720,13 @@ test("a js stable row uploads its JS payload asset and sidecar like a binary row
   assert.match(jsAsset, /release-out\/\$ASSET|\$ASSET/u, "the js payload is written to the same asset path the sidecar and upload read");
 });
 
-test("the stable matrix job builds the emitted JS CLI before staging a js payload", () => {
+test("the stable matrix job bundles the JS payload as the release asset and stages that bundle (P5)", () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
-  const jsBuild = block.indexOf("packages/agentic-workflow");
-  assert.ok(jsBuild !== -1, "the job reaches the crate build for the js payload");
-  const emit = block.slice(block.indexOf("- name: Build the schema dist"), block.indexOf("- name: Compile the target through scripts/compile-surface.ts"));
-  assert.match(emit, /bun run --cwd packages\/agentic-workflow build/u, "the crate's emitted dist CLI is built before a js payload stages from it");
+  const asset = block.slice(block.indexOf("- name: Stage the JS payload as the release asset on a js row"), block.indexOf("- name: Derive the SHA-256 sidecar beside the asset"));
+  assert.match(asset, /release-binary\.ts bundle-js --cli .* --outfile "release-out\/\$ASSET"/u, "the js asset is a self-contained bundle, not the no-bundle dist transpile");
+  assert.ok(asset.indexOf("bundle-js") !== -1, "the bundle command runs before the sidecar derives from the asset");
+  const stage = block.slice(block.indexOf("- name: Stage the JS payload into its npm platform package"), block.indexOf("- name: Skip when the platform package version is already published"));
+  assert.match(stage, /stage-js --target "\$TARGET" --cli "release-out\/\$ASSET"/u, "the npm payload is the asset's bundle");
 });
 
 test("the module CLI exposes `stage-js --target <t> --cli <path>` for a js row and refuses a binary row (P5)", async () => {
