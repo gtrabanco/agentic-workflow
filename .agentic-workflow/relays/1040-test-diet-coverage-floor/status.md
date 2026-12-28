@@ -1,13 +1,69 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 13 → 14
+Legs: 14 → 15
 Phase: P10
 
-> D19 is resolved by the owner (2026-12-28): route **(a), the campaign leg** —
-> recorded as D20 (commit `040979120`). The crate's floor closes with real
-> tests, no exemption and no re-scope. Leg 14 composes and starts the campaign;
-> P13/P14 follow the floor's closure; the coherence-review leg closes out.
+> D20 stands (owner, 2026-12-28): the crate's floor closes with real tests — no
+> exemption, no re-scope. Leg 14 derived the uncovered-module worklist (E41) and
+> landed **campaign batch 1** test-only at `9d072cf1c` (E42); P10 stays open at
+> 69.32% own run, 4192 covered lines short of the 80% floor. The campaign
+> continues on the remaining uncovered modules; P13/P14 follow the floor's
+> closure; the coherence-review leg closes out.
+
+## Progress (leg 14 — P10 campaign opened; batch 1 landed, floor still unmet)
+
+- **Worklist derived (E41).** Live own-run lcov at the leg-14 base: `bun test
+  --coverage --coverage-reporter=lcov --coverage-dir <scratch> --parallel=4
+  --timeout=60000 test/` in `packages/agentic-workflow` · 4050 pass / 0 fail /
+  213 files (240.72s) → 27027/39254 = **68.85%** over the 197 own `src/`
+  records (12227 uncovered; matches E33). Top uncovered by yield:
+  `runner/unit-route` 616 · `staged-verification` 548 · `docs-generate` 458 ·
+  `runner/sensors/ledger-provenance` 356 · `runner/ceremony/review` 350 ·
+  `unit-lineage` 323 · `residual-classify` 322 · `pre-execution-snapshot` 279 ·
+  `test-impact` 276 · `relay/Packet` 258 · `review-receipt` 239 ·
+  `test-obligation-tags` 235 · (`runner/capabilities` 182 · `test-budget` 179 ·
+  `audit-pr-gate` 176 · `runner/lib` 167 · `quality-metrics` 162 · `gate-receipt`
+  159 · `materialize` 158 · `setup-env` 154 · `needs-input` 150 · `substrate`
+  150). **Recurring finding: the spawned-CLI suites leave every in-process
+  `main()`/`run()` body uncovered** (a child process is not instrumented), so an
+  in-process suite over the exported entry is the cheapest honest yield.
+- **Batch 1 landed test-only at `9d072cf1c`** (E42) — two new package suites, no
+  source change, no assertion weakened/deleted/skipped (IR3):
+  - `packages/agentic-workflow/test/substrate-census.test.ts` (25 cases) — the
+    substrate sensor's exported pure functions + in-process `run()`:
+    **src/runner/sensors/substrate.ts 32/182 (17.6%) → 182/182 (100.0%), +150
+    covered lines**.
+  - `packages/agentic-workflow/test/self-supervising-diff-main.test.ts`
+    (15 cases) — the judge-immunity detector's `main()` non-exiting arms
+    (`--list`, `--list --json`, clean/dirty `--diff`, `--json`) and its pure
+    helpers against synthetic surface tables: **src/self-supervising-diff/
+    index.ts 134/196 (68.4%) → 172/196 (87.8%), +38 lines**.
+- **Re-measured own run**: `bun test --coverage … test/` · 4090 pass / 0 fail /
+  215 files (257.63s) → **27212/39254 = 69.32%** (+185 lines; a −3 flake on
+  `src/memory/probe.ts` is instrumentation variance, 0 fail in the run).
+  D20's validator on the fresh lcov: `test-budget --check --coverage <lcov>
+  --cwd packages/agentic-workflow --paths packages/agentic-workflow` · exit 1 ·
+  `lines 69.32% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **4192 covered lines remain to the floor**.
+- Checks: both new suites green (25/0, 15/0) · affected suites 86/0 (7 files) ·
+  `bun run typecheck` 0 errors (454 files) · `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings · `runner test-obligation-tags` PASS 86 suites / 0 findings
+  (both new suites `keep` in the estate view) · `runner docs-generate --check`
+  PASS · `version-parity-gate --content --base origin/main` PASS ·
+  `dimension-regression --base 040979120` → `changed review surfaces 0`
+  (not-applicable, tests only — no run line needed) · `unit-doc validate` ok ·
+  `phase-lint` PASS 6/6 fingerprint `430b44d1…` unchanged.
+- Commits: `9d072cf1c` (the two suites) → `e6283e903` (unit doc E41/E42/P10 +
+  `## Next`, obligations O7/O9). Tree clean.
+- **Leg 15's gap:** continue the campaign — land more campaign batches on the
+  remaining uncovered modules (E41's list; the in-process `main()`/`run()` bodies
+  are the cheapest honest yield), each a real behaviour suite with the module
+  list, covered-line delta and re-measured own-run percentage recorded; re-run
+  D20's validator after each. P10 stays open until the crate measures ≥80% own
+  run (4192 lines to go at leg 14). P13/P14 follow the floor's closure; the
+  coherence-review leg closes out (pushes the branch, opens the PR `Closes
+  #1040`, posts the `/review-change` receipt, `runner relay check` to PASS).
 
 ## Progress (leg 13 — D19 resolved by the owner; campaign authorized)
 
@@ -397,12 +453,13 @@ leg obeys:
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **68.85% own run / 66.99% merged, under-floor, 4377 covered lines short**
-  (leg 10, E33–E34). Its validator (`runner test-budget --check --paths
-  packages/pi-core,packages/agentic-workflow` exits 0) needs the owner's
-  route from `Needs owner decision` above: a campaign leg, the D6
-  `recorded-decision` exemption, or a re-scope. **Nothing in P10's validator
-  changed at leg 11 or 12 — the owner decision is still the open question.**
+  **69.32% own run / 66.99% merged, under-floor, 4192 covered lines short**
+  (leg 14, E41–E42; leg 10's E33–E34 was 68.85% / 4377 before campaign batch 1).
+  The owner chose **route (a), the campaign leg** (D20, `040979120`): the crate's
+  floor closes with real tests, no exemption, no re-scope. The campaign is
+  **open** — D20's validator (`runner test-budget --check --paths
+  packages/agentic-workflow` exits 0) is still red at 69.32% and runs as
+  evidence after each batch. 4192 lines remain.
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).
@@ -410,13 +467,13 @@ leg obeys:
   `4c9886b35`, E40; O5 and O14 verified; the `TESTS.md` review-surface touch
   has its committed `dimension-regression` run line).
 - P13 verification gate — blocked on P10's floor: the `test-economy-diet` step
-  refuses fail-closed on the crate's 68.85% measurements, so `bun
+  refuses fail-closed on the crate's 69.32% measurement, so `bun
   scripts/local-gate.ts --jobs 4 --push-base HEAD` cannot exit 0 until the floor
   is met.
 - P14 release settle — needs the PR, which the coherence-review leg opens at
   close-out.
 
-P10's validator is the only open blocker; P13 and P14 follow it.
+P10's campaign is the only open blocker; P13 and P14 follow the floor's closure.
 
 ## Progress (leg 4 — P4 complete)
 

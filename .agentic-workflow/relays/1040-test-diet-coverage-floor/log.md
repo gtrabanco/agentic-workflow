@@ -635,3 +635,38 @@ Environment notes for every leg:
   land the first red-first batch, record the delta against 4377, re-measure,
   and run D20's validator as evidence. P13/P14 follow the floor's closure;
   the coherence-review leg closes out.
+
+## Leg 14 (2026-12-28 — P10 campaign opened; batch 1 landed, floor still unmet)
+
+- **Worklist derived live (E41).** Own-run lcov at the leg-14 base: 4050 pass /
+  0 fail / 213 files → 27027/39254 = 68.85%, 12227 uncovered (matches E33). Top
+  uncovered by yield: `runner/unit-route` 616, `staged-verification` 548,
+  `docs-generate` 458, `ledger-provenance` 356, `ceremony/review` 350,
+  `unit-lineage` 323, `residual-classify` 322, `pre-execution-snapshot` 279,
+  `test-impact` 276, `relay/Packet` 258, `review-receipt` 239,
+  `test-obligation-tags` 235, and the middle tier (capabilities 182,
+  test-budget 179, audit-pr-gate 176, runner/lib 167, …). **Recurring finding:**
+  spawned-CLI suites leave every in-process `main()`/`run()` body uncovered —
+  an in-process suite over the exported entry is the cheapest honest yield.
+- **Batch 1 landed test-only at `9d072cf1c` (E42)** — no source change, no
+  assertion weakened/deleted/skipped (IR3):
+  `test/substrate-census.test.ts` (25 cases) → substrate 32/182 (17.6%) →
+  182/182 (100.0%), +150 lines; `test/self-supervising-diff-main.test.ts`
+  (15 cases) → self-supervising-diff 134/196 (68.4%) → 172/196 (87.8%), +38.
+  Re-measured own run: 4090 pass / 0 fail / 215 files → **27212/39254 = 69.32%**
+  (+185; a −3 flake on `memory/probe.ts` is instrumentation variance, 0 fail).
+  D20's validator on the fresh lcov: exit 1 · `lines 69.32% floor 80% state
+  under-floor` · `GATE REJECTION — coverage-under-floor` — **4192 lines remain**.
+- Checks: both new suites 25/0 and 15/0 · affected suites 86/0 (7 files) ·
+  `typecheck` 0 errors (454 files) · `red-first` PASS 49 / 0 ·
+  `test-obligation-tags` PASS 86 / 0 (both new suites `keep` in estate) ·
+  `docs-generate --check` PASS · `version-parity-gate --content` PASS ·
+  `dimension-regression --base 040979120` → changed review surfaces 0 (tests
+  only, not-applicable) · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` unchanged.
+- Commits: `9d072cf1c` (two suites) → `e6283e903` (unit doc E41/E42/P10 +
+  `## Next`, obligations O7/O9) → packet baton+log. Tree clean.
+- Next: leg 15 continues the campaign (batch 2+), re-running D20's validator
+  after each; P10 stays open until the crate measures ≥80% own run (4192 lines
+  to go at leg 14). P13/P14 follow the floor's closure; the coherence-review
+  leg closes out.
