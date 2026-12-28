@@ -942,20 +942,72 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   the `documents`/reference sections have no emitter). `runner skill-context
   --skill product-audit --budgets` PASS 1 skills · `runner skill-context
   --routes` PASS 15 routes · `bun test check-skill-context.test.ts` 1/0.
+- **E41** — 2026-12-28, leg 14 (P10, D20 campaign) the worklist derived from a
+  live own-run lcov at the leg-14 base: `bun test --coverage
+  --coverage-reporter=lcov --coverage-dir <scratch> --parallel=4
+  --timeout=60000 test/` in `packages/agentic-workflow` · 4050 pass / 0 fail
+  across 213 files (240.72s) → attribution over the 197 own `src/` records
+  **27027/39254 = 68.85%**, 12227 uncovered lines (matches E33). Ordered by
+  uncovered yield the top of the surface is `runner/unit-route` 616,
+  `staged-verification` 548, `docs-generate` 458, `runner/sensors/ledger-provenance`
+  356, `runner/ceremony/review` 350, `unit-lineage` 323, `residual-classify` 322,
+  `runner/sensors/pre-execution-snapshot` 279, `test-impact` 276, `relay/Packet`
+  258, `review-receipt` 239, `test-obligation-tags` 235, and the middle tier
+  `runner/capabilities` 182, `test-budget` 179, `audit-pr-gate` 176,
+  `runner/lib` 167, `quality-metrics` 162, `gate-receipt` 159, `materialize` 158,
+  `setup-env` 154, `needs-input` 150, `substrate` 150. A recurring finding: the
+  spawned-CLI suites leave every in-process `main()`/`run()` body uncovered —
+  the boundary is pinned by a child process whose instrumentation lands nowhere —
+  so an in-process suite over the exported entry is the cheapest honest yield.
+- **E42** — 2026-12-28, leg 14 (P10, D20 campaign) batch 1 landed test-only at
+  `9d072cf1c`: two new package suites, no source change, no assertion weakened/
+  deleted/skipped (IR3). `packages/agentic-workflow/test/substrate-census.test.ts`
+  (25 cases) drives the `substrate` sensor's exported pure functions
+  (`hasAnswer` fence-aware answer rule, `readDeclines` three refusal shapes,
+  `census`/`render`/`renderRefusal`/`stateOf`, `discoverWorkspace`) and its
+  in-process `run()` entry → **src/runner/sensors/substrate.ts 32/182 (17.6%) →
+  182/182 (100.0%), +150 covered lines**. `packages/agentic-workflow/test/
+  self-supervising-diff-main.test.ts` (15 cases) drives the judge-immunity
+  detector's `main()` non-exiting arms (`--list`, `--list --json`, clean/dirty
+  `--diff`, `--json`) and its pure helpers (`expandGlob`, `inspectSurfaces`,
+  `scanDiff`, `pathMatches`, `evaluate`, `report`) → **src/self-supervising-diff/
+  index.ts 134/196 (68.4%) → 172/196 (87.8%), +38 lines**. Re-measured own run:
+  `bun test --coverage … test/` in the crate · 4090 pass / 0 fail across 215
+  files (257.63s) → **27212/39254 = 69.32%**, +185 lines (a −3 flake on
+  `src/memory/probe.ts` is instrumentation variance, 0 fail in the run). D20's
+  validator re-run on the fresh lcov: `runner test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `lines 69.32% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — expected: **4192 covered lines remain to the floor**.
+- **P10** — 2026-12-28, leg 14 (relay) — the crate coverage campaign (D20) opens:
+  worklist derived (E41), batch 1 landed test-only at `9d072cf1c` (E42). P10
+  stays **open** — the floor is not met. Checks: both new suites green (25/0,
+  15/0); affected suites 86/0 (7 files); `bun run typecheck` 0 errors (454
+  files); `bun scripts/red-first.ts` PASS 49 pairs / 0 findings;
+  `runner test-obligation-tags` PASS 86 suites / 0 findings (the two new suites
+  are declared `keep` in the estate view); `runner docs-generate --check` PASS;
+  `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
+  fails closed as expected (69.32%). No review surface touched (tests only).
 
 ## Next
 
-Leg 14 = the crate coverage campaign begins (D20, the owner's route (a)).
-Leg 14 composes and starts the campaign: derive the uncovered-module worklist
-from the D18 fold attribution (per-module uncovered-line counts from the E33
-lcov), order it by yield, and land the first campaign batch as a real red-first
-suite — observed red at base if it adds cases, then green — asserting real
-behaviour on the uncovered modules (IR3/IR10 hold; no number-moving assertion).
-Record the batch's module list, its covered-line delta against the 4377 figure,
-and the re-measured own-run percentage in the unit doc; P10 stays open and
-D20's validator (`runner test-budget --check --paths packages/agentic-workflow`
-exit 0) is run as evidence after each batch. P13 and P14 follow the floor's
-closure; the coherence-review leg still closes out.
+Leg 14 (2026-12-28) = the crate coverage campaign opened (D20, owner route (a)):
+the worklist is derived from a live own-run lcov (E41: 27027/39254 = 68.85%,
+12227 uncovered lines, top modules named) and **batch 1** landed test-only at
+`9d072cf1c` (E42): `test/substrate-census.test.ts` (substrate 17.6% → 100.0%,
++150 lines) and `test/self-supervising-diff-main.test.ts` (self-supervising-diff
+68.4% → 87.8%, +38 lines). Re-measured own run **27212/39254 = 69.32%** (+185);
+`test-budget --check --paths packages/agentic-workflow` still exits 1
+(`coverage-under-floor`) — **4192 covered lines remain to the 80% floor**, so
+P10 stays open. The campaign continues: each batch adds real behaviour tests on
+uncovered modules (no number-moving assertion — IR3/IR10 hold), records the
+module list, its covered-line delta and the re-measured own-run percentage,
+and re-runs D20's validator as evidence. High-yield seams for the remainder:
+the top uncovered modules (E41's list — `unit-route` 616, `staged-verification`
+548, `docs-generate` 458, …) and the in-process `main()`/`run()` bodies that the
+spawned-CLI suites never instrument. P13 (full local gate green) and P14
+(release settle) follow the floor's closure; the coherence-review leg still
+closes out.
 
 Leg 13 (2026-12-28) = D19 resolved, route (a) chosen by the owner (D20): the
 crate's floor closes with real tests — no exemption lodged, no floor lowered,
