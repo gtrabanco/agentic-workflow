@@ -890,6 +890,22 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   docs/features/1040-test-diet-coverage-floor/SPEC.md` · `verdict | clean` —
   the gate re-verified the evolution regression with this committed run line,
   as the previous range touched the surface with none.
+- **E39** — 2026-12-27, leg 11 (P11) the posture's byte cost and the declared
+  re-base it forced: the posture paragraph grew the `product-audit` skill's
+  declared reference (`AUDIT_DIMENSIONS.md` 11396 est / 556 lines, was
+  10156 / 481 at the #746 cut) past its `referenceEstimateMax` 11172 and
+  `referenceLinesMax` 530, and the audit route past its `routeEstimateMax`
+  18825 / `routeLinesMax` 1033 (route measures 17552 est / 966 lines). Both
+  ceilings re-base by the manifest's own arithmetic — reference
+  `ceil(11396 x 1.10) = 12536` / `ceil(556 x 1.10) = 612`, route
+  `ceil(17552 x 1.10) = 19308` / `ceil(966 x 1.10) = 1063` — with the growth
+  source named on each row (`issue #1040 (test-diet coverage floor, P11 —
+  fuga-detector posture, 2026-12-27)`), in `docs/workflow/SKILL_CONTEXT_BUDGETS.json`
+  at `d84e8b97f` (`runner budgets` receipt `c0e5dc31` → `331d85d0` for the route
+  cell; the reference keys hand-edited beside it per the manifest's own note that
+  the `documents`/reference sections have no emitter). `runner skill-context
+  --skill product-audit --budgets` PASS 1 skills · `runner skill-context
+  --routes` PASS 15 routes · `bun test check-skill-context.test.ts` 1/0.
 
 ## Next
 
