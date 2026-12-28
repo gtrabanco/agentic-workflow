@@ -40,9 +40,14 @@ export default defineConfig({
       customCss: ["./src/styles/custom.css"],
       editLink: { baseUrl: `${GITHUB}/edit/main/apps/site/` },
       lastUpdated: true,
-      pagefind: !LANDING,
+      // Starlight's per-build Pagefind index is off: the versioner builds one
+      // index over the assembled consultable set (src/lib/search-index.mjs),
+      // so a search covers stable + canary together instead of one version tree.
+      pagefind: false,
       components: {
         LanguageSelect: "./src/components/LanguageSelect.astro",
+        Header: "./src/components/Header.astro",
+        Search: "./src/components/Search.astro",
       },
       locales: {
         root: { label: "English", lang: "en" },
@@ -76,8 +81,16 @@ export default defineConfig({
             { label: "Lane flow", translations: { es: "Flujo del carril" }, slug: "reference/lane-flow" },
             { label: "Gate and receipt lifecycle", translations: { es: "Ciclo de puertas y recibos" }, slug: "reference/gate-lifecycle" },
             { label: "Release train", translations: { es: "Tren de releases" }, slug: "reference/release-train" },
+            { label: "Skills reference", translations: { es: "Referencia de skills" }, slug: "reference/skills" },
+            { label: "Packages reference", translations: { es: "Referencia de paquetes" }, slug: "reference/packages" },
+            { label: "Tier-cost ledger", translations: { es: "Registro de coste por tier" }, slug: "reference/tier-cost" },
             { label: "Migration notes", translations: { es: "Notas de migración" }, slug: "reference/migration-notes" },
           ],
+        },
+        {
+          label: "What's new",
+          translations: { es: "Novedades" },
+          items: [{ label: "What's new", translations: { es: "Novedades" }, slug: "whats-new" }],
         },
         {
           label: "Credits",

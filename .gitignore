@@ -88,6 +88,14 @@ apps/site/.build/
 # per version (unit 802 P3); it is a build input, never a committed page.
 apps/site/src/content/docs/reference/migration-notes.md
 
+# Catalog-derived pages + the what's-new and tier-cost renders (unit 802 P4):
+# emitted from the repo's own catalogs before every build, never committed —
+# a committed copy would be the hand-edited catalog restatement AC9 refuses.
+apps/site/src/content/docs/reference/skills.md
+apps/site/src/content/docs/reference/packages.md
+apps/site/src/content/docs/reference/tier-cost.md
+apps/site/src/content/docs/whats-new.md
+
 # ceremony-profile.test.mjs generates its fixture trees at test time and
 # deletes them in test.after: never committed, and never a review blocker when
 # an interrupted run leaves a stale corpus behind.

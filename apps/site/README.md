@@ -72,11 +72,18 @@ by the versioner rather than silently assumed.
 | Landing page | `src/content/docs/index.mdx` (splash template + install-wizard island) |
 | Guides (five journeys) | `src/content/docs/guides/` |
 | Reference + diagrams | `src/content/docs/reference/` (Mermaid fences, `src/lib/rehype-diagrams.mjs`) |
+| Skills reference (derived) | `src/lib/catalog.mjs` from `.claude-plugin/plugin.json` + each `SKILL.md` — gitignored build input |
+| Packages reference (derived) | `src/lib/catalog.mjs` from each `packages/*/package.json` — gitignored build input |
+| Tier-cost ledger (derived) | `src/lib/tier-cost.mjs` from the `tier-cost@2` grammar in `docs/workflow/TIER_COST.md` — gitignored build input |
+| What's new (derived) | `src/lib/whats-new.mjs` from the `.changeset/` corpus — gitignored build input |
+| What's-new bell | `src/components/WhatsNewBell.astro` (added to the `Header` override); `localStorage` only |
+| Search (Pagefind) | `src/lib/search-index.mjs` — one index at `/pagefind/` over stable + canary (no archive) |
 | Migration notes | rendered per version from `docs/workflow/MIGRATION.md` (`src/lib/versioner.mjs`) |
 | Start here / who is this for | `src/content/docs/start/` |
 | Credits / prior art | `src/content/docs/credits/` |
 | Spanish locale | `src/content/docs/**` fall back to English with a notice |
 | Version selector | `src/components/LanguageSelect.astro` (override beside the locale select) |
+| Header / Search overrides | `src/components/Header.astro` (bell beside the selectors), `src/components/Search.astro` (site-root Pagefind bundle) |
 
 ## Site decisions this folder implements
 
@@ -91,7 +98,9 @@ Recorded, not re-derived — the owner's decisions live in the unit doc's
 - **Path grammar** — `/docs/` stable, `/docs/next/` canary, `/docs/<tag>/`
   pinned, `latest` alias — implemented by `src/lib/versions.mjs` + the
   versioner.
-- **Search** — Pagefind, built into `dist/pagefind/` at build time.
+- **Search** — Pagefind, one index at `/pagefind/` built over the consultable set
+  (stable `/docs/` + canary `/docs/next/`; archives stay out), read by every version
+  tree through the `Search` override (`src/lib/search-index.mjs`).
 - **Analytics** — Cloudflare Web Analytics only.
 - **Edit links** — on, pointing at the GitHub `main` tree under
   `apps/site/`.
@@ -104,3 +113,27 @@ The site's content config (`astro.config.mjs`) carries one owner entry per
 shipped page (the sidebar tree), and each page names the repo surface it
 renders. The checks that keep that contract — `site-links`, `site-coverage`,
 `site-freshness` — land with the site gate (P5).
+
+## Derived pages (S9, S13)
+
+The reference pages, the what's-new page and the tier-cost render are **build
+outputs, never committed** (gitignored): the versioner emits them from the
+repo's own catalogs before each Astro build (`src/lib/catalog.mjs`,
+`src/lib/whats-new.mjs`, `src/lib/tier-cost.mjs`), so a catalog value on a
+reference page cannot drift from its owner — a hand-edited restatement is
+caught by `site-coverage` in P5. The emitted files are:
+
+| Derived page | Input catalog |
+|---|---|
+| `reference/skills.md` | `.claude-plugin/plugin.json` `skills` array + each `SKILL.md` frontmatter |
+| `reference/packages.md` | `packages/*/package.json` (name, version, description) |
+| `reference/tier-cost.md` | the `tier-cost@2` grammar block in `docs/workflow/TIER_COST.md` |
+| `whats-new.md` | `.changeset/*.md` corpus |
+
+## What's-new bell (S9, AC10)
+
+`src/components/WhatsNewBell.astro` is a vanilla island in the header. It reads
+only its own `localStorage` key (`aw:whats-new:last-visit`), compares it to the
+build-time corpus fingerprint (`corpusStamp`, from `src/lib/whats-new.mjs`), and
+offers the what's-new page while unseen — no accounts, no server, no tracking,
+no PII.

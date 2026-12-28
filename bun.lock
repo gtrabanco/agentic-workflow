@@ -13,7 +13,9 @@
         "@astrojs/mdx": "8.0.3",
         "@astrojs/starlight": "0.43.4",
         "@beoe/rehype-mermaid": "0.4.2",
+        "@pagefind/default-ui": "1.6.0",
         "astro": "7.5.3",
+        "pagefind": "1.6.0",
         "starlight-theme-rapide": "0.7.0",
       },
       "devDependencies": {

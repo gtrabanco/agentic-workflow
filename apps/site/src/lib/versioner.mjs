@@ -26,12 +26,18 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, write
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { emitDerivedPages } from "./catalog.mjs";
 import { emitLlms } from "./llms.mjs";
+import { buildSiteSearchIndex } from "./search-index.mjs";
+import { emitTierCostPage } from "./tier-cost.mjs";
 import { buildBase, readVersions, versionPrefix } from "./versions.mjs";
+import { emitWhatsNew } from "./whats-new.mjs";
 
 const SITE_ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const REPO_ROOT = join(SITE_ROOT, "../..");
 const BUILD_ROOT = join(SITE_ROOT, ".build");
 const DIST = join(SITE_ROOT, "dist");
+const DOCS_ROOT = join(SITE_ROOT, "src/content/docs");
 const MIGRATION_PAGE = join(SITE_ROOT, "src/content/docs/reference/migration-notes.md");
 const MIGRATION_OWNER = "docs/workflow/MIGRATION.md";
 
@@ -54,7 +60,7 @@ const astroBuild = (outDir, env) => {
 };
 
 /** The doc tree roots a root-relative link can name inside a version tree. */
-const DOC_ROOTS = /href="\/(guides|start|reference|credits|es)\//g;
+const DOC_ROOTS = /href="\/(guides|start|reference|credits|es|whats-new)\//g;
 
 /**
  * Prefix the root-relative internal links a build left unprefixed, and drop the
@@ -114,12 +120,22 @@ const writeMigrationPage = (version, ref) => {
 
 const clearMigrationPage = () => rmSync(MIGRATION_PAGE, { force: true });
 
+/** Catalog-derived build inputs (S9, S13) for one version's ref. */
+const emitDerivedFor = (ref) => {
+  emitDerivedPages({ root: REPO_ROOT, docsRoot: DOCS_ROOT, ref });
+  emitWhatsNew({ root: REPO_ROOT, docsRoot: DOCS_ROOT, ref });
+  emitTierCostPage({ root: REPO_ROOT, docsRoot: DOCS_ROOT, ref });
+};
+
 /** Build one docs version into `.build/<name>` with its own base. */
 const buildVersion = (version, ref, name) => {
   const outDir = join(BUILD_ROOT, name);
   rmSync(outDir, { recursive: true, force: true });
   log(`building ${name} at ${versionPrefix(version)}`);
   writeMigrationPage(version, ref);
+  // The derived pages read this version's own catalogs: the tag's files for a
+  // published/archived version, the working tree for canary.
+  emitDerivedFor(version === "canary" ? null : ref);
   try {
     astroBuild(outDir, {
       SITE_VERSION: version,
@@ -140,6 +156,7 @@ const buildLanding = () => {
   rmSync(outDir, { recursive: true, force: true });
   log("building the site root landing");
   writeMigrationPage("canary", null);
+  emitDerivedFor(null);
   try {
     astroBuild(outDir, {
       SITE_VERSION: "stable",
@@ -165,7 +182,7 @@ const placeVersion = (source, target, version, { consultable }) => {
   emitLlms(target, versionPrefix(version).replace(/\/$/, ""), { label });
 };
 
-export function build() {
+export async function build() {
   const versions = readVersions();
   rmSync(BUILD_ROOT, { recursive: true, force: true });
   rmSync(DIST, { recursive: true, force: true });
@@ -204,7 +221,17 @@ export function build() {
   // Workers static assets applies _redirects before serving.
   writeFileSync(join(DIST, "_redirects"), ["/latest/* /docs/:splat 301", "/latest /docs/ 301", ""].join("\n"), "utf8");
 
+  // Leave the emitted build inputs in the working tree's state (canary), so a
+  // later `build:one` or dev run reads the current catalogs, not the last tag's.
+  emitDerivedFor(null);
+
+  // One search index over the whole consultable set (S10, AC11) — built last,
+  // once every version tree is in place, so a reader searches stable and
+  // canary together; archive snapshots are deep links and stay out (S16).
+  const search = await buildSiteSearchIndex(DIST, versions.archive);
+  log(`pagefind index: ${search.pageCount} pages → ${search.output.replace(SITE_ROOT, "")}`);
+
   log(`assembled dist: docs/ (stable ${stableRef}), docs/next/ (canary ${versions.canary})`);
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) build();
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await build();
