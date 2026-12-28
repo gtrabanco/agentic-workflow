@@ -1,16 +1,70 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 16 → 17
+Legs: 17 → 18
 Phase: P10
 
 > D20 stands (owner, 2026-12-28): the crate's floor closes with real tests — no
-> exemption, no re-scope. Leg 16 landed **campaign batch 3** test-only at
-> `e9816a349` (E44) — three in-process seam suites (staged-verification,
-> residual-classify, unit-lineage); P10 stays open at 73.70% own run, 2475
-> covered lines short of the 80% floor. The campaign continues on the remaining
-> uncovered modules; P13/P14 follow the floor's closure; the coherence-review
-> leg closes out.
+> exemption, no re-scope. Leg 17 landed **campaign batch 4** test-only at
+> `972878881` (E45) — the in-process pure-verdict suite (ceremony `review`'s
+> three `*Verdict` functions + relay `Packet.ts`'s exported grammar and mode
+> readers); P10 stays open at 74.36% own run, 2134 covered lines short of the
+> 80% floor. The campaign continues on the remaining uncovered modules;
+> P13/P14 follow the floor's closure; the coherence-review leg closes out.
+
+## Progress (leg 17 — P10 campaign batch 4 landed; 74.36% own run, 2134 to floor)
+
+- **Batch 4 landed test-only at `972878881`** (E45) — one new package suite,
+  36 cases, no source change, no assertion weakened/deleted/skipped (IR3):
+  `packages/agentic-workflow/test/ceremony-review-relay-inprocess.test.ts`
+  drives the exported pure-verdict arithmetic the spawning suites never
+  instrument:
+  - `reviewConvergenceCapVerdict` (within / at-cap / cap exceeded + the stop
+    line and the owner's three options + an explicit `--cap` override);
+  - `reviewDueVerdict` (assessment_missing / assessment_failed, a high tier's
+    escalation_line, a covered high tier's session delta, the standard union
+    scope, `--ask`, a standing rerank, an unresolvable rerank);
+  - `reviewTopologyVerdict` (every named declaration refusal, the
+    no-declaration / no-tier degradation, the three recorded tier rows);
+  - relay `Packet.ts`'s exported grammar/readers: `resolveUnit`, `packetPathOf`,
+    `batonOf`, `reviewStateOf`, `receiptBoundaryFault`, `reviewVerdictOf`,
+    `budgetPacket` (over/under-ceiling + the no-ceiling usage refusal),
+    `checkPacket` (pass + missing unit doc), `closeoutNext`'s four routes,
+    `closeoutPacket` (non-Complete refusal + Complete current-receipt pass),
+    `obligationsOf` (absent-ledger refusal + embedded-section PASS),
+    `transportOf`, `parseRelayArgs`, `runRelayMode`'s check/closeout records.
+  Covered-line deltas (targeted lcov runs with each module's existing suite):
+  **src/runner/ceremony/review.ts 122/415 → 173/415 (+51)**, **src/relay/
+  Packet.ts 196/454 → 348/454 (+152)** — +203 targeted. The remaining uncovered
+  in `review.ts` are the CLI entry functions (`out`/`fail`/`block` exit the
+  process), so those cases stay child-process.
+- **Re-measured own run**: `bun test --coverage … test/` · 4222 pass / 0 fail /
+  220 files (250.76s) → **29190/39254 = 74.36%** (+261 lines over leg 16's
+  28929). D20's validator on the fresh lcov: `test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `lines 74.36% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **2134 covered lines remain to the floor**.
+- Checks: new suite 36/0 · affected suites 170/0 (8 files) · `bun run typecheck`
+  0 errors (459 files) · `bun scripts/red-first.ts` PASS 49 pairs / 0 findings ·
+  `runner test-obligation-tags` PASS 86 suites / 0 findings · `runner
+  docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  fingerprint `430b44d1…` unchanged · `test-budget --check` fails closed as
+  expected (74.36%). No review surface touched (tests only).
+- Commits: `972878881` (the suite) → `9e1629622` (unit doc E45/P10 + `## Next`,
+  obligations O7/O9) → packet baton+log. Tree clean.
+- **Leg 18's gap:** continue the campaign — land the next batch on the remaining
+  uncovered modules; top remaining uncovered: `docs-generate` 458,
+  `pre-execution-snapshot` 279, `ledger-provenance` 250, `review-receipt` 239,
+  `test-obligation-tags` 235, `unit-route` 229, `ceremony/findings` 189,
+  `runner/capabilities` 182, `guard/git-identity` 181, `writer/shared-merge`
+  181, `test-budget` 179, `diff-guard` 178, `audit-pr-gate` 176,
+  `repair-receipt` 168, `gate-receipt` 159, `materialize` 158, `setup-env` 154,
+  `config/api` 144, `telemetry/query` 139. The in-process seam still applies
+  where an exported entry exists (ceremony ops' `out`/`fail`/`block` exit the
+  process, so those cases stay child-process or drive the pure verdict
+  functions). P10 stays open until the crate measures ≥80% own run (2134 lines
+  to go at leg 17). P13/P14 follow the floor's closure; the coherence-review
+  leg closes out.
 
 ## Progress (leg 16 — P10 campaign batch 3 landed; 73.70% own run, 2475 to floor)
 
@@ -498,14 +552,15 @@ leg obeys:
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **73.70% own run / 66.99% merged, under-floor, 2475 covered lines short**
-  (leg 16, E44; leg 15 E43 was 71.44% / 3361; leg 14 E41–E42 was 69.32% / 4192;
-  leg 10 E33–E34 was 68.85% / 4377 before campaign batch 1).
+  **74.36% own run / 66.99% merged, under-floor, 2134 covered lines short**
+  (leg 17, E45; leg 16 E44 was 73.70% / 2475; leg 15 E43 was 71.44% / 3361;
+  leg 14 E41–E42 was 69.32% / 4192; leg 10 E33–E34 was 68.85% / 4377 before
+  campaign batch 1).
   The owner chose **route (a), the campaign leg** (D20, `040979120`): the crate's
   floor closes with real tests, no exemption, no re-scope. The campaign is
   **open** — D20's validator (`runner test-budget --check --paths
-  packages/agentic-workflow` exits 0) is still red at 73.70% and runs as
-  evidence after each batch. 2475 lines remain.
+  packages/agentic-workflow` exits 0) is still red at 74.36% and runs as
+  evidence after each batch. 2134 lines remain.
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).

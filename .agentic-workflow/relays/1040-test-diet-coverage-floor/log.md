@@ -750,3 +750,40 @@ Environment notes for every leg:
   each; P10 stays open until the crate measures ≥80% own run (2475 lines to go at
   leg 16). P13/P14 follow the floor's closure; the coherence-review leg closes
   out.
+
+## Leg 17 — campaign batch 4 landed (74.36%, 2134 to floor)
+
+- **Batch 4 test-only at `972878881`** (E45): `packages/agentic-workflow/test/
+  ceremony-review-relay-inprocess.test.ts` (36 cases), no source change, no
+  assertion weakened/deleted/skipped (IR3). It drives the exported pure-verdict
+  arithmetic the spawning suites never instrument: ceremony `review`'s
+  `reviewConvergenceCapVerdict`, `reviewDueVerdict`, `reviewTopologyVerdict`
+  (every named declaration refusal, the degraded no-tier/no-declaration paths,
+  the three recorded tier rows) and relay `Packet.ts`'s exported grammar and
+  readers (`resolveUnit`, `packetPathOf`, `batonOf`, `reviewStateOf`,
+  `receiptBoundaryFault`, `reviewVerdictOf`, `budgetPacket`, `checkPacket`,
+  `closeoutNext`, `closeoutPacket`, `obligationsOf`, `transportOf`,
+  `parseRelayArgs`, `runRelayMode`).
+- Covered-line deltas (targeted lcov): **src/runner/ceremony/review.ts 122/415
+  → 173/415 (+51)**, **src/relay/Packet.ts 196/454 → 348/454 (+152)** — +203
+  targeted. The remaining uncovered in `review.ts` are the CLI entry functions
+  (`out`/`fail`/`block` exit the process) — child-process territory.
+- Re-measured own run: 4222 pass / 0 fail / 220 files (250.76s) →
+  **29190/39254 = 74.36%**, **+261 covered lines** over leg 16's 28929. D20's
+  validator on the fresh lcov: exit 1 · `lines 74.36% floor 80% state
+  under-floor` · `GATE REJECTION — coverage-under-floor` — **2134 covered
+  lines remain**.
+- Checks: new suite 36/0 · affected suites 170/0 (8 files) · `typecheck` 0
+  errors (459 files) · `red-first` PASS 49 / 0 · `test-obligation-tags` PASS
+  86 / 0 · `docs-generate --check` PASS · `unit-doc validate` ok · `phase-lint`
+  PASS 6/6 fingerprint `430b44d1…` unchanged · `test-budget --check` fails
+  closed as expected (74.36%). No review surface touched (tests only).
+- Commits: `972878881` (the suite) → `9e1629622` (unit doc E45/P10 + `## Next`,
+  obligations O7/O9) → packet baton+log. Tree clean.
+- Next: leg 18 continues the campaign on the remaining uncovered modules
+  (docs-generate 458, pre-execution-snapshot 279, ledger-provenance 250,
+  review-receipt 239, test-obligation-tags 235, unit-route 229, ceremony/findings
+  189, runner/capabilities 182, guard/git-identity 181, writer/shared-merge 181,
+  test-budget 179, diff-guard 178, …), re-running D20's validator after each;
+  P10 stays open until the crate measures ≥80% own run (2134 lines to go at leg
+  17). P13/P14 follow the floor's closure; the coherence-review leg closes out.
