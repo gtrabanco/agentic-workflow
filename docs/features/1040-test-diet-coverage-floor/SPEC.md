@@ -711,14 +711,80 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   normative rows left (two surfaces claimed by no inventory row) is fixed in
   the `normative-surface-grammar` row; the changeset now declares
   `@gtrabanco/agentic-workflow` (the crate ships the clamp).
+- **E30** — 2026-12-27, leg 7 (P7) after the implementation (`411eaead0` the
+  `dist/` fold and the `--paths` scope, `efc7c7d9c` the scope-names-the-surface
+  fix): the red-first commit `e91e58691` was observed red at the base — `bun
+test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
+  After the implementation `bun test packages/agentic-workflow/test/test-budget.test.ts`
+  · 35 pass / 0 fail; `bun check -p tsconfig.json` · 0 errors (452 files);
+  `bun test tests/test-economy-product.test.ts` · 6/0; `bun test
+  packages/agentic-workflow-schema/test/normative-drift.test.ts` · 24/0; `bun
+  scripts/red-first.ts` · PASS, 49 pairs, 0 findings; `runner
+  test-obligation-tags` · 86 suites / 0 findings; `runner unit-doc
+  1040-test-diet-coverage-floor validate` · ok; `runner phase-lint
+  docs/features/1040-test-diet-coverage-floor/SPEC.md` · PASS 6/6 fingerprint
+  `430b44d1…`; `runner docs-generate --check` · PASS; `runner
+  prose-gate-inventory --repo .` · PASS; `runner skill-context --documents` ·
+  PASS 9; `bun test tests/local-gate.test.ts` · 90/0; `bun test
+  tests/run-root-suite.test.ts` · 85/0 (one 5s per-test timeout on a first run
+  under load — flaky, clean on re-run and with the changes stashed). Per-surface
+  receipts through `runner test-budget --check --coverage <lcov> --cwd <pkg>
+  --paths <pkg>`: pi-nan-agentic-workflow **97.17% lines** (721/742, state
+  ideal, 138 pass / 0 fail, 5.39s — the P7 validator exits 0),
+  pi-agentic-workflow 89.70% (ok), agentic-workflow-schema 92.84% (ideal),
+  pi-core 93.84% (ideal), agentic-workflow **69.33% under-floor** (P10's
+  remediation). The gate's `test-economy-diet` step now reports **4 surfaces**
+  instead of 3 — the leg-6 finding that `packages/pi-agentic-workflow` got no
+  row is resolved by the fold.
+- **P7** — 2026-12-27, leg 7 (relay) — `packages/agentic-workflow/src/test-budget/index.ts`,
+  `packages/agentic-workflow/test/test-budget.test.ts`,
+  `docs/features/1040-test-diet-coverage-floor/decisions.md` (D18),
+  `scripts/coverage-baseline.json`. Implementation commits `411eaead0` (the
+  fold + the scope filter) and `efc7c7d9c` (a scope names the surface it
+  selects, never a subset of its lines): `sourceOfBuiltRecord` resolves a built
+  `packages/<pkg>/dist/<module>.{js,mjs,cjs}` record against
+  `packages/<pkg>/src/<module>.{ts,tsx,mts,js,mjs,cjs}` on disk and folds it
+  onto that surface, so a suite that executes its build is measured; a dist
+  record with no source module behind it (generated data, an embedded copy)
+  contributes to no row. A `scopes` filter threads through `coverageRows` /
+  `validateCoverageExemptions` / `composeReceipt`; `--check --paths <p>` with
+  no measured surface under the scope refuses by name and exits 1. The dead-module
+  consumer sweep (D10, re-derived from the tree) found no dead module to delete:
+  of the issue's eight names only `extension/index` and
+  `extension/relay-dispatch-wiring` exist, both with consumers.
+- **E31** — 2026-12-27, leg 8 (P8) the schema surface closure: `bun test
+  --coverage --coverage-reporter=lcov --coverage-dir <scratch> test/` in
+  `packages/agentic-workflow-schema` · 1289 pass / 0 fail across 70 files
+  (57.57s first run, 28.13s on the re-run) → `runner test-budget --check
+  --coverage <lcov> --cwd packages/agentic-workflow-schema --paths
+  packages/agentic-workflow-schema` · exit 0, `TEST BUDGET COVERAGE — 1
+  surface(s)`, `packages/agentic-workflow-schema lines 91.93% floor 80% state
+  ideal`, no exemption carried (`diet.exemptions []`, the `--json` receipt
+  carries `exemption: null`). The surface sits above the 90% ideal: the P8
+  validator passes with **no remediation and no exemption**. The ratio clamp on
+  the same surface: each touched path answers `TEST BUDGET — silent` (inside the
+  10% norm ceiling; `--paths` is a file filter, so a directory entry matches no
+  row — the per-file runs are the evidence).
+- **P8** — 2026-12-27, leg 8 (relay) — host remediation of
+  `packages/agentic-workflow-schema` is a **measured closure, not a code
+  change**: the schema package's suite already measures 91.93% lines through the
+  D18 `dist/` fold (30 records, every one `src`-backed, D16), so no test was
+  added, no assertion touched and no exemption lodged. The leg's own work is the
+  record it restores: leg 7 cited `E30`/`P7` from the ledgers while the unit
+  doc's `## Log` still ended at `P6` — the `E30`/`P7` lines above are written
+  from the committed evidence of `e91e58691` / `411eaead0` / `efc7c7d9c` /
+  `a3e412879`, and this leg's own `E31`/`P8` lines close the schema half of
+  O7. Surviving gap: `packages/agentic-workflow` at 69.33% lines, under floor,
+  still P10's.
 
 ## Next
 
-Leg 7 = P7 done (the `dist/` fold, the `--paths` scope, the pi-nan closure at
-97.17% lines and the dead-module sweep: no dead module in the tree). Next leg:
-P8 (host remediation schema, `runner test-budget --check --paths
-packages/agentic-workflow-schema`), then P9 (pi, the calibration pilot) and P10
-(pi-core + aw — aw still measures 69.33% under-floor through the gate step).
+Leg 8 = P8 done (schema closes at 91.93% lines / state ideal through the D18
+`dist/` fold — no code change, no exemption; the leg also restored the `E30`
+and `P7` log lines leg 7 cited from the ledgers but never wrote into the unit
+doc's `## Log`). Next leg: P9 (pi, the calibration pilot — 89.70% lines,
+state ok), then P10 (pi-core 93.84% ideal + agentic-workflow still measuring
+69.33% under-floor through the gate step).
 
 ## References
 
