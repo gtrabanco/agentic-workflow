@@ -452,6 +452,9 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 | F1 | AGENTS.md:645 · docs/workflow/GATE_INVENTORY.md:0 · packages/agentic-workflow-schema/src/vocabularies.ts:0 | self-supervising-diff | CRITICAL | blocking | source | decision-required — a diff touching the rules that judge it is confirmed by the owner, never auto-folded |
+| F5 | PR #1141 vs origin/main -- 9 files changed in both | audit-pr: Mergeability | BLOCKER | blocking | source | fold -- integrate origin/main into the branch (owner runs the integration per AGENTS.md; never force-push IR2), then re-run /audit-pr |
+| F6 | .agentic-workflow/gate/gate-receipt.json — verdict degraded (partial-gate-selection), head 717c97ac; gate-receipt verify exit 1 | audit-pr: Verification gate | BLOCKER | blocking | environment | fold — re-run `runner gate-receipt run` at the post-integration head; pi-compat-guard E404 (unpublished @gtrabanco/pi-core@5.0.3) is registry-environment, but a degraded receipt still reads invalid per the audit contract |
+| F7 | branch feat/1040-test-diet-coverage-floor — 2 commits ahead of origin (1e258d5f5, dfa233e39, journal fragments only) | audit-pr: Hygiene branch-pushed | BLOCKER | docs-only | source | fold — push the branch together with the main integration; the PR head the next audit reads must be the head that was reviewed |
 
 ## Log
 
