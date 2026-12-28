@@ -928,7 +928,7 @@ test("#1138: no operator provider and no donated env still answers unconfigured 
 });
 
 test("#1138: signal run resolves the donated provider when operator config is absent and the credential is present", async () => {
-  const { root } = fixture();
+  const { root } = fixture(templateDoc(), { config: { consumers: { "triage-issue": "shadow" } } });
   try {
     const { fetchImpl, calls } = stubFetch(() => jsonResponse(answerDoc()));
     const client = new SystemOneClient({ fetch: fetchImpl });
@@ -980,9 +980,10 @@ test("#1138: the donation path never flips a consumer switch to on (AC5 — swit
       process.stdout.write = originalWrite;
     }
     const result = JSON.parse(out);
-    assert.equal(calls.length, 1, "the resolved provider was consulted");
+    assert.equal(calls.length, 0, "the off consumer never calls the endpoint");
     assert.equal(result.degradation?.cause, UNCONFIGURED, "the consumer switch stays off — nothing is enforced");
     assert.match(result.degradation.detail, /consumer "triage-issue" is off/u);
+    assert.equal(result.mode, "on", "the flagged mode is untouched by the donation");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
