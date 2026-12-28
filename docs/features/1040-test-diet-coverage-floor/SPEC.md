@@ -989,6 +989,41 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E44** — 2026-12-28, leg 16 (P10, D20 campaign) batch 3 landed test-only at
+  `e9816a349`: three new package suites, 62 cases, no source change, no assertion
+  weakened/deleted/skipped (IR3). Each drives an exported in-process surface the
+  spawning suites never instrument:
+  `packages/agentic-workflow/test/staged-verification-inprocess.test.ts` (30) —
+  resolveUnit, criteria/phase readers, readIntentDriver, readGateSteps (STEPS
+  literal + handshake + absent), buildPlan, candidateSnapshotDigestOf,
+  executeCommand's outcome matrix (exit/signal/timeout/infrastructure-error/
+  relative cwd), runStage, verifyStage (fresh + stale-plan/stale-candidate/
+  invalid/missing) and main's plan/run/verify report shapes;
+  `test/residual-classify-inprocess.test.ts` (14) — mentions, liveTreeConsumers
+  (rg-first, grep fallback, unreadable), unitFolders, parsePromises (well-formed,
+  malformed header/row, unbalanced fence), classify's five consult surfaces +
+  unresolved-consumer/unreadable-live-tree refusals, inventory over a git diff,
+  receipt (orphan only); `test/unit-lineage-inprocess.test.ts` (18) —
+  sectionBody, parseTriagedBlock, parseObligationTable (+ malformed row), the
+  obligation ledger resolver, classifyObligations' two-stage closure rules,
+  obligationsVerdict, compareTriagedLines, planOutputsPresent, printedBlocks,
+  printDriftFindings, resolveUnitFromBranch. Covered-line deltas (targeted lcov
+  runs with each module's existing suite): **src/staged-verification/index.ts
+  60/608 → 508/608 (+448)**, src/residual-classify/index.ts 76/398 → 335/398
+  (+259), src/unit-lineage/index.ts 19/342 → 185/342 (+166). Re-measured own run:
+  `bun test --coverage … test/` in the crate · 4186 pass / 0 fail across 219
+  files (241.38s) → **28929/39254 = 73.70%**, **+886 covered lines** over leg
+  15's 28043. D20's validator on the fresh lcov: `test-budget --check --coverage
+  <lcov> --cwd packages/agentic-workflow --paths packages/agentic-workflow` ·
+  exit 1 · `lines 73.70% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **2475 covered lines remain to the floor**.
+- **P10** — 2026-12-28, leg 16 (relay) — campaign batch 3 landed test-only at
+  `e9816a349` (E44). P10 stays **open** — 73.70% own run, 2475 lines short.
+  Checks: new suites 62/0 (3 files); affected suites 158/0 (9 files); `bun run
+  typecheck` 0 errors (458 files); `bun scripts/red-first.ts` PASS 49 pairs / 0
+  findings; `runner test-obligation-tags` PASS 86 suites / 0 findings; `runner
+  docs-generate --check` PASS; `unit-doc validate` ok; `test-budget --check`
+  fails closed as expected (73.70%). No review surface touched (tests only).
 - **E43** — 2026-12-28, leg 15 (P10, D20 campaign) batch 2 landed test-only at
   `1bee86c81`: `packages/agentic-workflow/test/runner-dispatch-inprocess.test.ts`
   (34 cases, no source change, no assertion weakened/deleted/skipped — IR3). It
@@ -1021,6 +1056,21 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   fails closed as expected (71.44%). No review surface touched (tests only).
 
 ## Next
+
+Leg 16 (2026-12-28) = the campaign's third batch landed (E44): three in-process
+seam suites (62 cases) took the crate from 28043 to **28929/39254 = 73.70%**
+(+886 covered lines), leaving **2475 covered lines to the 80% floor**
+(`staged-verification` 83.6%, `residual-classify` 84.2%, `unit-lineage` 54.1%).
+The highest remaining uncovered modules are `docs-generate` 458,
+`ceremony/review` 293, `pre-execution-snapshot` 279, `relay/Packet` 258,
+`ledger-provenance` 250, `review-receipt` 239, `test-obligation-tags` 235,
+`unit-route` 229, `ceremony/findings` 189, `runner/capabilities` 182,
+`guard/git-identity` 181, `writer/shared-merge` 181, `test-budget` 179,
+`diff-guard` 178, `unit-lineage` 157 — the in-process seam still applies where
+an exported entry exists (and the ceremony ops' `out`/`fail`/`block` exit the
+process, so those cases stay child-process or drive the pure verdict functions).
+P13 (full local gate green) and P14 (release settle) follow the floor's closure;
+the coherence-review leg still closes out.
 
 Leg 15 (2026-12-28) = the campaign's second batch landed (E43): the in-process
 CLI seam suite (`runner-dispatch-inprocess.test.ts`, 34 cases) took the crate
