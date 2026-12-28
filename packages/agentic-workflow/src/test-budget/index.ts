@@ -333,28 +333,65 @@ export function parseLcov(text: string): LcovRecord[] {
   return records;
 }
 
-/** A generated artifact excluded from the coverage denominator: `dist/` in any
- *  position (the charter's "measurement excludes only generated `dist/`"). */
-const GENERATED_DIST = /(^|\/)dist\//u;
+/** The built twin of a source module: a generated artifact lives under a
+ *  package's `dist/` (never a surface of its own), and the emitted `dist/`
+ *  path mirrors the `src/` layout (`dist/foo.js` ⇄ `src/foo.ts`; `.mjs` /
+ *  `.cjs` are the same mapping). The charter's rule is "measurement excludes
+ *  only generated `dist/`" — never "measure nothing for a package whose suite
+ *  executes the build": a `dist/` record is folded back onto the source
+ *  module it was compiled from, and is generated code only when no such
+ *  source module exists. */
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs", ".cjs"];
+
+/** Resolve the `src/` module a built record came from, or `null` when the
+ *  record is generated code with no source behind it. */
+function sourceOfBuiltRecord(root: string, relative: string): string | null {
+  const built = /^(packages\/[^/]+)\/dist\/(.+)$/u.exec(relative);
+  if (!built) return null;
+  const [, surface, emitted] = built;
+  const stem = emitted.replace(/\.(?:js|mjs|cjs)$/u, "");
+  for (const extension of SOURCE_EXTENSIONS) {
+    const candidate = `${surface}/src/${stem}${extension}`;
+    try {
+      if (fs.statSync(path.join(root, candidate)).isFile()) return candidate;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** Whether a normalized path scopes a `--paths` filter: the path itself or
+ *  anything under it. A file scopes only its own line in the receipts. */
+const scopeMatches = (relative: string, scopes: readonly string[]): boolean =>
+  scopes.length === 0 || scopes.some((scope) => relative === scope || relative.startsWith(`${scope}/`));
 
 /**
  * Attribute line coverage per package surface. Each record's `file` is resolved
  * against the `cwd` the measurement ran in, then reduced to the surface key its
- * `packages/<pkg>/src/` path names — a record outside a package source, or one
- * under generated `dist/`, contributes to no row. A surface whose recorded lines
- * are zero is unmeasurable and produces no row (the caller refuses by name).
+ * `packages/<pkg>/src/` path names. A built `dist/` record folds back onto the
+ * source module it was compiled from — a package whose suite executes its build
+ * is measured like any other, and only a `dist/` record with no source module
+ * behind it (generated data, an embedded copy) contributes to no row. A record
+ * outside a package source contributes to no row; a record outside the `scopes`
+ * filter contributes to no row. A surface whose recorded lines are zero is
+ * unmeasurable and produces no row (the caller refuses by name).
  */
 export function coverageRows(
   records: readonly LcovRecord[],
-  { root, cwd }: { root: string; cwd: string },
+  { root, cwd, scopes = [] }: { root: string; cwd: string; scopes?: readonly string[] },
 ): CoverageRow[] {
   const totals = new Map<string, { lines: number; covered: number }>();
   for (const record of records) {
-    if (GENERATED_DIST.test(record.file)) continue;
     const absolute = path.posix.resolve(cwd, record.file);
     const relative = normalize(path.posix.relative(root, absolute));
-    const surface = packageSurface(relative);
-    if (surface === null || !PACKAGE_SOURCE_DIR.test(relative)) continue;
+    const source = /^(packages\/[^/]+)\/dist\//u.test(relative)
+      ? sourceOfBuiltRecord(root, relative)
+      : relative;
+    if (source === null || !PACKAGE_SOURCE_DIR.test(source)) continue;
+    const surface = packageSurface(source);
+    if (surface === null) continue;
+    if (!scopeMatches(relative, scopes) && !scopeMatches(source, scopes)) continue;
     const entry = totals.get(surface) ?? { lines: 0, covered: 0 };
     entry.lines += record.lines;
     entry.covered += record.covered;
@@ -449,9 +486,9 @@ const GROUND_SET: ReadonlySet<string> = new Set(COVERAGE_EXEMPTION_GROUNDS);
  */
 export function validateCoverageExemptions(
   records: readonly LcovRecord[],
-  { root, cwd }: { root: string; cwd: string },
+  { root, cwd, scopes = [] }: { root: string; cwd: string; scopes?: readonly string[] },
 ): ExemptionVerdict {
-  const rows = coverageRows(records, { root, cwd });
+  const rows = coverageRows(records, { root, cwd, scopes });
   const exemptions: CarriedExemption[] = [];
   for (const row of rows) {
     if (row.state !== "under-floor") continue;
@@ -542,10 +579,10 @@ export interface TestBudgetReceipt {
 export function composeReceipt(
   changes: readonly { path: string; added?: number; deleted?: number }[] | null | undefined,
   records: readonly LcovRecord[],
-  { root, cwd }: { root: string; cwd: string },
+  { root, cwd, scopes = [] }: { root: string; cwd: string; scopes?: readonly string[] },
 ): TestBudgetReceipt {
-  const rows = coverageRows(records, { root, cwd });
-  const exemptions = validateCoverageExemptions(records, { root, cwd });
+  const rows = coverageRows(records, { root, cwd, scopes });
+  const exemptions = validateCoverageExemptions(records, { root, cwd, scopes });
   const carried = new Map(exemptions.exemptions.map((entry) => [entry.surface, entry]));
   const coverage = rows.map((row) => {
     const carriedRow = carried.get(row.surface);
@@ -794,7 +831,13 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
     if (changes === null) return refuse(`--base is not a revision this repository can diff: ${options.base}`);
     const records = feedback.stage("reading the lcov measurement", () => parseLcov(lcovText)) as LcovRecord[];
     const cwd = options.cwd === null ? process.cwd() : path.resolve(root, options.cwd);
-    const receipt = feedback.stage("composing the receipt", () => composeReceipt(changes, records, { root, cwd })) as TestBudgetReceipt;
+    const scopes = options.paths.map(normalize);
+    const receipt = feedback.stage("composing the receipt", () => composeReceipt(changes, records, { root, cwd, scopes })) as TestBudgetReceipt;
+    // A scope that measures nothing claims nothing: a `--paths` filter naming
+    // no surface the lcov covers can never be read as a clean pass.
+    if (scopes.length > 0 && receipt.coverage.length === 0) {
+      return refuse(`no measured surface under --paths ${scopes.join(" ")}: the lcov covers none of them — the clamp cannot judge what it did not measure`);
+    }
     const exitCode = checkExit(receipt);
     if (options.json) {
       process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);

@@ -233,7 +233,8 @@ test("the trend block is a fixed `TEST BUDGET TREND —` grammar: one line per s
 /* ───────────────────────── the coverage-floor clamp ───────────────────── */
 
 /** The one lcov fixture every reader case shares: two real sources and a
- *  generated dist file that the clamp excludes from the denominator. */
+ *  generated record with no source module behind it — the clamp excludes it
+ *  from the denominator rather than measuring generated code. */
 const LCOV = [
   "SF:src/alpha.ts",
   "DA:1,1",
@@ -246,7 +247,7 @@ const LCOV = [
   "DA:1,1",
   "DA:2,1",
   "end_of_record",
-  "SF:dist/alpha.js",
+  "SF:dist/generated-data.js",
   "DA:1,0",
   "DA:2,0",
   "end_of_record",
@@ -270,10 +271,10 @@ test("parseLcov reads every source's hit and total line counts from an lcov stre
 
 test("coverageRows attributes line coverage per surface and excludes generated dist/ from the denominator", () => {
   const rows = coverageRows(parseLcov(LCOV), { root: "/repo", cwd: "/repo/packages/alpha" });
-  assert.equal(rows.length, 1, "one surface: dist/ never becomes a row of its own");
+  assert.equal(rows.length, 1, "one surface: a generated dist/ record never becomes a row of its own");
   const row = rows[0];
   assert.equal(row.surface, "packages/alpha");
-  assert.equal(row.lines, 71.43, "5 of 7 real lines hit is 71.43% — the two dist lines are excluded from the denominator");
+  assert.equal(row.lines, 71.43, "5 of 7 real lines hit is 71.43% — the two generated lines are excluded from the denominator");
   assert.equal(row.floor, 80);
   assert.equal(row.ideal, 90);
   assert.equal(row.state, "under-floor", "71.43% lines is under the 80% floor");
@@ -510,8 +511,8 @@ test("coverageRows attributes a built `dist/` record to the surface that owns it
     assert.equal(rows.length, 1, "the built records and the real sources fold onto ONE surface row");
     const row = rows[0];
     assert.equal(row.surface, "packages/alpha");
-    assert.equal(row.lines, 60, "6 of 10 executable lines hit is 60% — the dist records are the measurement, not a coupon");
-    assert.equal(row.state, "under-floor", "60% lines is under the 80% floor");
+    assert.equal(row.lines, 62.5, "5 of 8 executable lines hit is 62.5% — the built records are the measurement, not a coupon");
+    assert.equal(row.state, "under-floor", "62.5% lines is under the 80% floor");
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
@@ -551,20 +552,20 @@ test("a built surface's under-floor measurement is judged like any other — an 
 });
 
 test("`test-budget --check --paths` scopes the receipt to the named surface, and a named path with no measured surface refuses by name", () => {
-  const root = distFixtureTree();
+  const clean = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
   try {
-    const lcov = path.join(root, "coverage.lcov");
+    const lcov = path.join(clean, "coverage.lcov");
     fs.writeFileSync(lcov, LCOV);
-    const scoped = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(root, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], root);
+    const scoped = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], clean);
     assert.equal(scoped.status, 0, scoped.stderr || scoped.stdout);
     assert.match(scoped.stdout, /^TEST BUDGET COVERAGE — 1 surface\(s\)$/mu, "the named surface is in scope");
     // A scope that measures nothing claims nothing: the clamp refuses to call
     // an unmeasured surface clean (fail closed, never a silent pass).
-    const none = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(root, "packages", "alpha"), "--paths", "packages/unmeasured"], root);
+    const none = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/unmeasured"], clean);
     assert.equal(none.status, 1, "a named scope with no measured surface never exits 0");
     assert.match(none.stderr, /no measured surface/u, "the refusal names what it could not measure");
   } finally {
-    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(clean, { recursive: true, force: true });
   }
 });
 
