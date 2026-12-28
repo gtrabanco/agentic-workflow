@@ -48,6 +48,16 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
  * runner exists on GitHub and AOT refuses a foreign `--target` — with the
  * `reason` naming why and `runner` carrying the runs-on label.
  */
+/** The closed payload-mode vocabulary a matrix row publishes (fix 1149, D1). */
+export type PayloadMode = "aot" | "jit" | "js";
+
+/** One recorded beats-JS receipt row (the bench-aot js arm): `beatsJs` answers
+ *  whether the cross binary measured faster than the JS build on that target. */
+export interface BeatsJsReceipt {
+  target: string;
+  beatsJs: boolean;
+}
+
 /** One row of the eight-target release matrix. */
 export interface ReleaseMatrixRow {
   target: string;
@@ -55,6 +65,10 @@ export interface ReleaseMatrixRow {
   os: string;
   libc?: string;
   aot: boolean;
+  /** The payload mode the row publishes (fix 1149, D1): `aot` on a native row,
+   *  `js` on a non-native row without a recorded beats-JS receipt, `jit` only
+   *  when the receipt says the cross binary beat the JS build. */
+  mode: PayloadMode;
   runner: string;
   reason?: string;
   platformPackage: string;
@@ -90,15 +104,29 @@ export interface CliResult {
 }
 
 export const RELEASE_MATRIX: readonly ReleaseMatrixRow[] = Object.freeze([
-  Object.freeze({ target: "bun-linux-x64", asset: "agentic-workflow-linux-x64", os: "linux", libc: "glibc", aot: true, runner: "ubuntu-latest", platformPackage: "@gtrabanco/agentic-workflow-linux-x64", platformDir: "agentic-workflow-linux-x64", npmOs: "linux", npmCpu: "x64", npmLibc: "glibc" }),
-  Object.freeze({ target: "bun-linux-arm64", asset: "agentic-workflow-linux-arm64", os: "linux", libc: "glibc", aot: true, runner: "ubuntu-24.04-arm", platformPackage: "@gtrabanco/agentic-workflow-linux-arm64", platformDir: "agentic-workflow-linux-arm64", npmOs: "linux", npmCpu: "arm64", npmLibc: "glibc" }),
-  Object.freeze({ target: "bun-linux-x64-musl", asset: "agentic-workflow-linux-x64-musl", os: "linux", libc: "musl", aot: false, runner: "ubuntu-latest", reason: "no native musl runner exists — --aot refuses a cross-compile, the JIT bundle cross-compiles", platformPackage: "@gtrabanco/agentic-workflow-linux-x64-musl", platformDir: "agentic-workflow-linux-x64-musl", npmOs: "linux", npmCpu: "x64", npmLibc: "musl" }),
-  Object.freeze({ target: "bun-linux-arm64-musl", asset: "agentic-workflow-linux-arm64-musl", os: "linux", libc: "musl", aot: false, runner: "ubuntu-24.04-arm", reason: "no native musl runner exists — --aot refuses a cross-compile, the JIT bundle cross-compiles", platformPackage: "@gtrabanco/agentic-workflow-linux-arm64-musl", platformDir: "agentic-workflow-linux-arm64-musl", npmOs: "linux", npmCpu: "arm64", npmLibc: "musl" }),
-  Object.freeze({ target: "bun-windows-x64", asset: "agentic-workflow-windows-x64.exe", os: "windows", aot: false, runner: "windows-latest", reason: "--aot refuses a cross-compile and the windows AOT toolchain is unverified in CI — the JIT bundle cross-compiles", platformPackage: "@gtrabanco/agentic-workflow-win32-x64", platformDir: "agentic-workflow-win32-x64", npmOs: "win32", npmCpu: "x64" }),
-  Object.freeze({ target: "bun-windows-arm64", asset: "agentic-workflow-windows-arm64.exe", os: "windows", aot: false, runner: "windows-11-arm", reason: "--aot refuses a cross-compile and the windows AOT toolchain is unverified in CI — the JIT bundle cross-compiles", platformPackage: "@gtrabanco/agentic-workflow-win32-arm64", platformDir: "agentic-workflow-win32-arm64", npmOs: "win32", npmCpu: "arm64" }),
-  Object.freeze({ target: "bun-darwin-x64", asset: "agentic-workflow-darwin-x64", os: "macos", aot: true, runner: "macos-15-intel", platformPackage: "@gtrabanco/agentic-workflow-darwin-x64", platformDir: "agentic-workflow-darwin-x64", npmOs: "darwin", npmCpu: "x64" }),
-  Object.freeze({ target: "bun-darwin-arm64", asset: "agentic-workflow-darwin-arm64", os: "macos", aot: true, runner: "macos-latest", platformPackage: "@gtrabanco/agentic-workflow-darwin-arm64", platformDir: "agentic-workflow-darwin-arm64", npmOs: "darwin", npmCpu: "arm64" }),
+  Object.freeze({ target: "bun-linux-x64", asset: "agentic-workflow-linux-x64", os: "linux", libc: "glibc", aot: true, mode: "aot", runner: "ubuntu-latest", platformPackage: "@gtrabanco/agentic-workflow-linux-x64", platformDir: "agentic-workflow-linux-x64", npmOs: "linux", npmCpu: "x64", npmLibc: "glibc" }),
+  Object.freeze({ target: "bun-linux-arm64", asset: "agentic-workflow-linux-arm64", os: "linux", libc: "glibc", aot: true, mode: "aot", runner: "ubuntu-24.04-arm", platformPackage: "@gtrabanco/agentic-workflow-linux-arm64", platformDir: "agentic-workflow-linux-arm64", npmOs: "linux", npmCpu: "arm64", npmLibc: "glibc" }),
+  Object.freeze({ target: "bun-linux-x64-musl", asset: "agentic-workflow-linux-x64-musl", os: "linux", libc: "musl", aot: false, mode: "js", runner: "ubuntu-latest", reason: "no native musl runner exists — the js payload ships until a recorded beats-JS receipt licenses a cross binary", platformPackage: "@gtrabanco/agentic-workflow-linux-x64-musl", platformDir: "agentic-workflow-linux-x64-musl", npmOs: "linux", npmCpu: "x64", npmLibc: "musl" }),
+  Object.freeze({ target: "bun-linux-arm64-musl", asset: "agentic-workflow-linux-arm64-musl", os: "linux", libc: "musl", aot: false, mode: "js", runner: "ubuntu-24.04-arm", reason: "no native musl runner exists — the js payload ships until a recorded beats-JS receipt licenses a cross binary", platformPackage: "@gtrabanco/agentic-workflow-linux-arm64-musl", platformDir: "agentic-workflow-linux-arm64-musl", npmOs: "linux", npmCpu: "arm64", npmLibc: "musl" }),
+  Object.freeze({ target: "bun-windows-x64", asset: "agentic-workflow-windows-x64.exe", os: "windows", aot: false, mode: "js", runner: "windows-latest", reason: "--aot refuses a cross-compile and the windows AOT toolchain is unverified in CI — the js payload ships until a beats-JS receipt or the AOT-cross probe flips the row", platformPackage: "@gtrabanco/agentic-workflow-win32-x64", platformDir: "agentic-workflow-win32-x64", npmOs: "win32", npmCpu: "x64" }),
+  Object.freeze({ target: "bun-windows-arm64", asset: "agentic-workflow-windows-arm64.exe", os: "windows", aot: false, mode: "js", runner: "windows-11-arm", reason: "--aot refuses a cross-compile and the windows AOT toolchain is unverified in CI — the js payload ships until a beats-JS receipt or the AOT-cross probe flips the row", platformPackage: "@gtrabanco/agentic-workflow-win32-arm64", platformDir: "agentic-workflow-win32-arm64", npmOs: "win32", npmCpu: "arm64" }),
+  Object.freeze({ target: "bun-darwin-x64", asset: "agentic-workflow-darwin-x64", os: "macos", aot: true, mode: "aot", runner: "macos-15-intel", platformPackage: "@gtrabanco/agentic-workflow-darwin-x64", platformDir: "agentic-workflow-darwin-x64", npmOs: "darwin", npmCpu: "x64" }),
+  Object.freeze({ target: "bun-darwin-arm64", asset: "agentic-workflow-darwin-arm64", os: "macos", aot: true, mode: "aot", runner: "macos-latest", platformPackage: "@gtrabanco/agentic-workflow-darwin-arm64", platformDir: "agentic-workflow-darwin-arm64", npmOs: "darwin", npmCpu: "arm64" }),
 ]);
+
+/**
+ * The payload mode one target publishes (fix 1149, D1). Native rows compile
+ * AOT; a non-native row publishes `js` unless a recorded beats-JS receipt says
+ * the cross binary beat the JS build — only then is `jit` legal (S2: "solo con
+ * un recibo que lo demuestre más rápido"). No receipt, no JIT.
+ */
+export function payloadModeOf(target: string, { receipts = [] }: { receipts?: readonly BeatsJsReceipt[] } = {}): PayloadMode {
+  const row = RELEASE_MATRIX.find((entry) => entry.target === target);
+  if (row === undefined) throw new Error(`unknown target: ${target}`);
+  if (row.aot) return "aot";
+  const receipt = receipts.find((entry) => entry.target === target);
+  return receipt?.beatsJs === true ? "jit" : "js";
+}
 
 /** The eight npm optional platform packages derived from the matrix. */
 export const PLATFORM_PACKAGES: readonly PlatformPackage[] = Object.freeze(
@@ -147,29 +175,77 @@ export function stagePlatformBinary({
 }
 
 /**
- * Compile every target and stage its binary into the workspace platform
- * package. Used by the canary publish path (one runner, all eight packages);
- * the stable matrix stages one target per native runner instead.
+ * Stage the emitted JS CLI build as a js-mode row's payload (fix 1149, D3).
+ * The js payload is the crate's already-emitted `dist/bin/agentic-workflow-cli.js`
+ * copied to the platform package's `bin/cli.mjs` — no second build. A row whose
+ * mode is not `js` is refused here: the wrong staging route must never silently
+ * replace a binary payload with JS or the reverse.
+ */
+export function stagePlatformJs({
+  target,
+  cli,
+  root = REPO_ROOT,
+}: {
+  target: string;
+  cli: string;
+  root?: string;
+}): { target: string; packageName: string; dir: string; binary: string; staged: string; mode: PayloadMode } {
+  const pkg = platformPackageFor(target);
+  if (pkg === null) throw new Error(`unknown target: ${target}`);
+  const row = RELEASE_MATRIX.find((entry) => entry.target === target);
+  if (row !== undefined && row.mode !== "js") {
+    throw new Error(`${target} carries mode ${row.mode}, not js — stagePlatformJs stages js rows only`);
+  }
+  const packageDir = path.join(path.resolve(root), "packages", pkg.dirName);
+  const manifestPath = path.join(packageDir, "package.json");
+  if (!existsSync(manifestPath)) throw new Error(`platform package manifest absent: ${manifestPath}`);
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as { name?: string };
+  if (manifest.name !== pkg.name) throw new Error(`platform package manifest names ${String(manifest.name)}, expected ${pkg.name}`);
+  if (!existsSync(cli)) throw new Error(`JS CLI build absent: ${cli}`);
+  const dest = path.join(packageDir, "bin", "cli.mjs");
+  mkdirSync(path.dirname(dest), { recursive: true });
+  copyFileSync(cli, dest);
+  chmodSync(dest, 0o755);
+  return { target, packageName: pkg.name, dir: packageDir, binary: dest, staged: dest, mode: "js" };
+}
+
+/**
+ * Compile/stage every target into its workspace platform package, respecting
+ * the per-row payload mode (fix 1149): `aot`/`jit` rows compile through the one
+ * compile surface and stage a binary; `js` rows stage the crate's emitted JS
+ * CLI build as `bin/cli.mjs` without compiling. Used by the canary publish path
+ * (one runner, all eight packages); the stable matrix stages one target per
+ * native runner instead.
  */
 export function stageAllPlatformBinaries({
   root = REPO_ROOT,
   outdir = "release-out/platform-build",
   spawn = spawnSync,
+  jsCli = path.join(CRATE_PACKAGE_DIR, "dist", "bin", "agentic-workflow-cli.js"),
 }: {
   root?: string;
   outdir?: string;
   spawn?: typeof spawnSync;
-} = {}): Array<{ target: string; packageName: string; dir: string; binary: string }> {
+  jsCli?: string;
+} = {}): Array<{ target: string; packageName: string; dir: string; binary: string; mode: PayloadMode }> {
   const resolvedRoot = path.resolve(root);
   const buildRoot = path.resolve(resolvedRoot, outdir);
-  const staged: Array<{ target: string; packageName: string; dir: string; binary: string }> = [];
+  const staged: Array<{ target: string; packageName: string; dir: string; binary: string; mode: PayloadMode }> = [];
   for (const pkg of PLATFORM_PACKAGES) {
+    const row = RELEASE_MATRIX.find((entry) => entry.target === pkg.target);
+    const mode = row?.mode ?? "js";
+    if (mode === "js") {
+      const stagedJs = stagePlatformJs({ target: pkg.target, cli: jsCli, root: resolvedRoot });
+      staged.push({ target: stagedJs.target, packageName: stagedJs.packageName, dir: stagedJs.dir, binary: stagedJs.staged, mode });
+      continue;
+    }
     const outfile = path.join(buildRoot, pkg.target, path.basename(pkg.binary));
     const compiled = compileTarget({ target: pkg.target, outfile, spawn });
     if (compiled.outcome !== "built") {
       throw new Error(`compile ${pkg.target} failed: ${compiled.detail ?? "unknown error"}`);
     }
-    staged.push(stagePlatformBinary({ target: pkg.target, binary: outfile, root: resolvedRoot }));
+    const stagedBinary = stagePlatformBinary({ target: pkg.target, binary: outfile, root: resolvedRoot });
+    staged.push({ target: stagedBinary.target, packageName: stagedBinary.packageName, dir: stagedBinary.dir, binary: stagedBinary.binary, mode });
   }
   return staged;
 }
