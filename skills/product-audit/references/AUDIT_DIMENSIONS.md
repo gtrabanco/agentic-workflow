@@ -527,3 +527,30 @@ authority.
 This sweep changes a dimension, so the evolution-regression rule governs it:
 `runner dimension-regression` re-verifies that the dimensions already
 present still pass (see § Evolution regression (anti-erosion)).
+
+**Fuga-detector posture — propose the revision at audit time.** The sweep asks
+which tests should not exist; the same audit pass also detects a **rule-violation
+pattern** the project's own test-diet law names, and on that detection it
+**proposes the revision at audit time** — directly in the report, rather than
+waiting for a post-hoc review or a later `/unit-lane` pass to find it. The four
+patterns it detects, and only these:
+
+- **ungrounded exemption** — a coverage exemption whose citation no longer
+  resolves against the tree (a swept-away exemption): the same fail-closed
+  standard the exemption carrier publishes, refused `exemption-ungrounded` at
+  receipt time;
+- **ratio creep** — the added-lines ratio ladder climbing past its declared
+  ceiling on the surfaces the project's test-budget receipt measures;
+- **coverage drop** — a surface whose measured line coverage falls below the
+  declared floor (or drops from the value the project's baseline records);
+- **trivial-constructor class** — a test that asserts no behavioural obligation
+  (it exercises a constructor or accessor only to move a number), which the
+  obligation tags cannot call protecting anything.
+
+The posture's revision is a **proposal** with the audit's own `finding-route@1`
+hand-off (the same route every other finding takes), never an edit: the audit
+is emission only, never repairs, never deletes and never edits code or exemption
+carriers. It carries the **same evidence standards** as the checks above — a
+pattern named without its measured evidence (the unresolved citation, the ratio
+receipt, the coverage row, the asserted behaviour) is not a finding — and the
+`test-surplus@1` block above is the frozen text this posture extends, unchanged.
