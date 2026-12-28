@@ -989,6 +989,70 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E48** — 2026-12-28, leg 20 (P10, D20 campaign) batch 7 landed test-only at
+  `ff784efe5` (the batch's suites: `9dd13660f` pre-execution-snapshot,
+  `7e0538835` ledger-provenance, `0eb186e26` review-receipt, `12e5df13c`
+  git-identity, `9d4e8bcf4` shared-merge, `ff784efe5` test-obligation-tags),
+  five new in-process suites (the six commits are one batch: a shared
+  strict-TS write-swap fix at `685b0afd4`), 184 cases, no source change, no
+  assertion weakened/deleted/skipped (IR3). Each drives a module whose existing
+  suite spawns `bin/agentic-workflow.ts` as a child (a child is not
+  instrumented) through its exported surface in-process, swapping
+  `process.stdout.write` / `process.stderr.write` / `process.exit` and restoring
+  every boundary in a `finally`:
+  - `packages/agentic-workflow/test/pre-execution-snapshot-inprocess.test.ts`
+    (44 cases) — `run()`/`main()`, the snapshot builder, the git-backed
+    `contentRevision`/`changedBoundPaths`, the `claims` projection, and
+    `attributeFreshness`'s every precedence dimension. **src/runner/sensors/pre-execution-snapshot.ts
+    39/306 → 306/306 (+267, 97.80%)**.
+  - `test/ledger-provenance-inprocess.test.ts` (15) — `run(argv)` over real git
+    repos: the legacy ledger carrier (folded/fold-marker/dangling/unproven/
+    recovered/rejected), the collapsed unit-doc carrier (`## Findings`/`## Log`),
+    `--check`/`--annotate`/`--json`. **src/runner/sensors/ledger-provenance.ts
+    115/365 → 668/744 (+553, 90.41%)**.
+  - `test/review-receipt-inprocess.test.ts` (40) — the pure grammar
+    (`sanitizeValue`, `parseReviewReceipt`, `latestReceipt`, `receiptStatus`,
+    `shouldPost`, `parseVerdictReceipt`, `latestVerdictReceipt`,
+    `renderVerdictBody`, `renderReceiptBody`, `judgeReceipt`,
+    `validateEmitOptions`) and the CLI's no-forge branches (`render`, `verify
+    --comments-json`, `emit --dry-run`, the emit refusals).
+    **src/review-receipt/index.ts 147/386 → 500/752 (+343, 72.28%)**.
+  - `test/git-identity-inprocess.test.ts` (34) — the exported readers and
+    `evaluateCommitIdentity`'s decision tree (inert/invalid-enforce/no-approved/
+    identity role/signing policies/ssh+gpg key checks/format/unapproved key) and
+    `main()`'s argv grammar. **src/guard/git-identity.ts 89/370 → 486/555
+    (+397, 87.41%)**.
+  - `test/shared-merge-inprocess.test.ts` (24) — the class readers and `main()`:
+    the `--install` grammar, plain-form class inference, the class-mismatch/
+    unknown-path/generated-projection refusals, per-class merges (roadmap
+    union+conflict, budgets structural, logs union, repo-state resolver-only,
+    telemetry append-only jsonl + non-append-only refusal).
+    **src/writer/shared-merge.ts 57/494 → 207/238 (+150, 86.97%)**.
+  - `test/test-obligation-tags-inprocess.test.ts` (27) — the pure readers
+    (`parseTag`, `tagFindings`, `readSuites`, `parseCostLog`, `clusterRows`,
+    `selectSuspects`, `resolveImportedSurfaces`, `discoverEstate`,
+    `readAdjudications`, `estateRows`, `missingAdjudications`,
+    `readBudgetManifest`) and `main()`'s modes (gate/list/json/vocabulary/
+    sweep/estate/budget). **src/test-obligation-tags/index.ts 255/490 →
+    804/892 (+549, 94.69%)**.
+  Re-measured own run: `bun test --coverage … test/` in the crate · **4468
+  pass / 0 fail across 228 files** (359.44s) → **31542/39254 = 80.35%**,
+  **+1160 covered lines** over leg 19's 30382. D20's validator on the fresh
+  lcov: `test-budget --check --coverage <lcov> --cwd packages/agentic-workflow
+  --paths packages/agentic-workflow` · **exit 0** · `TEST BUDGET COVERAGE — 1
+  surface(s)` · `packages/agentic-workflow lines 80.35% floor 80% state ok` —
+  **the 80% floor is MET and the validator that closed P10 is GREEN.**
+- **P10** — 2026-12-28, leg 20 (relay) — campaign batch 7 landed test-only at
+  `ff784efe5` (E48). **P10 CLOSES — the crate measures 80.35% own run, state
+  ok, D20's validator exits 0.** P10's validator text (amended by D20) is
+  satisfied. What remains to the goal is the close-out: P13 (full local gate
+  green at the unit head — `test-economy-diet` now measures the crate ≥80% and
+  passes), P14 (release settle), and the coherence-review leg (push, PR with
+  `Closes #1040`, `/review-change` receipt, `runner relay check` PASS).
+  Checks: new suites 184/0 (6 files) · `bun run typecheck` 0
+  errors (467 files) · `runner test-obligation-tags` PASS · `test-budget
+  --check` exit 0 at 80.35% (the validator) · no review surface touched (tests
+  only).
 - **E47** — 2026-12-28, leg 19 (P10, D20 campaign) batch 6 landed test-only at
   `88dbd38ee`: one new package suite, 25 cases, no source change, no assertion
   weakened/deleted/skipped (IR3). `packages/agentic-workflow/test/docs-generate-inprocess.test.ts`
@@ -1182,6 +1246,23 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   fails closed as expected (71.44%). No review surface touched (tests only).
 
 ## Next
+
+Leg 20 (2026-12-28) = the campaign's seventh batch landed (E48) and **crossed the
+floor**: six in-process seam suites (pre-execution-snapshot, ledger-provenance,
+review-receipt, git-identity, shared-merge, test-obligation-tags; 184 cases)
+took the crate from 30382 to **31542/39254 = 80.35%**
+(+1160 over leg 19's 30382). D20's validator is GREEN: `test-budget --check
+--coverage <lcov> --cwd packages/agentic-workflow --paths
+packages/agentic-workflow` exits 0, `packages/agentic-workflow lines 80.35%
+floor 80% state ok`. **P10's validator is satisfied — P10 closes.** The
+remaining gap is the close-out: **P13** (full local gate green at the unit
+head — re-measure the crate ≥80% and run `bun scripts/local-gate.ts --jobs 4
+--push-base HEAD`; the `test-economy-diet` step now passes the crate), **P14**
+(release settle), and the **coherence-review leg** (push the branch, open the
+PR with `Closes #1040`, post the `/review-change` receipt at the PR head,
+record `Review: receipt current at <40-hex>[ · pr <url>]` and
+`runner relay check 1040-test-diet-coverage-floor` to PASS before
+`State: Complete`). No campaign batch is needed for the floor.
 
 Leg 19 (2026-12-28) = the campaign's sixth batch landed (E47): the in-process
 `docs-generate` seam suite (`docs-generate-inprocess.test.ts`, 25 cases) took
