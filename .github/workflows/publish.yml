@@ -1005,6 +1005,7 @@ jobs:
       TARGET: ${{ matrix.row.target }}
       ASSET: ${{ matrix.row.asset }}
       PLATFORM_DIR: ${{ matrix.row.platformDir }}
+      MODE: ${{ matrix.row.mode }}
     # The compile floor: every step below spells bash (D5's release toolchain).
     defaults:
       run:
@@ -1029,8 +1030,12 @@ jobs:
       - name: Build the schema dist (the compiled crate imports the workspace schema)
         shell: bash
         run: bun run --cwd packages/agentic-workflow-schema build
+      - name: Build the crate's emitted JS CLI (the js-mode row's payload — fix 1149)
+        shell: bash
+        run: bun run --cwd packages/agentic-workflow build
       - name: Compile the target through scripts/compile-surface.ts (--aot where the row is native — #1046)
         shell: bash
+        if: ${{ env.MODE != 'js' }}
         run: |
           mkdir -p release-out
           # The matrix job's rendered matrix-json is the row list; this step
@@ -1040,10 +1045,17 @@ jobs:
           # otherwise the JIT bundle cross-compile, because bun refuses
           # --aot with a --target.
           bun scripts/release-binary.ts compile --target "$TARGET" --outfile "release-out/$ASSET"
+      - name: Stage the JS payload as the release asset on a js row (fix 1149)
+        shell: bash
+        if: ${{ env.MODE == 'js' }}
+        run: |
+          mkdir -p release-out
+          cp packages/agentic-workflow/dist/bin/agentic-workflow-cli.js "release-out/$ASSET"
       - name: Derive the SHA-256 sidecar beside the asset
         run: bun scripts/release-binary.ts sidecar "release-out/$ASSET"
       - name: smoke the compiled binary before it can publish (O5)
         shell: bash
+        if: ${{ env.MODE != 'js' }}
         run: |
           BIN="release-out/$ASSET"
           "$BIN" --help >/dev/null
@@ -1057,7 +1069,12 @@ jobs:
           gh release upload "v$VERSION" "release-out/$ASSET" "release-out/$ASSET.sha256" --clobber
       - name: Stage the compiled binary into its npm platform package
         shell: bash
+        if: ${{ env.MODE != 'js' }}
         run: bun scripts/release-binary.ts stage --target "$TARGET" --binary "release-out/$ASSET" --root .
+      - name: Stage the JS payload into its npm platform package
+        shell: bash
+        if: ${{ env.MODE == 'js' }}
+        run: bun scripts/release-binary.ts stage-js --target "$TARGET" --cli "release-out/$ASSET" --root .
       - name: Skip when the platform package version is already published
         id: platform-version
         run: node "$GITHUB_WORKSPACE/scripts/npm-version-gate.ts" --package "packages/$PLATFORM_DIR/package.json" >> "$GITHUB_OUTPUT"

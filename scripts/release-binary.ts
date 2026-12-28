@@ -310,9 +310,9 @@ export function writeSidecar(assetPath: string): SidecarResult {
  * The module's CLI. `matrix` prints the eight rows as JSON for the workflow's
  * matrix expansion; `sidecar <asset>` writes the sidecar beside an asset and
  * prints `{ digest, sidecarPath }`; `stage` copies one compiled binary into its
- * platform package and `stage-all` compiles/stages every target. An unknown
- * command or an absent asset is a refusal on stderr with a non-zero status,
- * never a silent success.
+ * platform package, `stage-js` stages a js row's JS payload at `bin/cli.mjs`
+ * and `stage-all` compiles/stages every target. An unknown command or an absent
+ * asset is a refusal on stderr with a non-zero status, never a silent success.
  */
 /**
  * Compile one release target through the unit's one compile surface and copy
@@ -405,6 +405,24 @@ export function runCli(argv: string[]): CliResult {
       return { status: 1, stdout: "", stderr: `stage: ${error instanceof Error ? error.message : String(error)}\n` };
     }
   }
+  if (command === "stage-js") {
+    const flag = (name: string): string | null => {
+      const index = rest.indexOf(name);
+      return index === -1 ? null : rest[index + 1] ?? null;
+    };
+    const target = flag("--target");
+    const cli = flag("--cli");
+    const root = flag("--root") ?? REPO_ROOT;
+    if (!target || !cli) {
+      return { status: 2, stdout: "", stderr: "release-binary stage-js needs --target <t> --cli <path> [--root <dir>]\n" };
+    }
+    try {
+      const staged = stagePlatformJs({ target, cli, root });
+      return { status: 0, stdout: `${JSON.stringify(staged)}\n`, stderr: "" };
+    } catch (error) {
+      return { status: 1, stdout: "", stderr: `stage-js: ${error instanceof Error ? error.message : String(error)}\n` };
+    }
+  }
   if (command === "stage-all") {
     const flag = (name: string): string | null => {
       const index = rest.indexOf(name);
@@ -420,7 +438,7 @@ export function runCli(argv: string[]): CliResult {
   return {
     status: 2,
     stdout: "",
-    stderr: `release-binary: unknown command ${JSON.stringify(command ?? "")} — use matrix | sidecar <path> | compile --target <t> --outfile <path> | stage --target <t> --binary <path> | stage-all [--outdir <dir>]\n`,
+    stderr: `release-binary: unknown command ${JSON.stringify(command ?? "")} — use matrix | sidecar <path> | compile --target <t> --outfile <path> | stage --target <t> --binary <path> | stage-js --target <t> --cli <path> | stage-all [--outdir <dir>]\n`,
   };
 }
 

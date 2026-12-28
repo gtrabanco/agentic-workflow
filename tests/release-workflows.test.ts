@@ -26,6 +26,7 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -728,7 +729,7 @@ test("the stable matrix job builds the emitted JS CLI before staging a js payloa
 });
 
 test("the module CLI exposes `stage-js --target <t> --cli <path>` for a js row and refuses a binary row (P5)", async () => {
-  const { runCli } = await contract();
+  const { runCli } = await import("../scripts/release-binary.ts");
   const dir = fs.mkdtempSync(path.join(tmpdir(), "release-js-cli-"));
   try {
     const pkgDir = path.join(dir, "packages", "agentic-workflow-linux-x64-musl");
