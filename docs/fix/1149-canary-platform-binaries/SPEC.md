@@ -292,6 +292,30 @@ relay-next: create .agentic-workflow/relays/1149-canary-platform-binaries/ (char
   packages/pi-agentic-workflow/projection-manifest.json skills/runner-contract/references/RUNNER.md
   skills/*/SKILL.md` → `git status --short` tracked-dirty 0 (restore-clean receipt). The staged
   payload answers `--help` and `config list` under plain node once bundled (E10).
+- **E12** — 2026-12-28, leg 2: P7 local gate — `bun scripts/local-gate.ts --skip-network --jobs 2` → every
+  step PASS except `root-suite`, which fails on ONE suite: `tests/corpus-delta-check.test.ts` — the
+  real-tree case times out at its own 180 s per-test bound (measured 194 s and 246 s on this box;
+  `bun scripts/corpus-delta-check.ts --check` → PASS, `swept: 2297 commit(s)` in 4 m 06 s). The
+  sweep cost is the accumulated 2297-commit range (carrier base `d6815b0`, 26 deltas — the carrier
+  README's compaction threshold is 24 and is crossed); the carrier README states compaction is its
+  own unit/PR, never folded into an unrelated change, so this unit records the threshold crossed and
+  does NOT compact. Pre-existing: this branch touches no corpus reader, no carrier file, and no
+  findings row; the same case passed warm in a sibling session's gate (27.9 s). Other gate notes:
+  `crate-suite-bun` was skipped behind `root-suite`; the crate suites touched by this leg pass
+  individually (typecheck clean 452 files; `tests/release-binary.test.ts` 25/25,
+  `tests/release-workflows.test.ts` 43/43, `tests/pack-bin.test.ts` 2/2, `tests/release.test.ts` 72/72,
+  `tests/reading-coverage.test.ts` 6/6, `tests/cli-coverage.test.ts` 11/11,
+  `packages/agentic-workflow/test/aot-compiled-surface.test.ts` 10/10,
+  `packages/agentic-workflow/test/doc.store.test.ts` + `doc.query.test.ts` 62/62,
+  `packages/agentic-workflow/test/journal.driver.test.ts` 24/24). Also repaired at that gate:
+  `unit-lineage --branch --stage plan` BLOCKED on a `print-drift` — the pasted `Triaged steps`
+  header read `TRIAGE — fix/1149-canary-platform-binaries (fix)` where the machine re-derives
+  `TRIAGE — 1149-canary-platform-binaries (fix)` (pre-existing since the bootstrap; the header line
+  was corrected); `tests/reading-coverage.test.ts` flagged the unit's own pre-spec unrowed — a row
+  added in `docs/fix/646-docs-skills-reconciliation/second-read.md` (same repair as units
+  1029/1030/1050); `version-parity-gate --content` refused the crate content change without a
+  changeset — `.changeset/1149-canary-platform-binaries.md` added (patch, crate only). The P7 gate
+  stays RED until the corpus-delta carrier is compacted by its own unit or the bound is re-measured.
 
 ### Planning evidence
 
@@ -305,8 +329,9 @@ exists until P2 lands the arm, so every non-native row defaults `js` (planning-o
 
 ## Next
 
-Run P7: `bun scripts/local-gate.ts` green at head, then the fresh-context coherence review leg
-and the delivery ladder (push, PR with `Closes #1149`, review receipt, `runner relay check`).
+P7: re-run `bun scripts/local-gate.ts` once the corpus-delta carrier is compacted (its own unit) —
+the only remaining red. Then the fresh-context coherence review leg and the delivery ladder (push,
+PR with `Closes #1149`, review receipt, `runner relay check`).
 
 ## References
 
