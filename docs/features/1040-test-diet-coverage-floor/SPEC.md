@@ -422,6 +422,16 @@ names it, never embeds it).
 > here verbatim. This block is the machine's authoritative step list; the lane
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
+```text
+TRIAGE — 1040-test-diet-coverage-floor (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: active (leg 21)
+```
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has closed

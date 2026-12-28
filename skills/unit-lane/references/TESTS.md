@@ -68,8 +68,8 @@ apply them at this step and audit them at review:
   refuses too. The template page that declares the floor is
   `template/docs/workflow/TEST_ECONOMY.md`; the exemption carrier is
   `packages/<pkg>/coverage-exemptions.json` and its closed ground vocabulary is
-  `COVERAGE_EXEMPTION_GROUNDS` (owner:
-  `packages/agentic-workflow-schema/src/vocabularies.ts`). The grammar block
+  `COVERAGE_EXEMPTION_GROUNDS` (owner: the schema package's published
+  vocabularies). The grammar block
   below is the contract's fixed surface.
 - **Fail-closed selective gate** — a targeted run uses the impact set
   (`runner test-impact --base <rev>`) and the committed route map
