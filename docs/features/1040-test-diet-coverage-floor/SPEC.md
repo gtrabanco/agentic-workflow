@@ -714,10 +714,11 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-Leg 6 = P6 done (the `test-economy-diet` full-gate step; the coverage clamp is
-wired and refuses fail-closed on the current tree). Next leg: P7 (pi-nan
-remediation + the dead-module consumer sweep); NOTE the pi-agentic-workflow
-surface gap recorded in `## Known pre-existing issues` (P9 resolves it).
+Leg 7 = P7 done (the `dist/` fold, the `--paths` scope, the pi-nan closure at
+97.17% lines and the dead-module sweep: no dead module in the tree). Next leg:
+P8 (host remediation schema, `runner test-budget --check --paths
+packages/agentic-workflow-schema`), then P9 (pi, the calibration pilot) and P10
+(pi-core + aw — aw still measures 69.33% under-floor through the gate step).
 
 ## References
 

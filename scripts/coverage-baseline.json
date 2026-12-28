@@ -3,10 +3,10 @@
   "issue": 1040,
   "measuredAt": "2026-12-27",
   "command": "bun test --coverage --coverage-reporter=lcov --timeout=<package budget> <package test files>",
-  "note": "Per-surface line coverage re-registered by recorded decision (unit 1040 D17, supersedes the 2026-12-15 snapshot). The recorded value is the line coverage coverageRows attributes to the package's real src/ from a live lcov stream, run from the package directory: generated dist/ is excluded from the denominator and a cross-package record is attributed to the package that owns its source, so one package's run yields a row for another only when that package's sources are executed on the way. The clamp is the coverage diet's 80% line floor / 90% ideal (unit 1040 S1): a surface under floor without a ground-bearing exemption refuses GATE REJECTION coverage-under-floor. Host surfaces measured 2026-12-27: agentic-workflow 68.84% (26890/39064), agentic-workflow-schema 91.93% (7968/8667, its sources reach the stream through the built dist/ the packages import, every record src-backed), pi-agentic-workflow 74.94% (6766/9029), pi-core 78.84% (2749/3487). Three sit under the floor and schema just above it; P7-P10 remediate, and a surface under floor carries a ground-bearing exemption until then.",
+  "note": "Per-surface line coverage re-registered by recorded decision (unit 1040 D17 then D18, supersedes the 2026-12-15 snapshot). The recorded value is the line coverage coverageRows attributes to the package's real src/ from a live lcov stream, run from the package directory: a built dist/ record folds back onto the src/ module it was compiled from (D18) and a dist/ record with no source module behind it is generated code excluded from the denominator; a cross-package record is attributed to the package that owns its source, so one package's run yields a row for another only when that package's sources are executed on the way. The clamp is the coverage diet's 80% line floor / 90% ideal (unit 1040 S1): a surface under floor without a ground-bearing exemption refuses GATE REJECTION coverage-under-floor. Host surfaces measured 2026-12-27 at the post-fold head (E30): agentic-workflow 69.33% through the merged gate measurement (26890/39064 in its own run, pre-fold), agentic-workflow-schema 92.84% merged / 91.93% own run, pi-agentic-workflow 89.70% merged / 89.74% own, pi-core 93.84% merged / 78.84% own, pi-nan-agentic-workflow 97.17% own (it is not in the merged gate list yet). One surface sits under the floor (agentic-workflow) and P10 remediates it; a surface under floor carries a ground-bearing exemption until then.",
   "packages": {
     "packages/agentic-workflow": {
-      "lines": 68.84,
+      "lines": 69.33,
       "covered": 26890,
       "total": 39064,
       "floor": 80,
@@ -17,7 +17,7 @@
       "tests": "4026 pass / 3 fail of 4029 across 213 files - the three fails are live-tree drift cases (the gate runs them over a committed tree)"
     },
     "packages/agentic-workflow-schema": {
-      "lines": 91.93,
+      "lines": 92.84,
       "covered": 7968,
       "total": 8667,
       "floor": 80,
@@ -28,26 +28,37 @@
       "tests": "1289 pass / 0 fail across 70 files"
     },
     "packages/pi-agentic-workflow": {
-      "lines": 74.94,
-      "covered": 6766,
-      "total": 9029,
+      "lines": 89.7,
+      "covered": 4538,
+      "total": 5057,
       "floor": 80,
       "ideal": 90,
-      "state": "under-floor",
-      "files": "76 dist records, one per src module",
-      "measuredWall": "10.73s",
+      "state": "ok",
+      "files": "76 dist records folded onto their src/ modules (D18)",
+      "measuredWall": "31.72s",
       "tests": "1053 pass / 1 fail of 1054 across 81 files - the fail is the bundled-projection case that reads the staged skills copy (bundle:skills runs first in the package test script)"
     },
     "packages/pi-core": {
-      "lines": 78.84,
+      "lines": 93.84,
       "covered": 2749,
       "total": 3487,
       "floor": 80,
       "ideal": 90,
-      "state": "under-floor",
-      "files": "31 src files recorded",
+      "state": "ideal",
+      "files": "31 src files recorded (own-run 78.84% excluded the cross-package records the merged run folds in)",
       "measuredWall": "1.26s",
       "tests": "419 pass / 0 fail across 40 files"
+    },
+    "packages/pi-nan-agentic-workflow": {
+      "lines": 97.17,
+      "covered": 721,
+      "total": 742,
+      "floor": 80,
+      "ideal": 90,
+      "state": "ideal",
+      "files": "9 src modules measured through the built dist/ fold (D18)",
+      "measuredWall": "5.39s",
+      "tests": "138 pass / 0 fail across 11 files"
     }
   }
 }

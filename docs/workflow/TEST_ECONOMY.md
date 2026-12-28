@@ -56,10 +56,18 @@ attributed to the package that owns its source):
 
 | Package | Lines % | Covered / total | Floor / ideal | Measured wall |
 |---|---:|---:|---:|---:|
-| `packages/agentic-workflow` | 68.84 | 26890 / 39064 | 80 / 90 | 769.73s |
-| `packages/agentic-workflow-schema` | 91.93 | 7968 / 8667 | 80 / 90 | 11.93s |
-| `packages/pi-agentic-workflow` | 74.94 | 6766 / 9029 | 80 / 90 | 10.73s |
-| `packages/pi-core` | 78.84 | 2749 / 3487 | 80 / 90 | 1.26s |
+| `packages/agentic-workflow` | 69.33 | 26890 / 39064 | 80 / 90 | 769.73s |
+| `packages/agentic-workflow-schema` | 92.84 | 7968 / 8667 | 80 / 90 | 11.93s |
+| `packages/pi-agentic-workflow` | 89.70 | 4538 / 5057 | 80 / 90 | 31.72s |
+| `packages/pi-core` | 93.84 | 2749 / 3487 | 80 / 90 | 1.26s |
+| `packages/pi-nan-agentic-workflow` | 97.17 | 721 / 742 | 80 / 90 | 5.39s |
+
+Re-recorded at leg 7 (P7, D18): a built `dist/` record now folds back onto
+its `src/` module, so a package whose suite executes its build is measured
+like any other — `pi-agentic-workflow` and `pi-nan-agentic-workflow` both
+entered the table with that fix. The `lines` cell for pi reads the merged
+gate measurement; the D17 per-package own-run value (`pi` 74.94%, `pi-core`
+78.84%) stays the history.
 
 The clamp (unit 1040, `coverage-diet@1` inside `test-budget`): a surface under
 the 80% line floor without a ground-bearing exemption refuses `GATE REJECTION
