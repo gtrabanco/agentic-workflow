@@ -419,3 +419,22 @@ test("ensureCompileBuild: a toolchain without --aot takes the recorded fallback 
   assert.equal((outcome as { aot?: boolean }).aot, false, "the result reports the fallback, never a silent AOT claim");
   assert.ok(argvSeen[0] && !argvSeen[0].includes("--aot"), "the compile ran the JIT argv");
 });
+
+test("ensureCompileBuild: a foreign target compiles with --target, and only the probe's aotCross adds --aot (fix 1149 AC4)", () => {
+  const argvSeen: string[][] = [];
+  const fallback = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: "1.5.0",
+    target: "bun-windows-x64",
+    outdir: mkdtempSync(path.join(tmpdir(), "compile-cross-")),
+    spawn: (bin, args) => {
+      if (args[0] === "build" && args[1] === "--help") return { status: 0, stdout: "      --aot\n", stderr: "" };
+      if (args.includes("--aot") && args.includes("--target")) return { status: 1, stdout: "", stderr: "error: --aot can't cross-compile\n" };
+      argvSeen.push(args);
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(fallback.outcome, "built", `expected a built row: ${fallback.detail ?? ""}`);
+  assert.ok(argvSeen[0]?.includes("--target"), "the foreign compile names its --target");
+  assert.ok(argvSeen[0] && !argvSeen[0].includes("--aot"), "with no aot-cross capability the compile drops --aot");
+});
