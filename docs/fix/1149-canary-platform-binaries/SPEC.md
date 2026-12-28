@@ -205,7 +205,7 @@ no skip markers. P7 is the verification task (final task, per plan contract).
 ## Triaged steps
 
 ```text
-TRIAGE — fix/1149-canary-platform-binaries (fix)
+TRIAGE — 1149-canary-platform-binaries (fix)
 Steps: plan, implement, tests, evidence, review, docs
 Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
 Skipped: research: trivial scope, design: trivial scope, release: not a feature
