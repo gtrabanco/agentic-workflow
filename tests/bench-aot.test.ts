@@ -204,6 +204,39 @@ test("--smoke --json emits the machine document with the js arm beside binary an
   }
 });
 
+test("the fixed table names the js columns only when the js arm ran, and prints the receipt line only when both arms did", async () => {
+  const { renderTable, MODES } = await import("../scripts/bench-aot.ts");
+  const row = {
+    command: "--help",
+    argv: { source: ["bun", "e"], binary: ["/b"], js: ["node", "c"] },
+    binaryMs: 10,
+    sourceMs: 100,
+    deltaMs: -90,
+    ratio: 0.1,
+    verdict: "binary-faster",
+    jsMs: 120,
+    jsRatio: 0.083,
+    beatsJs: true,
+    binarySamples: [10],
+    sourceSamples: [100],
+    jsSamples: [120],
+    binaryWallMs: 10,
+    sourceWallMs: 100,
+    jsWallMs: 120,
+  };
+  const base = { contract: "bench-aot@2", binary: "/b", entry: "e", jsCli: "c", reps: 1, samples: 1, noiseBand: 0.05, commands: [row] };
+  const all = renderTable({ ...base, modes: [...MODES] });
+  assert.match(all, /js ms/u, "the js median column is named");
+  assert.match(all, /js ratio/u, "the binary ÷ js ratio column is named");
+  assert.match(all, /beats-Js receipt/u, "the receipt line prints when both arms ran");
+  const jsOnly = renderTable({ ...base, modes: ["js"] });
+  assert.match(jsOnly, /js ms/u, "the js median column still prints for a js-only run");
+  assert.doesNotMatch(jsOnly, /beats-Js receipt/u, "a bounded run never reads like a full receipt");
+  const binaryOnly = renderTable({ ...base, modes: ["binary"] });
+  assert.doesNotMatch(binaryOnly, /js ms/u, "a binary-only run names no js column");
+  assert.doesNotMatch(binaryOnly, /beats-Js receipt/u, "and no receipt line");
+});
+
 test("the harness is never composed into the repository gate", () => {
   const gate = fs.readFileSync(GATE, "utf8");
   assert.doesNotMatch(gate, /bench-aot/u, "a timing step in local-gate is the flaky gate this repository forbids");
