@@ -31,12 +31,17 @@ decision-scope@1 (assumptions)
 ```text
 path-protection-records@1
 kind | paths | phase | date | authority | justification
-justification | packages/pi-core/src/config/decision-profiles.ts | P1 | 2026-12-28 | plan | the env-vocabulary home + the donors' registry (the unit's declared scope; the seam is the surface S2/S5 own)
-justification | packages/pi-core/test/decision-profiles.test.ts | P1 | 2026-12-28 | plan | the red-first suite: env-channel names, planner rules, precedence (IR4)
-justification | packages/agentic-workflow/src/signalone/templates.ts | P2 | 2026-12-28 | plan | the crate reader's env fallback for the resolved read (CLAIM-002)
-justification | packages/agentic-workflow/test/producer-signalone.test.ts | P2 | 2026-12-28 | plan | the red-first crate suite: operator-config-wins + donation-resolves integration (IR4)
-justification | packages/pi-qdiv0-agentic-workflow/src/extension.ts | P2 | 2026-12-28 | plan | the qdiv0 apply call site (after registerQdiv0DecisionProfile) + qdiv0 README
-justification | packages/pi-qdiv0-agentic-workflow/test/decision-donation.test.ts | P2 | 2026-12-28 | plan | the apply-integration suite additions (the donation reaches the env trio when credential present)
+justification | packages/pi-core/src/config/decision-profiles.ts | P1 | 2026-12-28 | execute-phase | the env-vocabulary home + the donors' registry (the unit's declared scope; the seam is the surface S2/S5 own)
+justification | packages/pi-core/test/decision-materialization.test.ts | P1 | 2026-12-28 | execute-phase | the red-first suite for the P1 planner/apply pair (env vocabulary, withhold ladder, withdrawal — IR4; the P1 validator names this file)
+justification | packages/pi-core/src/config/decision-materialization.ts | P1 | 2026-12-28 | execute-phase | the planner/apply pair home (D7; mirrors embed-profile.ts's module granularity)
+justification | packages/pi-core/test/vendor-neutral.test.ts | P1 | 2026-12-28 | execute-phase | AC6 S5 gate: the qdiv0 byte-scan row beside the nan scan (the seam names no vendor)
+justification | packages/pi-core/src/config/index.ts | P1 | 2026-12-28 | execute-phase | the config barrel re-exports the planner module (D7)
+justification | packages/pi-core/package.json | P1 | 2026-12-28 | execute-phase | the config/decision-materialization subpath export the suite imports (D7)
+justification | packages/pi-core/test/decision-profiles.test.ts | P1 | 2026-12-28 | execute-phase | the red-first suite: env-channel names, planner rules, precedence (IR4)
+justification | packages/agentic-workflow/src/signalone/templates.ts | P2 | 2026-12-28 | execute-phase | the crate reader's env fallback for the resolved read (CLAIM-002)
+justification | packages/agentic-workflow/test/producer-signalone.test.ts | P2 | 2026-12-28 | execute-phase | the red-first crate suite: operator-config-wins + donation-resolves integration (IR4)
+justification | packages/pi-qdiv0-agentic-workflow/src/extension.ts | P2 | 2026-12-28 | execute-phase | the qdiv0 apply call site (after registerQdiv0DecisionProfile) + qdiv0 README
+justification | packages/pi-qdiv0-agentic-workflow/test/decision-donation.test.ts | P2 | 2026-12-28 | execute-phase | the apply-integration suite additions (the donation reaches the env trio when credential present)
 ```
 
 ## Residual promise

@@ -13,4 +13,5 @@ export * from "./profiles.js";
 export * from "./presets.js";
 export * from "./embed-profile.js";
 export * from "./decision-profiles.js";
+export * from "./decision-materialization.js";
 export * from "./extension.js";

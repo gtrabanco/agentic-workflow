@@ -222,7 +222,7 @@ test("apply: the trio lands in processEnv and a second apply withdraws it first 
       version: 1,
       decisions: { provider: { base_url: "https://operator.example.test/v1", model: "operator-1", auth_env_var: "OPERATOR_KEY" } },
     }));
-    const second = applyDecisionDefaultOn({ entry, agentDir, cwd, env: { ACME_DECISION_KEY: "sk-test" }, processEnv: target, readFile: noConfig });
+    const second = applyDecisionDefaultOn({ entry, agentDir, cwd, env: { ACME_DECISION_KEY: "sk-test" }, processEnv: target });
     assert.equal(second.applied, false);
     assert.equal(second.abstained, true);
     assert.equal(second.plan.reason, "explicit-provider-block");
