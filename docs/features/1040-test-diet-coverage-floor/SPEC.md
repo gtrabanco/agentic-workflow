@@ -865,6 +865,42 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   green on the own-run number, and the merged number is the baseline's cell
   (93.84%, state ideal). Both numbers are recorded; the surface is above the
   floor in the measurement the gate actually composes.
+- **P12** — 2026-12-27, leg 12 (relay) — the coverage floor ships as product (S4,
+  AC7): `template/docs/workflow/TEST_ECONOMY.md` declares the floor — a
+  `coverage floor` slot in the `test-economy@1` block, a § Coverage floor
+  (`coverage-diet@1`) section carrying the same `coverage-diet@1` grammar block
+  `TESTS.md` prints (the two fixed `GATE REJECTION — <type>` traces), the
+  ground-bearing exemption carrier and the migration route (a tree green before
+  the clamp goes red: add the missing tests or lodge a grounded exemption, never
+  lower the floor or silence the step); `skills/unit-lane/references/TESTS.md`'s
+  coverage-floor row cites `template/docs/workflow/TEST_ECONOMY.md` as the
+  floor's owner and `COVERAGE_EXEMPTION_GROUNDS` as the ground vocabulary's
+  owner; `template/AGENTS.md`'s test-economy paragraph names the floor;
+  `docs/workflow/README.md`'s TEST_ECONOMY row cites `coverage-diet@1`; the
+  changeset declares the distribution. Red-first `4c9886b35` (3 new cases in
+  `tests/test-economy-product.test.ts`, 6 pass / 3 fail) → implementation
+  `3b8500bcb` (9/0). O9 stays `partial` (no assertion weakened, deleted or
+  skipped by this leg).
+- **E40** — 2026-12-27, leg 12 (P12) the distribution's pinned checks:
+  `bun test tests/test-economy-product.test.ts` · 9 pass / 0 fail at
+  `3b8500bcb` (6/3 at the red-first `4c9886b35`); `bun run --cwd
+  packages/agentic-workflow test` · 213 suites, 0 FAIL, exit 0 (the crate's
+  `check-skill-context.test.ts` and `test-budget.test.ts` green inside it);
+  `tests/guide-split.test.ts` + `check-skill-context.test.ts` +
+  `tests/domain-separation.test.ts` 24/0 (the guide layer inside every ceiling,
+  `template/` carries no source-issue-pr-url); `runner skill-context
+  --documents` PASS 9 budgeted documents (AGENTS.md 870 / 268 / 602 / 19,150
+  unchanged), `runner skill-context --skill unit-lane --budgets` PASS 1 skills
+  (TESTS.md grew inside its reference ceilings: no re-base owed); `runner
+  prose-gate-inventory --repo .` PASS; `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings; `runner test-obligation-tags` PASS 86 suites / 0
+  findings; `runner docs-generate --check` PASS (3 checked, 0 stale);
+  `local-gate --only docs-generated-projection` PASS and `--only
+  skill-context-budgets` PASS; `runner dimension-regression --root . --base
+  5799ee5f6` · exit 0 · `changed review surfaces 1` · `verdict | clean` (the
+  `skills/unit-lane/references/TESTS.md` edit is inside this same committed
+  run line's range, the command named in this E-line is the committed evidence
+  the gate step reads).
 - **P11** — 2026-12-27, leg 11 (relay) — the product-audit fuga-detector posture
   (S6/S11, D11) lands in `skills/product-audit/references/AUDIT_DIMENSIONS.md`
   § Test-surplus sweep: one posture paragraph below the frozen `test-surplus@1`
@@ -908,6 +944,15 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   --routes` PASS 15 routes · `bun test check-skill-context.test.ts` 1/0.
 
 ## Next
+
+Leg 12 = P12 done (the coverage floor ships as product — template page, TESTS.md
+contract owner, template guide, README row, changeset, at `3b8500bcb`, red-first
+`4c9886b35`, E40). Remaining: P10's validator still awaits the owner's route
+(D19's three options: campaign leg, the D6 `recorded-decision` exemption, or a
+re-scope) — the crate measures 68.85% own run / 66.99% merged, under-floor;
+P13 (full local gate green at the unit head — blocked until P10's floor is met
+so the `test-economy-diet` step passes) and P14 (release settle, after the PR
+exists — the coherence-review leg closes out).
 
 Leg 11 = P11 done (the fuga-detector posture landed at `924f4eb65`, red-first
 `0e1c17697`, E38; the `dimension-regression` run line is committed above).
