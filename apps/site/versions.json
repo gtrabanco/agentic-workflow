@@ -1,0 +1,5 @@
+{
+  "stable": "v5.0.3",
+  "canary": "main",
+  "archive": ["v5.0.0"]
+}

@@ -14,8 +14,39 @@ bun install
 bun run --cwd apps/site build     # static output in apps/site/dist/
 ```
 
-`bun run --cwd apps/site dev` runs the dev server; `preview` serves the built
-output.
+`build` runs the **versioner** (`src/lib/versioner.mjs`): it renders one Astro
+build per version and assembles `dist/` — the landing at `/`, the stable tree at
+`/docs/`, the canary tree at `/docs/next/`, and one tree per archive tag at
+`/docs/<tag>/`. `bun run --cwd apps/site build:one` runs a single `astro build`
+(the versioner is the deployable-output route).
+
+`bun run --cwd apps/site dev` serves the dev site from the current working tree;
+`preview` serves a built tree.
+
+### Versions
+
+`versions.json` is the committed manifest — the stable tag (latest published
+release), the canary ref (`main`) and the archive tags (frozen snapshots,
+rebuilt only on explicit re-render). The path grammar, the manifest reader and
+the selector entries are owned by one module (`src/lib/versions.mjs`):
+
+| Version | Path | Surface |
+|---|---|---|
+| stable | `/docs/` | selector entry |
+| canary | `/docs/next/` | selector entry |
+| archive tag | `/docs/<tag>/` | deep link only (archive badge, never in the selector) |
+| alias | `/latest/*` → `/docs/*` | `_redirects` |
+
+`llms.txt` is emitted by the same pipeline into each **consultable** tree
+(`/docs/llms.txt`, `/docs/next/llms.txt`) from that version's built pages —
+never hand-maintained (`src/lib/llms.mjs`). The migration-notes page is rendered
+per version from `docs/workflow/MIGRATION.md` at that version's ref (the tag's
+file for stable/archive, the working tree for canary) and is a gitignored build
+input, never a committed page.
+
+A tag that predates `apps/site` has no site content of its own: its archive
+snapshot renders the site's source set with that tag's migration notes, logged
+by the versioner rather than silently assumed.
 
 ### Build prerequisites
 
@@ -41,9 +72,11 @@ output.
 | Landing page | `src/content/docs/index.mdx` (splash template + install-wizard island) |
 | Guides (five journeys) | `src/content/docs/guides/` |
 | Reference + diagrams | `src/content/docs/reference/` (Mermaid fences, `src/lib/rehype-diagrams.mjs`) |
+| Migration notes | rendered per version from `docs/workflow/MIGRATION.md` (`src/lib/versioner.mjs`) |
 | Start here / who is this for | `src/content/docs/start/` |
 | Credits / prior art | `src/content/docs/credits/` |
 | Spanish locale | `src/content/docs/**` fall back to English with a notice |
+| Version selector | `src/components/LanguageSelect.astro` (override beside the locale select) |
 
 ## Site decisions this folder implements
 
@@ -56,7 +89,8 @@ Recorded, not re-derived — the owner's decisions live in the unit doc's
   is the first translation. A missing Spanish page falls back to the English
   original **with a fallback notice** — never a broken route.
 - **Path grammar** — `/docs/` stable, `/docs/next/` canary, `/docs/<tag>/`
-  pinned, `latest` alias (the versioner and its routes land with P3).
+  pinned, `latest` alias — implemented by `src/lib/versions.mjs` + the
+  versioner.
 - **Search** — Pagefind, built into `dist/pagefind/` at build time.
 - **Analytics** — Cloudflare Web Analytics only.
 - **Edit links** — on, pointing at the GitHub `main` tree under

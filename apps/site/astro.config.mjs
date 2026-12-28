@@ -1,10 +1,19 @@
 import { defineConfig } from "astro/config";
 import starlight from "@astrojs/starlight";
 import starlightThemeRapide from "starlight-theme-rapide";
+import rehypeBaseLinks from "./src/lib/rehype-base-links.mjs";
 import rehypeDiagrams from "./src/lib/rehype-diagrams.mjs";
+import { buildBase, currentVersion } from "./src/lib/versions.mjs";
 
 const SITE = "https://agwo.party";
 const GITHUB = "https://github.com/gtrabanco/agentic-workflow";
+
+// One version per build, driven by the versioner (src/lib/versioner.mjs). The
+// base is the version's path prefix (owner grammar: /docs/ stable, /docs/next/
+// canary, /docs/<tag>/ archive). The landing build is emitted at the site root
+// and carries no version prefix; its links still point into the stable tree.
+const LANDING = process.env.SITE_LANDING === "1";
+const BASE = LANDING ? "" : buildBase(currentVersion());
 
 // The site renders the repo's doc sources at build time. English is the source
 // language and the only committed artifact language (IR9); Spanish is a
@@ -12,12 +21,13 @@ const GITHUB = "https://github.com/gtrabanco/agentic-workflow";
 // original with a notice (S17), never a broken route.
 export default defineConfig({
   site: SITE,
+  base: BASE || "/",
   trailingSlash: "ignore",
   build: { format: "directory" },
   markdown: {
     // Diagram sources live beside the pages as Mermaid code fences (S2) and are
     // compiled at build time into inline SVG; no external editor artifact.
-    rehypePlugins: [rehypeDiagrams],
+    rehypePlugins: [rehypeDiagrams, rehypeBaseLinks],
   },
   integrations: [
     starlight({
@@ -30,7 +40,10 @@ export default defineConfig({
       customCss: ["./src/styles/custom.css"],
       editLink: { baseUrl: `${GITHUB}/edit/main/apps/site/` },
       lastUpdated: true,
-      pagefind: true,
+      pagefind: !LANDING,
+      components: {
+        LanguageSelect: "./src/components/LanguageSelect.astro",
+      },
       locales: {
         root: { label: "English", lang: "en" },
         es: { label: "Español" },
@@ -63,6 +76,7 @@ export default defineConfig({
             { label: "Lane flow", translations: { es: "Flujo del carril" }, slug: "reference/lane-flow" },
             { label: "Gate and receipt lifecycle", translations: { es: "Ciclo de puertas y recibos" }, slug: "reference/gate-lifecycle" },
             { label: "Release train", translations: { es: "Tren de releases" }, slug: "reference/release-train" },
+            { label: "Migration notes", translations: { es: "Notas de migración" }, slug: "reference/migration-notes" },
           ],
         },
         {
