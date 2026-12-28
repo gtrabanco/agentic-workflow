@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1149-canary-platform-binaries",
+  "event": "review",
+  "before": "e805355e6",
+  "after": "50438b85",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [],
+  "rationale": "the unit 1149 coherence review recorded its R1 ## Log entry (review-change PASS, cycle 1, zero findings) at the delivery leg \u2014 one review mark on the unit's own carrier, counted by the scanner's LOG_REVIEW grammar"
+}
