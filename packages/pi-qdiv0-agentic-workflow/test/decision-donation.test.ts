@@ -93,3 +93,131 @@ test("AC5: re-registration is idempotent — a second load keeps exactly one qdi
     clearDecisionProfiles();
   }
 });
+
+// ── the donation's apply step (unit 1138, P3) ────────────────────────────────
+//
+// The companion calls `applyDecisionDefaultOn` right after its registration so
+// the env trio reaches `signal run`'s provider resolution when operator config
+// is absent and `QDIV0_API_KEY` is present. The detail line is said once per
+// process; a withhold leaves the process surface untouched.
+
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import {
+  applyQdiv0DecisionDefault,
+  DECISION_DIRECT_ENV as QDIV0_DECISION_ENV,
+  resetDecisionDefaultReports,
+} from "../dist/extension.js";
+
+/** The declared trio the donation travels as (D2 — AGENTIC_WORKFLOW_SIGNAL_*). */
+const DONATED_TRIO = QDIV0_DECISION_ENV;
+
+test("P3: the donation env trio names are the declared AGENTIC_WORKFLOW_SIGNAL_* family", () => {
+  assert.equal(DONATED_TRIO.baseUrl, "AGENTIC_WORKFLOW_SIGNAL_BASE_URL");
+  assert.equal(DONATED_TRIO.model, "AGENTIC_WORKFLOW_SIGNAL_MODEL");
+  assert.equal(DONATED_TRIO.apiKey, "AGENTIC_WORKFLOW_SIGNAL_API_KEY");
+});
+
+test("P3: applying the donation exports the trio when the credential is present and no operator block exists", () => {
+  const agentDir = mkdtempSync(join(tmpdir(), "qdiv0-agent-"));
+  const cwd = mkdtempSync(join(tmpdir(), "qdiv0-cwd-"));
+  const target: Record<string, string | undefined> = {};
+  const lines: string[] = [];
+  try {
+    resetDecisionDefaultReports();
+    const result = applyQdiv0DecisionDefault({
+      agentDir,
+      cwd,
+      env: { QDIV0_API_KEY: "qdiv0-key" },
+      processEnv: target,
+      report: (line) => lines.push(line),
+    });
+    assert.equal(result.applied, true);
+    assert.equal(target[DONATED_TRIO.apiKey], "qdiv0-key");
+    assert.equal(target[DONATED_TRIO.baseUrl], QDIV0_DECISION_PROFILE.base_url);
+    assert.equal(target[DONATED_TRIO.model], QDIV0_DECISION_PROFILE.model);
+    assert.equal(lines.length, 1, "one operator-facing detail line");
+    assert.match(lines[0], /qdiv0/u);
+  } finally {
+    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("P3: an absent credential withholds the donation and writes nothing (fail-closed)", () => {
+  const agentDir = mkdtempSync(join(tmpdir(), "qdiv0-agent-"));
+  const cwd = mkdtempSync(join(tmpdir(), "qdiv0-cwd-"));
+  const target: Record<string, string | undefined> = { UNRELATED: "keep" };
+  const lines: string[] = [];
+  try {
+    resetDecisionDefaultReports();
+    const result = applyQdiv0DecisionDefault({
+      agentDir,
+      cwd,
+      env: {},
+      processEnv: target,
+      report: (line) => lines.push(line),
+    });
+    assert.equal(result.applied, false);
+    assert.equal(result.plan.reason, "no-credential");
+    assert.deepEqual(target, { UNRELATED: "keep" }, "an absent credential leaves the process surface untouched");
+    assert.equal(lines.length, 0, "a withhold is silent");
+  } finally {
+    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("P3: an operator-configured decisions.provider block withholds the donation (operator config wins)", () => {
+  const agentDir = mkdtempSync(join(tmpdir(), "qdiv0-agent-"));
+  const cwd = mkdtempSync(join(tmpdir(), "qdiv0-cwd-"));
+  writeFileSync(join(agentDir, "agentic-workflow.json"), JSON.stringify({
+    version: 1,
+    decisions: { provider: { base_url: "https://operator.example.test/v1", model: "operator-1", auth_env_var: "OPERATOR_KEY" } },
+  }));
+  const target: Record<string, string | undefined> = {};
+  const lines: string[] = [];
+  try {
+    resetDecisionDefaultReports();
+    const result = applyQdiv0DecisionDefault({
+      agentDir,
+      cwd,
+      env: { QDIV0_API_KEY: "qdiv0-key" },
+      processEnv: target,
+      report: (line) => lines.push(line),
+    });
+    assert.equal(result.applied, false);
+    assert.equal(result.plan.reason, "explicit-provider-block");
+    assert.deepEqual(target, {}, "operator config outranks the donation — nothing is written");
+    assert.equal(lines.length, 0);
+  } finally {
+    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+test("P3: the detail line is said once per process, not once per load", () => {
+  const agentDir = mkdtempSync(join(tmpdir(), "qdiv0-agent-"));
+  const cwd = mkdtempSync(join(tmpdir(), "qdiv0-cwd-"));
+  const target: Record<string, string | undefined> = {};
+  const lines: string[] = [];
+  try {
+    resetDecisionDefaultReports();
+    resetSelfExportedDecision();
+    const deps = { agentDir, cwd, env: { QDIV0_API_KEY: "qdiv0-key" }, processEnv: target, report: (line: string) => lines.push(line) };
+    applyQdiv0DecisionDefault(deps);
+    applyQdiv0DecisionDefault(deps);
+    assert.equal(lines.length, 1, "the second load reaches the same decision and stays quiet");
+  } finally {
+    rmSync(agentDir, { recursive: true, force: true });
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+/** Reset the pi-core self-exported trio state so one row is independent of the last. */
+import { resetDecisionSelfExported } from "@gtrabanco/pi-core/config/decision-materialization";
+function resetSelfExportedDecision(): void {
+  resetDecisionSelfExported();
+}
