@@ -255,6 +255,43 @@ relay-next: create .agentic-workflow/relays/1149-canary-platform-binaries/ (char
   `aotCross`). `bun test tests/compile-surface.test.ts tests/release-binary.test.ts
   tests/aot-artifact-verification.test.ts` 61/61; `bun scripts/red-first.ts` PASS; crate typecheck
   clean (452 files). P1/P3/P4 done; P2/P5/P6/P7 open.
+- **E7** — 2026-12-28, leg 2: P2 `scripts/bench-aot.ts` js arm, red-first — red `ba265d0a4` → green
+  `668c5b48d` (`Mode` gains `js`; `modeArgvs().js` = `node <emitted dist CLI>`; `interleaveOrder` rotates
+  three arms; `beatsJsVerdict` (binary ÷ js below the ±5% band → `jit-licensed`, parity/slower →
+  not); document carries `modes`, `jsMs`, `jsRatio`, `beatsJs`, `jsSamples`, `jsWallMs`, bumped
+  `bench-aot@2`; `--js-cli`/`--mode` flags; absent js CLI is a named refusal). `bun test
+  tests/bench-aot.test.ts` 13/13. Red `082e4a4f2` → green `023a1601e` (table prints the js columns
+  only when the js arm ran and the receipt line only when both arms did). 14/14.
+- **E8** — 2026-12-28, leg 2: P5 `publish.yml` stable matrix branches per payload mode, red-first —
+  red `f19f97727` → green `605180de9` (job env `MODE: ${{ matrix.row.mode }}`; compile + binary
+  smoke + binary stage gated `env.MODE != 'js'`; js rows bundle the payload as the release asset
+  (`bundle-js`) and stage it (`stage-js`, new CLI command over `stagePlatformJs`); sidecar + asset
+  upload run for every row). `bun test tests/release-workflows.test.ts` 43/43; `tests/release-binary.test.ts`
+  25/25; `publish.yml` parses as YAML.
+- **E9** — 2026-12-28, leg 2: P6 docs — `3dd43b3d6` (`packages/agentic-workflow/README.md` shipping
+  bullet + `## Release payloads — the per-row mode` section; `scripts/release-binary.ts` module header
+  states the mode contract).
+- **E10** — 2026-12-28, leg 2: the js payload was unrunnable as first staged — `dist/bin/agentic-workflow-cli.js`
+  is a no-bundle transpile whose sibling imports (`../index-document.js`, `../runner/help.js`, …) do
+  not resolve inside a platform package's `bin/`, and a `bun build --target=node` bundle still failed
+  under plain node at load time because `src/doc/sqlite.ts` imported `bun:sqlite` at top level. Found
+  running the P6 disposable-clone e2e (staged `bin/cli.mjs` → `Cannot find module '../index-document.js'`).
+  Red `d6973930d` → green `24db9b76a`: `bundleJsPayload` (bun build --target=node) + `stagePlatformJs`
+  stages the bundle; `src/doc/sqlite.ts` imports `bun:sqlite` lazily inside `openDatabase`; the pack-bin
+  js-payload case now installs a REAL platform package dir (never the workspace symlink) with the
+  bundled payload, so a stale workspace binary can no longer green it; workflow js asset is the bundle.
+  `bun test tests/release-binary.test.ts tests/release-workflows.test.ts tests/compile-surface.test.ts`
+  97/97; `tests/pack-bin.test.ts` 2/2; crate typecheck clean; `red-first.ts` PASS.
+- **E11** — 2026-12-28, leg 2: P6 disposable-clone e2e (canary path) at `3dd43b3d6` — fresh clone
+  (`git clone --local`), `bun install --frozen-lockfile`, `bun run --cwd packages/agentic-workflow-schema
+  build`; `bun scripts/release.ts publish-plan --channel canary --date 2026-12-28` → 13 TSV rows
+  (8 platform + 5 train) at `6.0.0-canary.20261228.1`; `publish-stage` → 13 package.json versions +
+  1 runner pin + 40 skill frontmatters + 1 projection hash rebound; `release-binary.ts stage-js
+  --target bun-linux-x64-musl --cli …/dist/bin/agentic-workflow-cli.js` → payload lands at
+  `packages/agentic-workflow-linux-x64-musl/bin/cli.mjs`; `git checkout HEAD -- packages/*/package.json
+  packages/pi-agentic-workflow/projection-manifest.json skills/runner-contract/references/RUNNER.md
+  skills/*/SKILL.md` → `git status --short` tracked-dirty 0 (restore-clean receipt). The staged
+  payload answers `--help` and `config list` under plain node once bundled (E10).
 
 ### Planning evidence
 
@@ -268,7 +305,8 @@ exists until P2 lands the arm, so every non-native row defaults `js` (planning-o
 
 ## Next
 
-Execute P1 (red-first): the AOT-cross capability probe in compile-surface + its suite.
+Run P7: `bun scripts/local-gate.ts` green at head, then the fresh-context coherence review leg
+and the delivery ladder (push, PR with `Closes #1149`, review receipt, `runner relay check`).
 
 ## References
 
