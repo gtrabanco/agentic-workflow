@@ -1,10 +1,85 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 9 → 10
-Phase: P10
+Legs: 10 → 11
+Phase: P10 (blocked on the owner decision below — see `Needs owner decision`)
 
-## Progress (leg 9 — P10 next)
+## Progress (leg 10 — P10 opened, the crate floor proven a campaign)
+
+- **P10's crate half cannot close in one leg, and the arithmetic is recorded
+  (E33–E36, D19).** `packages/agentic-workflow` re-measured at `d8ac463c7`
+  through the D18 fold: `bun test --coverage --coverage-reporter=lcov
+  --coverage-dir <scratch> --parallel=4 --timeout=60000 test/*.test.ts` in the
+  package · **4046 pass / 0 fail across 213 files** (307.84s) → `runner
+  test-budget --check --coverage <lcov> --cwd packages/agentic-workflow --paths
+  packages/agentic-workflow` · exit 1 · `packages/agentic-workflow lines 68.85%
+  floor 80% state under-floor` · `GATE REJECTION — coverage-under-floor`.
+  Attribution over its 197 own `src/` records: **27027/39254 = 68.85%** —
+  **4377 covered lines short** of the 80% floor (31324 needed).
+- The three computed routes and why none closes it:
+  1. the **gate merges the schema package first** and the schema suite executes
+     the crate's `src/` on the way (79 `../agentic-workflow/src/*` records);
+     merged attribution = **29103/43442 = 66.99%**. The gate's step prints that
+     merged number; the own run prints 68.85%. Neither is 80%.
+  2. the crate's own run carries the schema's built `dist/` records (30,
+     5167/8667 = 59.62%); attributing them to the crate instead reaches only
+     **73.03%**, still under floor — no attribution change closes it.
+  3. closing the **12 worst modules in full** (unit-route 616,
+     staged-verification 548, docs-generate 458, ledger-provenance 356,
+     ceremony/review 350, unit-lineage 323, residual-classify 322,
+     pre-execution-snapshot 279, test-impact 276, relay/Packet 258,
+     review-receipt 239, test-obligation-tags 235) sums 4260 → **79.70%** — still
+     short. Closing the 38 worst non-ceremony modules (7730) reaches 88.54% but
+     is a full-surface campaign; the surface carries 197 `src/` files and 12227
+     uncovered lines.
+- **P10's validator therefore cannot close under this unit's frozen scope**:
+  S5 priced "each closing `test-budget` green with the diet clamps active"
+  without pricing a 4377-line test campaign, and no assertion may be added just
+  to move a number (IR3). The ratio half of AC6 was measured too: `runner
+  test-budget --trend --json` → aw **0.93** (the ladder is per-unit added lines,
+  `--base HEAD~1 --paths packages/agentic-workflow` answers `TEST BUDGET —
+  silent`), schema 1.47, pi 2.19, pi-core 0.57, pi-nan 1.73 — the ratio clamp is
+  not a whole-surface law and does not block.
+- **`packages/pi-core` (E36)**: own run 78.84% over 31 `src/` files
+  (2749/3487, 1.26s, 419/0 — the D17 history number); merged gate measurement
+  **93.84% (ideal)**. Its closure is a receipt like P8/P9; the merged number is
+  the baseline's cell. Not a blocker.
+- **Still untouched and not blocked by the crate floor:** P11 (product-audit
+  fuga-detector posture), P12 (prod-distribution — template page, TESTS.md
+  contract, product pin, normative-surfaces row, AGENTS.md line, migration note
+  + changeset), P13 (full local gate green at the unit head), P14 (release
+  settle). Those are the next useful slices whichever way the owner rules.
+- Commits: `79ce0f89b` (unit doc `## Log` E33–E36 + `## Next`, `decisions.md`
+  D19) → `2839c5a7a` (`planning-obligations.md` O7 carries the measured crate
+  number). Docs-only; no source, no test, no assertion touched.
+- Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` unchanged · `docs-generate --check` PASS (3 checked, 0 stale) ·
+  `bun scripts/red-first.ts` PASS 49 pairs / 0 findings ·
+  `test-economy-product.v2` — `bun test tests/test-economy-product.test.ts` 6/0 ·
+  `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` 24/0.
+
+## Needs owner decision (blocks P10's validator, not the remaining phases)
+
+P10's validator is `runner test-budget --check --paths
+packages/pi-core,packages/agentic-workflow` exits 0 and it cannot be satisfied
+without one of these being authorized:
+
+1. **Authorize a campaign leg** (new slice) that adds tests across the crate's
+   uncovered surface — 4377 covered lines is the honest unit of work; the
+   cheapest list is in E34(c) and the remainder is in the crate's 197 `src/`
+   modules. Requires amending P10's validator text (validator amendment = a
+   plan change, so it is the owner's call, not a leg's).
+2. **Keep the validator and lodge the `recorded-decision` exemption** the D6
+   carrier exists for (`packages/agentic-workflow/coverage-exemptions.json`,
+   ground `recorded-decision`, citing D19 + S10's "justified deviations carry a
+   recorded-decision exemption") — the exemption is the unit's own mechanism
+   and the validator then exits 0.
+3. **Re-scope S10's floor** for this unit.
+
+All three are recorded in D19 (decisions.md). The worker cannot pick one: each
+changes the frozen acceptance or the plan's validator.
+
+## Progress (leg 9 — P9 complete)
 
 - P9 CLOSED at 2026-12-27 by a **measured closure, not a code change**: the
   calibration pilot `packages/pi-agentic-workflow` measures **89.74% lines**
@@ -219,12 +294,17 @@ leg obeys:
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **69.33% under-floor** (the remediation; validator `runner test-budget --check
-  --paths packages/pi-core,packages/agentic-workflow` exits 0).
+  **68.85% own run / 66.99% merged, under-floor, 4377 covered lines short**
+  (leg 10, E33–E34). Its validator (`runner test-budget --check --paths
+  packages/pi-core,packages/agentic-workflow` exits 0) needs the owner's
+  route from `Needs owner decision` above: a campaign leg, the D6
+  `recorded-decision` exemption, or a re-scope.
 - P11 product-audit fuga-detector posture
 - P12 prod-distribution (template page, pin, normative-surfaces row already
   partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
 - P13 verification gate · P14 release settle (the coherence-review leg closes out)
+
+P11–P14 do not depend on P10's validator and can run in any order.
 
 ## Progress (leg 4 — P4 complete)
 
@@ -267,10 +347,22 @@ leg obeys:
 - **Merged gate receipt vs a package's own run**: the gate merges every host
   package's lcov, so values differ (schema 92.84% merged / 91.93% own — P8
   closed on the own-run number; it is above the 90% ideal either way;
-  pi-core 93.84% merged / 78.84% own; pi 89.70% merged / 89.74% own). The
-  baseline's `lines` cell is the merged value; own-run values are the D17
-  history. `COVERAGE_PACKAGES` in `scripts/local-gate.ts` holds the other
-  four — **pi-nan is not in the gate's merged list yet**.
+  pi-core 93.84% merged / 78.84% own; pi 89.70% merged / 89.74% own;
+  **agentic-workflow 66.99% merged / 68.85% own**). The baseline's `lines` cell
+  is the merged value; own-run values are the D17 history. `COVERAGE_PACKAGES`
+  in `scripts/local-gate.ts` holds the other four — **pi-nan is not in the
+  gate's merged list yet**. The schema package's suite runs first and executes
+  the crate's `src/` (79 `../agentic-workflow/src/*` records) — the crate's
+  merged row is not its own run's number.
+- **The crate's own-run attribution (leg 10, E33–E34):** 27027/39254 = 68.85%
+  over 197 `src/` records; 12227 uncovered lines; 4377 covered lines short of
+  the 80% floor. The gate step's merged row is 29103/43442 = 66.99%. Both are
+  recorded; the floor is unmet either way and D19 holds the three routes.
+- **The `rate = measured / budget` reading of AC6's "≤20% ratio":** the ratio
+  clamp is the per-unit added-line ladder (`--base`), not a whole-surface law;
+  `runner test-budget --trend --json` shows the crate at 0.93 (a whole-surface
+  history number, not a per-unit finding — `--base HEAD~1` answers `silent`).
+  Only the coverage floor is a live blocker.
 - `Deepseek` legs tend to narration loops at their closure boundary (leg 1,
   reconciled): the Leg discipline section above is binding — work → verify →
   log → dispatch once; the dispatch note is informational (dispatch, no model

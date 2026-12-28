@@ -449,3 +449,47 @@ Environment notes for every leg:
   packages/pi-core,packages/agentic-workflow` exits 0. Then P11 (fuga-detector
   posture), P12 (prod-distribution), P13 (full gate), P14 (release settle).
 
+## Leg 10 (P10 opened — the crate floor proven a campaign, owner decision needed)
+
+- What: the crate surface re-measured at head `d8ac463c7` through the D18 fold —
+  `bun test --coverage --coverage-reporter=lcov --coverage-dir <scratch>
+  --parallel=4 --timeout=60000 test/*.test.ts` in `packages/agentic-workflow` ·
+  **4046 pass / 0 fail across 213 files** (307.84s) → `runner test-budget
+  --check --coverage <lcov> --cwd packages/agentic-workflow --paths
+  packages/agentic-workflow` · exit 1 · `packages/agentic-workflow lines 68.85%
+  floor 80% state under-floor` · `GATE REJECTION — coverage-under-floor`.
+  Attribution over its 197 own `src/` records: 27027/39254 = **68.85%**.
+- The arithmetic that decides the route (E34, D19): the gate's merged number is
+  66.99% (the schema package's suite executes 79 crate `src/` records on the
+  way); the crate's own run carries the schema's 30 `dist/` records at 59.62%
+  and attributing them to the crate would reach only 73.03%; closing the 12
+  worst modules in full (4260 lines) reaches 79.70% — still short. **The floor
+  is 4377 covered lines away**, across a surface carrying 12227 uncovered lines
+  in 197 files. No single-slice closure reaches it; that is the finding.
+- A blocked P10 validator is the owner's call, not the leg's: the recorded
+  routes (D19) are a campaign leg, the D6 `recorded-decision` exemption
+  (`packages/agentic-workflow/coverage-exemptions.json`), or a re-scope of
+  S10's floor. `State` stays Active — the packet is not blocked on *triage*; the
+  remaining phases P11–P14 are independent of P10's validator and can run in
+  any order.
+- Also measured: the ratio half of AC6 (`runner test-budget --trend --json` →
+  aw 0.93, schema 1.47, pi 2.19, pi-core 0.57, pi-nan 1.73 — the ladder is
+  per-unit added lines, `--base HEAD~1 --paths packages/agentic-workflow`
+  answers `TEST BUDGET — silent`, so it does not block); `packages/pi-core`
+  93.84% merged / 78.84% own (E36 — above the floor in the measurement the gate
+  composes).
+- Decisions: **D19** (decisions.md) — P10's crate half is a campaign, not a
+  slice; the three routes are recorded and the choice is the owner's.
+- Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` unchanged · `docs-generate --check` PASS (3 checked, 0 stale) ·
+  `bun scripts/red-first.ts` PASS 49 pairs / 0 findings ·
+  `bun test tests/test-economy-product.test.ts` 6/0 · `bun test
+  packages/agentic-workflow-schema/test/normative-drift.test.ts` 24/0.
+- Commits: `79ce0f89b` (unit doc `## Log` E33–E36 + `## Next`, decisions.md
+  D19) → `2839c5a7a` (planning-obligations.md O7 carries the measured number).
+  Docs-only; no source, no test, no assertion touched.
+- Next: leg 11 — the baton carries one pending owner decision (P10's validator)
+  and P11–P14 still open. The next leg should either take P11 (product-audit
+  fuga-detector posture — independent, small) or, if the owner has answered,
+  execute the chosen P10 route.
+
