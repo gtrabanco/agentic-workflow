@@ -930,3 +930,69 @@ Environment notes for every leg:
   **coherence-review leg** (push, PR `Closes #1040`, `/review-change` receipt,
   `runner relay check` PASS before `State: Complete`). No campaign batch is
   needed for the floor.
+
+## Leg 21 — P13 closed: full local gate green at the unit head; merged 80.78%
+
+- Ran the P13 validator `bun scripts/local-gate.ts --jobs 4 --push-base HEAD
+  --no-bail` at the unit head. It failed at four branch-induced reds and one
+  unmeasured floor gap:
+  - **`test-economy-diet` read the crate 79.83% under-floor in the merged
+    measurement** — the canonical gate number (`mergeCoverageRuns` over the four
+    host packages' lcov; E34(a)/E36). Reproduced: 33074/41436 = 79.82%, 74 covered
+    lines short. Cause: the other packages' runs (schema's parity import etc.)
+    emit crate-source lines the crate's own run never emits — 4 lazy runner
+    modules (batch-scheduler/index 1409, delivery-conditions 467,
+    decision-promotion 206, batch-scheduler/vocabulary 100), 2182 extra lines,
+    1532 covered. New crate in-process suite
+    `packages/agentic-workflow/test/delivery-conditions-inprocess.test.ts`
+    (28 cases, `ccdc2503a`) drives the exported surface (extractConditions,
+    judgeCondition, evaluate, closeCheck, render, readRoadmapCorpus, readCorpus,
+    main) → **delivery-conditions 51/467 → 447/467 (95.72%), +396 lines** →
+    **merged 33470/41436 = 80.78%**, `test-budget --check --coverage <merged>
+    --cwd .` exit 0, 4 surfaces pass. Own run 80.53% (4496 pass / 0 fail / 229
+    files).
+  - **`root-suite` reds** (all branch-induced): `reading-coverage` (this unit's
+    own pre-spec unrowed → row added to `docs/fix/646-docs-skills-reconciliation/
+    second-read.md`); `skill-lint` SL-10 (this campaign's `TESTS.md` coverage-floor
+    prose cited the dev-tree path `packages/agentic-workflow-schema/src/
+    vocabularies.ts` → reworded to the schema package's published vocabularies);
+    `git-config-writes` 41 findings (the two campaign in-process suites wrote git
+    config into fixture repos → `-c` / GIT_CONFIG env layer via `envWith`).
+  - **`temp-hygiene`**: `ceremony-crud-capabilities-inprocess.test.ts` `makeRepo()`
+    mkdtempSync without cleanup → shared scratch + `test.after` rmSync.
+  - **`unit-lineage` LINEAGE BLOCKED**: the unit doc `## Triaged steps` held only
+    the placeholder → the `runner unit-route --triage 1040-test-diet-coverage-floor`
+    block pasted verbatim (fenced); `planning-obligations.md` status cells carried
+    evidence inline (`verified — E25 …`) so `obligationsVerdict` refused them
+    (`^verified$` required) → evidence moved to the evidence cell, status exactly
+    `verified`, O7/O9 closed.
+  - **`crate-suite-bun`**: the leg-20 in-process harnesses restored
+    `process.exitCode = prevCode` (undefined) — assigning undefined does not
+    clear it, so the first nonzero (`pre-execution-snapshot-inprocess` usage
+    refusal) left the suite process exiting 1 while all 44 cases passed → restore
+    `prevCode ?? 0` in the three suites that swap the exit boundary
+    (`0f2e44907`).
+- **Gate result after the repairs**: every step PASS except `pi-compat-guard`
+  (network step; registry E404 for the unpublished `@gtrabanco/pi-core@5.0.3` —
+  environment, not branch). Offline subset `--skip-network` exits 0 (20 steps,
+  466s).
+- Checks: delivery-conditions suite 28/0 · repaired suites 71/0 · git-config-writes
+  0 findings · temp-hygiene 0 findings · skill-lint + reading-coverage 40/0 ·
+  `bun run typecheck` 0 errors (468 files) · red-first PASS 49 pairs / 0 findings ·
+  test-obligation-tags 86 suites / 0 findings · unit-doc validate ok · phase-lint
+  PASS 6/6 fingerprint `430b44d1…` unchanged · docs-generate --check PASS ·
+  `unit-lineage` LINEAGE OK · `test-economy-diet` PASS (80.78% merged). No review
+  surface touched.
+- Decisions: the merged gate measurement is the floor's canonical number (E34(a),
+  E36) — P10 closed on the own-run number, but the gate's validator judges the
+  merged number; the honest closure was a real in-process suite (no exemption, no
+  floor change, no assertion weakened). Recorded in E49/P13 (SPEC) — no new D row
+  needed.
+- Commits: `ccdc2503a` (delivery-conditions suite) → `ee0b729a0` (git-config -c +
+  temp cleanup) → `e4973c4eb` (triaged block + SL-10 + pre-spec row + ledger
+  cells) → `0f2e44907` (process.exitCode restore) → `d48f01304` (E49/P13 + Next) →
+  packet baton+log. Tree clean.
+- Next: P14 (release settle — after the PR exists) and the coherence-review leg
+  (push, PR with `Closes #1040`, `/review-change` receipt at the PR head,
+  `runner relay check 1040-test-diet-coverage-floor` PASS before
+  `State: Complete`).

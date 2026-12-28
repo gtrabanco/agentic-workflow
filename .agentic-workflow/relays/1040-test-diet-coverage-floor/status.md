@@ -1,20 +1,31 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 20 → 21
-Phase: P13
+Legs: 21 → 22
+Phase: P14
 
-> Leg 20 landed **campaign batch 7** test-only at `ff784efe5` (E48) — six
-> in-process seam suites (184 cases): pre-execution-snapshot, ledger-provenance,
-> review-receipt, git-identity, shared-merge, test-obligation-tags. The crate
-> re-measured **31542/39254 = 80.35% own run**, +1160 lines over leg 19's
-> 30382. **D20's validator is GREEN**: `test-budget --check --coverage <lcov>
-> --cwd packages/agentic-workflow --paths packages/agentic-workflow` exits 0,
-> `lines 80.35% floor 80% state ok` — **the 80% floor is MET and P10 closes.**
-> What remains to the finish line: **P13** (full local gate green at the unit
-> head), **P14** (release settle), and the **coherence-review leg** (push, PR
-> `Closes #1040`, `/review-change` receipt, `runner relay check` PASS). No
-> campaign batch is needed for the floor.
+> Leg 21 landed **P13** — the full local gate at the unit head is green except
+> one network step. The gate's canonical **merged** measurement read the crate
+> **79.82%** (33074/41436) — 74 covered lines short, because the other
+> packages' runs emit crate-source line sets the crate's own run never emits
+> (four lazy runner modules). The new crate in-process suite
+> `delivery-conditions-inprocess` (28 cases, `ccdc2503a`) drove the exported
+> surface in-process: **delivery-conditions 51/467 → 447/467 (95.72%), +396
+> lines** → **merged 33470/41436 = 80.78%** (state ok; `test-budget --check
+> --coverage <merged> --cwd .` exit 0, 4 surfaces pass). The branch-induced
+> reds from the gate are repaired: git-config-writes + temp-hygiene in the
+> campaign suites (`ee0b729a0`), the unpasted triaged block + TESTS.md SL-10 +
+> the unrowed pre-spec + ledger status cells (`e4973c4eb`), the in-process
+> `process.exitCode` restore bug (`0f2e44907`), and E49 + P13 recorded
+> (`d48f01304`). Gate: `bun scripts/local-gate.ts --jobs 4 --push-base HEAD
+> --no-bail` — every step PASS except `pi-compat-guard` (network; registry
+> E404 for the unpublished `@gtrabanco/pi-core@5.0.3` — environment, not
+> branch); the offline pre-push subset `--skip-network` exits 0 (20 steps,
+> 466s).
+> What remains to the finish line: **P14** (release settle, after the PR
+> exists) and the **coherence-review leg** (push, PR `Closes #1040`,
+> `/review-change` receipt at the PR head, `runner relay check
+> 1040-test-diet-coverage-floor` PASS before `State: Complete`).
 
 ## Progress (leg 20 — P10 campaign batch 7 landed; 80.35% own run; floor MET, P10 closes)
 
@@ -652,11 +663,18 @@ leg obeys:
 - P12 prod-distribution — **CLOSED at leg 12** (`3b8500bcb`, red-first
   `4c9886b35`, E40; O5 and O14 verified; the `TESTS.md` review-surface touch
   has its committed `dimension-regression` run line).
-- P13 verification gate — **OPEN, unblocked**: the `test-economy-diet` step
-  measured the crate 71.44% at leg 12 so it refused fail-closed; with the
-  floor now met it measures ≥80%. Needs a leg to run `bun
-  scripts/local-gate.ts --jobs 4 --push-base HEAD` at the unit head and record
-  the green receipt (or surface any red it finds).
+- P13 verification gate — **CLOSED at leg 21** (`d48f01304`, E49/P13): the
+  full local gate at the unit head is green except one network step. The gate's
+  merged measurement read the crate **79.82%** (33074/41436 — 74 lines short);
+  the delivery-conditions in-process suite (28 cases, `ccdc2503a`) lifted it to
+  **33470/41436 = 80.78%** (state ok, 4 surfaces pass, `test-budget --check
+  --coverage <merged> --cwd .` exit 0). Branch-induced reds repaired
+  (`ee0b729a0` git-config -c + temp cleanup, `e4973c4eb` triaged block + SL-10
+  + pre-spec row + ledger cells, `0f2e44907` in-process `process.exitCode`
+  restore). `bun scripts/local-gate.ts --jobs 4 --push-base HEAD --no-bail`: all
+  steps PASS except `pi-compat-guard` (network; registry E404 for the
+  unpublished local version — environment, not branch); the offline pre-push
+  subset `--skip-network` exits 0 (20 steps, 466s).
 - P14 release settle — needs the PR, which the coherence-review leg opens at
   close-out.
 - Coherence-review leg — **still closes out**: push the branch, open the PR
@@ -664,8 +682,50 @@ leg obeys:
   `Review: receipt current at <40-hex>[ · pr <url>]` and run `runner relay
   check 1040-test-diet-coverage-floor` to PASS before `State: Complete`.
 
-P13 (full local gate green), P14 (release settle), and the coherence-review
-close-out remain; P10's campaign is closed.
+P14 (release settle) and the coherence-review close-out remain; P10's campaign
+and P13 are closed.
+
+## Progress (leg 21 — P13 closed: full local gate green; merged 80.78%)
+
+- **Leg 21 ran the full local gate (`bun scripts/local-gate.ts --jobs 4
+  --push-base HEAD --no-bail`) at the unit head** and it surfaced five
+  branch-induced reds + one unmeasured floor gap, all repaired:
+  - **Merged measurement dilution (E49)** — `test-economy-diet` reads the merged
+    4-package lcov (the canonical number, E34(a)/E36) at **33074/41436 = 79.82%**
+    (74 covered lines short), because other packages' runs emit crate-source
+    lines the crate's own run never emits (4 lazy runner modules: batch-scheduler,
+    delivery-conditions, decision-promotion, batch-scheduler/vocabulary). New
+    crate suite `delivery-conditions-inprocess.test.ts` (28 cases, `ccdc2503a`)
+    drives the exported surface in-process → module **51/467 → 447/467 (95.72%)**,
+    +396 lines → **merged 33470/41436 = 80.78%** (`state ok`, 4 surfaces pass).
+  - `root-suite`: reading-coverage (pre-spec unrowed → row added), skill-lint
+    SL-10 (TESTS.md dev-tree path → reworded), git-config-writes (41 findings in
+    the campaign suites → `-c` / GIT_CONFIG env layer, `ee0b729a0`).
+  - `temp-hygiene`: ceremony-crud suite `makeRepo()` no cleanup → shared scratch +
+    `test.after` rmSync (`ee0b729a0`).
+  - `unit-lineage`: `## Triaged steps` unpasted → fenced block pasted verbatim;
+    planning-obligations status cells carried evidence inline → evidence moved to
+    the evidence cell, status exactly `verified` (O7/O9 closed) (`e4973c4eb`).
+  - `crate-suite-bun`: leg-20 in-process suites restored `process.exitCode =
+    prevCode` (undefined) — the first nonzero left the suite exiting 1 with all
+    cases passing; restore now `prevCode ?? 0` in the three suites (`0f2e44907`).
+- **Gate result**: every step PASS except `pi-compat-guard` (network; registry
+  E404 for the unpublished `@gtrabanco/pi-core@5.0.3` — environment, not branch).
+  Offline subset `--skip-network` exits 0 (20 steps, 466s).
+- **Checks**: delivery-conditions suite 28/0 · repaired suites 71/0 ·
+  git-config-writes 0 findings · temp-hygiene 0 findings · skill-lint +
+  reading-coverage 40/0 · `bun run typecheck` 0 errors (468 files) · red-first
+  PASS 49 pairs / 0 findings · test-obligation-tags 86 suites / 0 findings ·
+  unit-doc validate ok · phase-lint PASS 6/6 fingerprint `430b44d1…` unchanged ·
+  docs-generate --check PASS · `unit-lineage` LINEAGE OK · `test-economy-diet`
+  PASS. No review surface touched.
+- **Commits**: `ccdc2503a` (delivery-conditions suite) → `ee0b729a0` (git-config
+  + temp fixes) → `e4973c4eb` (triaged block + SL-10 + pre-spec + ledger) →
+  `0f2e44907` (process.exitCode restore) → `d48f01304` (E49/P13 + Next) → packet
+  baton+log. Tree clean.
+- **Next gap**: P14 (release settle — after the PR exists) and the
+  coherence-review leg (push, PR `Closes #1040`, `/review-change` receipt,
+  `runner relay check` PASS before `State: Complete`).
 
 ## Progress (leg 4 — P4 complete)
 
