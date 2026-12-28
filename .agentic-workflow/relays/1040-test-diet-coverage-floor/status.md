@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 13 → 14
-Phase: P10 campaign (started, not closed)
+Phase: P10
 
 > D19 is resolved by the owner (2026-12-28): route **(a), the campaign leg** —
 > recorded as D20 (commit `040979120`). The crate's floor closes with real
