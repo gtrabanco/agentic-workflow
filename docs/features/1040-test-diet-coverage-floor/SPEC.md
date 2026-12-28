@@ -999,6 +999,51 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E49** — 2026-12-28, leg 21 (P13) the merged gate measurement closes the
+  floor: the full gate's `test-economy-diet` step merges every host package's
+  lcov (the canonical number, E34(a)/E36) and read the crate **33074/41436 =
+  79.82% — 74 covered lines short**, because the other packages' runs emit
+  crate-source line sets the crate's own run never emits (four lazy runner
+  modules: `batch-scheduler`, `delivery-conditions`, `decision-promotion`,
+  `batch-scheduler/vocabulary` — 2182 extra lines, 1532 covered). The crate
+  had no in-process suite for `delivery-conditions` (887 lines; the root
+  suite `tests/delivery-conditions.test.ts` is outside the crate's own
+  `test/` run, so the module measured 51/467 in the merged view). New crate
+  suite `packages/agentic-workflow/test/delivery-conditions-inprocess.test.ts`
+  (28 cases, `ccdc2503a`) drives the exported surface directly —
+  `extractConditions`, `judgeCondition`, `evaluate`, `closeCheck`, `render`,
+  `readRoadmapCorpus`, `readCorpus`, `main` — taking the module to **447/467 =
+  95.72%** (+396 covered lines). Re-measured merged: **33470/41436 = 80.78%**,
+  `runner test-budget --check --coverage <merged> --cwd .` exit 0, `TEST BUDGET
+  COVERAGE — 4 surface(s)` · `packages/agentic-workflow lines 80.78% floor 80%
+  state ok`, the other three ok/ideal. Own run re-measured: 4496 pass / 0 fail
+  across 229 files (309.86s) → **80.53%** (31542 → +396 covered lines over
+  E48's 80.35%). NO exemption, no floor lowered.
+- **P13** — 2026-12-28, leg 21 (relay) — the full local gate at the unit head.
+  The first gate run surfaced four branch-induced reds and one step that was
+  not yet measured: the merged coverage dilution (E49 — closed by the
+  delivery-conditions in-process suite, `ccdc2503a`), the two campaign suites
+  writing git config into fixture repos and one creating temp dirs without
+  cleanup (`ee0b729a0` — git-config -c / GIT_CONFIG env layer + shared
+  scratch with a `test.after` rmSync), and the unit doc's unpasted
+  `## Triaged steps` block + `TESTS.md`'s SL-10 dev-tree path + the pre-spec
+  unrowed + obligation status cells carrying evidence inline (`e4973c4eb`).
+  A fifth latent red surfaced when the crate suite ran: three leg-20
+  in-process suites restored `process.exitCode = prevCode` (undefined) rather
+  than `prevCode ?? 0`, leaving `pre-execution-snapshot-inprocess` exiting 1
+  with every case passing — fixed at `0f2e44907`. Re-run gate: every step
+  PASS except `pi-compat-guard` (network step; registry E404 for the
+  unpublished `@gtrabanco/pi-core@5.0.3` — environment, not branch). The
+  offline subset `local-gate --skip-network --push-base HEAD --jobs 4` exits
+  0; the full run's offline steps all pass.
+  Checks: delivery-conditions suite 28/0 · the two repaired suites 71/0 ·
+  `git-config-writes` 0 findings · `temp-hygiene` 0 findings · root-suite
+  43/0 (corpus-delta alone) · skill-lint + reading-coverage 40/0 ·
+  `bun run typecheck` 0 errors (468 files) · `red-first` PASS 49 pairs / 0
+  findings · `test-obligation-tags` 86 suites / 0 findings · `unit-doc
+  validate` ok · `phase-lint` PASS 6/6 fingerprint `430b44d1…` unchanged ·
+  `docs-generate --check` PASS · `unit-lineage` LINEAGE OK (14 declared) ·
+  `test-economy-diet` PASS (80.78% merged). No review surface touched.
 - **E48** — 2026-12-28, leg 20 (P10, D20 campaign) batch 7 landed test-only at
   `ff784efe5` (the batch's suites: `9dd13660f` pre-execution-snapshot,
   `7e0538835` ledger-provenance, `0eb186e26` review-receipt, `12e5df13c`
@@ -1256,6 +1301,24 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   fails closed as expected (71.44%). No review surface touched (tests only).
 
 ## Next
+
+Leg 21 (2026-12-28) = **P13 done** — the full local gate at the unit head is
+green except one network step. The gate measured the crate at 79.82% in its
+merged view (the canonical number) — 74 covered lines short — because the
+other packages' runs emit crate-source lines the crate's own run has (four
+lazy modules). New crate suite `delivery-conditions-inprocess` (28 cases,
+`ccdc2503a`) closed the module 51/467 → 447/467 and lifted the merged measure
+to **80.78%**; the branch-induced reds (git-config writes and temp cleanup in
+the campaign suites, the unpasted triaged block, TESTS.md's SL-10 path, the
+unrowed pre-spec, the ledger status cells, the in-process `process.exitCode`
+restore bug) are repaired (`ee0b729a0` / `e4973c4eb` / `0f2e44907`). Full gate
+`bun scripts/local-gate.ts --jobs 4 --push-base HEAD --no-bail`: every step
+PASS except `pi-compat-guard` (network; registry E404 for the unpublished
+`@gtrabanco/pi-core@5.0.3` — environment, not branch); the offline subset
+`--skip-network` exits 0. What remains to the goal: **P14** (release settle,
+after the PR exists), and the **coherence-review leg** (push, PR with
+`Closes #1040`, `/review-change` receipt at the PR head, `runner relay check
+1040-test-diet-coverage-floor` PASS before `State: Complete`).
 
 Leg 20 (2026-12-28) = the campaign's seventh batch landed (E48) and **crossed the
 floor**: six in-process seam suites (pre-execution-snapshot, ledger-provenance,
