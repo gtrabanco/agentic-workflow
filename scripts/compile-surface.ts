@@ -15,7 +15,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -130,6 +131,41 @@ export function supportsAot(spawn: Spawn): boolean {
   const result = spawn("bun", ["build", "--help"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.error || result.status !== 0) return false;
   return /^\s*--aot\b/mu.test(String(result.stdout ?? ""));
+}
+
+/**
+ * Whether the toolchain can compile AOT for a FOREIGN target (fix 1149, D2).
+ *
+ * The question is a capability, never a version pin: the probe tries the real
+ * build (`bun build --compile --aot --target <foreign>` on a tiny entry in a
+ * scratch directory) through the injected spawn seam. A passing probe answers
+ * true — the day bun ships AOT cross-compilation the same rows flip to `aot`
+ * with no data edit. A refusing toolchain (today: "--aot can't cross-compile")
+ * or an absent one answers false, and the caller stages the `js` payload.
+ *
+ * The host target is not a cross-compile: `supportsAot` already answers that
+ * question natively, so this probe answers false without spawning.
+ */
+export function supportsAotCrossCompile({ target, spawn }: { target?: string | null; spawn: Spawn }): boolean {
+  if (target === null || target === undefined || target === HOST_TARGET) return false;
+  let scratch: string;
+  try {
+    scratch = mkdtempSync(path.join(tmpdir(), "aot-cross-probe-"));
+  } catch {
+    return false;
+  }
+  try {
+    const entry = path.join(scratch, "probe.js");
+    writeFileSync(entry, "console.log('probe');\n");
+    const result = spawn("bun", ["build", "--compile", "--aot", "--target", target, "--outfile", path.join(scratch, "probe-out"), entry], {
+      cwd: scratch,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return !result.error && result.status === 0;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 /** The crate's own manifest version — the version key the marker carries. */
