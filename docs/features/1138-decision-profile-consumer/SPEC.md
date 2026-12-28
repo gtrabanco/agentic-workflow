@@ -222,7 +222,7 @@ OPEN rows only — appended by review-change and triage-issue.
 
 ## Next
 
-P1–P3 are green and evidenced (E5–E14, O1/O2/O3/O4/O6/O7 verified; O5 n/a). **P4 — verification** is done and evidenced at E15–E18: docs currency (READMEs + `PACKAGES.md` wording, the pre-spec's reading-coverage row), the `.changeset/1138-decision-profile-consumer.md` release intent, the secret-scan repair (a benign `apiKey` local renamed), the corpus carrier compaction (D10), and the end-to-end gate attempt recorded honestly (E18: the offline subset's 18 steps green; the red is pre-existing timing flakes in files this diff does not touch on a loaded shared box). Remaining: the fresh-context coherence review leg (owner answer D9), then the final ladder (push + PR `Closes #1138` + `/review-change` receipt) before `State: Complete`.
+P1–P4 are green and evidenced (E5–E19, obligations O1/O2/O3/O4/O6/O7 `verified`, O5 `n/a`-evidenced). **The fresh-context coherence review is done (relay leg 3, receipt `external-verify.md`)**: VERIFIED — 0 blockers, 0 new advisories, 1 Known row (E18's pre-existing load/timing residual, re-observed); AC1–AC7 validators re-run green in the reviewing session, 8 independent scratch probes pass, sibling sweep clean, the spot check matches E12's claim. Remaining: the **final delivery ladder** (owner answer D9's last leg) — push the branch, open the PR with `Closes #1138` and the unit doc as verification record, post the `/review-change` receipt at the PR head, `runner relay check 1138-decision-profile-consumer` to PASS, then `State: Complete`.
 
 ## References
 
