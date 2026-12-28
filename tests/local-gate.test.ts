@@ -781,6 +781,28 @@ test("a workspace dependency with no sibling is reported, never silently dropped
   assert.equal(specs.filter((entry) => entry.startsWith("@gtrabanco/not-a-sibling")).length, 0);
 });
 
+// Unit 1109's pi-core extraction moved the host-neutral core into a workspace
+// sibling listed in `devDependencies` (and `embed`): `src/` imports it directly
+// while the copied package.json pins its version, so the guard's install asks
+// the registry for an unpublished version and the whole full gate fails on
+// E404 (issue #1040 F6). A workspace-sibling devDependency links from its
+// folder like any runtime dependency.
+test("the guard links a workspace-sibling devDependency from the folder", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/pi-agentic-workflow/package.json"), "utf8"));
+  const dirs = workspacePackageDirs(ROOT);
+  const { specs, missing } = piCompatInstalls(manifest, "1.1.0", dirs);
+  assert.deepEqual(missing, [], "a @gtrabanco devDependency with no workspace sibling is reported, never skipped");
+  assert.ok(dirs.has("@gtrabanco/pi-core"), "the manifest's own devDependency is a workspace sibling \u2014 the loop is not vacuous");
+  for (const name of Object.keys(manifest.devDependencies ?? {})) {
+    const dir = dirs.get(name);
+    if (dir) {
+      const entry = specs.find((e) => e.startsWith(`${name}@file:`));
+      assert.ok(entry, `${name} is installed from the folder, not from an unpublished registry version`);
+      assert.equal(entry, `${name}@file:${dir}`, "the spec names the workspace directory itself");
+    }
+  }
+});
+
 // Issue #260 added the first third-party runtime dependency (the pinned
 // pi-extensible-workflows substrate): it has no workspace sibling and its
 // published version is exactly what consumers install, so the guard installs
