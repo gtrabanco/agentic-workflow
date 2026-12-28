@@ -1,0 +1,313 @@
+---
+type: feature
+scope: large
+ac-hash: e3ec2f07d64ce3d62dcc015caf30b7e38fec5436976b033ed53096ba0c4e270c
+roadmap_summary: "Issue #785 (M): docs website at agwo.party — apps/site (Astro+Starlight, Starlight Rapide theme, logo palette, Pagefind search, path-based versioned docs stable/canary/archive, en/es i18n), user guides + diagrams, llms.txt per consultable version, what's-new from changesets + bell, Cloudflare deploy, site gates (site-links/site-coverage/site-freshness), CLAUSE initial docs pass (trim READMEs, supersede not fork, retire parallel surfaces)"
+---
+
+# 802 — docs-website-apps-site
+
+> One-line: land `apps/site` (Astro + Starlight at agwo.party) — landing, versioned docs (stable/canary/archive), user guides with diagrams, llms.txt, what's-new from changesets, and the CLAUSE initial docs pass that retires parallel narration from the README surfaces.
+
+<!-- The fenced block below is the document provenance stamp. Its optional line
+     after `grammars:` is the thinking-provenance placeholder: the lane replaces
+     it with the host's own stamp when the unit doc is drafted (omit any key the
+     host did not report — an absent key degrades like an unset frontmatter
+     key). The field set and its shape are owned by
+     `packages/agentic-workflow-schema/src/doc-provenance.ts` (`doc-provenance@1`);
+     cite that owner, never restate the shape here. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"z.ai/glm-5.3-flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"max"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+planning-correction-913-verify-advisories.md | trimmable
+planning-correction-873-dup-rows.md | trimmable
+planning-correction-916-verify-advisories.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+adjudications.md | kept
+```
+
+## Objective
+
+Ship the workflow's front door: a documentation website at **agwo.party** under `apps/site` (Astro + Starlight), consuming the repo's doc sources at build time, serving exactly two consultable versions (stable + canary) with a version archive, user guides with diagrams, honesty pages, generated reference pages, a changeset-driven what's-new page — and the CLAUSE initial docs pass that trims the README surfaces to their dev role in the same unit.
+
+## Acceptance criteria
+
+The issue's § Acceptance criteria, carried one per row (AC1–AC13); each is induced from the user scenario it names (S15's two audiences) and cites the spec ids it delivers and its validator.
+
+- **AC1** — The site builds and deploys at agwo.party (landing + docs) from Cloudflare; canary, stable and at least one historical version are reachable (Implements: S1, S3, S4, S16) (validator: `bun run --cwd apps/site build` exits 0; the public URL serves the canary after a push; the stable and one archived tag resolve from the selector).
+- **AC2** — AGENTS.md repository layout and `docs/architecture/ARCHITECTURE.md` name the `./apps/` namespace and its separation from `./packages/` (Implements: S8) (validator: `rg -n "apps/" AGENTS.md docs/architecture/ARCHITECTURE.md` resolves rows in both).
+- **AC3** — Documentation-map rows exist for each site surface; a reader answers "which doc owns this page" in one hop (Implements: S6, S8) (validator: the site's content config carries one owner entry per shipped page — the AGENTS.md repo map stays at its pinned 7–9 rows, `tests/guide-split.test.ts:189`).
+- **AC4** — The local gate runs the new site checks under the same gate inventory (no skip rules, no parallel gate) (Implements: S7) (validator: `bun scripts/local-gate.ts` exits 0 with the site steps registered; the gate-inventory row exists).
+- **AC5** — After the CLAUSE pass, README surfaces are development-facing only and no committed artifact duplicates the site's narration (Implements: S6) (validator: the rg-consensus sweep over README/packages/.claude-plugin surfaces resolves clean).
+- **AC6** — `llms.txt` is present as generated output whose freshness the pipeline guarantees, not hand-edited (Implements: S5) (validator: `llms.txt` present in the build output under `/docs/` and `/docs/next/`).
+- **AC7** — At least one guide page per declared user journey (five journeys), each with its diagrams present and build-checked — no broken diagram references (Implements: S2) (validator: `bun run --cwd apps/site build` exits 0 with the Mermaid diagrams compiled; `site-coverage` resolves every guide's declared diagram).
+- **AC8** — Exactly two consultable doc versions (stable + canary selector); historical tags reachable only as archive deep links, never as a consultable surface (Implements: S4, S16) (validator: the versioner's build emits exactly the stable and canary selector entries; Q2's archive mode recorded in decisions.md).
+- **AC9** — Skill/command/package reference pages are build-derived from the catalogs; a hand-edited statement of a catalog value on a reference page fails `site-coverage` (Implements: S9, S7) (validator: the reference pages' build inputs cite the catalogs; the `site-coverage` case pins the refusal).
+- **AC10** — The what's-new page and the bell are generated from the changeset corpus; the bell's last-visit state lives in `localStorage` with no server component and no PII (Implements: S9) (validator: the what's-new build input is the `.changeset/` corpus; the bell island reads localStorage only).
+- **AC11** — `pagefind` search covers the consultable set; `llms.txt` ships per consultable version (Implements: S10, S5) (validator: the pagefind index builds from the consultable pages).
+- **AC12** — PRs touching `apps/site` carry a Cloudflare preview URL; `site-links`/`site-freshness` check diagram builds (Mermaid compiles or SVG references resolve) (Implements: S11, S7) (validator: the PR workflow posts the preview URL; the site checks run the diagram build).
+- **AC13** — Once the site ships, a gate check refuses new narrative install/walkthrough prose outside `apps/site/` — the CLAUSE pass made permanent (Implements: S14) (validator: the containment check is a site-doctor case; a synthetic narrative install prose outside apps/site fails it).
+
+CLAUSE validation rides AC5 + AC3: after the review pass, no committed surface outside `apps/site/` names the narrative the site owns, and every shipped surface (skill, package, command) has an owner page in the site's documentation map. Migration notes (S12) and the tier-cost render (S13) serve AC1's consultable set and are validated by their build inputs citing `docs/workflow/MIGRATION.md` and the tier-cost rendered-facts row.
+
+## Specs
+
+Requirements, each numbered `S#` and quoting the requester's own words verbatim
+between the quote markers. Cut one requirement per distinct ask, in the order the
+request states them. **A later correction is appended under its own id**
+(`S1a`, `S2a`, …) and never rewrites the id it corrects — that is what makes the
+change diffable: a correction moves one line, everything else stays put.
+
+**S1 — `apps/site` (Astro + Starlight) consuming repo doc sources at build time.**
+> - `apps/site` (Astro + Starlight) consuming the repo's doc sources at build time.
+> - Landing + docs section meeting the decisions above; custom palette; MD/MDX only.
+
+**S2 — user guides + diagrams.**
+> The site ships **user guides**, not only reference docs:
+>
+> - **Guide pages** (MD/MDX, Starsidebar group): step-by-step walkthroughs for the real user journeys — install and first run, first feature/fix through a host agent, reading receipts and gates, cutting a release, recovering a stuck lane. One guide per journey, each naming the machine surfaces it narrates.
+> - **Diagrams as first-class content**: architecture overview (repo → runner → host agent), the lane flow end-to-end, the gate/receipt lifecycle, the release train. Diagram sources live beside the site pages (Mermaid or committed SVG sources — no external editor artifacts), consumed at build time like every other input, and guides reference them; a guide page declaring diagrams it does not ship is a `site-coverage` gap.
+
+**S3 — Cloudflare deployment pipeline.**
+> - Cloudflare deployment pipeline (per-push canary; per-tag stable and version archive).
+
+**S4 — one versioned-docs mechanism from a single source set.**
+> - One versioned-docs mechanism covering canary/stable/history from a single source set.
+
+**S5 — llms.txt generated per consultable version.**
+> - `llms.txt` generated as an output of the same pipeline, never hand-maintained — emitted **per consultable version** (stable and canary), so an agent serving a pinned user reads that version's doc set.
+
+**S6 — CLAUSE: the initial documentation pass, same unit.**
+> 1. **Define the initial doc set:** the pages the site publishes, each naming its source owner (an existing doc, a README section, a skill surface) — no orphan page, no orphan prose.
+> 2. **Trim the READMEs to their dev role:** every README surface (root, packages, `.claude-plugin`) keeps identity, install, dev quickstart and the pointer to the site.
+> 3. **Supersede, don't fork:** where prose already restates a machine value, the site consumes it via the existing `rendered-facts` / vocabulary-residency machinery.
+> 4. **Retire the parallel surfaces:** after the pass, no committed doc artifact narrates an install path, feature walkthrough or claim that the site also narrates.
+>
+> **Validation:** after the review pass, no committed surface outside `apps/site/` names the narrative the site owns, and every shipped surface has an owner page in the site's documentation map.
+
+**S7 — new gate checks (site-links, site-coverage, site-freshness), red-first, wired into the local gate.**
+> - New gate checks (working family names: `site-links`, `site-coverage`, `site-freshness`) as scripts beside their suites, red-first, wired into the local gate.
+
+**S8 — documentation-map rows; AGENTS.md layout + ARCHITECTURE.md name `./apps/`.**
+> - Documentation-map rows for the new surface; AGENTS.md layout and ARCHITECTURE.md capture the `./apps/` namespace.
+
+**S9 — generated reference pages + what's-new page + last-visit bell.**
+> - **Generated reference pages:** skill/command/package reference pages are emitted deterministically at build from the existing catalogs (`plugin.json`, argument-hints, package manifests); a reference page never hand-restates a catalog value.
+> - **"What's new" page generated from the changesets:** the train's changelog rows rendered per version at build, zero hand-maintenance — the changeset corpus is the only source.
+> - **"What's new" bell + last-visit delta:** vanilla island, `localStorage` only; no accounts, no tracking, no PII.
+
+**S10 — static search (Pagefind) over the consultable set.**
+> - **Static search:** `pagefind` (index at build, no server), covering the consultable doc set.
+
+**S11 — PR preview deploys (Cloudflare preview URLs).**
+> - **Preview deploys per PR** (Cloudflare preview URLs): a unit touching the site is reviewed on the rendered page, not the MDX diff.
+
+**S12 — migration notes rendered per version.**
+> - **Migration notes rendered per version** (`docs/workflow/MIGRATION.md` is the owner): a user pinned to an older line reads the path forward on the site, not in git history.
+
+**S13 — tier-cost table rendered on the honesty pages (rendered-facts row, never a copy).**
+> - **Tier-cost table rendered on the honesty pages** (consumed from the existing `tier-cost` normative surface at build — a rendered-facts row, never a copy).
+
+**S14 — permanent narrative-prose containment after the site ships.**
+> - Once the site ships, a gate check refuses new narrative install/walkthrough prose outside `apps/site/` (the CLAUSE pass is made permanent, not one-shot).
+
+**S15 — honesty + credits pages.**
+> A documentation website for agentic-workflow, shipped at **agwo.party**. It packages the method for its two audiences — technical users installing `@gtrabanco/pi-agentic-workflow` into Pi, and non-technical users coming from Claude/ChatGPT who have an agent host available — states honestly who should NOT use this workflow and which alternatives fit instead, and gives credit to prior art.
+
+**S16 — exactly two consultable versions; historical tags as archive deep links only.**
+> the *consultable* docs ship exactly two reader-facing versions — **stable** (latest published release tag) and **canary** (from `main`) — via a version selector. Builds from historical release tags remain supported as a **version archive** (leftover deep links and audits resolve), but no historical version is presented as a consultable docs surface.
+
+**S17 — the recorded decision registry.**
+> Decision: theme → **Starlight Rapide** … Zero runtime dependencies … CSS-variable based … vanilla CSS via `customCss` site-wide.
+> Decision: site i18n — English is the source language, Spanish the first translation. Locales `en` (default + source of truth) and `es`. A missing Spanish page falls back to the English original with a fallback notice — never a broken route. Bilingualism is a **site-rendering concern only**.
+> Widgets — owner confirmed: **Pagefind** search · **path-based versioned grammar** (`/docs/` stable, `/docs/next/` canary, `/docs/<tag>/` pinned, `latest` alias) · **docs-first landing** with hero + install-wizard island · **Cloudflare Web Analytics only** · **`editUrl` on** (GitHub `main`) · **logo/favicon reuse** of `docs/assets/logo.svg`.
+
+## Impact
+
+- **Consumers of this unit:** every later unit touching a narrated surface (docs currency extends to the site); release cuts (per-tag stable + archive builds); roadmap readers (row 802's links land here).
+- **Consumed by this unit:** `docs/` and README content (build inputs), `docs/workflow/MIGRATION.md` (S12's owner), `docs/workflow/TIER_COST.md` + the tier-cost rendered-facts row (S13), `.changeset/` corpus (S9), the catalogs `.claude-plugin/plugin.json`, skill argument-hints, package manifests (S9's reference pages), `docs/assets/logo.svg` (S17).
+- **Stops being true when this lands:** README surfaces narrate install/walkthrough prose the site now serves (retired by CLAUSE §6.2); committed artifacts narrate what only the site narrates (retired by CLAUSE §6.4); the repo has no web surface (the `./apps/` namespace is new).
+- **Ask before touching live on the other side:** none — no adjacent lane occupies these surfaces (batch scheduler clean at triage).
+
+## Surfaces
+
+- apps/site
+- scripts
+- .github
+- docs/workflow
+- packages
+- AGENTS.md
+- docs/architecture
+- .claude-plugin
+
+## Integration surfaces
+
+One row per surface, endpoint or data consumer this unit must deliver. Cut at plan time; every row is resolved at review to a delivery or an explicit `n/a` — **enforcement — human review** at the review pass.
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `apps/site` | new Astro+Starlight workspace consuming repo doc sources at build | pending |
+| `docs/ROADMAP.md` § Features | row 802 `docs-site` settled to done with PR link at close | pending |
+| `scripts/` + local gate | the site gates registered (`scripts/site-doctor.mjs` + sibling suite, wired into `scripts/local-gate.ts`; the normative-surfaces row) | pending |
+| AGENTS.md + `docs/architecture/ARCHITECTURE.md` | `./apps/` namespace separated from `./packages/` (the repo-map row stays inside its 7–9 bound; the site map rows live in the site's content config) | pending |
+| `.github/workflows` | per-push canary deploy → agwo.party; per-tag stable+archive; PR preview URLs | pending |
+| `AGENTS.md` + `docs/architecture/ARCHITECTURE.md` | `./apps/` namespace separated from `./packages/` | pending |
+| `docs/generated/**` | site pages reference the projection; never re-derive its values | pending |
+| agwo.party (Cloudflare Workers static assets) | public URL serving canary per push; stable per tag | pending |
+| README surfaces (root, packages, `.claude-plugin`) | trimmed to identity/install/dev-quickstart/site-pointer (CLAUSE) | pending |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| a11y | apps/site user-facing pages | semantic headings, alt text on diagrams, keyboard-reachable nav — reviewed in the review pass |
+| i18n-and-copy | apps/site rendering | en default + es with fallback notice (S17); committed non-site artifacts stay English-only (IR9) |
+| security-by-default | build inputs + deploy config | no secrets in the tree; deploy token via CI secret binding, never committed (IR13) |
+| observability | deploy pipeline | Workers build status visible as a repo check; the public URL verifies each push's canary |
+| error states | apps/site 404 + fallback notice | missing es page falls back to en with notice, never a broken route |
+
+## Retirements
+
+Strictly additive to new surfaces; the retiring surface is the CLAUSE pass (S6) trimming narration the site now serves. The CLAUSE validation sweep at review is the retirement's receipt: an `rg` consensus showing no committed surface outside `apps/site/` naming the narrative the site owns. Every shipped surface (skill, package, command) has an owner page in the site's documentation map.
+
+## Non-goals
+
+- Rewriting skills, `AGENTS.md` or `docs/workflow/` for human audiences — they stay machine-dense.
+- Any UI framework, styling system or bespoke component set beyond Starlight's theme and one palette.
+- Translating committed artifacts (IR9); localized rendering beyond the site's en+es is a later site-layer decision.
+- Historical versions presented as consultable surfaces (S16's archive-only boundary).
+
+## Risk tier
+
+The unit's ceremony is proportional to risk, and the tier is **computed, never chosen**: `runner ceremony tier classify` reads the change's paths and contents and emits `passive | standard | high` (owner: `skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`). Copy the verdict below verbatim; a tier written from memory is not a tier.
+
+- **Tier** — `standard` · **Task Size** — `{understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`
+- **Named high-risk item** — `none — not a high-tier unit`
+
+## Future
+
+none
+
+## Future cost
+
+| Rule | Binds |
+|---|---|
+| documentation currency extends to the site: the page a change touches joins the same PR | every later unit touching a narrated surface |
+| site pages consume machine values via rendered-facts/vocabulary-residency rows; a reference page never hand-restates a catalog value | every later site page and build input |
+| the permanent prose-containment check keeps narrative install/walkthrough prose inside `apps/site/` | every later surface that spells an install path or walkthrough |
+| versioned-docs publish from the repo's own refs (per-push canary, per-tag stable) | every future release cut |
+
+## Applicable tests
+
+`scripts/site-doctor.mjs.test.mjs` (new, red-first, obligation-tagged), the new gate checks' suites, `runner docs-generate --check` (projection drift), the rendered-facts drift gate (new site rows), `runner test-impact --base origin/main` derived per phase — recorded per phase; `n/a — no tests step for this unit` does **not** apply.
+
+## Known pre-existing issues
+
+- none observed at triage; the roadmap row's summary cell predates the 2026-12-16 versioned-docs refinement — the unit doc's `roadmap_summary` frontmatter supersedes it for the roadmap table.
+
+## Tasks
+
+P1…P7, dependency-topological, smallest within a ready set; P6 is verification (the unit's validator); P7 is the release settle. Falling to phase-lint bullets; execution phases hand off one `/execute-phase` turn each at the triage's tier.
+
+- P1 — design+plan carriers close: the AC section + frontmatter `ac-hash:` frozen, the `## Specs` re-cut corrections appended (AC1→AC13 ↔ S1–S17 links), the task bullets re-linked, the two open questions (Q1 route, Q2 archive mode) asked and closed by the owner, both planning ledgers cut (validator: `runner unit-doc 802-docs-website-apps-site validate` exits 0 with the ledger homes resolving)
+  (Implements: S1, S4, S6, S8, S11, S16, S17)
+  - Relevant files: docs/features/802-docs-website-apps-site
+- P2 — scaffold `apps/site`: Astro+Starlight, starlight-theme-rapide + palette `custom.css`, logo/favicon reuse, en+es i18n with fallback notice, landing (docs-first hero + install-wizard vanilla island), five journey guide pages + four diagrams (Mermaid sources beside the pages), honesty fit + prior-art credits pages (validator: `bun run --cwd apps/site build` exits 0 and the preview renders landing + guides)
+  (Implements: S1, S2, S15, S17)
+  - Relevant files: apps/site
+- P3 — versioned docs + generated outputs: versioned-docs mechanism per Q2's decided archive mode (stable/canary/archive, selector), llms.txt pipeline per consultable version, migration notes rendered per version (validator: `bun run --cwd apps/site build` exits 0 with `/docs/`, `/docs/next/` and the archive routes present and `llms.txt` emitted per version)
+  (Implements: S4, S5, S12, S16)
+  - Relevant files: apps/site
+- P4 — derived pages + search: reference pages from the catalogs, what's-new page from the changeset corpus, bell island (localStorage delta), Pagefind index, tier-cost table consumed from the tier-cost rendered-facts row (validator: `bun run --cwd apps/site build` exits 0; a hand-edited catalog restatement on a reference page would fail `site-coverage` in P5's checks)
+  (Implements: S9, S10, S13)
+  - Relevant files: apps/site
+- P5 — gates + wiring + CLAUSE: `scripts/site-doctor.mjs` (site-links + site-coverage + site-freshness) red-first with its suite, wired into `scripts/local-gate.ts` + normative-surfaces site row; AGENTS.md layout + ARCHITECTURE.md `./apps/`; docs-map rows; `.github` workflows (per-push canary, per-tag stable+archive, PR previews); CLAUSE README trims + permanent containment check (validator: `node --test scripts/site-doctor.mjs.test.mjs` exits 0, red commit first; `bun scripts/local-gate.ts` exits 0)
+  (Implements: S6, S7, S8, S14)
+  - Relevant files: scripts/site-doctor.mjs, scripts/site-doctor.mjs.test.mjs, scripts/local-gate.ts, .github, AGENTS.md, docs/architecture, README.md, packages, .claude-plugin
+- P6 — verification: full local gate green, preview deploy live, every AC observed (validator: `bun scripts/local-gate.ts` exits 0; agwo.party preview URL loads; `rg`-consensus CLAUSE sweep exits clean)
+  (Implements: S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, S12, S13, S14, S15, S16, S17)
+  - Relevant files: apps/site, scripts/site-doctor.mjs, docs/features/802-docs-website-apps-site
+- P7 — release settle: roadmap row 802 settled via the crate's writer (`runner roadmap rowUpsert`, status `done · [#N](<pr-url>)`, every other cell preserved), session journal, changesets for touched packages, PR open with the deploy preview linked (validator: `runner roadmap-settle` exits 0 at close; the PR exists)
+  (Implements: S6, S8)
+  - Relevant files: docs/ROADMAP.md, docs/LOGS.md, .changeset
+
+### Planning evidence
+
+The ledger lives in the unit folder's `planning-evidence.md` (large unit) — this section names it, never both.
+
+### Obligations
+
+The ledger lives in the unit folder's `planning-obligations.md` (large unit) — this section names it, never both.
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>` here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended by `review-change` and `triage-issue` — the writers the `review-findings` truth class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`) declares; this section is that ledger's collapsed carrier, never a second ledger.
+
+```text
+findings-table@1
+column | shape | what it holds
+id | F<n> | the stable finding id a fold and a log line cite
+target | S<n> · <file>:<line> | the requirement or the location the finding names
+axis | <axis> | the review axis that found it
+severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder
+impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks
+class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold and is `report-only`, routed upstream
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first
+```
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the request verbatim; every later line carries one kind token from `log-kind@1`.
+
+- **L1** — 2026-12-28, the request, verbatim (issue #785 title):
+  ```
+  Docs website (apps/site): the web packaging milestone — landing, versioned docs and the initial docs pass
+  ```
+- **L2** — 2026-12-28, design+plan fused pass (tier `standard`, block `activity-fusion@1`): provenance search ran first (sources.md INV-001…INV-023, tree + issue + registry receipts); charter read degraded loudly (both slots absent — no alignment question owed); AC1–AC13 cut 1:1 from the issue and frozen (`ac-hash` e3ec2f07…e70c, verified stable); tasks P1–P7 topologically re-cut with the citation set closed (P6 covers S1–S17); planning ledgers cut at their M/L home; the batched ask reduced to 2 slots (Q1 relay route, Q2 archive mode) after re-ask and cheap-default rules were applied to the other candidates — Q2/Q5-style page recall and Q4/Q6-style implementation defaults are recorded as assumptions
+
+## Next
+
+The batched ask (Q1 + Q2) runs now — the owner's answers close the lane's last open questions; execution hand-off follows one phase per turn.
+
+## References
+
+- Issue [#785](https://github.com/gtrabanco/agentic-workflow/issues/785) — the tracked request; the decision registries live in its comments
+- Roadmap row 802 (`docs-site`) — this unit's index row
+- Pre-spec: [docs/pre-spec/2026-12-28-802-docs-website-apps-site.md](../../pre-spec/2026-12-28-802-docs-website-apps-site.md)
+- `docs/workflow/MIGRATION.md` — the migration-notes owner (S12)
+- `docs/workflow/TIER_COST.md` — the tier-cost normative surface (S13)
