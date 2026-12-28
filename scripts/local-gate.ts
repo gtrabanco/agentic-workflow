@@ -321,37 +321,40 @@ export function mergeCoverageRuns(runs: readonly { text: string; cwd: string }[]
  */
 function runEconomyDiet({ root }: { root: string }): number {
   const runs: { text: string; cwd: string }[] = [];
-  for (const rel of COVERAGE_PACKAGES) {
-    const dir = path.join(root, rel);
-    if (!fs.existsSync(path.join(dir, "src")) || !fs.existsSync(path.join(dir, "test"))) continue;
-    const coverageDir = path.join(dir, "coverage");
-    fs.rmSync(coverageDir, { recursive: true, force: true });
-    process.stdout.write(`test-economy-diet: measuring ${rel} (bun test --coverage --coverage-reporter=lcov --parallel=${defaultJobs()} test/)\n`);
-    const measured = spawnSync(BUN, ["test", "--coverage", "--coverage-reporter=lcov", "--parallel", String(defaultJobs()), "--timeout=30000", "test/"], {
-      cwd: dir,
-      encoding: "utf8",
-      env: stepEnv(),
-    });
-    if (measured.error || measured.status === null) {
-      process.stderr.write(`local-gate: test-economy-diet could not measure ${rel} (bun test exit ${measured.status ?? "?"})\n`);
-      return measured.status ?? 1;
+  const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-diet-"));
+  try {
+    for (const rel of COVERAGE_PACKAGES) {
+      const dir = path.join(root, rel);
+      if (!fs.existsSync(path.join(dir, "src")) || !fs.existsSync(path.join(dir, "test"))) continue;
+      // The measurement writes into a scratch directory, never into the
+      // checkout: a gate step that leaves an untracked `coverage/` behind has
+      // dirtied the tree it judged.
+      const coverageDir = path.join(scratchDir, rel.replaceAll("/", "-"));
+      process.stdout.write(`test-economy-diet: measuring ${rel} (bun test --coverage --coverage-reporter=lcov --parallel=${defaultJobs()} test/)\n`);
+      const measured = spawnSync(BUN, ["test", "--coverage", "--coverage-reporter=lcov", "--coverage-dir", coverageDir, "--parallel", String(defaultJobs()), "--timeout=30000", "test/"], {
+        cwd: dir,
+        encoding: "utf8",
+        env: stepEnv(),
+      });
+      if (measured.error || measured.status === null) {
+        process.stderr.write(`local-gate: test-economy-diet could not measure ${rel} (bun test exit ${measured.status ?? "?"})\n`);
+        return measured.status ?? 1;
+      }
+      const lcov = path.join(coverageDir, "lcov.info");
+      if (!fs.existsSync(lcov)) {
+        process.stderr.write(`local-gate: test-economy-diet measured no lcov for ${rel} — the clamp cannot judge an unmeasured surface\n`);
+        return 1;
+      }
+      runs.push({ text: fs.readFileSync(lcov, "utf8"), cwd: dir });
     }
-    const lcov = path.join(coverageDir, "lcov.info");
-    if (!fs.existsSync(lcov)) {
-      process.stderr.write(`local-gate: test-economy-diet measured no lcov for ${rel} — the clamp cannot judge an unmeasured surface\n`);
+    if (runs.length === 0) {
+      process.stderr.write("local-gate: test-economy-diet found no host surface to measure\n");
       return 1;
     }
-    runs.push({ text: fs.readFileSync(lcov, "utf8"), cwd: dir });
-  }
-  if (runs.length === 0) {
-    process.stderr.write("local-gate: test-economy-diet found no host surface to measure\n");
-    return 1;
-  }
-  const scratch = path.join(os.tmpdir(), `aw-coverage-diet-${process.pid}.lcov`);
-  fs.writeFileSync(scratch, mergeCoverageRuns(runs, { root }));
-  try {
+    const merged = path.join(scratchDir, "merged.lcov");
+    fs.writeFileSync(merged, mergeCoverageRuns(runs, { root }));
     const answer = resolveRunner({
-      args: ["test-budget", "--check", "--coverage", scratch, "--cwd", root],
+      args: ["test-budget", "--check", "--coverage", merged, "--cwd", root],
       env: process.env,
       installed: { program: NODE, script: path.join(root, CRATE_ENTRY) },
     });
@@ -366,7 +369,7 @@ function runEconomyDiet({ root }: { root: string }): number {
     }
     return 0;
   } finally {
-    fs.rmSync(scratch, { force: true });
+    fs.rmSync(scratchDir, { recursive: true, force: true });
   }
 }
 
