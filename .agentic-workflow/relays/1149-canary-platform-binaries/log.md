@@ -104,3 +104,30 @@
   verified.
 - Handoff: dispatch leg 3. Remaining: P7 green (the corpus-delta carrier compaction or a
   re-measured bound, its own unit), then the coherence-review leg and the delivery ladder.
+
+## Leg 3 — execution + P7 close (2026-12-28, relay leg 3)
+
+- Chose slice: close P7. The only gate red was the pre-existing corpus-delta carrier cost —
+  leg 2 recorded 26 deltas > the README's 24 threshold and a 2299-commit sweep at 4–5 m. Leg 3
+  re-measured it: the shipped check PASSed at 5 m 52 s at load ~14, the suite's real-tree case
+  killed at its 180 s bound solo (exit 143/137) — the trigger is live on this branch, not a
+  warm-cache accident.
+- Compaction (the carrier's own sanctioned clause, D7): `--refreeze --root .` at HEAD `1e153dc`
+  (all 26 absorbed delta commits verified ancestors of HEAD — the base sits at-or-after every
+  event it absorbs), scanner-measured counts findings 1161 · reviewMarks 266, the 26 delta
+  files absorbed and deleted; commit `29918002e`. Check PASS in 1.8 s (`swept: 2 commit(s)
+  1e153dc..2991800`); `tests/corpus-delta-check.test.ts` 43/43 in 35 s (was killed at bound);
+  `findings-corpus.test.ts` 18/18. No test or script changed, so no red-first commit is owed.
+- Gate: `bun scripts/local-gate.ts --skip-network --jobs 2 --no-bail` → **PASS, 17 step(s) in
+  920 s** — root-suite and crate-suite-bun both green; the wall-budget note names the slowest
+  suites only. P7 closed.
+- Record: unit-doc `## Log` E13 + `## Next` refreshed; decisions D7; ledger OB-10 stays
+  planned (the review/close ladder is still owed). Commits `29918002e`, `e805355e6`.
+- Note for the successor: `main` is 44 commits ahead of this branch's merge-base
+  (`2afaca33b`) and has not been integrated. A sibling branch `feat/1138-decision-profile-seam`
+  compacted its own carrier copy at `907ce843e`, unmerged and not reachable from this branch's
+  history — this branch carries its own base at `1e153dc`. A main merge re-measures from that
+  base and may re-freeze if the threshold re-fires.
+- Handoff: dispatch leg 4 — the fresh-context coherence review of the whole relay result, then
+  the delivery ladder (push, PR with `Closes #1149`, `/review-change` receipt, `runner relay
+  check` PASS, `State: Complete`).
