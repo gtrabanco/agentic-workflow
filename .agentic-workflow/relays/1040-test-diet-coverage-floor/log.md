@@ -996,3 +996,47 @@ Environment notes for every leg:
   (push, PR with `Closes #1040`, `/review-change` receipt at the PR head,
   `runner relay check 1040-test-diet-coverage-floor` PASS before
   `State: Complete`).
+
+## Leg 22 (stop — owner decision needed at the close-out boundary)
+
+- What: read the packet, re-verified the close-out state at the unit head and
+  made it durable. Checks (all read-only): `runner relay check
+  1040-test-diet-coverage-floor` · exit 0 · verdict PASS (state Active until
+  this leg's baton write, legs 21 → 22, phase P14) · `runner relay obligations
+  1040-test-diet-coverage-floor` · exit 0 · `rows: 14 · verified: 14 · open: 0`
+  · `runner roadmap-settle --root .` · exit 0 · `411 unit docs checked ·
+  verdict: PASS · violations: 0` · `runner unit-lineage --branch --root .` ·
+  `LINEAGE OK — lane-era · obligations closed (14)` · `runner docs-generate
+  --check` · PASS (3 checked, 0 stale) · `bun scripts/red-first.ts` · PASS 49
+  pairs / 0 findings · `unit-doc validate` · ok · `phase-lint` · PASS 6/6 ·
+  fingerprint `430b44d1…` unchanged · `section-hash` of the AC section
+  `9934e7be…` unchanged · `runner workflow-status` · `pr: state none`, `gates
+  review_pending: true`.
+- **The finding (E50)**: the plan is closed (P1–P13), the floor is met
+  (merged 80.78% / own run 80.53%, no exemption), 14/14 obligations verified —
+  and the only remaining work starts with a PR that does not exist. The branch
+  is 115 commits ahead of `origin/main` (69 behind the base `230338229`);
+  `gh pr list --head feat/1040-test-diet-coverage-floor --state all` → `[]`;
+  `runner relay closeout 1040-test-diet-coverage-floor` · exit 1 ·
+  `receipt: not-current` / `the close-out ladder runs when the relay is
+  Complete` — the receipt binds an open PR's head (RELAY.md § Receipt
+  boundary). So the coherence-review leg's first step (push, PR `Closes #1040`)
+  and P14 (release settle, after the PR exists) cannot begin here: the lane
+  never pushes on its own initiative and the branch is 115 ahead / 69 behind
+  `origin/main` (AGENTS.md § Working rules — the owner integrates `main`, no
+  rebase/force-push is authorized).
+- Decision: **stop visibly with `Needs help`** rather than dispatch another
+  leg. A successor would find the same state and add no evidence: nothing in
+  the plan or the AC set is implementable without the PR. The human question
+  is recorded in the baton (push + open the PR here, or handle it themselves;
+  and whether to main-sync the 115-ahead branch).
+- Record: E50 + the leg-22 `## Next` in
+  `docs/features/1040-test-diet-coverage-floor/SPEC.md`; baton moved to
+  `State: Needs help` with the concrete blocker; this entry. No source or test
+  touched; no assertion weakened/deleted/skipped (IR3).
+- Commits: unit-doc record → packet baton+log. Tree clean.
+- Next: none dispatched. After the human answers: the close-out leg (push, PR
+  `Closes #1040`, `/review-change` receipt at the PR head, record `Review:
+  receipt current at <40-hex>[ · pr <url>]`, `runner relay check` PASS →
+  `State: Complete`) then P14 (release settle via `runner roadmap rowUpsert`,
+  `runner roadmap-settle` exits 0).
