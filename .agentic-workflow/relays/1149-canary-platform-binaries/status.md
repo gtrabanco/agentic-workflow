@@ -3,7 +3,7 @@
 State: Active
 Legs: 3 → 4
 Phase: done
-Location: branch `fix/1149-canary-platform-binaries` @ e805355e6
+Location: branch `fix/1149-canary-platform-binaries` @ bcfd96b65 (P7 evidence `e805355e6`, compaction `29918002e`)
 Progress:
 - P1/P3/P4 done at leg 1 (AOT-cross probe, per-row payload mode, launcher platform-JS step).
 - P2 done — `scripts/bench-aot.ts` js arm (`Mode` gains `js`, `modeArgvs().js` = node over
