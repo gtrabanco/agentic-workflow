@@ -865,8 +865,42 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   green on the own-run number, and the merged number is the baseline's cell
   (93.84%, state ideal). Both numbers are recorded; the surface is above the
   floor in the measurement the gate actually composes.
+- **P11** — 2026-12-27, leg 11 (relay) — the product-audit fuga-detector posture
+  (S6/S11, D11) lands in `skills/product-audit/references/AUDIT_DIMENSIONS.md`
+  § Test-surplus sweep: one posture paragraph below the frozen `test-surplus@1`
+  block. Detecting a rule-violation pattern — the four named patterns (ungrounded
+  exemption, ratio creep, coverage drop, trivial-constructor class) — proposes
+  the revision at audit time through the audit's own `finding-route@1` hand-off,
+  carrying the sweep's evidence standards by reference; the audit stays emission
+  only (never edits, never delegates a delete), and the `test-surplus@1` block
+  text is untouched (S11). Red-first `0e1c17697` (14 pass / 3 fail over the new
+  P11 cases) → implementation `924f4eb65`. O10 `verified`; O9 stays `partial`
+  (no assertion weakened, deleted or skipped by this leg).
+- **E38** — 2026-12-27, leg 11 (P11) the posture's pinned checks: the P11 cases
+  appended to `packages/agentic-workflow/test/product-audit-surplus.test.ts`
+  (four new cases, no existing case touched) run red at `0e1c17697`
+  (`bun test packages/agentic-workflow/test/product-audit-surplus.test.ts` ·
+  14 pass / 3 fail — the posture paragraph, its four patterns and its
+  audit-time-proposal route all missing) and green at `924f4eb65` · **17 pass /
+  0 fail**. Regression suites: `dimension-regression.test.ts` 30/0 (the frozen
+  dimension set still matches — the posture adds no dimension row),
+  `restatement-sweep.test.ts` 10/0. `runner dimension-regression --root . --base
+  0e1c17697` (the range that touched the review surface) · exit 0 · `head | 22
+  dimensions · changed review surfaces 1` · `evidence |
+  docs/features/1040-test-diet-coverage-floor/SPEC.md` · `verdict | clean` —
+  the gate re-verified the evolution regression with this committed run line,
+  as the previous range touched the surface with none.
 
 ## Next
+
+Leg 11 = P11 done (the fuga-detector posture landed at `924f4eb65`, red-first
+`0e1c17697`, E38; the `dimension-regression` run line is committed above).
+Remaining: P10's validator still awaits the owner's route (D19's three
+options), and P12 (prod-distribution: template TEST_ECONOMY.md diet slots +
+`coverage-diet@1` section, TESTS.md contract row, `tests/test-economy-product.test.ts`
+pin extension proven in scratch, `normative-surfaces@1` rows, AGENTS.md
+working-rule line, README contract rows, migration note + changeset), P13
+(full local gate green), P14 (release settle) are independent of it.
 
 Leg 10 = P10 opened and the blocker surfaced: the crate surface measures
 68.85% own run (merged 66.99%) on the D18 fold — 3625 lines short of its own
