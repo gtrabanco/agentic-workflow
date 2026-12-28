@@ -250,6 +250,13 @@ test("stagePlatformJs refuses a row whose mode is not js — the wrong staging r
 
 /* ----------------------------------------------------------- the sidecar */
 
+test("resolveRowMode: a non-native row takes the probe's answer — pass flips aot, fail stages js (AC4)", async () => {
+  const { resolveRowMode } = await contract();
+  assert.equal(resolveRowMode("bun-linux-x64").mode, "aot", "a native row is aot without probing");
+  assert.equal(resolveRowMode("bun-windows-x64", { probe: () => false }).mode, "js", "a failing probe stages js");
+  assert.equal(resolveRowMode("bun-windows-x64", { probe: () => true }).mode, "aot", "a passing probe flips the row to aot");
+});
+
 test("sidecarName: the SHA-256 sidecar sits beside its asset under the same stem", async () => {
   const { sidecarName } = await contract();
   assert.equal(sidecarName("agentic-workflow-linux-x64"), "agentic-workflow-linux-x64.sha256");
