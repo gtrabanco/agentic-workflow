@@ -100,7 +100,7 @@ export function listDecisionTemplateIds(root: string): string[] {
 }
 
 export type ProviderResolution =
-  | { configured: true; provider: DecisionProviderEntry; authEnvVar: string; source: "config" | "env-fallback" }
+  | { configured: true; provider: DecisionProviderEntry; authEnvVar: string }
   | { configured: false; reason: string };
 
 /**
@@ -142,7 +142,7 @@ export function resolveDecisionProvider(
         const detail = verdict.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
         return { configured: false, reason: `invalid provider entry: ${detail}` };
       }
-      return { configured: true, provider: verdict.entry, authEnvVar: verdict.entry.auth_env_var, source: "config" };
+      return { configured: true, provider: verdict.entry, authEnvVar: verdict.entry.auth_env_var };
     }
   }
 
@@ -160,7 +160,7 @@ export function resolveDecisionProvider(
     const detail = donated.issues.map((issue) => `${issue.path}: ${issue.message}`).join("; ");
     return { configured: false, reason: `invalid provider entry: ${detail}` };
   }
-  return { configured: true, provider: donated.entry, authEnvVar: donated.entry.auth_env_var, source: "env-fallback" };
+  return { configured: true, provider: donated.entry, authEnvVar: donated.entry.auth_env_var };
 }
 
 /** The switch a consumer carries on the resolved `decisions` section (S8).
