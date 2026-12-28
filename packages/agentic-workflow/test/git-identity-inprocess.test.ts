@@ -82,6 +82,21 @@ function writeProfile(root: string, section: unknown, fileName = "agentic-workfl
 
 const envOf = (home: string): NodeJS.ProcessEnv => ({ ...process.env, HOME: home, PI_CODING_AGENT_DIR: path.join(home, ".pi", "agent"), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" });
 
+/** The same env with git config pairs supplied through git's own env layer
+ *  (`GIT_CONFIG_COUNT`/`KEY_n`/`VALUE_n`) — every git invocation the guard
+ *  spawns reads them, and no config file is written (scripts/git-config-writes.ts's
+ *  convention: identity rides the invocation, never a written config). */
+const envWith = (home: string, config: Record<string, string>): NodeJS.ProcessEnv => {
+  const env: NodeJS.ProcessEnv = { ...envOf(home) };
+  const pairs = Object.entries(config);
+  env.GIT_CONFIG_COUNT = String(pairs.length);
+  pairs.forEach(([key, value], index) => {
+    env[`GIT_CONFIG_KEY_${index}`] = key;
+    env[`GIT_CONFIG_VALUE_${index}`] = value;
+  });
+  return env;
+};
+
 // ---------------------------------------------------------------------------
 // the pure readers
 // ---------------------------------------------------------------------------
@@ -209,10 +224,8 @@ test("evaluateCommitIdentity: no profile anywhere is inert", () => {
 
 test("evaluateCommitIdentity: an enforce value outside the vocabulary is invalid-enforce", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
   writeProfile(root, { enforce: "sometimes" });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test" }) });
   assert.equal(verdict.ok, false);
   assert.equal(verdict.code, "invalid-enforce");
   assert.match(verdict.lines?.[0] ?? "", /gitIdentity\.enforce is "sometimes"/u);
@@ -226,20 +239,16 @@ test("evaluateCommitIdentity: commit scope off is inert even with a profile", ()
 
 test("evaluateCommitIdentity: a commit-enforcing profile with no approved identity refuses", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
   writeProfile(root, { enforce: "commit" });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test" }) });
   assert.equal(verdict.code, "no-approved-identity");
   assert.match(verdict.lines?.[0] ?? "", /declares no name or email/u);
 });
 
 test("evaluateCommitIdentity: an author outside the approved profile is identity-author", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
   writeProfile(root, { enforce: "commit", approved: { name: "Approved", email: "approved@example.com" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test" }) });
   assert.equal(verdict.ok, false);
   assert.ok(verdict.code === "identity-author" || verdict.code === "identity-committer", `unexpected code ${verdict.code}`);
   assert.match(verdict.lines?.join("\n") ?? "", /approved: Approved <approved@example\.com>/u);
@@ -248,75 +257,51 @@ test("evaluateCommitIdentity: an author outside the approved profile is identity
 test("evaluateCommitIdentity: the approved identity wins and the signing policy 'off' is inert unsigned", () => {
   const { root, home } = gitRepo();
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", signing: "off" } });
-  // The fixture repo's git config carries user.name/email `test`, so the resolved ident matches.
-  const env = { ...envOf(home), GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
-  // git var reads the repo config: set it through the repo's own config.
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
+  // The fixture git config carries user.name/email `test` through the env layer,
+  // so the resolved ident matches.
+  const env = envWith(home, { "user.name": "test", "user.email": "test@example.test" });
   const verdict = evaluateCommitIdentity({ root, env });
   assert.deepEqual(verdict, { ok: true });
 });
 
 test("evaluateCommitIdentity: signing off but commit.gpgsign true is signing-off-but-signed", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "true");
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", signing: "off" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "true" }) });
   assert.equal(verdict.code, "signing-off-but-signed");
 });
 
 test("evaluateCommitIdentity: signing required but unsigned is signing-required-but-unsigned", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "false");
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", signing: "required" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "false" }) });
   assert.equal(verdict.code, "signing-required-but-unsigned");
 });
 
 test("evaluateCommitIdentity: an invalid signing policy is invalid-signing", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "false");
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", signing: "sometimes" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "false" }) });
   assert.equal(verdict.code, "invalid-signing");
 });
 
 test("evaluateCommitIdentity: signing allowed and unsigned is inert", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "false");
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", signing: "allowed" } });
-  assert.deepEqual(evaluateCommitIdentity({ root, env: envOf(home) }), { ok: true });
+  assert.deepEqual(evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "false" }) }), { ok: true });
 });
 
 test("evaluateCommitIdentity: a signed commit with an unapproved format is signing-format", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "true");
-  spawnGit(root, "config", "gpg.format", "ssh");
-  spawnGit(root, "config", "user.signingKey", "/nonexistent/key");
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", format: "openpgp" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "true", "gpg.format": "ssh", "user.signingKey": "/nonexistent/key" }) });
   assert.equal(verdict.code, "signing-format");
 });
 
 test("evaluateCommitIdentity: an ssh key path that does not exist is signing-ssh-key-missing", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "true");
-  spawnGit(root, "config", "gpg.format", "ssh");
-  spawnGit(root, "config", "user.signingKey", path.join(scratch, `missing-${Date.now()}.pub`));
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "true", "gpg.format": "ssh", "user.signingKey": path.join(scratch, `missing-${Date.now()}.pub`) }) });
   assert.equal(verdict.code, "signing-ssh-key-missing");
 });
 
@@ -324,13 +309,8 @@ test("evaluateCommitIdentity: an ssh key that exists but an approved full name i
   const { root, home } = gitRepo();
   const key = path.join(scratch, `ssh-key-${Date.now()}.pub`);
   fs.writeFileSync(key, "ssh-ed25519 AAAA fixture\n");
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "true");
-  spawnGit(root, "config", "gpg.format", "ssh");
-  spawnGit(root, "config", "user.signingKey", key);
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", fullName: "Test Human" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "true", "gpg.format": "ssh", "user.signingKey": key }) });
   assert.equal(verdict.code, "signing-fullname-unverifiable");
 });
 
@@ -338,13 +318,8 @@ test("evaluateCommitIdentity: a signing key outside the approved key list is sig
   const { root, home } = gitRepo();
   const key = path.join(scratch, `ssh-key2-${Date.now()}.pub`);
   fs.writeFileSync(key, "ssh-ed25519 AAAA fixture\n");
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
-  spawnGit(root, "config", "commit.gpgsign", "true");
-  spawnGit(root, "config", "gpg.format", "ssh");
-  spawnGit(root, "config", "user.signingKey", key);
   writeProfile(root, { enforce: "commit", approved: { name: "test", email: "test@example.test", signingKey: "ZZZZ" } });
-  const verdict = evaluateCommitIdentity({ root, env: envOf(home) });
+  const verdict = evaluateCommitIdentity({ root, env: envWith(home, { "user.name": "test", "user.email": "test@example.test", "commit.gpgsign": "true", "gpg.format": "ssh", "user.signingKey": key }) });
   assert.equal(verdict.code, "signing-key-not-approved");
 });
 
@@ -398,10 +373,8 @@ test("main: no --root falls back to the git top level", () => {
 
 test("main: a refused identity prints the prefixed first line and exits 1", () => {
   const { root, home } = gitRepo();
-  spawnGit(root, "config", "user.name", "test");
-  spawnGit(root, "config", "user.email", "test@example.test");
   writeProfile(root, { enforce: "commit" });
-  const result = captureMain(["--root", root], driverEnv(home));
+  const result = captureMain(["--root", root], envWith(home, { "user.name": "test", "user.email": "test@example.test" }));
   assert.equal(result.code, 1);
   assert.match(result.stderr, /^agentic-workflow git identity: /u);
 });

@@ -94,15 +94,18 @@ const GIT_ENV = {
   GIT_CONFIG_SYSTEM: "/dev/null",
 };
 
-/** A hermetic git repo: one seed commit, no operator config. */
+/** The suite's temp root — every fixture lives under it and it is removed after the run. */
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "crud-"));
+test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+
+/** A hermetic git repo: one seed commit, no operator config. The identity and
+ *  signing policy ride `-c` per invocation, never a written config file
+ *  (scripts/git-config-writes.ts's convention). */
 function makeRepo(): string {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "crud-"));
+  const dir = fs.mkdtempSync(path.join(scratch, "repo-"));
   const git = (...args: string[]): string =>
-    execFileSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, ...GIT_ENV, GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.test", GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.test" } });
+    execFileSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, ...GIT_ENV, GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.test", GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.test" } });
   git("init", "-b", "main");
-  git("config", "commit.gpgsign", "false");
-  git("config", "user.email", "fixture@example.test");
-  git("config", "user.name", "fixture");
   fs.writeFileSync(path.join(dir, "README.md"), "# fixture\n");
   git("add", ".");
   git("commit", "-m", "chore: fixture seed");
@@ -577,7 +580,7 @@ function makeTree() {
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, text);
   }
-  const git = (...args: string[]): string => execFileSync("git", args, { cwd: dir, encoding: "utf8", env: { ...process.env, ...GIT_ENV, GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.test", GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.test" } });
+  const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=fixture", "-c", "user.email=fixture@example.test", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8", env: { ...process.env, ...GIT_ENV, GIT_AUTHOR_NAME: "fixture", GIT_AUTHOR_EMAIL: "fixture@example.test", GIT_COMMITTER_NAME: "fixture", GIT_COMMITTER_EMAIL: "fixture@example.test" } });
   git("add", ".");
   git("commit", "-m", "chore: templates");
   return dir;
