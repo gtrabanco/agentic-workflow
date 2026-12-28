@@ -213,7 +213,12 @@ REVIEW-VERDICT: PASS
 
 ## References
 
-- #1136 (this unit), #1130 precedent worktree layout.
+- Closes #1136
+- PR: https://github.com/gtrabanco/agentic-workflow/pull/1139
+- Branch: `fix/1136-model-discipline`
+- Commit: 74a29caff714a665f0df6a44056cecf5298ca1cc
+- #1130 precedent worktree layout
+- Review receipt: `review-change:pass` sha=74a29caff714a665f0df6a44056cecf5298ca1cc (verify --pr 1139 exit 0)
 
 ## Branch
 
