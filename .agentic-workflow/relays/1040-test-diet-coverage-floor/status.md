@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 10 → 11
-Phase: P10 (blocked on the owner decision below — see `Needs owner decision`)
+Phase: P11
 
 ## Progress (leg 10 — P10 opened, the crate floor proven a campaign)
 
