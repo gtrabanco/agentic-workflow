@@ -1,8 +1,43 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 10 → 11
-Phase: P11
+Legs: 11 → 12
+Phase: P12
+
+## Progress (leg 11 — P11 complete)
+
+- **P11 landed (issue #1040 S6/S11, D11):** the product-audit fuga-detector
+  posture sits in `skills/product-audit/references/AUDIT_DIMENSIONS.md`
+  § Test-surplus sweep — one paragraph below the frozen `test-surplus@1` block.
+  On detecting a rule-violation pattern (the four named: ungrounded exemption,
+  ratio creep, coverage drop, trivial-constructor class) the audit proposes the
+  revision at audit time through its own `finding-route@1` hand-off, carrying
+  the sweep's evidence standards by reference; the audit stays emission only
+  (never edits, never deletes); the `test-surplus@1` block text is untouched.
+- Red-first `0e1c17697` (four new cases in `product-audit-surplus.test.ts`,
+  observed 14 pass / 3 fail) → implementation `924f4eb65` (17/0) → E39
+  re-base `d84e8b97f` → log/evidence `0f54d1da7` → `ca1bd167f`. O10 `verified`.
+- **The posture cost bytes and forced a declared re-base (E39):** the
+  `product-audit` reference measured 11396 est / 556 lines (ceiling 11172 / 530)
+  and the audit route 17552 est / 966 lines (ceiling 18825 / 1033). Both
+  re-based by the manifest's own `ceil(measured x 1.10)` arithmetic — reference
+  `12536` / `612`, route `19308` / `1063` — with the growth source named on each
+  row in `docs/workflow/SKILL_CONTEXT_BUDGETS.json`. Note the `budgets` CLI wrote
+  a literal `ceilingRebase` source key and stripped the trailing newline (fixed
+  by hand to the `issue #1040 (…, 2026-12-27)` convention). Do not blind-call
+  `runner budgets` on this file without repairing that afterwards.
+- **`dimension-regression` evidence is committed** (the range `5799ee5..HEAD`
+  touched the review surface): `runner dimension-regression --root . --base
+  5799ee5f6` → `changed review surfaces 1` · `evidence |
+  docs/features/1040-test-diet-coverage-floor/SPEC.md` · `verdict | clean`.
+- Checks: `product-audit-surplus.test.ts` 17/0 · `dimension-regression.test.ts`
+  30/0 · `restatement-sweep.test.ts` 10/0 · `check-skill-context.test.ts` 1/0 ·
+  `runner skill-context --skill product-audit --budgets` PASS 1 skills ·
+  `runner skill-context --routes` PASS 15 routes · `unit-doc validate` ok ·
+  `phase-lint` PASS 6/6 fingerprint `430b44d1…` unchanged · `docs-generate
+  --check` PASS (3 checked, 0 stale) · `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings · `test-obligation-tags` PASS 86 suites / 0 findings.
+- No assertion weakened, deleted or skipped (IR3); no runner verb added.
 
 ## Progress (leg 10 — P10 opened, the crate floor proven a campaign)
 
@@ -290,7 +325,7 @@ leg obeys:
   test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
   min expected; the touched + pinning suites above are green).
 
-## Remaining gaps to the goal (P10–P14)
+## Remaining gaps to the goal (P10, P12–P14)
 
 - P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
   so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
@@ -298,13 +333,16 @@ leg obeys:
   (leg 10, E33–E34). Its validator (`runner test-budget --check --paths
   packages/pi-core,packages/agentic-workflow` exits 0) needs the owner's
   route from `Needs owner decision` above: a campaign leg, the D6
-  `recorded-decision` exemption, or a re-scope.
-- P11 product-audit fuga-detector posture
+  `recorded-decision` exemption, or a re-scope. **Nothing in P10's validator
+  changed at leg 11 — the owner decision is still the open question.**
+- P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
+  red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
+  its committed `dimension-regression` run line).
 - P12 prod-distribution (template page, pin, normative-surfaces row already
   partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
 - P13 verification gate · P14 release settle (the coherence-review leg closes out)
 
-P11–P14 do not depend on P10's validator and can run in any order.
+P10's validator / P12–P14 do not depend on each other and can run in any order.
 
 ## Progress (leg 4 — P4 complete)
 
@@ -329,6 +367,25 @@ P11–P14 do not depend on P10's validator and can run in any order.
 
 ## Facts every leg carries
 
+- **The product-audit reference is budgeted (leg 11, E39)**: `AUDIT_DIMENSIONS.md`
+  is in the `product-audit` skill's declared reference allowlist, so any growth
+  there re-bases TWO pairs of ceilings in `docs/workflow/SKILL_CONTEXT_BUDGETS.json`
+  — the skill's `referenceEstimateMax`/`referenceLinesMax` (use
+  `runner skill-context --skill product-audit --budgets` for the measurement) and
+  the audit route's `routeEstimateMax`/`routeLinesMax` (`runner skill-context
+  --routes`). `runner budgets <file> <json>` rebases the route cell but writes a
+  literal `"ceilingRebase"` source key and strips the file's trailing newline —
+  repair the key to the `issue #NNNN (…, date)` convention and restore the
+  newline afterwards. Reference ceilings have no emitter (hand edit + source row).
+  `bun test packages/agentic-workflow/test/check-skill-context.test.ts` is the
+  guard that fails on either overshoot.
+- **A range that touches a review surface needs a committed
+  `runner dimension-regression` run line in the unit doc's `## Log`** (the
+  `dimension-regression` local-gate step, `pushBase: true`): `skills/product-audit/`
+  is a review surface, so P11's edits require it. Run `runner dimension-regression
+  --root . --base <base>` and the verdict is `clean` only once the E/G line that
+  names the command is **committed** in `docs/features/1040-test-diet-coverage-floor/SPEC.md`
+  (the gate reads the committed tree — an uncommitted line is invisible).
 - **The dist fold (D18, leg 7)**: a built `packages/<pkg>/dist/<module>.{js,mjs,cjs}`
   record folds back onto its `src/` module (`sourceOfBuiltRecord` resolves it
   on disk against `.ts/.tsx/.mts/.js/.mjs/.cjs`); a dist record with no source

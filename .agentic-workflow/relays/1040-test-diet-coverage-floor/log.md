@@ -493,3 +493,44 @@ Environment notes for every leg:
   fuga-detector posture — independent, small) or, if the owner has answered,
   execute the chosen P10 route.
 
+## Leg 11 (P11 complete — the product-audit fuga-detector posture)
+
+- What: landed the fuga-detector posture in
+  `skills/product-audit/references/AUDIT_DIMENSIONS.md` § Test-surplus sweep —
+  one paragraph below the frozen `test-surplus@1` block. Detecting a
+  rule-violation pattern (the four named: ungrounded exemption, ratio creep,
+  coverage drop, trivial-constructor class) proposes the revision at audit time
+  through the audit's own `finding-route@1` hand-off, carrying the sweep's
+  evidence standards by reference; the audit stays emission only; the
+  `test-surplus@1` block text is untouched (S11).
+- Red-first `0e1c17697` (four new cases appended to
+  `packages/agentic-workflow/test/product-audit-surplus.test.ts`, no existing
+  case edited — observed 14 pass / 3 fail) → implementation `924f4eb65` (17/0).
+- E39: the posture pushed the `product-audit` reference (11396 est / 556 lines)
+  and the audit route (17552 / 966) past their declared ceilings (11172 / 530 ·
+  18825 / 1033). Both re-based by the manifest's `ceil(measured x 1.10)`
+  arithmetic — 12536 / 612 and 19308 / 1063 — each with the growth source named
+  on its row (`d84e8b97f`). Gotcha: `runner budgets` writes a literal
+  `"ceilingRebase"` source key and strips the trailing newline; repaired by
+  hand. `runner skill-context --skill product-audit --budgets` PASS 1 skills ·
+  `runner skill-context --routes` PASS 15 routes · `check-skill-context.test.ts`
+  1/0.
+- The range touched a review surface (`skills/product-audit/`), so E38 carries
+  the committed `runner dimension-regression --root . --base 5799ee5f6` run line:
+  `changed review surfaces 1` · `evidence | docs/features/1040-test-diet-coverage-floor/SPEC.md` ·
+  `verdict | clean`. Before the E line was committed the gate refused
+  `missing-reverification-evidence`; re-run after the commit is clean.
+- Decisions: none new (D11's wording was followed verbatim; the re-base is
+  recorded in E39, not a new D-row).
+- Checks: `product-audit-surplus.test.ts` 17/0 · `dimension-regression.test.ts`
+  30/0 · `restatement-sweep.test.ts` 10/0 · `check-skill-context.test.ts` 1/0 ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint `430b44d1…`
+  unchanged · `docs-generate --check` PASS · `red-first` PASS 49 pairs / 0
+  findings · `test-obligation-tags` PASS 86 suites / 0 findings.
+- Commits: `0e1c17697` (red-first) → `924f4eb65` (posture) → `d84e8b97f`
+  (context re-base) → `0f54d1da7` (unit-doc log/evidence, O10 verified) →
+  `ca1bd167f` (E39). No assertion weakened/deleted/skipped (IR3).
+- Next: leg 12 — P10's validator still awaits the owner's route (D19's three
+  options are on the baton); P12 (prod-distribution), P13 (full local gate),
+  P14 (release settle) are open and independent of it, and the coherence-review
+  leg still closes out the relay.
