@@ -449,8 +449,8 @@ export function workspacePackageDirs(root: string): Map<string, string> {
 
 /**
  * The npm install specs for one compat leg: the pi peers at the leg's version,
- * plus the package's own runtime dependencies, linked from their workspace
- * directories.
+ * plus the package's own runtime dependencies and devDependencies, linked from
+ * their workspace directories.
  *
  * Both halves are load-bearing. Without the peers there is no floor to test;
  * without the dependencies every mapped `@gtrabanco/agentic-workflow/…`
@@ -459,14 +459,18 @@ export function workspacePackageDirs(root: string): Map<string, string> {
  * are linked from the folder rather than installed from the registry because
  * the source under test is this checkout, whose sibling packages may not be
  * published yet: a published pin would fail for a version skew the guard is not
- * asking about. A dependency with no workspace sibling comes back in `missing`
- * for the caller to report — a dropped dependency turns back into the silent
- * TS2307 above.
+ * asking about. The devDependencies carry the same rule — the embedded
+ * `@gtrabanco/pi-core` is a workspace sibling `src/` imports directly, and
+ * its registry version is not published while the copied package.json still
+ * pins it (issue #1040 F6). A dependency with no workspace sibling comes back
+ * in `missing` for the caller to report — a dropped dependency turns back into
+ * the silent TS2307 above.
  */
 export function piCompatInstalls(manifest: Record<string, any>, leg: string, workspaceDirByName: Map<string, string>): { specs: string[]; missing: string[] } {
   const specs = [`${PI_PEER}@${leg}`, `${PI_TUI}@${leg}`];
   const missing: string[] = [];
-  for (const [name, spec] of Object.entries(manifest.dependencies ?? {})) {
+  const declared = { ...(manifest.dependencies ?? {}), ...(manifest.devDependencies ?? {}) };
+  for (const [name, spec] of Object.entries(declared)) {
     const dir = workspaceDirByName.get(name);
     if (!dir) {
       // A workspace package (the `@gtrabanco/*` family) must link from its
