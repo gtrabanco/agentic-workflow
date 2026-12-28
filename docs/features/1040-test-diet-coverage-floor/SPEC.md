@@ -776,8 +776,42 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `a3e412879`, and this leg's own `E31`/`P8` lines close the schema half of
   O7. Surviving gap: `packages/agentic-workflow` at 69.33% lines, under floor,
   still P10's.
+- **P9** — 2026-12-27, leg 9 (relay) — host remediation of
+  `packages/pi-agentic-workflow` (the calibration pilot, S5) is a **measured
+  closure, not a code change**: `bun test --coverage --coverage-reporter=lcov
+  --coverage-dir <scratch> --parallel=4 --timeout=30000 test/*.test.{mjs,ts}`
+  in the package (after `bun run bundle:skills`) · **1054 pass / 0 fail across
+  81 files** (11.07s) → `runner test-budget --check --coverage <lcov> --cwd
+  packages/pi-agentic-workflow --paths packages/pi-agentic-workflow` · exit 0 ·
+  `TEST BUDGET COVERAGE — 1 surface(s)` · `packages/pi-agentic-workflow lines
+  89.74% floor 80% state ok`. The `--json` receipt carries `exemption: null`
+  and `diet.exemptions []` — the surface sits above the 80% floor, so no
+  exemption is lodged, no test added and no assertion touched. S5's pilot clause
+  (a `recorded-decision` exemption when 80%+20% does not close there) is
+  **unspent**: the pilot closes on its own number. (One fail appears only when
+  `AGENTIC_WORKFLOW_RUNNER` is inherited from `.pi/vehicle.env` —
+  `runner-launch.test.ts` asserts the installed crate bin wins; the package's
+  own `bun run test` does not source the vehicle env, and the clean run is
+  1054 pass / 0 fail.)
+- **E32** — 2026-12-27, leg 9 (P9) the pi pilot receipt: `bun test --coverage
+  --coverage-reporter=lcov --coverage-dir <scratch> --parallel=4
+  --timeout=30000 test/*.test.{mjs,ts}` in `packages/pi-agentic-workflow` ·
+  1054 pass / 0 fail (11.07s, 81 files) → `runner test-budget --check --coverage
+  <lcov> --cwd packages/pi-agentic-workflow --paths
+  packages/pi-agentic-workflow` · exit 0 · `packages/pi-agentic-workflow lines
+  89.74% floor 80% state ok`, `diet.violated false`, `diet.exemptions []`. P9's
+  validator is green: the calibration pilot closes at 89.74% lines with no
+  exemption, no assertion touched and no test added.
 
 ## Next
+
+Leg 9 = P9 done (pi, the calibration pilot — 89.74% lines, state ok, exit 0 on
+its own receipt, no exemption; the ledger and the baseline's pi cell are brought
+current with it). Next leg: P10 (pi-core 93.84% ideal + agentic-workflow still
+measuring 69.33% under-floor through the gate step — the only surface left
+below the floor). Then P11–P14.
+
+## Next (leg 8 record)
 
 Leg 8 = P8 done (schema closes at 91.93% lines / state ideal through the D18
 `dist/` fold — no code change, no exemption; the leg also restored the `E30`

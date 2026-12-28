@@ -36,7 +36,7 @@
       "state": "ok",
       "files": "76 dist records folded onto their src/ modules (D18)",
       "measuredWall": "31.72s",
-      "tests": "1053 pass / 1 fail of 1054 across 81 files - the fail is the bundled-projection case that reads the staged skills copy (bundle:skills runs first in the package test script)"
+      "tests": "1054 pass / 0 fail across 81 files (P9, E32: the package's own clean run after `bun run bundle:skills`)"
     },
     "packages/pi-core": {
       "lines": 93.84,
