@@ -1,27 +1,36 @@
 # Baton — 1040-test-diet-coverage-floor
 
-State: Needs help
-Legs: 12 → 13
-Phase: done
+State: Active
+Legs: 13 → 14
+Phase: P10 campaign (started, not closed)
 
-> Leg 13 surfaced the stall: no slice remains that is not blocked by D19's
-> owner decision (P10's validator route). The smallest question is the owner
-> picking (a), (b) or (c); see `Needs owner decision` below.
+> D19 is resolved by the owner (2026-12-28): route **(a), the campaign leg** —
+> recorded as D20 (commit `040979120`). The crate's floor closes with real
+> tests, no exemption and no re-scope. Leg 14 composes and starts the campaign;
+> P13/P14 follow the floor's closure; the coherence-review leg closes out.
 
-## Progress (leg 13 — no slice, stall surfaced)
+## Progress (leg 13 — D19 resolved by the owner; campaign authorized)
 
-- Leg 13 checked the tree against the finish line and found **no context-sized
-  slice that is not behind the D19 owner decision**: P1–P9, P11 and P12 are
-  closed; O7/O9's only `partial` remnant is the crate's under-floor number;
-  P13 is hard-blocked (the `test-economy-diet` step refuses fail-closed on the
-  crate's 68.85%) and P14 needs the PR the coherence-review leg opens. Three
-  consecutive legs (10, 11, 12) ended citing the same blocker with no new
-  evidence — per the relay method the stall is surfaced, not re-dispatched.
-  A pre-check confirmed no new work appears at HEAD `7df2763d0`; the tree is
-  clean and the packet log agrees with the baton.
-- Leg 13 attempted nothing and changed no code, test, assertion or doc; the
-  only writes are this record (status + log) and the baton commit
-  `8c9f267e7`.
+- **The owner answered the leg-13 question: route (a), the campaign leg.**
+  Recorded as **D20** in decisions.md (commit `040979120`); P10's validator
+  text is amended by the same decision: `runner test-budget --check --paths
+  packages/agentic-workflow` exits 0 after the campaign lands its tests
+  (`packages/pi-core` already closed at 93.84% merged / 78.84% own, E36).
+  Non-goals hold (IR3/IR10): tests assert real behaviour, no number-moving
+  assertion, nothing weakened/deleted/skipped.
+- Leg 13 is docs-and-record only: D20, the unit doc's `## Next` (leg 14
+  entry), and this packet. Checks: `unit-doc validate` ok · `phase-lint` PASS
+  fingerprint `430b44d1…` unchanged · `docs-generate --check` PASS · commit
+  `040979120` (tree clean).
+- **Leg 14's gap:** compose and start the crate coverage campaign — derive the
+  uncovered-module worklist from the D18 fold attribution (per-module
+  uncovered-line counts from the E33 lcov), order by yield, land the first
+  batch as a real red-first suite observed red at base then green, and record
+  module list + covered-line delta against 4377 + re-measured own-run
+  percentage in the unit doc. Run D20's validator as evidence after the
+  batch. P13 and P14 follow the floor's closure; the coherence-review leg
+  still closes out (pushes the branch, opens the PR `Closes #1040`, posts the
+  `/review-change` receipt, `runner relay check` to PASS).
 
 ## Progress (leg 12 — P12 complete, the coverage floor ships as product)
 
@@ -152,7 +161,7 @@ Phase: done
   `test-economy-product.v2` — `bun test tests/test-economy-product.test.ts` 6/0 ·
   `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` 24/0.
 
-## Needs owner decision (blocks P10's validator, and through it P13/P14 and every AC close-out)
+## Needs owner decision (blocks P10's validator, not the remaining phases)
 
 P10's validator is `runner test-budget --check --paths
 packages/pi-core,packages/agentic-workflow` exits 0 and it cannot be satisfied

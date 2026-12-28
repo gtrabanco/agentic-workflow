@@ -606,3 +606,32 @@ Environment notes for every leg:
   decisions.md (and the validator text if (a) or (c)), the next leg closes
   P10 on the chosen route and proceeds to P13/P14 and the coherence-review
   close-out.
+
+## Leg 13b (2026-12-28 — the owner's answer arrived: route (a), the campaign leg)
+
+- The user answered relay leg 13's question: **route (a), the campaign leg**
+  — the crate's floor closes with real tests, not the `recorded-decision`
+  exemption (b) and not a re-scoped floor (c). The decision is recorded as
+  **D20** in decisions.md (commit `040979120`): the campaign is authorized as
+  a new slice behind P10, and P10's validator text is amended to name it —
+  `runner test-budget --check --paths packages/agentic-workflow` exits 0
+  **after the campaign lands its tests** (pi-core already closed, E36).
+- Non-goals carry into the campaign verbatim (IR3/IR10): tests assert real
+  behaviour on the uncovered modules; no number-moving assertion; nothing
+  weakened, deleted or skipped; red-first and obligation tags apply to every
+  new suite line as anywhere else.
+- Leg 13's own work is docs-and-record only: D20, the unit doc's `## Next`
+  (leg 14 entry), this log entry and the baton rewrite. Checks: `unit-doc
+  validate` ok · `phase-lint` PASS fingerprint `430b44d1…` unchanged ·
+  `docs-generate --check` PASS · commit `040979120` — all committed, tree
+  clean.
+- The leg also rewrote the baton's header + leg-13 section in one pass (the
+  first `edit` attempt tangled the section order; the rewrite restored the
+  committed leg-12 body verbatim below the new header). A bash redirect at
+  the packet was refused by the guard as designed (rule 4 holds) — the
+  `write` tool was the legitimate path.
+- Next: leg 14 — the campaign composition slice is on the baton: derive the
+  uncovered-module worklist from the D18 fold attribution, order by yield,
+  land the first red-first batch, record the delta against 4377, re-measure,
+  and run D20's validator as evidence. P13/P14 follow the floor's closure;
+  the coherence-review leg closes out.
