@@ -210,6 +210,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "dependency-pin-gate",
     "machine-ledger-commit",
     "dependency-advisories",
+    "site-doctor",
   ]);
 });
 
@@ -940,6 +941,7 @@ test("--push-base with an empty verdict plans the gate without the test steps", 
       "rigidity-review",
       "dimension-regression",
       "machine-ledger-commit",
+      "site-doctor",
     ], "only the offline non-test steps survive an empty impact set");
     assert.match(result.stdout, /skipping .*test step/, "the skip names what it skipped and why");
     assert.match(result.stdout, /test-impact/);

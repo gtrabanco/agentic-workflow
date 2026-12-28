@@ -612,8 +612,9 @@ test("every former remote check survives as a step of the local gate", () => {
     "dependency-pin-gate",
     "machine-ledger-commit",
     "dependency-advisories",
+    "site-doctor",
   ], "a check that disappears with the job that carried it is the defect this list prevents");
-  for (const needle of ["--frozen-lockfile", "run-root-suite.ts", "version-parity-gate.ts", "--content", "--pins", "dependency-advisory-pass"]) {
+  for (const needle of ["--frozen-lockfile", "run-root-suite.ts", "version-parity-gate.ts", "--content", "--pins", "dependency-advisory-pass", "scripts/site-doctor.mjs"]) {
     assert.ok(local.includes(needle), `${LOCAL_GATE} still runs ${needle}`);
   }
 });

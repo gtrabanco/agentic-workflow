@@ -111,8 +111,18 @@ Recorded, not re-derived — the owner's decisions live in the unit doc's
 
 The site's content config (`astro.config.mjs`) carries one owner entry per
 shipped page (the sidebar tree), and each page names the repo surface it
-renders. The checks that keep that contract — `site-links`, `site-coverage`,
-`site-freshness` — land with the site gate (P5).
+renders. The gate that keeps that contract is `scripts/site-doctor.mjs`,
+wired into the local gate as the `site-doctor` step; its four checks are the
+fixed set below.
+
+```text
+site-doctor@1
+check | what it refuses | finding names
+site-links | an internal link a built page emits that resolves to nothing in the assembled dist/, or a version tree's link that escapes its own prefix | the target URL and file:line
+site-coverage | a shipped page with no sidebar owner entry, a guide page that declares a diagram it does not ship, or a committed derived reference page (a hand-edited catalog restatement) | the page path and the class
+site-freshness | a consultable tree missing its own llms.txt, or a gitignored derived build input present in the committed tree | the missing path or the derived page
+containment | narrative install/walkthrough prose outside apps/site/ | the file:line and the pattern
+```
 
 ## Derived pages (S9, S13)
 
@@ -121,7 +131,7 @@ outputs, never committed** (gitignored): the versioner emits them from the
 repo's own catalogs before each Astro build (`src/lib/catalog.mjs`,
 `src/lib/whats-new.mjs`, `src/lib/tier-cost.mjs`), so a catalog value on a
 reference page cannot drift from its owner — a hand-edited restatement is
-caught by `site-coverage` in P5. The emitted files are:
+caught by `site-coverage`. The emitted files are:
 
 | Derived page | Input catalog |
 |---|---|
