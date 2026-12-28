@@ -207,7 +207,7 @@ OPEN rows only — appended by review-change and triage-issue.
 
 ## Next
 
-The relay-seam ask (the triage's `relay: bootstrap-needed` + `relay-seam: ask`): the owner chooses **relay legs** (packet at `.agentic-workflow/relays/1138-decision-profile-consumer`, one phase per leg + fresh-context coherence review, the final leg owns push+PR+receipt) or **inline hand-off** (`/execute-phase 1138-decision-profile-consumer P1` turns). The lane stops for the answer. Precedent: #1124's owner chose relay legs (its decisions.md D4).
+Dispatch relay leg 1 (`agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1138-decision-profile-consumer", leg: "1")`) — legs 1–4 run P1–P4, leg 5 is the fresh-context coherence review (owner answer D9).
 
 ## References
 
