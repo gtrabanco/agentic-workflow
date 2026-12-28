@@ -2,7 +2,11 @@
 
 State: Active
 Legs: 12 → 13
-Phase: P12 done · P10's validator awaiting the owner (D19) · P13/P14 open
+Phase: done
+
+> P12 closed at leg 12; P10's validator is the open blocker (D19's three options
+> await the owner) and P13/P14 follow it — the phase cursor above is `done`
+> because no `P<n>` starts: P13 needs the crate floor met, P14 needs the PR.
 
 ## Progress (leg 12 — P12 complete, the coverage floor ships as product)
 
