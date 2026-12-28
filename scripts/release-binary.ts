@@ -30,7 +30,8 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { CRATE_PACKAGE_DIR, compileBinaryPath, ensureCompileBuild } from "./compile-surface.ts";
+import { CRATE_PACKAGE_DIR, compileBinaryPath, ensureCompileBuild, supportsAotCrossCompile } from "./compile-surface.ts";
+import type { Spawn } from "./compile-surface.ts";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -115,17 +116,44 @@ export const RELEASE_MATRIX: readonly ReleaseMatrixRow[] = Object.freeze([
 ]);
 
 /**
- * The payload mode one target publishes (fix 1149, D1). Native rows compile
- * AOT; a non-native row publishes `js` unless a recorded beats-JS receipt says
- * the cross binary beat the JS build — only then is `jit` legal (S2: "solo con
- * un recibo que lo demuestre más rápido"). No receipt, no JIT.
+ * The payload mode one target publishes (fix 1149, D1–D2). Native rows compile
+ * AOT. A non-native row publishes `js` unless:
+ *   - the AOT-cross probe says the toolchain can compile AOT for a foreign
+ *     target (`probeCross`), in which case the row flips to `aot` (the owner's
+ *     S2a flip — the day bun ships AOT cross-compilation no data edit is
+ *     needed), or
+ *   - a recorded beats-JS receipt says the cross binary beat the JS build, in
+ *     which case `jit` is legal (S2: "solo con un recibo que lo demuestre más
+ *     rápido"). No receipt, no JIT.
  */
-export function payloadModeOf(target: string, { receipts = [] }: { receipts?: readonly BeatsJsReceipt[] } = {}): PayloadMode {
+export function payloadModeOf(
+  target: string,
+  { receipts = [], probeCross = false }: { receipts?: readonly BeatsJsReceipt[]; probeCross?: boolean } = {},
+): PayloadMode {
   const row = RELEASE_MATRIX.find((entry) => entry.target === target);
   if (row === undefined) throw new Error(`unknown target: ${target}`);
   if (row.aot) return "aot";
+  if (probeCross) return "aot";
   const receipt = receipts.find((entry) => entry.target === target);
   return receipt?.beatsJs === true ? "jit" : "js";
+}
+
+/**
+ * The effective payload mode of one row at staging time (fix 1149, AC4): a
+ * native row is `aot` without probing; a non-native row takes the AOT-cross
+ * probe's answer — a passing probe flips the row to `aot` (the S2a flip with no
+ * data edit), a failing one keeps `js` (barring a beats-JS receipt). The probe
+ * is injected and defaults to the measured `supportsAotCrossCompile`.
+ */
+export function resolveRowMode(
+  target: string,
+  { probe = null, receipts = [] }: { probe?: ((target: string) => boolean) | null; receipts?: readonly BeatsJsReceipt[] } = {},
+): { target: string; mode: PayloadMode } {
+  const row = RELEASE_MATRIX.find((entry) => entry.target === target);
+  if (row === undefined) throw new Error(`unknown target: ${target}`);
+  if (row.mode === "aot" || row.aot) return { target, mode: "aot" };
+  const probeCross = probe !== null ? probe(target) : false;
+  return { target, mode: payloadModeOf(target, { receipts, probeCross }) };
 }
 
 /** The eight npm optional platform packages derived from the matrix. */
@@ -231,9 +259,9 @@ export function stageAllPlatformBinaries({
   const resolvedRoot = path.resolve(root);
   const buildRoot = path.resolve(resolvedRoot, outdir);
   const staged: Array<{ target: string; packageName: string; dir: string; binary: string; mode: PayloadMode }> = [];
+  const probe = (target: string): boolean => supportsAotCrossCompile({ target, spawn: spawn as unknown as Spawn });
   for (const pkg of PLATFORM_PACKAGES) {
-    const row = RELEASE_MATRIX.find((entry) => entry.target === pkg.target);
-    const mode = row?.mode ?? "js";
+    const { mode } = resolveRowMode(pkg.target, { probe });
     if (mode === "js") {
       const stagedJs = stagePlatformJs({ target: pkg.target, cli: jsCli, root: resolvedRoot });
       staged.push({ target: stagedJs.target, packageName: stagedJs.packageName, dir: stagedJs.dir, binary: stagedJs.staged, mode });
