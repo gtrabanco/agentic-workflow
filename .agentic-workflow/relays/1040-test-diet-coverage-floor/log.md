@@ -362,3 +362,90 @@ Environment notes for every leg:
   decision it needs). Then P9 (pi, the calibration pilot), P10 (pi-core + aw —
   aw still measures 69.33% under-floor), P11–P14.
 
+
+## Leg 8 (P8 — schema closes with no code change; the E30/P7 log gap repaired)
+
+- What: P8's closure is a **measurement, not an edit**. `bun test --coverage
+  --coverage-reporter=lcov --coverage-dir <scratch> test/` in
+  `packages/agentic-workflow-schema` · 1289 pass / 0 fail across 70 files
+  (57.57s first run under load, 28.13s on the re-run) → `runner test-budget
+  --check --coverage <lcov> --cwd packages/agentic-workflow-schema --paths
+  packages/agentic-workflow-schema` · exit 0 · `TEST BUDGET COVERAGE — 1
+  surface(s)` · `packages/agentic-workflow-schema lines 91.93% floor 80% state
+  ideal`. The `--json` receipt carries `exemption: null` and
+  `diet.exemptions []` — the surface sits above the 90% ideal, so no exemption
+  is lodged and no assertion, test or source line was touched. The ratio clamp
+  on the same surface answers `TEST BUDGET — silent` for each touched file
+  (`src/index.ts`, `src/vocabularies.ts`, `test/vocabulary-parity.test.ts` —
+  inside the 10% norm ceiling; `--paths` is an exact-path numstat filter, so a
+  directory entry matches no row and answers `added production: 0` — the
+  per-file runs are the evidence).
+- **Defect repaired (the leg's real find):** leg 7 cited `E30` from
+  `planning-obligations.md` (O7/O9/O12) and from decisions.md D18, and claimed a
+  `P7` progress line — but the unit doc's `## Log` still ended at **`P6`**: no
+  `E30`, no `P7` line, in ANY commit of the branch (checked across the 12
+  commits that touch the file). The ledgers pointed at a line that did not
+  exist. Both lines are written now, reconstructed from the committed evidence
+  of `e91e58691` (red-first: 31 pass / 4 fail at base) / `411eaead0` (the
+  fold) / `efc7c7d9c` (scope names the surface) / `a3e412879` (unit doc +
+  baseline), plus this leg's own `E31`/`P8` lines. O7/O9 updated to cite
+  `E30/E31` with the schema half evidenced.
+- Decisions: none new — P8 is the validator `test-budget --check` answering
+  exit 0 on a surface the D18 fold already put above the ideal. D18's fold is
+  what makes schema measurable at all (its suite executes the built `dist/`).
+- Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` unchanged · `docs-generate --check` PASS (3 checked, 0 stale) ·
+  `prose-gate-inventory --repo .` PASS · `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings · `test-obligation-tags` 86 suites / 0 findings ·
+  `skill-context --documents` PASS 9 · `test-economy-product` 6/0 ·
+  `test-budget.test.ts` 35/0 · `normative-drift` 24/0 (3.09s with
+  `--timeout=60000`).
+- Commit: `8c7adfb2f` (docs-only: unit doc `## Log` + `## Next`,
+  `planning-obligations.md` O7/O9 — both files are `inert` under the ladder,
+  no test impact).
+- Next: leg 9 = P9 (pi, the calibration pilot — 89.70% lines, state ok, so its
+  closure is the receipt too, and S5's pilot clause allows a `recorded-decision`
+  exemption if a surface still needs one). Then P10 (pi-core 93.84% ideal +
+  agentic-workflow 69.33% **under-floor** — the one surface left below the
+  floor), P11–P14.
+
+## Leg 9 (P9 — the calibration pilot closes with no code change)
+
+- What: P9's closure is a **measurement, not an edit**. `bun run bundle:skills`
+  then `bun test --coverage --coverage-reporter=lcov --coverage-dir <scratch>
+  --parallel=4 --timeout=30000 test/*.test.{mjs,ts}` in
+  `packages/pi-agentic-workflow` · **1054 pass / 0 fail across 81 files**
+  (11.07s) → `runner test-budget --check --coverage <lcov> --cwd
+  packages/pi-agentic-workflow --paths packages/pi-agentic-workflow` · exit 0 ·
+  `TEST BUDGET COVERAGE — 1 surface(s)` · `packages/pi-agentic-workflow lines
+  89.74% floor 80% state ok`. The `--json` receipt carries `exemption: null`
+  and `diet.exemptions []` — above the 80% floor, so no exemption is lodged.
+  S5's pilot clause (a `recorded-decision` exemption when 80%+20% does not close
+  there) stays **unspent**: the pilot closes on its own number.
+- **Environment gotcha:** one case (`runner-launch.test.ts` — the installed
+  crate bin is pi's first answer) fails only when `AGENTIC_WORKFLOW_RUNNER` is
+  inherited from `.pi/vehicle.env`: the override wins by design. The package's
+  own `bun run test` does not source the vehicle env; the clean run
+  (`env -u AGENTIC_WORKFLOW_RUNNER`) is 1054 pass / 0 fail.
+- Verdict: P9 = 89.74% lines (own run), state ok — above the floor, inside the
+  90% ideal band's 80–90 ok zone. This is the **calibration pilot** S5 names:
+  its receipt justifies no exemption because none is needed.
+- Decisions: none new. The baseline's pi cell now records the clean run
+  (`1054 pass / 0 fail`, P9 E32) instead of the leg-7 run's 1 fail (which was the
+  bundled-projection case reading the staged skills copy before `bundle:skills`).
+- Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` unchanged · `docs-generate --check` PASS (3 checked, 0 stale) ·
+  `prose-gate-inventory --repo .` PASS · `bun scripts/red-first.ts` PASS 49
+  pairs / 0 findings · `test-obligation-tags` 86 suites / 0 findings ·
+  `skill-context --documents` PASS 9 · `normative-drift` 24/0 (2.06s with
+  `--timeout=60000`).
+- Commit: `071187901` (docs-only: unit doc `## Log` E32/P9 + `## Next`,
+  `planning-obligations.md` O7/O9, `scripts/coverage-baseline.json`'s pi cell —
+  no source, no test, no assertion touched).
+- Next: leg 10 = P10. `packages/pi-core` measures 93.84% (ideal) and
+  `packages/agentic-workflow` **69.33% under-floor** — the one host surface
+  still below the 80% line floor. P10 is the remediation phase; its validator
+  is `runner test-budget --check --paths
+  packages/pi-core,packages/agentic-workflow` exits 0. Then P11 (fuga-detector
+  posture), P12 (prod-distribution), P13 (full gate), P14 (release settle).
+

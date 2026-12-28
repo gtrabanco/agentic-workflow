@@ -1,8 +1,78 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 7 → 8
-Phase: P8
+Legs: 9 → 10
+Phase: P10
+
+## Progress (leg 9 — P10 next)
+
+- P9 CLOSED at 2026-12-27 by a **measured closure, not a code change**: the
+  calibration pilot `packages/pi-agentic-workflow` measures **89.74% lines**
+  (state `ok`) through the D18 `dist/` fold — above the 80% floor, so no
+  exemption is lodged (`diet.exemptions []`, `exemption: null` on `--json`).
+  S5's pilot clause (a `recorded-decision` exemption when 80%+20% does not close
+  there) stays **unspent**: the pilot closes on its own number.
+- Live run: `bun run bundle:skills` then `bun test --coverage
+  --coverage-reporter=lcov --coverage-dir <scratch> --parallel=4
+  --timeout=30000 test/*.test.{mjs,ts}` in `packages/pi-agentic-workflow` ·
+  1054 pass / 0 fail across 81 files (11.07s) → `runner test-budget --check
+  --coverage <lcov> --cwd packages/pi-agentic-workflow --paths
+  packages/pi-agentic-workflow` · exit 0 · `TEST BUDGET COVERAGE — 1
+  surface(s)` · `packages/pi-agentic-workflow lines 89.74% floor 80% state ok`.
+- **Environment gotcha (record it, don't chase it):** `runner-launch.test.ts`'s
+  installed-crate-bin case fails when `AGENTIC_WORKFLOW_RUNNER` is inherited
+  from `.pi/vehicle.env` (the override wins by design). The package's own `bun
+  run test` does not source the vehicle env; `env -u AGENTIC_WORKFLOW_RUNNER`
+  gives 1054 pass / 0 fail.
+- Commit: `071187901` (docs-only: unit doc `## Log` E32/P9 + `## Next`,
+  `planning-obligations.md` O7/O9, `scripts/coverage-baseline.json`'s pi cell —
+  no source, no test, no assertion touched).
+- Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` unchanged · `docs-generate --check` PASS (3 checked, 0 stale) ·
+  `prose-gate-inventory` PASS · `red-first` PASS 49 pairs / 0 findings ·
+  `test-obligation-tags` 86 suites / 0 findings · `skill-context --documents`
+  PASS 9 · `normative-drift` 24/0.
+- Four of the five host surfaces are now closed: pi-nan 97.17% (ideal), schema
+  91.93% own run (ideal, P8), pi-agentic-workflow 89.74% own run (ok, P9),
+  pi-core 93.84% merged / 78.84% own (ideal merged). **`packages/agentic-workflow`
+  at 69.33% lines is the only surface left under-floor — P10's remediation.**
+
+## Progress (leg 8 — P9 next)
+
+- P8 CLOSED at 2026-12-27 by a **measured closure, not a code change**: the
+  `packages/agentic-workflow-schema` surface already measures **91.93% lines**
+  (state `ideal`) through the D18 `dist/` fold — 30 `src`-backed records. The
+  P8 validator is green with **no remediation, no assertion touched and no
+  exemption lodged** (`diet.exemptions []`, `exemption: null` on a `--json`
+  receipt). The ratio clamp on the same surface answers `TEST BUDGET — silent`
+  per touched file (inside the 10% norm ceiling; `--paths` is an exact-path
+  filter, so a directory entry matches no numstat row — per-file runs are the
+  evidence).
+- **Record gap repaired in the same leg**: leg 7 cited `E30` and a `P7` log
+  line in `planning-obligations.md` (O7/O9/O12) and in decisions.md, but the
+  unit doc's `## Log` still ended at **`P6`** — those two lines were never
+  written. `E30`/`P7` are now in `## Log`, reconstructed from the committed
+  evidence of `e91e58691` / `411eaead0` / `efc7c7d9c` / `a3e412879` (the
+  red-first run 31 pass / 4 fail, the impl runs, the per-surface receipts).
+  Anything that cited `E30` from the ledgers can now resolve it.
+- Commit: `8c7adfb2f` (unit doc `## Log` E30/P7/E31/P8 + `## Next`,
+  `planning-obligations.md` O7/O9 — schema half now evidenced, pi/aw still
+  partial).
+- Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 fingerprint
+  `430b44d1…` (unchanged) · `docs-generate --check` PASS (3 checked, 0 stale)
+  · `prose-gate-inventory` PASS · `red-first` PASS 49 pairs / 0 findings ·
+  `test-obligation-tags` 86 suites / 0 findings · `skill-context --documents`
+  PASS 9 · `test-economy-product` 6/0 · `test-budget.test.ts` 35/0 ·
+  `normative-drift` 24/0 (3.09s, with `--timeout=60000`). Live P8 receipt:
+  `bun test --coverage --coverage-reporter=lcov --coverage-dir <scratch> test/`
+  in the schema package · 1289 pass / 0 fail across 70 files → `runner
+  test-budget --check --coverage <lcov> --cwd packages/agentic-workflow-schema
+  --paths packages/agentic-workflow-schema` · exit 0,
+  `TEST BUDGET COVERAGE — 1 surface(s)`,
+  `packages/agentic-workflow-schema lines 91.93% floor 80% state ideal`.
+- `packages/agentic-workflow-schema` is now the second host surface closed
+  after pi-nan. Remaining under the AC6 clamp: `packages/agentic-workflow`
+  **69.33% lines, under-floor** (P10) — the only surface left below the floor.
 
 ## Progress (leg 7 — P7 complete)
 
@@ -92,6 +162,8 @@ receipt at the PR head, records `Review: receipt current at <40-hex>[ · pr <url
 and runs `runner relay check 1040-test-diet-coverage-floor` to PASS before
 `State: Complete`).
 
+Attempt: 0 · Latest result: — · Reviewed work: —
+
 ## Leg discipline (binding — leg 1 stalled in a narration loop)
 
 Leg 1 completed every deliverable but never fired its hand-off: after its last
@@ -143,11 +215,12 @@ leg obeys:
   test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
   min expected; the touched + pinning suites above are green).
 
-## Remaining gaps to the goal (P8–P14)
+## Remaining gaps to the goal (P10–P14)
 
-- P8 host remediation schema · P9 pi (the calibration pilot) · P10 pi-core +
-  aw. Post-fold measurements (leg 7): aw **69.33% under-floor** (P10), schema
-  92.84% ideal, pi 89.70% ok, pi-core 93.84% ideal, pi-nan 97.17% ideal.
+- P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
+  so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
+  **69.33% under-floor** (the remediation; validator `runner test-budget --check
+  --paths packages/pi-core,packages/agentic-workflow` exits 0).
 - P11 product-audit fuga-detector posture
 - P12 prod-distribution (template page, pin, normative-surfaces row already
   partly landed in P1 — extend/reconcile), migration note, AGENTS.md line
@@ -182,11 +255,18 @@ leg obeys:
   module behind it (generated data, an embedded copy) contributes to no row.
   Without this fold `coverageRows` dropped every dist record and a dist-built
   package (`pi-agentic-workflow`, `pi-nan-agentic-workflow`) measured NOTHING.
+- **The `AGENTIC_WORKFLOW_RUNNER` override is inherited**: sourcing
+  `.pi/vehicle.env` makes it win over the installed crate bin, and
+  `packages/pi-agentic-workflow/test/runner-launch.test.ts` asserts the
+  installed bin wins. Run a package coverage measurement with `env -u
+  AGENTIC_WORKFLOW_RUNNER` (or don't source the vehicle env) to get the clean
+  1054/0 run.
 - **`--paths` scope semantics**: a scope selects the surface its path belongs
   to (never a subset of its lines); `--check --paths <p>` with no measured
   surface under the scope refuses by name and exits 1 (fail closed).
 - **Merged gate receipt vs a package's own run**: the gate merges every host
-  package's lcov, so values differ (schema 92.84% merged / 91.93% own;
+  package's lcov, so values differ (schema 92.84% merged / 91.93% own — P8
+  closed on the own-run number; it is above the 90% ideal either way;
   pi-core 93.84% merged / 78.84% own; pi 89.70% merged / 89.74% own). The
   baseline's `lines` cell is the merged value; own-run values are the D17
   history. `COVERAGE_PACKAGES` in `scripts/local-gate.ts` holds the other
