@@ -452,9 +452,6 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 | F1 | AGENTS.md:645 · docs/workflow/GATE_INVENTORY.md:0 · packages/agentic-workflow-schema/src/vocabularies.ts:0 | self-supervising-diff | CRITICAL | blocking | source | decision-required — a diff touching the rules that judge it is confirmed by the owner, never auto-folded |
-| F2 | packages/agentic-workflow/src/test-budget/index.ts:841 · an unscoped --check with an lcov attributing nothing prints '0 surface(s)' and exits 0 (silent pass) | review-code | WARNING | blocking | source | fold |
-| F3 | scripts/local-gate.ts:258 · COVERAGE_PACKAGES is a hard-coded four: packages/pi-nan-agentic-workflow (src+test) is never measured by the gate's test-economy-diet step | review-code | WARNING | blocking | source | fold |
-| F4 | packages/agentic-workflow/src/test-budget/index.ts:820 · a --paths directory or unreadable entry is silently filtered out of 'changes' on --check, so the ratio half reports silent instead of refusing | review-code | WARNING | blocking | source | fold |
 
 ## Log
 
@@ -1327,6 +1324,10 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   pairs / 0 findings; `runner test-obligation-tags` PASS 86 suites / 0 findings;
   `runner docs-generate --check` PASS; `unit-doc validate` ok; `test-budget --check`
   fails closed as expected (71.44%). No review surface touched (tests only).
+- **F2** — 2026-12-28, folded F2 (review-code): packages/agentic-workflow/src/test-budget/index.ts:841 · an unscoped --check with an lcov attributing nothing prints '0 surface(s)' and exits 0 (silent pass) — folded: yes
+- **F3** — 2026-12-28, folded F3 (review-code): scripts/local-gate.ts:258 · COVERAGE_PACKAGES is a hard-coded four: packages/pi-nan-agentic-workflow (src+test) is never measured by the gate's test-economy-diet step — folded: yes
+- **F4** — 2026-12-28, folded F4 (review-code): packages/agentic-workflow/src/test-budget/index.ts:820 · a --paths directory or unreadable entry is silently filtered out of 'changes' on --check, so the ratio half reports silent instead of refusing — folded: yes
+- **E51** — 2026-12-28, leg 23 (the F2–F4 fold, route fold): F2 repaired — `test-budget --check` refuses `no measured surface …` whenever the lcov attributes to no surface, scoped or not (was `scopes.length > 0 &&`, so an unscoped empty measurement printed `0 surface(s)` and exited 0); F3 repaired — `scripts/local-gate.ts`'s `COVERAGE_PACKAGES` hand-kept four is replaced by `coverageSurfaceDirs(root)` derived from the workspace manifest's packages with both `src/` and `test/` (now five: pi-nan included); F4 repaired — an unreadable `--paths` entry on `--check` refuses `is not a readable file` (after the coverage-scope refusal keeps its name) instead of being filtered out of `changes`. Red-first `a6785b4ff` (observed 35 pass / 2 fail in test-budget, local-gate error: `coverageSurfaceDirs` not found) → implementation `5dceb68bf` (test-budget 37/0, local-gate 91/0, `bun check` 468 files 0 errors, `bun scripts/red-first.ts` PASS 49 pairs). Checks: `test-budget.test.ts` 37/0; `tests/local-gate.test.ts` 91/0; `bun scripts/red-first.ts` PASS.
 
 ## Next
 
