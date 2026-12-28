@@ -148,8 +148,8 @@ export function resolveDecisionProvider(
 
   const baseUrl = env[DECISION_ENV_FALLBACK.baseUrl]?.trim();
   const model = env[DECISION_ENV_FALLBACK.model]?.trim();
-  const apiKey = env[DECISION_ENV_FALLBACK.apiKey]?.trim();
-  if (!baseUrl || !model || !apiKey) {
+  const donatedKey = env[DECISION_ENV_FALLBACK.apiKey]?.trim();
+  if (!baseUrl || !model || !donatedKey) {
     return { configured: false, reason: section === undefined || section === null ? "no decisions section" : "no provider configured" };
   }
   const donated = validateDecisionProviderEntry(
