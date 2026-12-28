@@ -999,6 +999,29 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E50** — 2026-12-28, leg 22 (close-out readiness): the relay's remaining
+  work is one coherent chain and its first step is owner-adjacent — the
+  branch `feat/1040-test-diet-coverage-floor` is 115 commits ahead of
+  `origin/main` (69 behind the merged base `230338229`), no PR exists for it
+  (`gh pr list --head feat/1040-test-diet-coverage-floor --state all` → `[]`),
+  and the close-out ladder reads `runner relay closeout
+  1040-test-diet-coverage-floor` · exit 1 · `receipt: not-current` — the
+  ladder runs at the PR head (push, PR `Closes #1040`, `/review-change`
+  receipt, then P14). Re-read at this head: `runner relay check
+  1040-test-diet-coverage-floor` · exit 0 · verdict PASS (state Active, legs
+  21 → 22, phase P14, transport pi-web); `runner roadmap-settle --root .` ·
+  exit 0 · 411 unit docs, 0 violations (the roadmap row 1040 is still
+  `planned` — the settle lands at PR time); `runner relay obligations
+  1040-test-diet-coverage-floor` · exit 0 · 14 rows, 14 verified; `runner
+  unit-lineage --branch --root .` · LINEAGE OK (lane-era, obligations
+  closed 14); `runner workflow-status` · gates `review_pending: true`, `pr:
+  state: none`. **The plan (P1–P13) is closed; P14 + the coherence-review leg
+  close out.** Event: the 69-commit main drift + a 115-commit branch make the
+  push/PR the first close-out step, and the coherence-review checklist's
+  positive verification (log↔diff, decisions↔ACs, evidence re-run) wants the
+  PR head. Nothing left is a slice without that PR — the unit doc already
+  carries the frozen ac-hash and phase-lint fingerprint. Stop: the owner
+  opens the PR (or authorises the leg to).
 - **E49** — 2026-12-28, leg 21 (P13) the merged gate measurement closes the
   floor: the full gate's `test-economy-diet` step merges every host package's
   lcov (the canonical number, E34(a)/E36) and read the crate **33074/41436 =
@@ -1301,6 +1324,18 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   fails closed as expected (71.44%). No review surface touched (tests only).
 
 ## Next
+
+Leg 22 (2026-12-28) = **stop with an owner decision needed — the close-out
+cannot start without the PR**: the plan is closed (P1–P13), the floor is met
+at 80.78% merged / 80.53% own run, and the only remaining work (P14 release
+settle + the coherence-review leg) begins with a push and a PR that no agent
+may open here (the branch is 115 commits ahead of `origin/main` and no PR
+exists — E50). `runner relay closeout 1040-test-diet-coverage-floor` exits 1
+with `receipt: not-current` for exactly that reason: the receipt binds an
+open PR's head. Nothing in the plan or the AC set is left to implement;
+snapping `main` onto this branch (or authorising the close-out leg to open
+the PR) is the human's call. State: Needs help, with the concrete question
+recorded in the baton.
 
 Leg 21 (2026-12-28) = **P13 done** — the full local gate at the unit head is
 green except one network step. The gate measured the crate at 79.82% in its
