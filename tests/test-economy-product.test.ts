@@ -94,3 +94,46 @@ test("the template carries the test-utility ladder so target projects classify b
   }
   assert.match(template, /a suite tests behavior on fixtures/u, "the ladder states the ownership rule");
 });
+
+test("the template page declares the coverage-floor clamp and its two refusals", () => {
+  // justification: the coverage floor is the second diet clamp a target
+  // project must receive from the scaffold — a page that ships the baseline
+  // slot without the floor and its refusals ships half the law (obligation:
+  // template contract, issue 1040 S4)
+  const template = read("template/docs/workflow/TEST_ECONOMY.md");
+  assert.match(template, /```text\ncoverage-diet@1\n/u, "the template carries the coverage-diet grammar marker");
+  for (const [rule, pattern] of [
+    ["80% line floor", /80%\s+line\s+floor/i],
+    ["90% ideal", /90%\s+.{0,20}ideal/i],
+    ["real src only (dist excluded)", /real\s+`?src\/`?[\s\S]{0,200}dist\/?[\s\S]{0,120}(excluded|out of the denominator)/i],
+    ["ground-bearing exemption", /exempt\w*[\s\S]{0,200}ground/i],
+    ["coverage-under-floor refusal", /GATE REJECTION — coverage-under-floor/u],
+    ["exemption-ungrounded refusal", /GATE REJECTION — exemption-ungrounded/u],
+    ["exemption carrier path", /packages\/<pkg>\/coverage-exemptions\.json/u],
+  ] as Array<[string, RegExp]>) {
+    assert.match(template, pattern, `the template states the ${rule}`);
+  }
+  assert.match(template, /test-economy@1\n[\s\S]*?coverage floor\s*\|/u, "the declaration block names the coverage-floor slot");
+});
+
+test("the shipped tests reference carries the coverage-floor contract row and cites the template owner", () => {
+  // justification: a target project receives the test-economy contract through
+  // TESTS.md, so its coverage-floor row must name the owner docs rather than
+  // restate a second copy, and must print both fail-closed refusal traces the
+  // vocabulary's must-name rule demands (obligation: distribution contract)
+  const tests = read("skills/unit-lane/references/TESTS.md");
+  assert.match(tests, /\*\*Coverage floor[\s\S]{0,400}template\/docs\/workflow\/TEST_ECONOMY\.md/u, "the coverage-floor row cites the template owner");
+  assert.match(tests, /COVERAGE_EXEMPTION_GROUNDS/u, "the row cites the exemption-grounds owner");
+  assert.match(tests, /coverage-exemptions\.json/u, "the row names the exemption carrier");
+});
+
+test("a target project learns the diet is fail-closed and how to migrate under it", () => {
+  // justification: a tree green before the clamp can go red the moment it
+  // lands — the distribution owes the operator the return route (add tests
+  // or lodge a grounded exemption), never a silent pass (obligation: template
+  // contract, issue 1040 migration note)
+  const template = read("template/docs/workflow/TEST_ECONOMY.md");
+  assert.match(template, /migrat[\s\S]{0,600}(fail-closed|fail closed)/iu, "the template states the migration posture");
+  assert.match(template, /(add the missing tests|lodge a grounded exemption)/iu, "the template names the return route");
+});
+
