@@ -268,6 +268,9 @@ V | V<n> | a finding's verification
 - **D1** — 2026-12-28, routing decision (`aw-apply` §Routing): `ceremony tier classify` → `standard` (executable-content) disqualifies `one-shot` (fail closed upward); no pending design decision (the per-version tag mapping is S1's own text), change contained (site pages + one gate check + suite cases) → `local-minimal`, the owner is the external verifier.
 - **P1** — P1 — RED observed: the two new runner-commands cases refuse (the gate answers unknown check id) before the script change; every pre-existing case's assertion untouched
 - **P2** — P3+P4+P5 — pages rewritten per version (wizard channel step, install/who-for/first-feature/receipts/gate-lifecycle/release/release-train/lane-flow), four LR fences to TB, seven es pages written; site-doctor runner-commands 0 findings; suite 17/17 green
+- **P3** — P6 evidence — rebuild exit 0 (37p/tree, pagefind 74); stable tree serves bunx @latest and no symbolic runner (rg dist empty); release page carries the real Unknown-service refusal; canary tree carries @canary version-parity-gate; es pages serve Spanish H1s; site-doctor PASS 0 findings; suite 17/17
+- **P4** — viewBox post-build: first-feature 201x902 (was 1819x70) · release 228x486 (was 1067x70) · gate-lifecycle 540x614 (was 1358x209) · release-train 276x614 (was 1396x94) — all inside the 720px column at native font size (OB-4)
+- **P5** — release half — changeset intent .changeset/bitter-donkeys-teach.md (@gtrabanco/agentic-workflow patch); lint-changeset ok
 
 ## Next
 
