@@ -84,7 +84,7 @@ function seam(argv: string[], cwd: string): SeamResult {
     (process as unknown as { exit: (code?: number) => never }).exit = origExit;
   }
   const exitCode = Number(process.exitCode ?? 0);
-  process.exitCode = prevCode;
+  process.exitCode = prevCode ?? 0;
   return { stdout: out.join(""), stderr: err.join(""), exit, exitCode };
 }
 

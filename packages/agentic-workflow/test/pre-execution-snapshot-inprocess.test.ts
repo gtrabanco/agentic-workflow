@@ -84,7 +84,7 @@ function capture(): { restore: () => void; result: () => Captured } {
     restore: () => {
       (process.stdout as unknown as Record<string, unknown>).write = origOut;
       (process.stderr as unknown as Record<string, unknown>).write = origErr;
-      process.exitCode = prevCode;
+      process.exitCode = prevCode ?? 0;
     },
     result: () => ({ stdout: out.join(""), stderr: err.join(""), exitCode: Number(process.exitCode ?? 0) }),
   };

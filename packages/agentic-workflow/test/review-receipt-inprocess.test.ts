@@ -85,7 +85,7 @@ async function seam(argv: string[]): Promise<Captured> {
     (process.stderr as unknown as Record<string, unknown>).write = origErr;
   }
   const exitCode = typeof process.exitCode === "number" ? process.exitCode : 0;
-  process.exitCode = prevCode;
+  process.exitCode = prevCode ?? 0;
   return { stdout: out.join(""), stderr: err.join(""), exitCode };
 }
 
