@@ -254,8 +254,17 @@ function typecheckPackages({ root }: { root: string }): number {
   return 0;
 }
 
-/** One host surface the coverage clamp judges (`packages/<pkg>` with both `src/` and `test/`). */
-const COVERAGE_PACKAGES = ["packages/agentic-workflow-schema", "packages/pi-core", "packages/pi-agentic-workflow", "packages/agentic-workflow"];
+/** Every host surface the coverage clamp judges: a workspace package with both `src/` and an `test/`
+ *  directory, derived from the root manifest's workspaces — the tree is the
+ *  only place that answers it, never a hand-kept list. */
+export function coverageSurfaceDirs(root: string): string[] {
+  const dirs: string[] = [];
+  for (const dir of workspacePackageDirs(root).values()) {
+    if (!fs.existsSync(path.join(dir, "src")) || !fs.existsSync(path.join(dir, "test"))) continue;
+    dirs.push(path.relative(root, dir).split(path.sep).join("/"));
+  }
+  return dirs.sort();
+}
 
 /** Parse one lcov stream into records the gate can merge: each record's `SF:` path
  *  is resolved against the measurement's cwd to a repo-relative path, and the
@@ -323,7 +332,7 @@ function runEconomyDiet({ root }: { root: string }): number {
   const runs: { text: string; cwd: string }[] = [];
   const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-diet-"));
   try {
-    for (const rel of COVERAGE_PACKAGES) {
+    for (const rel of coverageSurfaceDirs(root)) {
       const dir = path.join(root, rel);
       if (!fs.existsSync(path.join(dir, "src")) || !fs.existsSync(path.join(dir, "test"))) continue;
       // The measurement writes into a scratch directory, never into the

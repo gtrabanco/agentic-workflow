@@ -819,6 +819,7 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
     } catch {
       return refuse(`--coverage is not a readable lcov file: ${options.coverage}`);
     }
+    let unreadable: string | null = null;
     const changes = options.base
       ? numstatChanges(root, options.base, options.paths.length > 0 ? options.paths.map(normalize) : null)
       : options.paths.map((entry) => {
@@ -827,6 +828,7 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
           try {
             added = fs.readFileSync(path.join(root, candidate), "utf8").split("\n").length;
           } catch {
+            unreadable = candidate;
             return null;
           }
           return { path: candidate, added, deleted: 0 };
@@ -836,11 +838,14 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
     const cwd = options.cwd === null ? process.cwd() : path.resolve(root, options.cwd);
     const scopes = options.paths.map(normalize);
     const receipt = feedback.stage("composing the receipt", () => composeReceipt(changes, records, { root, cwd, scopes })) as TestBudgetReceipt;
-    // A scope that measures nothing claims nothing: a `--paths` filter naming
-    // no surface the lcov covers can never be read as a clean pass.
-    if (scopes.length > 0 && receipt.coverage.length === 0) {
-      return refuse(`no measured surface under --paths ${scopes.join(" ")}: the lcov covers none of them — the clamp cannot judge what it did not measure`);
+    // A scope that measures nothing claims nothing, and neither does an
+    // unmeasured tree: an empty coverage measurement can never be read as a
+    // clean pass, scoped or not.
+    if (receipt.coverage.length === 0) {
+      const where = scopes.length > 0 ? `under --paths ${scopes.join(" ")}` : "with no --paths scope";
+      return refuse(`no measured surface ${where}: the lcov covers none — the clamp cannot judge what it did not measure`);
     }
+    if (unreadable !== null) return refuse(`the --paths entry ${unreadable} is not a readable file: the ratio half cannot be judged on an unmeasured path`);
     const exitCode = checkExit(receipt);
     if (options.json) {
       process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
