@@ -989,6 +989,43 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **E45** — 2026-12-28, leg 17 (P10, D20 campaign) batch 4 landed test-only at
+  `972878881`: one new package suite, 36 cases, no source change, no assertion
+  weakened/deleted/skipped (IR3). `packages/agentic-workflow/test/ceremony-review-relay-inprocess.test.ts`
+  drives the exported *pure verdict* arithmetic the spawning suites never
+  instrument: `reviewConvergenceCapVerdict` (within, at-cap, cap exceeded with
+  the stop line + the owner's three options, an explicit `--cap` override),
+  `reviewDueVerdict` (assessment_missing / assessment_failed, a high tier's
+  escalation_line, a covered high tier's session delta, the standard union
+  scope, `--ask`, a standing rerank, an unresolvable rerank) and
+  `reviewTopologyVerdict` (the declaration refusals by name — schemaVersion,
+  contract, adversarial, the exact three-tier set, mode, fused_session
+  agreement, an unpublished axis, a non-fused tier's non-empty axes — the
+  no-declaration / no-tier degradation, and the three recorded tier rows);
+  plus relay `Packet.ts`'s exported grammar and readers (`resolveUnit`,
+  `packetPathOf`, `batonOf`, `reviewStateOf`, `receiptBoundaryFault`,
+  `reviewVerdictOf`, `budgetPacket` over/under-ceiling + the no-ceiling usage
+  refusal, `checkPacket` pass + a missing unit doc, `closeoutNext`'s four
+  routes, `closeoutPacket` non-Complete refusal + Complete current-receipt
+  pass, `obligationsOf`'s absent-ledger refusal and embedded-section PASS,
+  `transportOf`, `parseRelayArgs`'s mode/flag grammar and four refusals,
+  `runRelayMode`'s check/closeout records). Covered-line deltas (targeted lcov
+  runs with each module's existing suite): **src/runner/ceremony/review.ts
+  122/415 → 173/415 (+51)**, **src/relay/Packet.ts 196/454 → 348/454 (+152)**
+  — +203 targeted. Re-measured own run: `bun test --coverage … test/` in the
+  crate · 4222 pass / 0 fail across 220 files (250.76s) → **29190/39254 =
+  74.36%**, **+261 covered lines** over leg 16's 28929. D20's validator on the
+  fresh lcov: `test-budget --check --coverage <lcov> --cwd
+  packages/agentic-workflow --paths packages/agentic-workflow` · exit 1 ·
+  `lines 74.36% floor 80% state under-floor` · `GATE REJECTION —
+  coverage-under-floor` — **2134 covered lines remain to the floor**.
+- **P10** — 2026-12-28, leg 17 (relay) — campaign batch 4 landed test-only at
+  `972878881` (E45). P10 stays **open** — 74.36% own run, 2134 lines short.
+  Checks: new suite 36/0; affected suites 170/0 (8 files); `bun run typecheck`
+  0 errors (459 files); `bun scripts/red-first.ts` PASS 49 pairs / 0 findings;
+  `runner test-obligation-tags` PASS 86 suites / 0 findings; `runner
+  docs-generate --check` PASS; `unit-doc validate` ok; `test-budget --check`
+  fails closed as expected (74.36%). No review surface touched (tests only).
 - **E44** — 2026-12-28, leg 16 (P10, D20 campaign) batch 3 landed test-only at
   `e9816a349`: three new package suites, 62 cases, no source change, no assertion
   weakened/deleted/skipped (IR3). Each drives an exported in-process surface the
@@ -1056,6 +1093,24 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   fails closed as expected (71.44%). No review surface touched (tests only).
 
 ## Next
+
+Leg 17 (2026-12-28) = the campaign's fourth batch landed (E45): the in-process
+pure-verdict suite (`ceremony-review-relay-inprocess.test.ts`, 36 cases) took
+the crate from 28929 to **29190/39254 = 74.36%** (+261 covered lines), leaving
+**2134 covered lines to the 80% floor** (`ceremony/review` 173/415 after the
+pure verdicts; the remaining uncovered CLI entry functions in `review.ts` exit
+via `out`/`fail`/`block`, so they stay child-process; `relay/Packet` 348/454
+up from 196). The highest remaining uncovered modules are `docs-generate` 458,
+`runner/sensors` 1208 (ledger-provenance 250, pre-execution-snapshot 279,
+workflow-status 148, diff-guard 178, needs-input 150, quality-metrics 123),
+`ceremony/findings` 189, `runner/capabilities` 182, `guard/git-identity` 181,
+`writer/shared-merge` 181, `test-budget` 179, `audit-pr-gate` 176,
+`repair-receipt` 168, `gate-receipt` 159, `materialize/materialize` 158,
+`setup-env` 154, `config/api` 144, `telemetry/query` 139. The in-process seam
+still applies where an exported entry exists (the ceremony ops' `out`/`fail`/
+`block` exit the process, so those cases stay child-process or drive the pure
+verdict functions). P13 (full local gate green) and P14 (release settle)
+follow the floor's closure; the coherence-review leg still closes out.
 
 Leg 16 (2026-12-28) = the campaign's third batch landed (E44): three in-process
 seam suites (62 cases) took the crate from 28043 to **28929/39254 = 73.70%**
