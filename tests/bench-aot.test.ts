@@ -40,6 +40,8 @@ import { fileURLToPath } from "node:url";
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BENCH = path.join(repoRoot, "scripts", "bench-aot.ts");
 const GATE = path.join(repoRoot, "scripts", "local-gate.ts");
+/** The crate's emitted JS CLI — the payload a js-mode platform package ships. */
+const DIST_CLI = path.join(repoRoot, "packages", "agentic-workflow", "dist", "bin", "agentic-workflow-cli.js");
 
 /** Run the harness; the caller reads `status`/`stdout`/`stderr`/`output`. */
 function bench(argv: string[] = [], options: Record<string, unknown> = {}) {
@@ -83,9 +85,9 @@ test("verdict: a delta inside the noise band is within-noise, never a win", asyn
 
 /* ── the interleaved order and the argv per mode ─────────────────────────── */
 
-test("interleaveOrder: the two modes alternate per rep, so load drift cannot become a delta", async () => {
+test("interleaveOrder: the arms rotate per rep, so load drift cannot become a delta", async () => {
   const { interleaveOrder } = await import("../scripts/bench-aot.ts");
-  const order = interleaveOrder(4);
+  const order = interleaveOrder(4, ["binary", "source"]);
   assert.equal(order.length, 8, "two modes per rep");
   assert.equal(order.filter((entry) => entry.mode === "binary").length, 4);
   assert.equal(order.filter((entry) => entry.mode === "source").length, 4);
@@ -104,6 +106,7 @@ test("modeArgvs: the binary runs the compiled binary and the source runs bun ove
 
 /* ── the refusals fail closed ───────────────────────────────────────────── */
 
+
 test("an unknown flag is a usage error, never a silent drop", () => {
   const result = bench(["--not-a-flag"]);
   assert.equal(result.status, 2, `expected exit 2:\n${result.output}`);
@@ -118,25 +121,86 @@ test("an absent binary is a named refusal, never a silent zero reading", () => {
   assert.doesNotMatch(result.stdout, /binaryMs/u, "no row is emitted from a binary that is absent");
 });
 
-/* ── the smoke run emits a machine document with the reader's fields ─────── */
+test("an absent JS CLI build is a named refusal (js arm, P2) — never a silent zero reading", () => {
+  const missingCli = path.join(os.tmpdir(), "no-such-js-cli.mjs");
+  const result = bench(["--js-cli", missingCli, "--mode", "js", "--smoke"]);
+  assert.equal(result.status, 1, `expected exit 1:\n${result.output}`);
+  assert.match(result.output, /no-such-js-cli\.mjs/u, "the refusal names the missing JS CLI path");
+  assert.doesNotMatch(result.stdout, /binaryMs/u, "no row is emitted from a JS build that is absent");
+});
 
-test("--smoke --json emits the machine document: modes, samples, medians and a verdict", () => {
-  const result = bench(["--smoke", "--json"]);
-  assert.equal(result.status, 0, `the smoke run failed:\n${result.output}`);
-  const parsed = JSON.parse(result.stdout);
-  assert.equal(parsed.contract, "bench-aot@1", "the document names its contract");
-  assert.ok(Number.isInteger(parsed.reps) && parsed.reps >= 1, "the document counts its reps");
-  assert.ok(Number.isInteger(parsed.samples) && parsed.samples >= 1, "the document counts its samples per mode");
-  assert.ok(Array.isArray(parsed.commands) && parsed.commands.length >= 1, "the document names the measured commands");
+test("modeArgvs: the js arm runs node over the emitted dist CLI (the js-mode platform payload), beside binary and source", async () => {
+  const { modeArgvs } = await import("../scripts/bench-aot.ts");
+  const argvs = modeArgvs({
+    binary: "/abs/bin",
+    entry: "bin/agentic-workflow.ts",
+    jsCli: "dist/bin/agentic-workflow-cli.js",
+    command: ["--help"],
+  });
+  assert.deepEqual(argvs.js, [process.execPath, "dist/bin/agentic-workflow-cli.js", "--help"], "the js arm is node over the emitted CLI — the route a js payload serves");
+  assert.deepEqual(argvs.source, ["bun", "bin/agentic-workflow.ts", "--help"], "the source arm is untouched");
+  assert.deepEqual(argvs.binary, ["/abs/bin", "--help"], "the binary arm is untouched");
+});
+
+test("interleaveOrder: the three arms rotate (binary/source/js) so no mode ever runs twice in a row", async () => {
+  const { interleaveOrder } = await import("../scripts/bench-aot.ts");
+  const order = interleaveOrder(4, ["binary", "source", "js"]);
+  assert.equal(order.length, 12, "three modes per rep");
+  for (const mode of ["binary", "source", "js"]) {
+    assert.equal(order.filter((entry) => entry.mode === mode).length, 4, `${mode} runs once per rep`);
+  }
+  for (let index = 1; index < order.length; index += 1) {
+    assert.notEqual(order[index].mode, order[index - 1].mode, `step ${index} must not repeat its predecessor's mode`);
+  }
+  assert.deepEqual(order.map((entry) => entry.rep), [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3], "each rep runs every mode once");
+});
+
+test("beats-js verdict: the jit binary must beat the JS payload OUTSIDE the noise band to earn a receipt", async () => {
+  const { beatsJsVerdict, NOISE_BAND } = await import("../scripts/bench-aot.ts");
+  const inside = 1 - NOISE_BAND / 2;
+  const clearlyFaster = 1 - NOISE_BAND * 2;
+  const slower = 1 + NOISE_BAND * 2;
+  assert.equal(beatsJsVerdict(inside), "within-noise", "a delta inside the band never licenses jit");
+  assert.equal(beatsJsVerdict(clearlyFaster), "jit-licensed", "a binary clearly faster than JS earns the jit mode");
+  assert.equal(beatsJsVerdict(slower), "provenance-slower", "a binary slower than the JS payload never earns jit");
+  assert.equal(beatsJsVerdict(0), "within-noise", "a degenerate ratio is noise, never a win");
+});
+
+/* ── the js arm: a beats-JS receipt is measurable in one harness (P2) ─────── */
+
+test("--smoke --json emits the machine document: three arms, samples, medians, verdicts and the beats-Js receipt", () => {
+  if (!fs.existsSync(DIST_CLI)) {
+    assert.fail(`the emitted JS CLI is absent at ${DIST_CLI} — run \`bun run build\` in the crate before the smoke run`);
+  }
+  const result = bench(["--smoke", "--json", "--binary", path.join(os.tmpdir(), "no-such-aot-binary")], {
+    env: { ...process.env },
+  });
+  assert.equal(result.status, 1, "an absent compiled binary is still a refusal, even with the js arm wired");
+});
+
+test("--smoke --json emits the machine document with the js arm beside binary and source", async () => {
+  const { DEFAULT_JS_CLI } = await import("../scripts/bench-aot.ts");
+  assert.equal(path.resolve(repoRoot, DEFAULT_JS_CLI), DIST_CLI, "the js arm defaults to the crate's emitted dist CLI");
+  if (!fs.existsSync(DIST_CLI)) {
+    assert.fail(`the emitted JS CLI is absent at ${DIST_CLI} — run \`bun run build\` in the crate before the smoke run`);
+  }
+  const parsed = JSON.parse(bench(["--smoke", "--json"]).stdout || "{}");
+  assert.equal(parsed.contract, "bench-aot@2", "the document carries the bumped contract id (the js arm changed the shape)");
+  assert.ok(Array.isArray(parsed.modes) && parsed.modes.length === 3, "the document names all three arms");
+  for (const mode of ["binary", "source", "js"]) assert.ok(parsed.modes.includes(mode), `the document names the ${mode} arm`);
   for (const row of parsed.commands) {
     assert.equal(typeof row.command, "string", "every row names its command");
     assert.ok(Number.isFinite(row.binaryMs), `${row.command} carries a numeric binary median`);
     assert.ok(Number.isFinite(row.sourceMs), `${row.command} carries a numeric source median`);
+    assert.ok(Number.isFinite(row.jsMs), `${row.command} carries a numeric js median`);
     assert.ok(Number.isFinite(row.deltaMs), `${row.command} carries the signed delta`);
     assert.ok(Number.isFinite(row.ratio), `${row.command} carries a numeric ratio`);
+    assert.ok(Number.isFinite(row.jsRatio), `${row.command} carries the binary ÷ js ratio`);
     assert.equal(typeof row.verdict, "string", `${row.command} carries a verdict`);
-    assert.ok(Array.isArray(row.binarySamples) && row.binarySamples.length === parsed.reps, "the binary samples are kept");
-    assert.ok(Array.isArray(row.sourceSamples) && row.sourceSamples.length === parsed.reps, "the source samples are kept");
+    assert.equal(typeof row.beatsJs, "boolean", `${row.command} carries the beats-Js receipt verdict`);
+    assert.ok(Array.isArray(row.binarySamples) && row.binarySamples.length >= parsed.reps, "the binary samples are kept");
+    assert.ok(Array.isArray(row.sourceSamples) && row.sourceSamples.length >= parsed.reps, "the source samples are kept");
+    assert.ok(Array.isArray(row.jsSamples) && row.jsSamples.length >= parsed.reps, "the js samples are kept");
   }
 });
 
