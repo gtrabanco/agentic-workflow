@@ -361,10 +361,13 @@ function sourceOfBuiltRecord(root: string, relative: string): string | null {
   return null;
 }
 
-/** Whether a normalized path scopes a `--paths` filter: the path itself or
- *  anything under it. A file scopes only its own line in the receipts. */
-const scopeMatches = (relative: string, scopes: readonly string[]): boolean =>
-  scopes.length === 0 || scopes.some((scope) => relative === scope || relative.startsWith(`${scope}/`));
+/** Whether a normalized path scopes a `--paths` filter. A scope names a
+ *  surface (`packages/<pkg>`, a directory) or a file inside it; either way the
+ *  surface the path belongs to is what the filter selects — a scope never
+ *  narrows a surface's measurement to a subset of its lines. */
+const scopeMatches = (relative: string, surface: string, scopes: readonly string[]): boolean =>
+  scopes.length === 0 ||
+  scopes.some((scope) => relative === scope || relative.startsWith(`${scope}/`) || surface === scope || surface.startsWith(`${scope}/`));
 
 /**
  * Attribute line coverage per package surface. Each record's `file` is resolved
@@ -391,7 +394,7 @@ export function coverageRows(
     if (source === null || !PACKAGE_SOURCE_DIR.test(source)) continue;
     const surface = packageSurface(source);
     if (surface === null) continue;
-    if (!scopeMatches(relative, scopes) && !scopeMatches(source, scopes)) continue;
+    if (!scopeMatches(relative, surface, scopes) && !scopeMatches(source, surface, scopes)) continue;
     const entry = totals.get(surface) ?? { lines: 0, covered: 0 };
     entry.lines += record.lines;
     entry.covered += record.covered;
