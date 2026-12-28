@@ -451,6 +451,10 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | AGENTS.md:645 · docs/workflow/GATE_INVENTORY.md:0 · packages/agentic-workflow-schema/src/vocabularies.ts:0 | self-supervising-diff | CRITICAL | blocking | source | decision-required — a diff touching the rules that judge it is confirmed by the owner, never auto-folded |
+| F2 | packages/agentic-workflow/src/test-budget/index.ts:841 · an unscoped --check with an lcov attributing nothing prints '0 surface(s)' and exits 0 (silent pass) | review-code | WARNING | blocking | source | fold |
+| F3 | scripts/local-gate.ts:258 · COVERAGE_PACKAGES is a hard-coded four: packages/pi-nan-agentic-workflow (src+test) is never measured by the gate's test-economy-diet step | review-code | WARNING | blocking | source | fold |
+| F4 | packages/agentic-workflow/src/test-budget/index.ts:820 · a --paths directory or unreadable entry is silently filtered out of 'changes' on --check, so the ratio half reports silent instead of refusing | review-code | WARNING | blocking | source | fold |
 
 ## Log
 
@@ -999,6 +1003,7 @@ test packages/agentic-workflow/test/test-budget.test.ts` · 31 pass / 4 fail.
   `version-parity-gate --content --base origin/main` PASS; `test-budget --check`
   fails closed as expected (69.32%). No review surface touched (tests only).
 
+- **R1** — 2026-12-28, leg 23 (close-out): review-change coherence review, attempt 1 of 3, cycle 1 of 2 · reviewed HEAD `6c7592e5290437a1af60147cfc80739be0a365cc` (the PR #1141 head) · scope branch diff vs `origin/main` (72 files, +11665/-71) · topology `review-topology@1` tier standard → fused-inline, review-verify isolated · axes run: code, security, perf, verify; skipped design/a11y/brand/seo (no UI/web surface) · verdict **REVIEW-FAIL** · findings F2–F4 persisted (review-code WARNING/blocking, class source, route fold: F2 the unmapped `--check` scope prints 0 surface(s) exit 0; F3 `COVERAGE_PACKAGES` hard-coded four omits pi-nan; F4 `--check --paths` unreadable entry silently drops out of `changes`); F1 persisted (self-supervising-diff CRITICAL/blocking/source, route decision-required — the owner's call) · report-only suggestions, never persisted: the coverage attribution runs twice per `--check`, the `CoverageRow.lines` percent naming, the fixture temp-dir leak in `test-budget.test.ts`, the carrier parse error swallowed into a `coverage-under-floor` message, the `COVERAGE_PACKAGES` duplication, the `--check --paths` unreadable suggestion · reproduced: `test-economy-product` 9/0, `vocabulary-parity` 40/0, `normative-drift` 24/0, `test-budget` 35/0, `product-audit-surplus` 17/0, `test-economy-diet` PASS 80.78% merged (770s), `docs-generate --check` PASS, `relay check` PASS, `unit-lineage` LINEAGE OK, `roadmap-settle` PASS, `red-first` PASS 49 pairs, `phase-lint` PASS 6/6, ac-hash `9934e7be…` unchanged, `schema-dist`/`workspace-install` fine · the gate receipt is missing (`runner gate-receipt run` owed at close-out) · `self-supervising-diff` run: 3 findings (AGENTS.md · inviolable-rules; docs/workflow/GATE_INVENTORY.md · gate-inventory; packages/agentic-workflow-schema/src/vocabularies.ts · schema-vocabularies) → F1.
 - **E50** — 2026-12-28, leg 22 (close-out readiness): the relay's remaining
   work is one coherent chain and its first step is owner-adjacent — the
   branch `feat/1040-test-diet-coverage-floor` is 115 commits ahead of
