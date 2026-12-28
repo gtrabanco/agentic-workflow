@@ -87,6 +87,19 @@ function installHostPlatformPackage(prefix: string, compiledBinary: string): str
   return pkgDir;
 }
 
+/** Install a host platform package that carries ONLY the js payload at `bin/cli.mjs`. */
+function installHostPlatformJsPackage(prefix: string, jsCli: string): string {
+  const host = platformPackageFor(HOST_TARGET as string);
+  assert.ok(host, "this host resolves to a platform package");
+  const pkgDir = path.join(prefix, "node_modules", "@gtrabanco", host.dirName);
+  mkdirSync(path.join(pkgDir, "bin"), { recursive: true });
+  copyFileSync(path.join(ROOT, "packages", host.dirName, "package.json"), path.join(pkgDir, "package.json"));
+  const dest = path.join(pkgDir, "bin", "cli.mjs");
+  copyFileSync(jsCli, dest);
+  chmodSync(dest, 0o755);
+  return pkgDir;
+}
+
 test("the packed crate installs a launcher with a JS fallback and runs the compiled binary under plain node", { timeout: 120_000 }, () => {
   // justifies: distribution-contract — a consumer that installs the tarball
   // must get the compiled host-platform binary when optional dependencies are
@@ -162,6 +175,38 @@ test("the packed crate installs a launcher with a JS fallback and runs the compi
     const readOnly = run(["resolve-passes"]);
     assert.equal(readOnly.status, 0, `resolve-passes exited ${readOnly.status}:\n${readOnly.stderr}`);
     assert.equal(JSON.parse(readOnly.stdout).schema, "resolve-passes@1");
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("a platform package carrying only the js payload at bin/cli.mjs serves --help under plain node", { timeout: 120_000 }, () => {
+  // justifies: contract — the launcher's resolution order grows the platform
+  // JS step (fix 1149, D3): binary → platform bin/cli.mjs → crate JS fallback.
+  // A js-mode row publishes no binary, so a consumer must still be served.
+  const scratch = mkdtempSync(path.join(tmpdir(), "aw-pack-bin-js-"));
+  try {
+    const tarball = packCrate(scratch);
+    const installed = installTarball(tarball, scratch);
+    const fallbackPath = path.join(installed, "dist", "bin", "agentic-workflow-cli.js");
+    assert.ok(existsSync(fallbackPath), "the crate JS fallback ships beside the launcher");
+    const binPath = path.resolve(installed, JSON.parse(readFileSync(path.join(installed, "package.json"), "utf8")).bin["agentic-workflow"]);
+
+    // The platform package carries ONLY the js payload — no binary.
+    const jsCliCopy = path.join(scratch, "agentic-workflow-cli.mjs");
+    copyFileSync(fallbackPath, jsCliCopy);
+    const host = platformPackageFor(HOST_TARGET as string);
+    assert.ok(host);
+    installHostPlatformJsPackage(scratch, jsCliCopy);
+    // Disable the crate fallback so the platform JS is the only route that can answer.
+    renameSync(fallbackPath, `${fallbackPath}.disabled`);
+
+    const cwd = path.join(scratch, "project");
+    mkdirSync(cwd, { recursive: true });
+    const env = { ...process.env, HOME: scratch, PI_CODING_AGENT_DIR: path.join(scratch, "pi-agent") };
+    const help = spawnSync(NODE, [binPath, "--help"], { cwd, encoding: "utf8", env, timeout: 30_000 });
+    assert.equal(help.status, 0, `--help exited ${help.status}:\n${help.stderr}`);
+    assert.match(help.stdout, /agentic-workflow — the universal CLI's own grammar/u, "the platform JS answered, not a missing-binary error");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
