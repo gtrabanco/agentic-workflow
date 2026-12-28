@@ -162,6 +162,73 @@ test("stagePlatformBinary copies the compiled binary into the workspace platform
   }
 });
 
+/* ------------------------------------------------ payload mode (fix 1149) */
+
+test("every matrix row carries one closed payload mode: aot on the native rows, js (or a receipted jit) on the rest (AC1)", async () => {
+  const { RELEASE_MATRIX } = await contract();
+  assert.equal(RELEASE_MATRIX.length, 8);
+  const modes = RELEASE_MATRIX.map((row: { mode?: string }) => row.mode);
+  for (const mode of modes) {
+    assert.ok(mode === "aot" || mode === "jit" || mode === "js", `mode ${JSON.stringify(mode)} is one of aot|jit|js`);
+  }
+  const byTarget = Object.fromEntries(RELEASE_MATRIX.map((row: { target: string; mode?: string }) => [row.target, row.mode]));
+  for (const native of ["bun-linux-x64", "bun-linux-arm64", "bun-darwin-x64", "bun-darwin-arm64"]) {
+    assert.equal(byTarget[native], "aot", `${native} is a native aot row`);
+  }
+  for (const other of ["bun-linux-x64-musl", "bun-linux-arm64-musl", "bun-windows-x64", "bun-windows-arm64"]) {
+    assert.ok(byTarget[other] === "js", `${other} stages the js payload while no beats-JS receipt exists`);
+  }
+});
+
+test("payloadModeOf: a jit mode without a recorded beats-JS receipt is refused — js is the only legal fallback (AC2)", async () => {
+  const { payloadModeOf } = await contract();
+  assert.equal(payloadModeOf("bun-linux-x64", { receipts: [] }), "aot", "a native row answers aot, never needing a receipt");
+  assert.equal(payloadModeOf("bun-windows-x64", { receipts: [] }), "js", "a non-native row with no receipt answers js");
+  assert.equal(
+    payloadModeOf("bun-windows-x64", { receipts: [{ target: "bun-windows-x64", beatsJs: true }] }),
+    "jit",
+    "a recorded beats-JS receipt unlocks the jit mode for that row",
+  );
+  assert.equal(
+    payloadModeOf("bun-windows-x64", { receipts: [{ target: "bun-windows-x64", beatsJs: false }] }),
+    "js",
+    "a receipt that measured JIT losing keeps the row on js",
+  );
+});
+
+test("stagePlatformJs: a js row stages the emitted JS CLI build as bin/cli.mjs and never a binary (AC2)", async () => {
+  const { stagePlatformJs } = await contract();
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "release-js-"));
+  try {
+    const pkgDir = path.join(dir, "packages", "agentic-workflow-linux-x64-musl");
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "@gtrabanco/agentic-workflow-linux-x64-musl", version: "1.0.0" }, null, 2));
+    const cli = path.join(dir, "agentic-workflow-cli.js");
+    fs.writeFileSync(cli, "#!/usr/bin/env node\nconsole.log('cli');\n");
+    const staged = stagePlatformJs({ target: "bun-linux-x64-musl", cli, root: dir });
+    const dest = path.join(pkgDir, "bin", "cli.mjs");
+    assert.equal(staged.staged, dest);
+    assert.equal(staged.mode, "js");
+    assert.equal(staged.target, "bun-linux-x64-musl");
+    assert.equal(staged.packageName, "@gtrabanco/agentic-workflow-linux-x64-musl");
+    assert.equal(fs.readFileSync(dest, "utf8"), fs.readFileSync(cli, "utf8"), "the JS CLI bytes land at bin/cli.mjs");
+    assert.equal(fs.existsSync(path.join(pkgDir, "bin", "agentic-workflow")), false, "a js row never stages a binary");
+    assert.throws(() => stagePlatformJs({ target: "bun-linux-x64-musl", cli: path.join(dir, "absent.js"), root: dir }), /absent|missing|ENOENT|not/i, "an absent JS build is refused, never a silent empty payload");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("stagePlatformJs refuses a row whose mode is not js — the wrong staging route is a refusal", async () => {
+  const { stagePlatformJs } = await contract();
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "release-js-refuse-"));
+  try {
+    assert.throws(() => stagePlatformJs({ target: "bun-linux-x64", cli: path.join(dir, "x.js"), root: dir }), /mode|js|aot/i);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 /* ----------------------------------------------------------- the sidecar */
 
 test("sidecarName: the SHA-256 sidecar sits beside its asset under the same stem", async () => {
