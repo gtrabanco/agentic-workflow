@@ -950,7 +950,7 @@ test("#1138: signal run resolves the donated provider when operator config is ab
     }
     const result = JSON.parse(out);
     assert.notEqual(result.degradation?.cause, UNCONFIGURED, "the donation resolves the provider");
-    assert.equal(result.provenance.endpoint, "https://donated.example.test/v1", "the donated endpoint is the resolved one");
+    assert.equal(result.provenance.endpoint, "https://donated.example.test", "the donated endpoint (normalized to protocol+host) is the resolved one");
     assert.equal(result.provenance.model, "donated-decision-1");
     assert.equal(calls.length, 1, "the donated endpoint was called once");
   } finally {
