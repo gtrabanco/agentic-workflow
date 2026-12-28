@@ -66,3 +66,41 @@
 - Handoff: dispatch leg 2. Gaps P2 (bench-aot js arm; pre-existing `--smoke` absent-binary
   failure), P5 (publish.yml mode branching), P6 (docs + e2e), P7 (local gate), then the
   coherence-review leg and delivery ladder.
+
+## Leg 2 — execution (2026-12-28, relay leg 2)
+
+- Chose slice: P2 (bench-aot js arm), P5 (publish.yml mode branching), P6 docs + the
+  disposable-clone e2e — plus the payload correctness fix the e2e exposed.
+- P2: `scripts/bench-aot.ts` gains the `js` arm (node over the emitted dist CLI), a
+  three-arm `interleaveOrder`, `beatsJsVerdict` (binary ÷ js below the ±5 % band →
+  `jit-licensed`), document `bench-aot@2` with `jsMs`/`jsRatio`/`beatsJs`/`jsSamples`;
+  `--js-cli`/`--mode` flags; the table prints the js columns only when that arm ran and
+  the receipt line only when both arms did. Red `ba265d0a4` → green `668c5b48d`; table
+  red `082e4a4f2` → green `023a1601e`. Suite 14/14.
+- P5: stable matrix job carries `MODE: ${{ matrix.row.mode }}`; compile, binary smoke and
+  binary stage gated `env.MODE != 'js'`; js rows bundle the payload as the release asset
+  (`release-binary.ts bundle-js`) and stage it (`stage-js`); sidecar + upload run for
+  every row. Red `f19f97727` → green `605180de9`. Suite 43/43.
+- P6: README + release-binary contract header (`3dd43b3d6`); disposable-clone e2e run in
+  a fresh `git clone --local` at that sha — plan 13 rows, stage 13 package.json + 1 pin +
+  40 skills + 1 projection hash, stage-js → `bin/cli.mjs`, restore → 0 tracked dirty.
+- Defect found by the e2e: the staged js payload could not load (`../index-document.js`
+  unresolvable inside the platform package's `bin/`; a node bundle also failed at load on
+  a top-level `bun:sqlite`). Fixed red-first (`d6973930d` → `24db9b76a`): `bundleJsPayload`
+  + `stagePlatformJs` stages the bundle, `src/doc/sqlite.ts` imports `bun:sqlite` lazily,
+  the pack-bin js case installs a REAL platform package dir (never the workspace symlink)
+  with the bundled payload, the workflow js asset is the bundle. decisions D5/D6.
+- Gate repairs: triage header re-derived (`unit-lineage` OK), pre-spec reading-coverage
+  row, changeset for the crate content change (`version-parity-gate --content` PASS).
+- Checks: bench-aot 14/14 · release-binary 25/25 · release-workflows 43/43 ·
+  compile-surface+release-binary 97/97 · pack-bin 2/2 · release 72/72 ·
+  reading-coverage 6/6 · cli-coverage 11/11 · crate typecheck clean (452 files) ·
+  red-first PASS · unit-doc validate ok · phase-lint PASS 7/7 · docs-generate --check PASS.
+- P7: `local-gate --skip-network --jobs 2 --no-bail` → every step PASS except `root-suite`,
+  red on ONE pre-existing case: `tests/corpus-delta-check.test.ts` real-tree timeout at its
+  180 s bound (sweep 2297 commits, 4 m 06 s; carrier base `d6815b0` holds 26 deltas, the
+  README's compaction threshold is 24 — its own unit's work, not folded here).
+- Record: unit-doc `## Log` E7–E12 (commits `8387541e4`, `9f2f0ea9e`); ledger OB-2/6/7/8/9
+  verified.
+- Handoff: dispatch leg 3. Remaining: P7 green (the corpus-delta carrier compaction or a
+  re-measured bound, its own unit), then the coherence-review leg and the delivery ladder.
