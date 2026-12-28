@@ -887,3 +887,46 @@ Environment notes for every leg:
   still applies where an exported entry exists. P10 stays open until the crate
   measures ≥80% own run (1020 lines to go at leg 19). P13/P14 follow the floor's
   closure; the coherence-review leg closes out.
+
+## Leg 20 — P10 campaign batch 7 landed; the crate crosses the floor (80.35%); P10 closes
+
+- Landed **campaign batch 7** test-only: six new in-process seam suites, 184
+  cases, no source change, no assertion weakened/deleted/skipped (IR3):
+  `pre-execution-snapshot-inprocess.test.ts` (44),
+  `ledger-provenance-inprocess.test.ts` (15),
+  `review-receipt-inprocess.test.ts` (40),
+  `git-identity-inprocess.test.ts` (34),
+  `shared-merge-inprocess.test.ts` (24),
+  `test-obligation-tags-inprocess.test.ts` (27). Each calls an exported surface
+  in-process with `process.stdout.write`/`process.stderr.write`/`process.exit`
+  swapped and restored in a `finally` (the seam E45/E46/E47 established).
+  Covered-line deltas (targeted lcov, each suite alone): pre-execution-snapshot
+  39/306 → 306/306 (+267, 97.80%); ledger-provenance 115/365 → 668/744 (+553,
+  90.41%); review-receipt 147/386 → 500/752 (+343, 72.28%); git-identity
+  89/370 → 486/555 (+397, 87.41%); shared-merge 57/494 → 207/238 (+150, 86.97%);
+  test-obligation-tags 255/490 → 804/892 (+549, 94.69%).
+- **Re-measured own run**: `bun test --coverage --coverage-reporter=lcov
+  --coverage-dir <scratch> --parallel=4 --timeout=60000 test/` in the crate ·
+  **4468 pass / 0 fail across 228 files** (359.44s) → **31542/39254 = 80.35%**,
+  **+1160 covered lines** over leg 19's 30382. D20's validator on the fresh
+  lcov: `test-budget --check --coverage <lcov> --cwd packages/agentic-workflow
+  --paths packages/agentic-workflow` · **exit 0** · `TEST BUDGET COVERAGE — 1
+  surface(s)` · `packages/agentic-workflow lines 80.35% floor 80% state ok` —
+  **the 80% floor is MET; D20's validator is GREEN; P10 closes.**
+- Checks: new suites 184/0 (6 files) · `bun run typecheck` 0 errors (467 files)
+  · `bun scripts/red-first.ts` PASS 49 pairs / 0 findings · `runner
+  test-obligation-tags` PASS 86 suites / 0 findings · `runner docs-generate
+  --check` PASS (3 checked, 0 stale) · `unit-doc validate` ok · `phase-lint`
+  PASS 6/6 fingerprint `430b44d1…` unchanged · `test-budget --check` exit 0 at
+  80.35%. No review surface touched (tests only).
+- Commits: `9dd13660f` (pre-execution-snapshot suite) → `7e0538835`
+  (ledger-provenance) → `0eb186e26` (review-receipt) → `12e5df13c`
+  (git-identity) → `9d4e8bcf4` (shared-merge) → `685b0afd4` (strict-TS write-swap
+  casts) → `ff784efe5` (test-obligation-tags) → `4cffe8c38` (unit doc E48/P10 +
+  `## Next`) → `f8208a763` (obligations O7/O9) → packet baton+log. Tree clean.
+- Next: **P13** — full local gate green at the unit head (`bun
+  scripts/local-gate.ts --jobs 4 --push-base HEAD`; the `test-economy-diet` step
+  now measures the crate ≥80%). Then **P14** (release settle) and the
+  **coherence-review leg** (push, PR `Closes #1040`, `/review-change` receipt,
+  `runner relay check` PASS before `State: Complete`). No campaign batch is
+  needed for the floor.

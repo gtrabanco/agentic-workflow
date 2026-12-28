@@ -1,16 +1,51 @@
 # Baton — 1040-test-diet-coverage-floor
 
 State: Active
-Legs: 19 → 20
-Phase: P10
+Legs: 20 → 21
+Phase: P13
 
-> D20 stands (owner, 2026-12-28): the crate's floor closes with real tests — no
-> exemption, no re-scope. Leg 19 landed **campaign batch 6** test-only at
-> `88dbd38ee` (E47) — the in-process `docs-generate` seam suite (25 cases); the
-> module closed 595/595 (100%); P10 stays open at 77.40% own run, 1020 covered
-> lines short of the 80% floor. The campaign continues on the remaining
-> uncovered modules; P13/P14 follow the floor's closure; the coherence-review
-> leg closes out.
+> Leg 20 landed **campaign batch 7** test-only at `ff784efe5` (E48) — six
+> in-process seam suites (184 cases): pre-execution-snapshot, ledger-provenance,
+> review-receipt, git-identity, shared-merge, test-obligation-tags. The crate
+> re-measured **31542/39254 = 80.35% own run**, +1160 lines over leg 19's
+> 30382. **D20's validator is GREEN**: `test-budget --check --coverage <lcov>
+> --cwd packages/agentic-workflow --paths packages/agentic-workflow` exits 0,
+> `lines 80.35% floor 80% state ok` — **the 80% floor is MET and P10 closes.**
+> What remains to the finish line: **P13** (full local gate green at the unit
+> head), **P14** (release settle), and the **coherence-review leg** (push, PR
+> `Closes #1040`, `/review-change` receipt, `runner relay check` PASS). No
+> campaign batch is needed for the floor.
+
+## Progress (leg 20 — P10 campaign batch 7 landed; 80.35% own run; floor MET, P10 closes)
+
+- **Batch 7 landed test-only at `ff784efe5`** (E48) — six new package suites,
+  184 cases, no source change, no assertion weakened/deleted/skipped (IR3);
+  each drives an exported surface in-process (every existing suite spawns
+  `bin/agentic-workflow.ts` as a child — a child is not instrumented). The
+  commits: `9dd13660f` pre-execution-snapshot (44 cases; **src/runner/sensors/
+  pre-execution-snapshot.ts 39/306 → 306/306 = 97.80%**), `7e0538835`
+  ledger-provenance (15; **115/365 → 668/744 = 90.41%**), `0eb186e26`
+  review-receipt (40; **147/386 → 500/752 = 72.28%**), `12e5df13c` git-identity
+  (34; **89/370 → 486/555 = 87.41%**), `9d4e8bcf4` shared-merge (24;
+  **57/494 → 207/238 = 86.97%**), `685b0afd4` strict-TS write-swap casts,
+  `ff784efe5` test-obligation-tags (27; **255/490 → 804/892 = 94.69%**).
+- **Re-measured own run**: `bun test --coverage --coverage-reporter=lcov
+  --coverage-dir <scratch> --parallel=4 --timeout=60000 test/` in the crate ·
+  **4468 pass / 0 fail across 228 files** (359.44s) → **31542/39254 = 80.35%**,
+  **+1160 covered lines** over leg 19's 30382. D20's validator on the fresh
+  lcov: `test-budget --check --coverage <lcov> --cwd packages/agentic-workflow
+  --paths packages/agentic-workflow` · **exit 0** · `TEST BUDGET COVERAGE — 1
+  surface(s)` · `packages/agentic-workflow lines 80.35% floor 80% state ok`.
+- Checks: new suites 184/0 (6 files) · `bun run typecheck` 0 errors (467 files)
+  · `bun scripts/red-first.ts` PASS 49 pairs / 0 findings · `runner
+  test-obligation-tags` PASS 86 suites / 0 findings · `runner docs-generate
+  --check` PASS (3 checked, 0 stale) · `unit-doc validate` ok · `phase-lint`
+  PASS 6/6 fingerprint `430b44d1…` unchanged · `test-budget --check` exit 0 at
+  80.35%. No review surface touched (tests only).
+- Commits: `9dd13660f` → `7e0538835` → `0eb186e26` → `12e5df13c` → `9d4e8bcf4`
+  → `685b0afd4` → `ff784efe5` (the six suites + casts) → `4cffe8c38` (unit doc
+  E48/P10 + `## Next`) → `f8208a763` (obligations O7/O9) → packet baton+log.
+  Tree clean.
 
 ## Progress (leg 19 — P10 campaign batch 6 landed; 77.40% own run, 1020 to floor)
 
@@ -602,33 +637,35 @@ leg obeys:
   test`) was killed at its 900s wall after 115 PASS / 0 FAIL (213 suites, ~8
   min expected; the touched + pinning suites above are green).
 
-## Remaining gaps to the goal (P10, P13–P14)
+## Remaining gaps to the goal (P13–P14 + close-out)
 
-- P10 `packages/pi-core` (93.84% merged / 78.84% own — above the floor merged,
-  so its closure is a measured receipt like P8/P9) + `packages/agentic-workflow`
-  **77.40% own run / 66.99% merged, under-floor, 1020 covered lines short**
-  (leg 19, E47; leg 18 E46 was 76.23% / 1480; leg 17 E45 was 74.36% / 2134;
-  leg 16 E44 was 73.70% / 2475; leg 15 E43 was 71.44% / 3361; leg 14 E41–E42
-  was 69.32% / 4192; leg 10 E33–E34 was 68.85% / 4377 before campaign batch 1).
-  The owner chose **route (a), the campaign leg** (D20, `040979120`): the crate's
-  floor closes with real tests, no exemption, no re-scope. The campaign is
-  **open** — D20's validator (`runner test-budget --check --paths
-  packages/agentic-workflow` exits 0) is still red at 77.40% and runs as
-  evidence after each batch. 1020 lines remain.
+- P10 — **CLOSED at leg 20** (`ff784efe5`, E48): the crate measures **80.35%
+  own run** (31542/39254; +1160 over leg 19's 30382) and D20's validator
+  (`test-budget --check --coverage <lcov> --cwd packages/agentic-workflow
+  --paths packages/agentic-workflow`) exits 0, `lines 80.35% floor 80% state
+  ok`. The owner's route (a) — the campaign — closed the floor with real
+  tests, no exemption, no re-scope. `packages/pi-core` was already 93.84%
+  merged / 78.84% own (E36). The floor is met.
 - P11 product-audit fuga-detector posture — **CLOSED at leg 11** (`924f4eb65`,
   red-first `0e1c17697`, E38/E39; O10 verified; the review-surface touch has
   its committed `dimension-regression` run line).
 - P12 prod-distribution — **CLOSED at leg 12** (`3b8500bcb`, red-first
   `4c9886b35`, E40; O5 and O14 verified; the `TESTS.md` review-surface touch
   has its committed `dimension-regression` run line).
-- P13 verification gate — blocked on P10's floor: the `test-economy-diet` step
-  refuses fail-closed on the crate's 71.44% measurement, so `bun
-  scripts/local-gate.ts --jobs 4 --push-base HEAD` cannot exit 0 until the floor
-  is met.
+- P13 verification gate — **OPEN, unblocked**: the `test-economy-diet` step
+  measured the crate 71.44% at leg 12 so it refused fail-closed; with the
+  floor now met it measures ≥80%. Needs a leg to run `bun
+  scripts/local-gate.ts --jobs 4 --push-base HEAD` at the unit head and record
+  the green receipt (or surface any red it finds).
 - P14 release settle — needs the PR, which the coherence-review leg opens at
   close-out.
+- Coherence-review leg — **still closes out**: push the branch, open the PR
+  with `Closes #1040`, post the `/review-change` receipt at the PR head, record
+  `Review: receipt current at <40-hex>[ · pr <url>]` and run `runner relay
+  check 1040-test-diet-coverage-floor` to PASS before `State: Complete`.
 
-P10's campaign is the only open blocker; P13 and P14 follow the floor's closure.
+P13 (full local gate green), P14 (release settle), and the coherence-review
+close-out remain; P10's campaign is closed.
 
 ## Progress (leg 4 — P4 complete)
 
@@ -697,15 +734,15 @@ P10's campaign is the only open blocker; P13 and P14 follow the floor's closure.
   gate's merged list yet**. The schema package's suite runs first and executes
   the crate's `src/` (79 `../agentic-workflow/src/*` records) — the crate's
   merged row is not its own run's number.
-- **The crate's own-run attribution (leg 19, E47):** 30382/39254 = 77.40% over
-  197 `src/` records; 8872 uncovered lines; 1020 covered lines short of the 80%
-  floor (leg 18 E46 was 29924 = 76.23% / 1480 short; leg 17 E45 was 29190 =
-  74.36% / 2134 short; leg 16 E44 was 28929 = 73.70% / 2475 short; leg 15 E43
-  was 28043 = 71.44% / 3361 short; leg 14 E42 was 27212 = 69.32% / 4192 short;
-  leg 10 E33–E34 was 27027 = 68.85% / 12227 uncovered).
-  The gate step's merged row is 29103/43442 = 66.99% (recorded at leg 10). Both
-  are recorded; the floor is unmet either way and D20 holds the owner's route
-  (a), the campaign.
+- **The crate's own-run attribution (leg 20, E48):** 31542/39254 = **80.35%**
+  over 197 `src/` records; 7712 uncovered lines; **the 80% floor is met**
+  (leg 19 E47 was 30382 = 77.40% / 1020 short; leg 18 E46 was 29924 = 76.23% /
+  1480 short; leg 17 E45 was 29190 = 74.36% / 2134 short; leg 16 E44 was 28929 =
+  73.70% / 2475 short; leg 15 E43 was 28043 = 71.44% / 3361 short; leg 14 E42
+  was 27212 = 69.32% / 4192 short; leg 10 E33–E34 was 27027 = 68.85% / 12227
+  uncovered). The gate step's merged row is 29103/43442 = 66.99% (recorded at
+  leg 10, before the campaign). D20 holds the owner's route (a), the campaign,
+  which closed the floor at leg 20.
 - **The campaign's cheapest honest yield is an in-process seam suite** (found at
   leg 14, proven at legs 14–15): every existing suite for a runner subcommand
   spawns the bin as a child (a child is not instrumented), so the exported
