@@ -324,20 +324,28 @@ the same area.
 - The gate wall runs over its 180s declaration under load (measured 386s in
   unit 1050's G1) — **affects** P6: the added coverage step needs its wall
   declared, a measured decision per the test-economy contract.
-- **P6 blocker (measured at leg 6, 2026-12-27)** — the `test-economy-diet` step
-  must measure the tree's coverage; no lcov producer exists in the tree and
-  `runner test-budget --check` refuses without `--coverage <lcov>`. Whole-tree
-  measurement on this host (6 vCPU, load ~5, `--parallel=6`):
-  `packages/agentic-workflow` 270s (4039 pass / 4 live-tree fails, 281 records,
-  68.84% lines — reproduces the baseline), `agentic-workflow-schema` 6.7s,
-  `pi-agentic-workflow` 9.6s, `pi-core` 0.9s → **~287s** total. The declared
-  pre-push budget is 480s (`PRE_PUSH_BUDGET_SECONDS`) and the script/package
-  change class stands at 377s → 377 + 287 = ~664s, **over budget**; D8 makes the
-  step `treeState: true, tests: false`, so a docs-only push (class `after: 1`)
-  would pay the full ~287s too. A diff-scoped measurement does not fix the worst
-  case (an aw-`src` push still adds 270s). **Affects** P6: the owner must decide
-  whether to raise the budget, keep the clamp in the full local gate only, or
-  fold the measurement into the existing aw suite run.
+- **P6 measurement wall — resolved at leg 6 (owner decision, 2026-12-27): the
+  full gate judges, the pre-push `--skip-network` subset skips.** The
+  `test-economy-diet` step measures the host surfaces itself (`bun test
+  --coverage --coverage-reporter=lcov --parallel=<job cap> test/` per package,
+  merged into one repo-relative lcov) and hands it to `runner test-budget
+  --check`. Measured whole-tree cost on this host (6 vCPU): 287s at load ~5
+  (`agentic-workflow` 270s, `agentic-workflow-schema` 6.7s,
+  `pi-agentic-workflow` 9.6s, `pi-core` 0.9s) and 855s for the full gate step
+  under load 12 (contended box). The declared pre-push budget is 480s and the
+  script/package-change class stands at 377s → the step is `fullGateOnly` (a
+  step `--skip-network` stands down), so no class row moves; the measurements
+  are recorded in `scripts/pre-push-budget.json`'s note.
+- **`packages/pi-agentic-workflow` gets no coverage row today** — its suite
+  executes the built `dist/` (one record per `src/` module) and `coverageRows`
+  excludes every `dist/` record, so the merged `--check` receipt carries
+  `agentic-workflow`, `agentic-workflow-schema` and `pi-core` only (observed at
+  leg 6 on the merged lcov: 3 surfaces, pi absent). The D17 baseline row for pi
+  (74.94% over 76 `dist/` records) does not reproduce through `--check`. **Affects**
+  P9 (the calibration pilot's validator `runner test-budget --check --paths
+  packages/pi-agentic-workflow` would find no surface for pi): the remediation
+  phase must resolve how pi's line coverage is attributed (a `dist/` record
+  mapped to its `src/` module, or a measurement that emits `src/` paths).
 - `tests/bench-aot.test.ts` fails in this worktree (the bench `--smoke` run
   needs the compiled binary, absent here) — an environment failure, not a P6
   regression; it bails a `--skip-network` gate run at `root-suite`.
@@ -662,12 +670,54 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   lcov `SF:` paths are relative to. `formatCoverageCheck` prints the block.
   Progress stays on stderr through `createFeedback` (IR12). The crate README
   row and help registry flag list updated; `RUNNER.md` row widened.
+- **E28** — 2026-12-27, leg 6 (P6) red-first commit `ce034fe05`: the
+  `test-economy-diet` cases added and observed red — `bun test
+  tests/local-gate.test.ts` · 83 pass / 7 fail (the new step missing from the
+  pinned ids, the step shape and the offline planned list; 4 of the 7 were the
+  pre-existing `version-parity-content` failures at the branch base).
+- **E29** — 2026-12-27, leg 6 (P6) after the implementation (`3975ed82f`, the
+  crate's changeset entry `9256d6fb0`): `bun test tests/local-gate.test.ts` ·
+  90 pass / 0 fail; `bun test tests/release-workflows.test.ts` · 37/0; `bun
+  test packages/agentic-workflow/test/prose-gate-inventory.test.ts` · 22/0;
+  `bun scripts/version-parity-gate.ts --content` · PASS (after the changeset
+  declared `@gtrabanco/agentic-workflow`); `bun scripts/red-first.ts` · PASS,
+  49 pairs, 0 findings; `runner prose-gate-inventory --repo .` · PASS (the two
+  P1 surfaces `coverage-exemption-ground`/`coverage-diet-grammar` cited in the
+  `normative-surface-grammar` row); `runner docs-generate --check` · PASS (3
+  checked, 0 stale); `runner unit-doc 1040-test-diet-coverage-floor validate` ·
+  ok; `runner phase-lint docs/features/1040-test-diet-coverage-floor/SPEC.md` ·
+  PASS 6/6 fingerprint `430b44d1…`. Live `bun scripts/local-gate.ts --only
+  test-economy-diet --jobs 1`: the step measured all four host packages and
+  refused fail-closed — `TEST BUDGET COVERAGE — 3 surface(s)`,
+  `packages/agentic-workflow 69.32% under-floor`, `agentic-workflow-schema
+  100.00% ideal`, `pi-core 93.84% ideal`, `GATE REJECTION —
+  coverage-under-floor`, exit 1 (855s under load 12; the tree is not compliant
+  until P7–P10); `--skip-network` skips the step (`nothing to run` for `--only
+  test-economy-diet`).
+- **P6** — 2026-12-27, leg 6 (relay) — gate wiring in `scripts/local-gate.ts`,
+  `scripts/pre-push-budget.json`, `docs/workflow/GATE_INVENTORY.md`,
+  `tests/local-gate.test.ts`, `tests/release-workflows.test.ts`,
+  `.changeset/1040-test-diet-coverage-floor.md`; implementation commit
+  `3975ed82f`: the `test-economy-diet` step (`treeState: true, fullGateOnly:
+  true, tests: false`) inserted before `skill-context-budgets`, its `run`
+  composing the per-package `bun test --coverage --coverage-reporter=lcov`
+  measurement (normalized to repo-relative paths, merged) and the `runner
+  test-budget --check` call; `parseCoverageLcov`/`mergeCoverageRuns` exported
+  for the merge; `DEPS["test-economy-diet"] = [workspace-install,
+  schema-build]`; a `fullGateOnly` step flag the pre-push `--skip-network`
+  subset skips (owner decision: the full gate judges, the push subset does not
+  pay the ~287s measurement; the budget's class rows are unchanged and the
+  measurement is recorded in its note). The `prose-gate-inventory` fault P1's
+  normative rows left (two surfaces claimed by no inventory row) is fixed in
+  the `normative-surface-grammar` row; the changeset now declares
+  `@gtrabanco/agentic-workflow` (the crate ships the clamp).
 
 ## Next
 
-Leg 5 = P5 done (the composite receipt + `--check`). Next leg: P6 (the
-`test-economy-diet` offline gate step, the ids list + pre-push-budget class row
-+ measured wall, D8).
+Leg 6 = P6 done (the `test-economy-diet` full-gate step; the coverage clamp is
+wired and refuses fail-closed on the current tree). Next leg: P7 (pi-nan
+remediation + the dead-module consumer sweep); NOTE the pi-agentic-workflow
+surface gap recorded in `## Known pre-existing issues` (P9 resolves it).
 
 ## References
 
