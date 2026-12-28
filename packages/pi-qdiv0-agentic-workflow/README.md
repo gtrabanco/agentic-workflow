@@ -158,6 +158,15 @@ activates without your credential. `public:clef-2` is the System One decision
 model — it answers typed questions over POST /v1/systemone, never
 chat/completions, and is never a chat rung.
 
+The donation reaches `signal run` over the env channel (unit 1138): the
+extension applies it right after its registration and exports the declared
+trio `AGENTIC_WORKFLOW_SIGNAL_BASE_URL`, `AGENTIC_WORKFLOW_SIGNAL_MODEL` and
+`AGENTIC_WORKFLOW_SIGNAL_API_KEY` into the process when `QDIV0_API_KEY` is set
+— the runner inherits them and resolves the donation when no
+`decisions.provider` block is configured. An operator-configured
+`decisions.provider` always wins; an absent credential withholds (nothing is
+written). The detail line says what resolved once per process.
+
 ## Ladders
 
 `qdiv0:balanced` and `qdiv0:unlimited` publish a per-command ladder. Rung 1 per
