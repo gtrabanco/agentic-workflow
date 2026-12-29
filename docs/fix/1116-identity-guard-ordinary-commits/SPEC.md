@@ -268,10 +268,23 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
 - **E1** — 2026-12-29, `PATH="$HOME/.bun/bin:/usr/bin:/bin" env -u AGENTIC_WORKFLOW_BIN bash template/.agentic-workflow/hooks/git-identity-check.sh --root <scratch>` on the base shim · exit 1 · `agentic-workflow git identity: the agentic-workflow CLI is not installed, so the identity cannot be verified and the commit is refused; install @gtrabanco/agentic-workflow or set AGENTIC_WORKFLOW_BIN` — the frozen defect-1 reproducer (bunx on PATH is not used by the base shim).
 - **E2** — 2026-12-29, `bun test packages/agentic-workflow/test/hook-shims.test.ts tests/identity-hook-install.test.ts tests/identity-hook-parity.test.ts packages/agentic-workflow/test/git-identity.hook.test.ts` at the cut · exit 0 · `66 pass, 0 fail` — baseline identity/hook suites green.
 - **E3** — 2026-12-29, `bash template/.agentic-workflow/hooks/tests/test-hook-shims.sh` at the cut · exit 0 · `23 case(s), 0 failure(s)` — baseline shell shim corpus green.
+- **E4** — 2026-12-29, `bun test tests/identity-hook-install.test.ts` at red commit `9dbfc786d` · exit 1 · `6 pass · 5 fail` (the five new resolution cases failed on the base shim; every pre-existing case passed).
+- **E5** — 2026-12-29, `bun test tests/identity-hook-install.test.ts` at `f3585327c` · exit 0 · `11 pass · 0 fail` — shim resolution, commit with only bunx, and docs wording cases green.
+- **E6** — 2026-12-29, `bash template/.agentic-workflow/hooks/tests/test-hook-shims.sh` at `f3585327c` · exit 0 · `23 case(s), 0 failure(s)` — shim shape, forwarding, exit-code and degradation cases unchanged.
+- **E7** — 2026-12-29, `bun test tests/identity-hook-parity.test.ts packages/agentic-workflow/test/git-identity.hook.test.ts packages/agentic-workflow/test/git-identity-inprocess.test.ts packages/agentic-workflow/test/hook-shims.test.ts` · exit 0 · `95 pass · 0 fail`.
+- **E8** — 2026-12-29, `bash template/.agentic-workflow/hooks/tests/test-git-identity-check.sh` · exit 0 · `31 case(s), 0 failure(s)`.
+- **E9** — 2026-12-29, `bun test tests/pack-bin.test.ts` · exit 0 · `2 pass · 0 fail` (packed launcher under plain node 26).
+- **E10** — 2026-12-29, `bun -e` spawning `node v26.13.0` and `bun 1.5.0` on `packages/agentic-workflow/dist/bin/agentic-workflow.js git-identity-check --help` · exit 0 · both `status: 0`, no `ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`.
+- **E11** — 2026-12-29, `rg -c 'checkout-local bin' docs/workflow/GIT_IDENTITY_HARDENING.md template/docs/workflow/GIT_IDENTITY_HARDENING.md template/.agentic-workflow/hooks/README.md` · exit 0 · `1` each.
+- **E12** — 2026-12-29, `rg -n 'Superseded by .*D12' docs/fix/1042-bun-150-migration-d9/SPEC.md` matches 1, `rg -n 'D12' docs/fix/1116-identity-guard-ordinary-commits/decisions.md` matches 1, `rg -n 'JS launcher|fallback' AGENTS.md` matches 10.
+- **E13** — 2026-12-29, `bun scripts/lint-changeset.ts .changeset/1116-identity-guard-ordinary-commits.md` exit 0 (`ok`), `bun scripts/version-parity-gate.ts --content --base origin/main` exit 0 (`VERDICT: PASS`), `bunx -y @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 docs-generate --check` exit 0 (`verdict: PASS`).
+- **E14** — 2026-12-29, `bun scripts/red-first.ts` · exit 0 · `red-first: 0 finding(s)`, `verdict: PASS`.
+- **E15** — 2026-12-29, `bunx -y @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 unit-doc 1116-identity-guard-ordinary-commits validate` · exit 0 · `{"ok": true, "violations": []}`; `unit-doc 1042-bun-150-migration-d9 validate` · exit 0 · `ok: true`; `ceremony docs check-docs-language .` · exit 0 · `{"valid": true, "es-files": []}`; `guide-bytes --root . --json` · exit 0 · `verdict: ok`.
+- **E16** — 2026-12-29, `bunx -y @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 journal write --kind narrative ...` · exit 0 · `.agentic-workflow/journal/20261229T212612Z-fix-1116-identity-guard-shim-narrative-local.md` (1,100 bytes).
 
 ## Next
 
-P1 is open: paste the triage block, register the roadmap row through the writer, and commit the frozen unit-doc baseline before P2's red suite.
+The owner is the external verifier for `fix/1116-identity-guard-shim`: review the diff and run `/aw-review docs/fix/1116-identity-guard-ordinary-commits`; no further phase is pending.
 
 ## References
 
