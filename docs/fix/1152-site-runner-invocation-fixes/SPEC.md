@@ -173,9 +173,14 @@ stays green.
   sidebar labels were translated in astro.config.mjs). affects: this unit's S3
   is exactly its repair.
 - `runner` also appears in `docs/workflow/SETUP.md`, `AGENTS.md` and skill
-  prose — inside the authoring checkout, where the vehicle arms it. Does-not-affect:
-  this unit (different audience, different invocation surface; the issue's
+  prose — inside the authoring checkout, where the vehicle arms it. Does-not-affect: this unit (different audience, different invocation surface; the issue's
   scope is the public site).
+- The full (network) gate's `pi-compat-guard` step E404s installing
+  `@gtrabanco/pi-core@5.0.3` — the embedded internal package is `private: true`
+  and registry-unpublished since the embed train (PR #1137), and the guard's
+  scratch copy of the pi manifest carries it in `devDependencies`. Affects: does-not-affect this unit's diff — reproduced at `origin/main` in a scratch
+  (identical manifest and guard, 2026-12-29), so it is a pre-existing setup
+  defect riding the embed train, disclosed here and filed separately.
 
 ## Tasks
 
@@ -287,6 +292,9 @@ V | V<n> | a finding's verification
 - **P6** — IR4 split landed — fd6aaa783 suite alone (red observed over the base), d7b4f1ebf implementation observed green (17/17, site-doctor PASS); red-first verdict PASS 0 findings
 - **P7** — close-out — triage block pasted verbatim (print-drift clean), 5 obligations flipped verified on foreground-run validators (rg sweep empty of symbolic commands, suite 17/17, es H1 spot-checks, viewBox table, refusal quote in built release page), LINEAGE OK obligations closed (5); local gate PASS 18 steps in 371s (skip-network), root gate 88/88
 - **P8** — review — REVIEW-PASS receipt current at 8b1e1aae posted on PR #1155 (review-receipt emit/post; spot check: rg sweep over src clean of symbolic commands)
+- **P9** — corpus delta — the R1 review-mark line moved reviewMarks 266→267; declared 20261228-1152-site-runner-invocation-fixes-review-1.json (before 89fe161f4, after 706fecdd; findings 0)
+- **P10** — post-settle gate — roadmap row settled done · [#1155] via the writer (key cell preserved; receipt pass), docs-generate wrote the projection row, corpus delta declared for R1; local gate PASS 18 steps in 348s (skip-network)
+- **P11** — environment disclosed — full gate's pi-compat-guard leg E404s on @gtrabanco/pi-core@5.0.3 (registry-unpublished embedded internal): reproduced AT ORIGIN/MAIN in scratch (identical manifest + guard) → pre-existing setup defect riding PR #1137's embed train, NOT change-caused; offline gate PASS 18 steps; every non-network step green
 
 ## Next
 
