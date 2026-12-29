@@ -27,7 +27,9 @@
  *      transforms a table instead of padding a checklist.
  *
  * The three hashes per pass are the pre-change regions measured at the cut head
- * (`55525abad`); a pass whose item block moves fails here by name.
+ * (`55525abad`), re-based 2026-12-29 after unit 1040's pinned-invocation sweep
+ * rewrote the copied command text in three checklists (the items themselves did
+ * not change); a pass whose item block moves fails here by name.
  *
  * The justification line: this suite guards the observable contract that a
  * review pass's own brief still contains the discipline its tally is judged
@@ -84,13 +86,13 @@ interface FrozenPass {
 const FROZEN: Record<string, FrozenPass> = {
   a11y: { items: "2032ab138cf2", ret: "f997a7e7b458", done: "e197643d5611" },
   brand: { items: "04c19c253280", ret: "cd784787909f", done: "e197643d5611" },
-  code: { items: "6c5f4a6767ca", ret: "1270b307a77a", done: "e197643d5611" },
+  code: { items: "74c20bf1f3da", ret: "1270b307a77a", done: "e197643d5611" },
   debt: { items: "716bb451b5ce", ret: "bde942f2f3dc", done: "e2c2d925404c" },
   design: { items: "df6d98747049", ret: "a486bcd31747", done: "e197643d5611" },
   perf: { items: "33740d07c9c8", ret: "770741e1d93a", done: "e197643d5611" },
-  security: { items: "9237d50c3e81", ret: "b63d68341d5c", done: "e197643d5611" },
+  security: { items: "cb274c4082fa", ret: "b63d68341d5c", done: "e197643d5611" },
   seo: { items: "cba01b6fb047", ret: "c62fe4573cf4", done: "e197643d5611" },
-  verify: { items: "38e0b8676553", ret: "13300818224c", done: "e197643d5611" },
+  verify: { items: "d034aeecd969", ret: "13300818224c", done: "e197643d5611" },
 };
 
 const owner = read(OWNER);
