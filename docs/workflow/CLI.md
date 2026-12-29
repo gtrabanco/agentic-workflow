@@ -19,7 +19,7 @@ and the command list is the crate's
 One form, and it spells no launcher, no version and no path:
 
 ```text
-runner <subcommand> [args...]
+bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
 ```
 
 `runner` means "the first candidate in RUNNER.md's closed set that is eligible,

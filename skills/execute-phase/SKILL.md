@@ -16,7 +16,7 @@ description: >
 ---
 
 # Execute Phase
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -38,26 +38,26 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
 
 ```
 ✓ Required user inputs were answered concretely (not defaulted). Nothing here
-  is inferred: a gap runs `runner needs-input <unit-dir>` and the
+  is inferred: a gap runs `bunx @gtrabanco/agentic-workflow@<pin> needs-input <unit-dir>` and the
   `open-questions@1` block is pasted, then the run stops.
 ✓ Tool choice re-made this turn — `bun` before `node` on manual invocation,
   `rg` before `grep` on search; availability checked once with
-  `runner setup-env --check` (node and grep stay the documented fallback)
+  `bunx @gtrabanco/agentic-workflow@<pin> setup-env --check` (node and grep stay the documented fallback)
 ✓ Triage verified — unit doc Evidence section header matches
-  `runner unit-route --triage <slug>` output block (PREFLIGHT.md)
+  `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <slug>` output block (PREFLIGHT.md)
 ✓ Unit doc read and step selected (explicit P<k> or first unfinished)
 ✓ Step executed and committed (one commit per step, conventional format)
-✓ Gate produced — the step's verification gate ran as `runner gate-receipt run`,
+✓ Gate produced — the step's verification gate ran as `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run`,
   so the `GATE-RAN` mark's `manifest <sha>` slot carries the receipt digest and
   the receipt is current at this head; a project with no handshake gate records
   the declared absence instead (owner: LEDGERS.md §The producer)
-✓ Fast receipt recorded — record `runner staged-verification run --stage fast
+✓ Fast receipt recorded — record `bunx @gtrabanco/agentic-workflow@<pin> staged-verification run --stage fast
   --unit <slug>` beside the `GATE-RAN` mark when the unit carries a frozen plan
-  (`runner staged-verification plan <slug>`); the receipt's derived verdict and
+  (`bunx @gtrabanco/agentic-workflow@<pin> staged-verification plan <slug>`); the receipt's derived verdict and
   `planDigest` are the phase's fast-stage evidence. Owner: `runner
   staged-verification`
 ✓ Phase read set consumed — the phase read its `Relevant files:` targets
-  (`runner relevant-files <unit-doc> --phase P<k>`) instead of
+  (`bunx @gtrabanco/agentic-workflow@<pin> relevant-files <unit-doc> --phase P<k>`) instead of
   surveying the repo, and discovered-file appends landed at phase close
 ✓ Test impact derived — the phase's test set came from the hint's block
   (TEST_IMPACT.md), and a prose-only phase recorded its `empty` verdict
@@ -90,7 +90,7 @@ This skill **never interviews**. It reads its inputs — the unit doc's `Tasks`,
 one is a **gap**, resolved in one fixed order and never by inference:
 **(0) provenance** (search the repo's own docs and record where) →
 **(1) research** (2–3 concrete options with trade-offs; asking for more research
-is a legitimate answer) → **(2) halt**: run `runner needs-input
+is a legitimate answer) → **(2) halt**: run `bunx @gtrabanco/agentic-workflow@<pin> needs-input
 <unit-dir>`, paste the `open-questions@1` block verbatim, stop. Interactive the
 block is the pause point, unattended it is a hard fail. Grammar and exit codes:
 `orchestration-envelope`'s `references/TURN_CONTRACT.md` §Open questions.
@@ -110,14 +110,14 @@ unit doc at `docs/features/<NN-slug>/SPEC.md`. Verify it carries `## Tasks` (P1�
 the legacy shape carries `## Evidence` + `## Progress log`, a re-cut unit doc carries
 `## Specs`, `## Findings` + `## Log` (its evidence and gate runs are `E`/`G` log
 lines, its progress is `P` lines). If neither pair is present, the unit is not ready —
-stop and suggest `unit-lane` triage first. `runner unit-route` resolves the
+stop and suggest `unit-lane` triage first. `bunx @gtrabanco/agentic-workflow@<pin> unit-route` resolves the
 shape; never judge a re-cut unit by the legacy headings and stop it.
 
 ## Process
 
 ### 1. Verify triage currency
 
-Run `runner unit-route --triage <slug>` and compare its block to the
+Run `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <slug>` and compare its block to the
 Evidence section header in the unit doc. **Mismatch → STOP and re-triage first.**
 This is the gate that ensures the executor and unit-lane agree on steps.
 
@@ -145,7 +145,7 @@ Run gates in order; any fails → STOP (see [PREFLIGHT.md](references/PREFLIGHT.
 1. **Path-protection checkpoint** — read the committed range against protected
    paths (e.g. `tests/`, `fixtures/`). Exit 1 → STOP with the gate rejection
    block. No `--force` bypass (no flag can override).
-2. **Phase-lint** — run `runner phase-lint <unit-doc>` **only** when the
+2. **Phase-lint** — run `bunx @gtrabanco/agentic-workflow@<pin> phase-lint <unit-doc>` **only** when the
    step is `implement` and the unit has `Tasks` P1…Pn. Parse the `Tasks` section
    (not PLAN.md/TASKS.md). Exit 1 → STOP. If the script is absent, apply the
    eight `phase-contract` rules by hand, label weaker, and disclose.
@@ -197,7 +197,7 @@ bounded checkpoint are owned one hop deep by
 
 ### 6. Post-step
 
-1. **Diff guard** (implement steps only): run `runner diff-guard --base
+1. **Diff guard** (implement steps only): run `bunx @gtrabanco/agentic-workflow@<pin> diff-guard --base
    <last-step-commit> --unit <unit>` — paste the block verbatim. **BREACH → STOP**
    (re-triage or record exception). Anti-gaming: **NEVER shrink a diff by deleting
    comments, blank lines, docs or tests.**
@@ -259,11 +259,11 @@ the full accumulated diff. On gate red at any step: repair that step (up to
 step's completion: open the PR against the project's **default branch** with
 `Closes #N` (owner: `AGENTS.md` § Working rules — one PR per unit, never stacked,
 and the one owner-ordered inline exception), write `- PR: <url>` into
-References, and settle the index row with `runner roadmap
+References, and settle the index row with `bunx @gtrabanco/agentic-workflow@<pin> roadmap
 <index> rowUpsert '<json>'` (`docs/ROADMAP.md`; a fix unit writes its `## Fixes`
-row with `runner roadmap <index> fixrow '<json>'` — keyed by the issue
+row with `bunx @gtrabanco/agentic-workflow@<pin> roadmap <index> fixrow '<json>'` — keyed by the issue
 number in its `[#N](url)` cell, never a hand edit).
-`runner roadmap-settle` exits 0.
+`bunx @gtrabanco/agentic-workflow@<pin> roadmap-settle` exits 0.
 Terminal:
 
 ```text

@@ -14,7 +14,7 @@ never inline.
 - The project's test runner command from Workflow conventions
 - The change's **test impact set** — the tests it can affect, derived before the
   first run (owner: `skills/execute-phase/references/TEST_IMPACT.md`; the
-  command is `runner test-impact --base <rev>`)
+  command is `bunx @gtrabanco/agentic-workflow@<pin> test-impact --base <rev>`)
 
 ## Fixed output contract
 
@@ -72,8 +72,8 @@ apply them at this step and audit them at review:
   vocabularies). The grammar block
   below is the contract's fixed surface.
 - **Fail-closed selective gate** — a targeted run uses the impact set
-  (`runner test-impact --base <rev>`) and the committed route map
-  (`runner test-route --check <path>`); an unmatched path, refusal or unreadable
+  (`bunx @gtrabanco/agentic-workflow@<pin> test-impact --base <rev>`) and the committed route map
+  (`bunx @gtrabanco/agentic-workflow@<pin> test-route --check <path>`); an unmatched path, refusal or unreadable
   map runs the full gate, and an `empty` verdict skips only test-bearing steps
   while tree-state readers still run.
 - **Portability subset** — the preferred runtime keeps the full corpus; the
@@ -191,7 +191,7 @@ correlation with fault detection once suite size is controlled.
 One annotation line per suite, beside the suite and never in a central
 registry — a registry rots away from what it describes, and an orphaned suite
 keeps passing while nothing notices. Consumed by the project's obligation-tag
-gate (this repository's implementation: `runner test-obligation-tags`)
+gate (this repository's implementation: `bunx @gtrabanco/agentic-workflow@<pin> test-obligation-tags`)
 and by the audit's test-surplus sweep, which reads the tag as its dead-surface
 evidence.
 

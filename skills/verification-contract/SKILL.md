@@ -21,7 +21,7 @@ strengthen coverage but cannot move it; review checks the same bytes.
 ## Executable claims
 
 An acceptance criterion or Evidence row that states a count, an exit code or a
-length is a promise, not a description: `runner promise-coherence` re-runs
+length is a promise, not a description: `bunx @gtrabanco/agentic-workflow@<pin> promise-coherence` re-runs
 it. Write the outcome a command must produce (`` `cmd` matches <N> ``,
 `` `cmd` exits <N> ``) or, for a shape promise, name the file and the
 `## Section` the count is about (`` … a 3–5 line `## Inputs` in
@@ -49,7 +49,7 @@ command can settle carries that command — ``<cmd> exits 0``, ``<cmd> matches
 can demand a demonstration for every AC. A criterion only a human can settle
 keeps an explicit `manual:` label with the exact observation; a criterion with
 neither fails closed at review (the `no command, no claim` admission rule
-applied to the acceptance surface). **Artifact evidence:** a criterion naming `artifact: screenshot|video|state-snapshot` records `digest: sha256:<hex>` and the charter's `Evidence driver` command, and with no driver declared it fails closed with `manual: <observation>` — `runner materialize evidence --guide AGENTS.md --unit <doc>` is the check.
+applied to the acceptance surface). **Artifact evidence:** a criterion naming `artifact: screenshot|video|state-snapshot` records `digest: sha256:<hex>` and the charter's `Evidence driver` command, and with no driver declared it fails closed with `manual: <observation>` — `bunx @gtrabanco/agentic-workflow@<pin> materialize evidence --guide AGENTS.md --unit <doc>` is the check.
 
 **surface-first.** A criterion a command can settle is
 demonstrated **through the user-visible surface** — the route the request

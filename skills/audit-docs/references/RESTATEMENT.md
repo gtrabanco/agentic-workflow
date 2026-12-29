@@ -1,6 +1,6 @@
 # The restatement corpus — one rule, one owner, one sweep
 
-The seed set for `runner restatement-sweep`. A rule restated where its owner
+The seed set for `bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep`. A rule restated where its owner
 already says it is the defect class this repository keeps paying for — a copy
 loses nuance silently (the one-PR rule lost its inline-batch exception; the
 tests step restated red-first twice inside one file and one copy dropped the
@@ -59,9 +59,9 @@ trusted, which is the generalization `TEST_IMPACT.md` needed.
 ## Running it
 
 ```sh
-runner restatement-sweep                 # the repository this file lives in
-runner restatement-sweep --repo <dir>    # another tree (fixtures, a checkout)
-runner restatement-sweep --json          # the machine document
+bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep                 # the repository this file lives in
+bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep --repo <dir>    # another tree (fixtures, a checkout)
+bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep --json          # the machine document
 ```
 
 The block is fixed: a header, one `FINDING <code> — <rule>: <file> — <detail>`

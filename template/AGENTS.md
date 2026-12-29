@@ -47,7 +47,7 @@ your domains.
 | Acceptance criteria & review passes per surface | `docs/workflow/VERIFICATION_CRITERIA.md` *(the project's criteria catalogue; extended only with a recorded decision)* |
 | Test economy, gate wall and runtime matrix | `docs/workflow/TEST_ECONOMY.md` *(the project's declared wall, fail-closed selective gate, runtime portability subset, audited concurrency, coverage baseline/clamp and the coverage floor, type-check step)* |
 | User-facing flows, and what demonstrates each one | `docs/workflow/FEATURE_MAP.md` *(seeded at bootstrap, maintained by the lane's docs step)* |
-| Declared boundaries and how each is enforced | `docs/workflow/BOUNDARY_ENFORCEMENT.md` *(written by `runner materialize apply`, never by hand)* |
+| Declared boundaries and how each is enforced | `docs/workflow/BOUNDARY_ENFORCEMENT.md` *(written by `bunx @gtrabanco/agentic-workflow@<pin> materialize apply`, never by hand)* |
 | Cross-session memory | Engram, the workflow's memory substrate *(ask-first: provisioned by `/init-workspace` on a non-pi host, or by the pi package's `memory.engram` consent; the save/recall protocol is `unit-lane`'s `references/MEMORY.md`)* |
 | Frozen repository knowledge | `docs/workflow/REPOSITORY_STATE.md` *(written by discovery/resolution; consumed by workflow roles)* |
 | Architectural constraints | `docs/architecture/ARCHITECTURAL_INVARIANTS.md` *(optional; explicit rules that architectural changes must preserve)* |
@@ -181,11 +181,11 @@ documentation generator renders — never a hand-written page:
                            # TypeDoc, tree-sitter, LSP…); or `none`
 ```
 
-`runner docs-generate` writes the projection into
+`bunx @gtrabanco/agentic-workflow@<pin> docs-generate` writes the projection into
 `<content-dir>/generated/` (`docs/generated/` without a content dir), and
-`runner docs-generate --check` is the drift receipt a verification
-gate can call. A project that declares no format gets markdown **and a
-reported degradation**; the generator never guesses a format silently.
+`bunx @gtrabanco/agentic-workflow@<pin> docs-generate --check` is the drift receipt a gate
+can call. A project that declares no format gets markdown **and a
+reported degradation**; the generator never guesses a format.
 
 The same command also syncs `docs/ROADMAP.md`'s two tables: a feature folder
 without a row gains one, a unit doc's optional `roadmap_summary:` key overrides
@@ -227,7 +227,7 @@ Fill in your project's real commands. The agentic workflow refers to the
 ```
 
 **Gate receipt.** The workflow's lane does not call the gate bare: it runs it
-through `runner gate-receipt run`, so the run that goes green is also the
+through `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run`, so the run that goes green is also the
 machine evidence a review and the merge gate read. That needs a gate **script**
 that writes the handshake document, so declare it here — or declare that you
 have none, which is a recorded absence and never a silent one:
@@ -369,7 +369,7 @@ imports `packages/*/src` code lives beside the module it judges; the
 `scripts/*.test.mjs` tree keeps the gate machinery and the documented
 CLI-integration suites (the dated structural/gate-scripts exception: gate
 scripts keep their sibling-suite rule under `scripts/`, neither law amended).
-The per-unit test-LOC ladder is measured by `runner test-budget`.
+The per-unit test-LOC ladder is measured by `bunx @gtrabanco/agentic-workflow@<pin> test-budget`.
 
 **Test economy and gate wall.** The project's test-economy contract lives in
 `docs/workflow/TEST_ECONOMY.md`: fill its declaration block before a unit
@@ -488,7 +488,7 @@ Details: `docs/workflow/FEATURE_WORKFLOW.md` → *Context hygiene & cost*.
 concurrent journal appends are the log's recurring merge conflict; the
 fragment carrier removes it by construction. With `.agentic-workflow/journal/`
 present, every writer produces one fragment file per entry and a
-merge-to-main step (`runner journal aggregate`, forge-free) is the
+merge-to-main step (`bunx @gtrabanco/agentic-workflow@<pin> journal aggregate`, forge-free) is the
 only writer of `docs/LOGS.md`. The naming grammar has one owner —
 `journal-fragment-grammar@1` in `@gtrabanco/agentic-workflow`'s README; never
 hand-roll it. Install is consent-gated via `/init-workspace`; without the
@@ -553,9 +553,9 @@ never a dependency: `review-change` and `product-audit` run one **in addition**
 to the pack, and nothing is installed without an explicit yes. Every installed
 extra is registered in the block below with where it came from, the version it
 is pinned to, when it was installed and the review axis it covers —
-`runner skills register --guide AGENTS.md --name <n> --source <s>
+`bunx @gtrabanco/agentic-workflow@<pin> skills register --guide AGENTS.md --name <n> --source <s>
 --pin <p> --axis <a>` appends the row, and
-`runner skills inventory --guide AGENTS.md` reports a row that has
+`bunx @gtrabanco/agentic-workflow@<pin> skills inventory --guide AGENTS.md` reports a row that has
 gone unpinned, stale or incomplete, so an extra that rots surfaces as an audit
 finding instead of quietly staying installed.
 

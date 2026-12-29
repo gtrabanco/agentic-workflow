@@ -66,7 +66,7 @@ a phase to dodge a check is a defect, never a pass.
 
 ## The two grammars
 
-One contract, two shapes. `runner phase-lint` mechanizes exactly this
+One contract, two shapes. `bunx @gtrabanco/agentic-workflow@<pin> phase-lint` mechanizes exactly this
 split and never carries a second copy of the semantics:
 
 | grammar | where | shape |

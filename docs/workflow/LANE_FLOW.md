@@ -21,7 +21,7 @@ idea → pre-spec → unit doc → triage → catalog steps → evidence → rev
    `docs/fix/<issue>-<slug>/SPEC.md`, created by `unit-lane` from the template, in
    either accepted shape (#308): the 14-section set, or the re-cut set whose
    `## Specs` / `## Findings` / `## Log` replace the four prose sections and the two
-   receipt sections. `runner unit-route` (the symbolic form of the [runner
+   receipt sections. `bunx @gtrabanco/agentic-workflow@<pin> unit-route` (the symbolic form of the [runner
    contract](../../skills/runner-contract/references/RUNNER.md)) resolves which one a doc carries.
 3. **triage** — `unit-route.mjs --triage <NN>` reads the unit doc's observable
    facts (type, scope, tests) and returns a deterministic ordered step list.
@@ -39,7 +39,7 @@ idea → pre-spec → unit doc → triage → catalog steps → evidence → rev
    phase.
    Every one of those boundaries is also a **memory boundary**: the lane's
    `references/MEMORY.md` protocol probes the substrate once per session
-   (`runner memory probe`), then saves the unit's goal, numbered
+   (`bunx @gtrabanco/agentic-workflow@<pin> memory probe`), then saves the unit's goal, numbered
    acceptance criteria, Evidence outcomes and discoveries under
    `unit/<NN-slug>/doc` at unit start, at each phase transition and at close.
    Required substrate, never a hard dependency — a `degraded` verdict is said
@@ -49,7 +49,7 @@ idea → pre-spec → unit doc → triage → catalog steps → evidence → rev
 6. **review** — the review pack composes axes (code, security, perf, …);
    findings are classified (fix-now / replan-in-unit / decision-required).
    At close-out the receipt stage verifies the PR's `review-change:pass`
-   receipt (`runner review-receipt verify --pr <N>`): current → `/audit-pr`; else
+   receipt (`bunx @gtrabanco/agentic-workflow@<pin> review-receipt verify --pr <N>`): current → `/audit-pr`; else
    the lane hands off to `/review-change` before the gate is ever named.
 7. **merge** — `audit-pr` on the final PR (the terminal stage; a current
    review receipt is its precondition); `workflow-status` reports the lane.
@@ -59,7 +59,7 @@ idea → pre-spec → unit doc → triage → catalog steps → evidence → rev
 Invoke:
 
 ```
-runner unit-route --triage <NN> [--json]
+bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <NN> [--json]
 ```
 
 Triage reads the unit doc's frontmatter (`type`, `scope`) and the `## Applicable
@@ -133,7 +133,7 @@ only a user decision closes a question.
 Consume it with the deterministic dispatcher:
 
 ```
-runner needs-input <unit-dir> [--workspace <dir>] [--json]
+bunx @gtrabanco/agentic-workflow@<pin> needs-input <unit-dir> [--workspace <dir>] [--json]
 ```
 
 It reads the unit doc plus `decisions.md` and prints the versioned
@@ -157,7 +157,7 @@ state instead of proceeding on a guess.
 
 Three guards enforce unit boundaries:
 
-1. **Diff-size guard** (`runner diff-guard`): after every `implement` step.
+1. **Diff-size guard** (`bunx @gtrabanco/agentic-workflow@<pin> diff-guard`): after every `implement` step.
    Measures `git diff --numstat` between `--base` and HEAD (staged + unstaged).
    Default budget: 400 lines, 8 files.
 
@@ -236,7 +236,7 @@ sections — `UNIT_DOC_REQUIRED_SECTIONS` is the whole list, `## Impact` include
 A **re-cut** doc (#308) keeps rows 5–10 and 13–14 and replaces the rest: `## Specs`
 (numbered `S#` quoting the requester verbatim) for rows 1–4, and `## Findings` +
 `## Log` for rows 11–12. Both shapes are read by the same linter, router and
-executor; `runner unit-route` resolves the shape from the headings present.
+executor; `bunx @gtrabanco/agentic-workflow@<pin> unit-route` resolves the shape from the headings present.
 
 The Evidence table uses the five columns: `AC`, `What was run`, `Exit / digest`,
 `Output (≤2 lines)`, `Verified-by`. The Progress log entry regex:
@@ -252,7 +252,7 @@ conductor. Which one to run, what each stops on, the review ladder to a
 
 ## Deterministic next-step — the sensor's queue
 
-`runner workflow-status` emits Envelope v2 on stdout. The top-level `next`
+`bunx @gtrabanco/agentic-workflow@<pin> workflow-status` emits Envelope v2 on stdout. The top-level `next`
 field is a priority queue (first non-empty wins):
 
 | Priority | Condition | `reason` code | Typical `next.recommended` |
@@ -288,20 +288,20 @@ The sensor also emits `next.candidate_count` (candidates at that priority level)
 | `/audit-pr` | Merge gate audit on a PR |
 | `advance` | Pi-native conductor: sensor → decide → invoke loop (feature 62) |
 | `workflow-status` | Read the sensor envelope |
-| `runner unit-route --triage <NN> [--json]` | Triage a unit |
-| `runner needs-input <unit-dir> [--workspace <dir>]` | Print the `open-questions@1` block (exit 0 well-formed, non-zero malformed) |
-| `runner diff-guard --base <ref>` | Diff-size guard check |
-| `runner memory probe [--json]` | Bounded memory-substrate health verdict (`memory-probe@1`), once per session before the first memory read; always exits 0 |
-| `runner unit-doc create` | Create a unit doc (SDK) |
-| `runner unit-doc setSection` | Replace a section (SDK) |
-| `runner unit-doc evidence_addRow` | Append evidence row (SDK) |
-| `runner unit-doc progress_logEntry` | Add progress entry (SDK) |
-| `runner unit-doc validate` | Validate the doc schema, sweep the unit folder's `*.md` for a consumed record whose fences do not pair unambiguously (`unbalanced-fence` / `nested-opener`, naming `<file>:<line>` — issue #917), and on a plan-done document answer the plan-close obligations verdict (exit 1 with the repair route when no ledger home resolves — issue #842) |
-| `runner roadmap rowUpsert` | Upsert a roadmap row (SDK) |
-| `runner roadmap check` | Cross-document settle check: a unit doc that carries a PR URL must have its row `done · [#N](<same url>)` — named codes, exit 1 fail-closed (issue #316) |
-| `runner changelog rowAdd` | Add a changelog row (SDK) |
-| `runner budgets ceilingRebase` | Rebase budget ceiling (SDK) |
-| `runner manifest skillAdd` / `skillRemove` | Update manifest (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <NN> [--json]` | Triage a unit |
+| `bunx @gtrabanco/agentic-workflow@<pin> needs-input <unit-dir> [--workspace <dir>]` | Print the `open-questions@1` block (exit 0 well-formed, non-zero malformed) |
+| `bunx @gtrabanco/agentic-workflow@<pin> diff-guard --base <ref>` | Diff-size guard check |
+| `bunx @gtrabanco/agentic-workflow@<pin> memory probe [--json]` | Bounded memory-substrate health verdict (`memory-probe@1`), once per session before the first memory read; always exits 0 |
+| `bunx @gtrabanco/agentic-workflow@<pin> unit-doc create` | Create a unit doc (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> unit-doc setSection` | Replace a section (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> unit-doc evidence_addRow` | Append evidence row (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> unit-doc progress_logEntry` | Add progress entry (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> unit-doc validate` | Validate the doc schema, sweep the unit folder's `*.md` for a consumed record whose fences do not pair unambiguously (`unbalanced-fence` / `nested-opener`, naming `<file>:<line>` — issue #917), and on a plan-done document answer the plan-close obligations verdict (exit 1 with the repair route when no ledger home resolves — issue #842) |
+| `bunx @gtrabanco/agentic-workflow@<pin> roadmap rowUpsert` | Upsert a roadmap row (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> roadmap check` | Cross-document settle check: a unit doc that carries a PR URL must have its row `done · [#N](<same url>)` — named codes, exit 1 fail-closed (issue #316) |
+| `bunx @gtrabanco/agentic-workflow@<pin> changelog rowAdd` | Add a changelog row (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> budgets ceilingRebase` | Rebase budget ceiling (SDK) |
+| `bunx @gtrabanco/agentic-workflow@<pin> manifest skillAdd` / `skillRemove` | Update manifest (SDK) |
 
 ---
 
@@ -313,7 +313,7 @@ from the repository's authoritative modules.
 
 ### 1. Envelope v2 emission
 
-`runner workflow-status` → stdout (JSON). Top-level fields:
+`bunx @gtrabanco/agentic-workflow@<pin> workflow-status` → stdout (JSON). Top-level fields:
 
 ```
 {
@@ -382,7 +382,7 @@ no-decision-available, sensor-degraded}`.
 
 ### 3. Triage output (`--triage`)
 
-`runner unit-route --triage <NN> [--json]`:
+`bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <NN> [--json]`:
 
 Human text:
 ```
@@ -450,7 +450,7 @@ Operation names by service (from `file-schemas.ts`):
 
 ### 6. Diff-guard invocation
 
-`runner diff-guard --base <ref> [--repo <path>] [--unit <label>] [--max-lines N] [--max-files N] [--json]`
+`bunx @gtrabanco/agentic-workflow@<pin> diff-guard --base <ref> [--repo <path>] [--unit <label>] [--max-lines N] [--max-files N] [--json]`
 
 Exit: 0 = PASS, 1 = BREACH, 2 = ERROR.
 
@@ -480,7 +480,7 @@ conductor drives units end-to-end through one deterministic loop:
 sensor (Envelope v2) → decideWorkflowAction() → /skill:<verb> <args>
 ```
 
-Per iteration: (1) spawn `runner workflow-status` via `runnerBin` (the fixed `bun`
+Per iteration: (1) spawn `bunx @gtrabanco/agentic-workflow@<pin> workflow-status` via `runnerBin` (the fixed `bun`
 runtime — unit 1011),
 (2) validate the Envelope v2 JSON, (3) map to `WorkflowSnapshot`, (4) feed
 snapshot + policy to `decideWorkflowAction()`, (5) on `invoke` send the

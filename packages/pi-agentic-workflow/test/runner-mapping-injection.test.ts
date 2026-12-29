@@ -114,7 +114,7 @@ test("M4 — the block names the tool, the by-name route, the honest fallback an
   assert.match(mapping, /paraphrase/u, "the fallback names the paraphrase form (S2)");
   assert.match(mapping, /runner-contract\/references\/RUNNER\.md/u, "it points outside pi at the contract");
   assert.match(mapping, /never a shell command/u, "it rules out the shell form");
-  assert.doesNotMatch(mapping, /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow/u, "it names no launcher");
+  assert.match(mapping, /bunx @gtrabanco\/agentic-workflow@<pin> <subcommand>/u, "it names the pinned invocation a skill cites, never the retired bare word");
   assert.doesNotMatch(mapping, /runner-set@1/u, "it republishes no closed set");
 });
 
@@ -155,12 +155,13 @@ test("M6 — a toy skills tree proves the rule without the real tree", async (t)
   writeFileSync(join(sourceDir, "runner-contract", "references", "RUNNER.md"), read(RUNNER_MD));
 
   mkdirSync(join(sourceDir, "citing"), { recursive: true });
-  writeFileSync(join(sourceDir, "citing", "SKILL.md"), "---\nname: citing\nuser-invocable: true\n---\n\nRun `runner workflow-status`.\n");
+  writeFileSync(join(sourceDir, "citing", "SKILL.md"), "---\nname: citing\nuser-invocable: true\n---\n\nRun `bunx @gtrabanco/agentic-workflow@<pin> workflow-status`.\n");
   mkdirSync(join(sourceDir, "quiet"), { recursive: true });
   writeFileSync(join(sourceDir, "quiet", "SKILL.md"), "---\nname: quiet\nuser-invocable: true\n---\n\nNo runner here.\n");
 
-  assert.equal(citesRunnerCitation("Run `runner workflow-status` here.\n"), true);
-  assert.equal(citesRunnerCitation("runner <subcommand> [args...]\n"), true, "the symbolic form in a fenced block is a citation");
+  assert.equal(citesRunnerCitation("Run `bunx @gtrabanco/agentic-workflow@<pin> workflow-status` here.\n"), true);
+  assert.equal(citesRunnerCitation("`bunx @gtrabanco/agentic-workflow@5.0.3 workflow-status`\n"), true, "an exact-version pinned invocation is a citation too");
+  assert.equal(citesRunnerCitation("Run `runner workflow-status` here.\n"), false, "the retired bare word is no longer the citation");
   assert.equal(citesRunnerCitation("No runner here.\n"), false);
   assert.equal(citesRunnerCitation("A narrower runner later.\n"), false, "prose about a runner is not a citation");
 

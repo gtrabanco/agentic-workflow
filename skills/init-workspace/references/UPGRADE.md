@@ -27,10 +27,10 @@ The markers and the routes they open, carried here from the body:
 2. **Diff the substrate.** Compare the project's agent guide (`AGENTS.md`,
    or a legacy `CLAUDE.md`) (and the `docs/`
    blocks its documentation map references) against the fetched template.
-   Run `runner substrate check --workspace <dir>` first: its `absent` rows are
+   Run `bunx @gtrabanco/agentic-workflow@<pin> substrate check --workspace <dir>` first: its `absent` rows are
    the substrate classes this project has no document for, and each is offered
    additively in step 6 — never written unasked.
-   Then run `runner scaffold-contract check --workspace <dir>`: its `MISMATCH`
+   Then run `bunx @gtrabanco/agentic-workflow@<pin> scaffold-contract check --workspace <dir>`: its `MISMATCH`
    rows are the exported unit-doc templates this project keeps at a shape the
    installed release's contract no longer accepts, and each is a block to
    repair in step 6 — a drifted template makes every unit the lane cuts reject
@@ -54,7 +54,7 @@ template is a residual, never clobbered. An install that predates this
    shipped path-protection `path-policy.json` seed and its `path-protection.md`
    doc page, or the Normalized
    Repository State ledger (`docs/workflow/REPOSITORY_STATE.md`). Measure the
-   target guide's bytes beside the diff: `runner guide-bytes --root <dir> --json`
+   target guide's bytes beside the diff: `bunx @gtrabanco/agentic-workflow@<pin> guide-bytes --root <dir> --json`
    answers `ok` or `over` against the declared host byte ceiling
    (`host-byte-ceilings@1` in `docs/workflow/LOADING.md`). An `over` row is a
    warning in the upgrade report — the whole `AGENTS.md` chain is cut silently
@@ -69,7 +69,7 @@ template is a residual, never clobbered. An install that predates this
    additive and idempotent, never a rewrite of an owner-written line, and a no
    leaves the file untouched. A project that declares canary use in its
    charter/config round is also offered the `secretsScan.canaries` key —
-   constant prefixes only, written through `runner config set`; a no
+   constant prefixes only, written through `bunx @gtrabanco/agentic-workflow@<pin> config set`; a no
    leaves the shipped default `[]` in force. The project
    charter is offered the same way: a missing `## Project charter`
    section in the guide, its two documentation-map rows, and a missing
@@ -79,7 +79,7 @@ template is a residual, never clobbered. An install that predates this
    domain items land as dated assumptions, and a project whose guide already
    records its identity is never re-asked what it already answered. A charter
    written before a bank row existed is offered that slot alone, additively:
-   `runner charter state --guide AGENTS.md --slots "<key>"` answers `slot absent`
+   `bunx @gtrabanco/agentic-workflow@<pin> charter state --guide AGENTS.md --slots "<key>"` answers `slot absent`
    for a key the guide never carried (and exits 1 — a reported degradation, not
    a silent skip), the offered slot is written as a placeholder — the write
    never supplies a value — and a slot the project already filled is `kept`
@@ -170,8 +170,8 @@ template is a residual, never clobbered. An install that predates this
    `docs/workflow/SKILL_CONTEXT_BUDGETS.json`, `docs/workflow/REPOSITORY_STATE.md`,
    `docs/LOGS.md`, and the telemetry pair `docs/workflow/TIER_COST.md` +
    `.pi/.telemetry/sessions.jsonl` — each path claimed once), and both
-   driver families are armed — `runner docs-generated-merge --install`
-   and `runner shared-merge --install` — with
+   driver families are armed — `bunx @gtrabanco/agentic-workflow@<pin> docs-generated-merge --install`
+   and `bunx @gtrabanco/agentic-workflow@<pin> shared-merge --install` — with
    `git config --get merge.docs-generated.driver` and
    `git config --get merge.agentic-shared-roadmap.driver` verifying non-empty (the
    other class keys arm in the same loop; the shared-driver suite pins them
@@ -231,7 +231,7 @@ template is a residual, never clobbered. An install that predates this
 10. **Report + hand off.** Summarize blocks added, filled, and skipped
    (residuals), the legacy `CLAUDE.md` outcome (folded items and removed, or kept
    with the reason), the urgency labels seeded (or already present), then run
-   `runner scaffold-contract check --workspace <dir>` one last time: a
+   `bunx @gtrabanco/agentic-workflow@<pin> scaffold-contract check --workspace <dir>` one last time: a
    `MISMATCH` row here means this run wrote a template the contract rejects and
    the install is not finished — repair it before reporting, or list it as a
    residual with its reason. Report the parity result as `SCAFFOLD OK` (every
@@ -242,7 +242,7 @@ template is a residual, never clobbered. An install that predates this
 
 **Failure edges — handle each explicitly, never silently:**
 
-- **Over-ceiling guide.** `runner guide-bytes` answers `over` → warn with the
+- **Over-ceiling guide.** `bunx @gtrabanco/agentic-workflow@<pin> guide-bytes` answers `over` → warn with the
   measured bytes and the declared ceiling, offer the referenced-doc or split
   repair additively, and record a declined repair as a residual; never trim or
   rewrite the project's guide to fit.

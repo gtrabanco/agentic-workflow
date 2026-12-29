@@ -8,7 +8,7 @@
    pasted in, per the synthesis contract). Either way, everything from step 2
    onward runs once, over the fused table.
    **Read the session topology before the finder stage.** When the change
-   belongs to a unit, `runner ceremony review topology <unit>` answers the
+   belongs to a unit, `bunx @gtrabanco/agentic-workflow@<pin> ceremony review topology <unit>` answers the
    `review-topology@1` receipt the *Session topology* rule owns: `mode`,
    `fused_session`, `isolated_axes` and `adversarial_mode`. Step 4 runs the
    finders in whatever that receipt declares. A change with no unit carries no
@@ -62,7 +62,7 @@
 2. **Gate-citation step (every review — replaces the two retired passes).**
    The `workflow-discipline` and `spec-drift` LLM passes are retired. Their
    checks are cited, not re-derived: run
-   `runner ceremony review cite <unit>` and fold its `rows` into the
+   `bunx @gtrabanco/agentic-workflow@<pin> ceremony review cite <unit>` and fold its `rows` into the
    synthesized table — a `pass` row carries the `gate-receipt@1` receipt's
    `manifest.digest` as its evidence, a `prose-only` row names its owner (the
    honest declaration for a judgment no machine can decide), and a `rerun` row
@@ -227,7 +227,7 @@ Re-runs are **separate review invocations** and not in-session steps:
 
 The rules, vocabularies and scripts that **judge** a change must be read from a
 revision the change cannot modify. The set of *supervisory surfaces* is declared
-in code (`runner self-supervising-diff`) and is
+in code (`bunx @gtrabanco/agentic-workflow@<pin> self-supervising-diff`) and is
 self-verifying — a stale path or an empty glob fails the check — so it can never
 rot silently. This section is the contract's prose home; the list itself lives in
 code, never here (IR11).
@@ -235,7 +235,7 @@ code, never here (IR11).
 Before the finders run, run the detector over the reviewed range:
 
 ```text
-runner self-supervising-diff --base <merge-base> --head <reviewed-sha> [--json]
+bunx @gtrabanco/agentic-workflow@<pin> self-supervising-diff --base <merge-base> --head <reviewed-sha> [--json]
 ```
 
 A diff touching a declared supervisory surface emits the **mandatory typed

@@ -9,9 +9,9 @@ outcome the ACs would miss, or a contract violation.
 
 The in-doc `REVIEW-VERDICT` is prose evidence, **not** the machine receipt
 `/audit-pr` consumes. The receipt's sole owner is `/review-change`
-(`runner review-receipt emit`). At close-out, with the PR open:
+(`bunx @gtrabanco/agentic-workflow@<pin> review-receipt emit`). At close-out, with the PR open:
 
-- `runner review-receipt verify --pr <N>` exit 0 → the closing block
+- `bunx @gtrabanco/agentic-workflow@<pin> review-receipt verify --pr <N>` exit 0 → the closing block
   recommends `/audit-pr <PR-url>` as the terminal stage.
 - otherwise → the closing block is `→ Next: /review-change <NN-slug>` and
   `/audit-pr` is never printed first. `n/a: no PR` is not a silent pass — the
@@ -58,4 +58,4 @@ REVIEW-VERDICT: PASS | FAIL
 - Never skip an axis the catalog demands
 - Never reuse a finding from a previous cycle without re-evaluating it
 - Never treat the in-doc verdict as the merge gate's receipt — the close-out
-  ladder verifies `runner review-receipt` before any `/audit-pr` mention
+  ladder verifies `bunx @gtrabanco/agentic-workflow@<pin> review-receipt` before any `/audit-pr` mention

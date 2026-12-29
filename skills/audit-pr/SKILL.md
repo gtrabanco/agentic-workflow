@@ -14,7 +14,7 @@ description: >
 ---
 
 # Audit PR
-> **Runner commands** below are `runner <subcommand> [args…]` — launcher, order and
+> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — launcher, order and
 > pin owned by [RUNNER.md](../runner-contract/references/RUNNER.md): read it first,
 > then keep it for the whole unit.
 
@@ -33,7 +33,7 @@ evaluates only the delivery gates below.
 
 This **session** runs for the `high` tier only (`/review-change`, then
 `/audit-pr`). A `standard`-tier PR closes **receipt-only** on the machine gate:
-`review-change:pass` plus `gate-receipt@1`; `runner audit-pr-gate evaluate`
+`review-change:pass` plus `gate-receipt@1`; `bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate evaluate`
 answers the verdict (same gates, exit codes, freshness; no new receipt family).
 No session is owed — `/audit-pr` is optional escalation. The gate holds every
 mechanical check (`acceptance-demonstration` included); judgement stays
@@ -51,15 +51,15 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   **repair receipt** answers current too (`repairJudge`) — a ceremony/docs-only
   fold over an unchanged acceptance blob and a green gate is merge currency,
   never a re-review (issue #698 S4/S5)
-✓ Gate evidence: `runner gate-receipt verify` answered `current` +
-  `pass` (missing/stale/invalid → BLOCKER, route `runner gate-receipt run`); a
+✓ Gate evidence: `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt verify` answered `current` +
+  `pass` (missing/stale/invalid → BLOCKER, route `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run`); a
   `missing` receipt whose unit recorded the declared absence (`gate-producer@1`
   `absent` — a `## Log` `G` line with no `manifest <sha>` slot naming "no
   handshake gate") is `n-a: no handshake gate declared (absence recorded at
   <unit>/<phase>)`, never a blocker; `degraded` and hand-written stubs stay
   invalid
 ✓ Terminal hygiene was read from state, not assumed: tree clean, branch pushed,
-  PR not a draft (`runner audit-pr-gate hygiene --pr <N> --apply`)
+  PR not a draft (`bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate hygiene --pr <N> --apply`)
 ✓ Upstream lineage was re-verified (current plan receipt + parent spec receipt,
   digests recomputed), every obligation row is `verified`/`n/a`, and no planning
   finding is open — stale or missing lineage is a blocker, never a formality
@@ -67,7 +67,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
 ✓ The PR's FULL URL is printed in the verdict header (the user may be juggling
   several projects and agents without a CI monitor — the link in the chat is
   the contract, never "PR #N" alone)
-✓ The verdict receipt was POSTED by `runner audit-pr-gate comment` — the
+✓ The verdict receipt was POSTED by `bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate comment` — the
   merge-ready marker on MERGE-READY and the typed `audit-pr:blocked` marker on
   BLOCKED (re-reads, exits non-zero unless the newest marker names the head) —
   a comment, never a commit-message tag, and never a verdict left receipt-less
@@ -82,7 +82,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   a passing test with output, a UI capture, a reproduced command output.
   An AC without a demonstration is a **BLOCKER** — the PR's body must render
   it. A PR whose ACs lack demonstrations never reaches the merge gate. A
-  current full verification receipt (`runner staged-verification verify --unit
+  current full verification receipt (`bunx @gtrabanco/agentic-workflow@<pin> staged-verification verify --unit
   <slug>`, fresh `stage full` + `verdict pass`, exit 0 — owner `runner
   staged-verification`) is a demonstration artifact for the criteria its plan
   covers; a not-fresh or zero-intent receipt is not.
@@ -132,7 +132,7 @@ CI. Default target is the current branch's PR; accept a PR number to target anot
 2. **The PR.** Read it in full: the guarded read for the content, the metadata
    read for the audit's own facts (forge CLI — examples use `gh`):
    ```sh
-   runner forge-read pr <N>
+   bunx @gtrabanco/agentic-workflow@<pin> forge-read pr <N>
    gh pr view <N> --json number,url,baseRefName,headRefName,headRefOid,isDraft,mergeable,mergeStateStatus,files,commits,statusCheckRollup,closingIssuesReferences
    ```
    If no PR number is given, resolve the current branch's PR
@@ -151,7 +151,7 @@ comments together, then find the **newest** comment carrying the marker
 `<!-- review-change:pass sha=<40-hex> contract=v1 -->`:
 
 ```sh
-runner forge-read pr <N> --comments
+bunx @gtrabanco/agentic-workflow@<pin> forge-read pr <N> --comments
 ```
 
 - **current** — marker `sha` equals the head SHA the delivery reports. Acknowledge
@@ -168,8 +168,8 @@ runner forge-read pr <N> --comments
   ceremony-journal surfaces `.agentic-workflow/journal/` and
   `.agentic-workflow/relays/`, agent toolstate/memory `.engram/`, `.pi/`,
   `.serena/`) are owned by
-  `runner scope-manifest`; any path matching no named class is affecting.
-  Run `runner review-receipt verify --pr <N>` — it computes the delta
+  `bunx @gtrabanco/agentic-workflow@<pin> scope-manifest`; any path matching no named class is affecting.
+  Run `bunx @gtrabanco/agentic-workflow@<pin> review-receipt verify --pr <N>` — it computes the delta
   locally and answers `current` (exit 0) or `stale` (exit 4, naming the
   affecting paths). A legacy receipt without a scope attribute, an affecting
   delta, or an unresolvable delta voids the receipt → **BLOCKER**: route to

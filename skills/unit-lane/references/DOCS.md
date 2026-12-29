@@ -37,9 +37,9 @@ The declared format is a **projection**, never an authored surface (feature 65:
 Markdown is the single source of truth). Render it, never hand-write it:
 
 ```text
-runner docs-generate            # write the projection
-runner docs-generate --check    # the drift receipt: exit 0, or the drift
-runner docs-generate --dry-run  # the plan, writes nothing
+bunx @gtrabanco/agentic-workflow@<pin> docs-generate            # write the projection
+bunx @gtrabanco/agentic-workflow@<pin> docs-generate --check    # the drift receipt: exit 0, or the drift
+bunx @gtrabanco/agentic-workflow@<pin> docs-generate --dry-run  # the plan, writes nothing
 ```
 
 The run is deterministic: two consecutive runs are byte-identical, so
@@ -63,14 +63,14 @@ Update the unit doc's **`## Log`** and any project docs:
   `none — <why>` where nothing does yet), because a flow nobody can name is a
   flow nobody can verify. The column contract is `materialization@1` in the
   runner crate's README; the map's seed and the check that reports a stale or
-  templated row (`runner materialize check`, `feature-map-shape`) belong to
+  templated row (`bunx @gtrabanco/agentic-workflow@<pin> materialize check`, `feature-map-shape`) belong to
   `init-workspace`'s materialization round. A unit that touches no flow records
   that it left the map untouched, rather than leaving the duty implicit.
 - Every README that describes a surface this unit changed now describes the
   shipped state — the root `README.md` for workflow-facing changes, the touched
   `packages/<pkg>/README.md` for a package's own surface — and the prose it
   superseded is deleted rather than left beside the new text
-- The generated projection regenerated (`runner docs-generate`), and
+- The generated projection regenerated (`bunx @gtrabanco/agentic-workflow@<pin> docs-generate`), and
   `--check` exiting 0 recorded in the `## Log`
 - Each doc change committed with a conventional commit message (format owner:
   `AGENTS.md` § Working rules — this line cites it)
@@ -89,7 +89,7 @@ Update the unit doc's **`## Log`** and any project docs:
       is named in the `## Log` entry
 - [ ] A user-facing flow this unit added, changed or removed is reflected in
       `docs/workflow/FEATURE_MAP.md` — or the unit states that it touched none
-- [ ] The generated projection is fresh: `runner docs-generate --check`
+- [ ] The generated projection is fresh: `bunx @gtrabanco/agentic-workflow@<pin> docs-generate --check`
       exits 0, and no generated file was hand-edited
 - [ ] Changelog/templates follow the project's declared conventions
 - [ ] Documentation map references resolve (no broken links)

@@ -58,7 +58,7 @@ Body sections every skill follows: `When to use`, `Step 0 — Discover the proje
 > where a task links the `S#` it delivers).
 
 > **A runtime command is a CLI subcommand, never a script path.** A skill that
-> runs a deterministic command cites the symbolic form `runner <subcommand>`
+> runs a deterministic command cites the symbolic form `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>`
 > (the launcher, the pin and the closed candidate set are
 > [`runner-contract`](../../skills/runner-contract/SKILL.md)'s) and never
 > `bun scripts/<name>.mjs`: the scaffold ships no `scripts/` tree, so a script

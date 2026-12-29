@@ -135,10 +135,10 @@ P2 — <task description> (validator: <backticked command> <expected outcome>)
 …
 Pn — last task is verification when the unit has behavior
 P<n+1> — release settle, when the unit opens a PR: after the PR exists, settle
-  the roadmap row via the crate's writer (`runner roadmap rowUpsert`,
+  the roadmap row via the crate's writer (`bunx @gtrabanco/agentic-workflow@<pin> roadmap rowUpsert`,
   status `done · [#N](<pr-url>)`, every other cell preserved; a fix unit's
-  `## Fixes` row goes through `runner roadmap fixrow`) — validator:
-  `runner roadmap-settle` exits 0 (#316: the settle is a task the
+  `## Fixes` row goes through `bunx @gtrabanco/agentic-workflow@<pin> roadmap fixrow`) — validator:
+  `bunx @gtrabanco/agentic-workflow@<pin> roadmap-settle` exits 0 (#316: the settle is a task the
   executor owns, never a missing courtesy)
 ```
 
@@ -197,7 +197,7 @@ pieces per retirement task:
   measured rather than asserted.
 
 No declared retirements → a **strictly additive** unit answers with its
-computed surface inventory — `runner residual-classify --inventory
+computed surface inventory — `bunx @gtrabanco/agentic-workflow@<pin> residual-classify --inventory
 --base <rev>`, the anti-divergence receipt its `## Retirements` section
 carries — and any other empty answer writes exactly
 ``none — the design states why nothing can be removed``. The anti-gaming rule
@@ -251,7 +251,7 @@ name those files instead.
 
 **The cut is checked, not remembered.** Once the document carries
 plan outputs (a pasted `## Triaged steps` block plus at least one `## Tasks`
-phase bullet), `runner unit-doc <slug> validate` fails with the reason and the
+phase bullet), `bunx @gtrabanco/agentic-workflow@<pin> unit-doc <slug> validate` fails with the reason and the
 repair route when no ledger home resolves — so this step's product is verified
 before the lane moves on, instead of surfacing as an audit blocker. The same
 verdict runs in the push gate and in the pi write guard; the reader, the two
@@ -287,7 +287,7 @@ stages and the row contract stay owned by `unit-lineage` and
       append (never rewrite) in the `log-kind@1` vocabulary
 - [ ] `## Findings` is present and carries only OPEN rows (empty at plan time)
 - [ ] Both planning ledgers are cut (planning evidence + obligations), in the
-      sizing rule's home, with stable ids — `runner unit-doc <slug> validate`
+      sizing rule's home, with stable ids — `bunx @gtrabanco/agentic-workflow@<pin> unit-doc <slug> validate`
       exits 0 on the plan-done document (the machine refuses silence)
 
 ## Forbidden

@@ -76,7 +76,7 @@ project can never silently drop a global glob or lower a requirement.
 |---|---|---|---|
 | `logSession` | base | `false` | `true`/`1`/`"on"` enable the mechanical LOGS.md entry; `false`/`0`/`"off"` disable it; `{ "publisher": { "command": [...], "timeoutMs": 5000 }, "enabled": true }` runs the publisher and (when `enabled`) appends too |
 | `memory` | base | `{ "engram": false }` | `{ "engram": true }` opts in to Engram MCP registration |
-| `telemetry` | base | `{ "enabled": true, "jsonFile": ".pi/.telemetry/sessions.jsonl", "disabledStats": [], "writer": null, "autoReconstruct": true }` | measures the per-unit cost sample by default — the sample stays local and anonymized (no prompt text, no model output, no diff, no file content); `"enabled": false` opts a project out. `jsonFile` is the per-session JSONL path, resolved against the project root (issue #504). `disabledStats` names collected params the operator switches off (`tokens`, `tools`, `duration_ms`, …) from the published sample vocabulary: a disabled stat is `null` — absent in every destination, never a zero that reads as measured — and the sample's three identity keys (`unit`, `observed`, `source`) are not stats, so naming one is refused (issue #855). `writer` is the operator's own egress: `{ "command": "<program>", "args": ["…"] }`, spawned without a shell, receiving one JSON line of the post-opt-out sample on stdin beside the local stores, off unless declared, its failure reported like any other sink's (issue #855). `autoReconstruct` fills an empty ledger once from Pi's own transcripts at session start (issue #855 S11/S12); `"enabled": false` turns it off with the rest. A sample the wiring never flushed (`session_shutdown` does not fire while a pi-web session stays alive) is recovered by hand with `runner telemetry reconstruct write` (issue #624), which reads Pi's own transcripts and merges only the sessions a store does not already carry |
+| `telemetry` | base | `{ "enabled": true, "jsonFile": ".pi/.telemetry/sessions.jsonl", "disabledStats": [], "writer": null, "autoReconstruct": true }` | measures the per-unit cost sample by default — the sample stays local and anonymized (no prompt text, no model output, no diff, no file content); `"enabled": false` opts a project out. `jsonFile` is the per-session JSONL path, resolved against the project root (issue #504). `disabledStats` names collected params the operator switches off (`tokens`, `tools`, `duration_ms`, …) from the published sample vocabulary: a disabled stat is `null` — absent in every destination, never a zero that reads as measured — and the sample's three identity keys (`unit`, `observed`, `source`) are not stats, so naming one is refused (issue #855). `writer` is the operator's own egress: `{ "command": "<program>", "args": ["…"] }`, spawned without a shell, receiving one JSON line of the post-opt-out sample on stdin beside the local stores, off unless declared, its failure reported like any other sink's (issue #855). `autoReconstruct` fills an empty ledger once from Pi's own transcripts at session start (issue #855 S11/S12); `"enabled": false` turns it off with the rest. A sample the wiring never flushed (`session_shutdown` does not fire while a pi-web session stays alive) is recovered by hand with `bunx @gtrabanco/agentic-workflow@<pin> telemetry reconstruct write` (issue #624), which reads Pi's own transcripts and merges only the sessions a store does not already carry |
 | `guard` | base | `{ "default": "ask" }` | one disposition per guard — `allow`, `deny` or `ask` — with a global fallback; see [Guards](#guards) for the reference table, the resolution order and the guards that are always on. Issue #626 replaced the retired `guards` section and the `gitIdentity.agentGuard.mode` pair |
 | `advance` | base | `{ "iterationsCap": 12, "sensitivePaths": [], "securityPaths": [], "runLogPath": ".agentic-workflow/advance-run.log" }` | conductor knobs |
 | `gitIdentity` | base | `{ "enforce": "off", "approved": {}, "agentGuard": { "allow": [] } }` | `enforce` = `off`/`commit`/`push`/`push-upstream`/`commit-and-push`/`commit-and-push-upstream` (`push` judges a push to any remote, `push-upstream` only the branch's tracked upstream remote); `approved` = `name`, `email`, `fullName`, `format` (`openpgp`/`ssh`), `signingKey`, `signingKeys` (per-machine keys), `signing` (`required`/`allowed`/`off` — `off` is a sign-off workflow) — only the declared facts are verified; `agentGuard.allow` = config keys the agent may write without asking. The guard's own disposition is `guard.gitIdentity.mode`, never a second `mode` here |
@@ -312,7 +312,7 @@ Three worked examples:
 A project's restrictions are its own, so the extension accepts guards as **data**:
 `guardPlugins` in the `pi-agentic-workflow` config declares them, and the same
 declaration is enforced by whichever carrier is installed. The section is the one
-authoring surface — `runner provision permissions` projects it into the
+authoring surface — `bunx @gtrabanco/agentic-workflow@<pin> provision permissions` projects it into the
 operator-level permission layer's own policy file, so a rule is written once.
 
 ```jsonc
@@ -357,7 +357,7 @@ operator-level permission layer's own policy file, so a rule is written once.
 The command writes the projection; it never owns the file:
 
 ```bash
-runner provision permissions [--scope project|global] [--write] [--json]
+bunx @gtrabanco/agentic-workflow@<pin> provision permissions [--scope project|global] [--write] [--json]
 ```
 
 `--write` creates the policy file only when it does not exist; an existing file is
@@ -366,8 +366,8 @@ block and touches nothing.
 
 ## A complete example file
 
-`runner config init --scope project` writes this template, every value commented
-out so the file starts at the shipped defaults. `runner config default` is the
+`bunx @gtrabanco/agentic-workflow@<pin> config init --scope project` writes this template, every value commented
+out so the file starts at the shipped defaults. `bunx @gtrabanco/agentic-workflow@<pin> config default` is the
 other half: it writes those values out explicitly, each with the same
 documentation, keeping whatever the operator already set. The template is
 reproduced here as the reference: every section, every option this repository
@@ -425,7 +425,7 @@ publishes, and the default each one resolves to.
 
 The package-owned extension file is the `pi` section, defined by
 `@gtrabanco/pi-agentic-workflow` (routing, profiles, passes, subagent limits,
-State Flow, shell-tool choice); `runner config list --category pi` prints every
+State Flow, shell-tool choice); `bunx @gtrabanco/agentic-workflow@<pin> config list --category pi` prints every
 node it publishes and its shipped default.
 
 ## Pi event reliability
@@ -511,10 +511,10 @@ English comment naming the option, its type and that default — the same data
 `config list` exposes, so neither can drift.
 
 ```bash
-runner config default                 # every file of both scopes
-runner config default --scope project
-runner config default --no-backup
-runner config default --json
+bunx @gtrabanco/agentic-workflow@<pin> config default                 # every file of both scopes
+bunx @gtrabanco/agentic-workflow@<pin> config default --scope project
+bunx @gtrabanco/agentic-workflow@<pin> config default --no-backup
+bunx @gtrabanco/agentic-workflow@<pin> config default --json
 ```
 
 - **Merge, never clobber.** A value the operator set is preserved exactly; only
@@ -556,25 +556,25 @@ The receipt is JSON on stdout and the progress lines are stderr only:
 
 ```bash
 # Read (default scope: project; `resolved` merges both scopes and defaults)
-runner config get logSession
-runner config get --scope resolved pi.default.model
+bunx @gtrabanco/agentic-workflow@<pin> config get logSession
+bunx @gtrabanco/agentic-workflow@<pin> config get --scope resolved pi.default.model
 
 # Write (validated before the file changes; no coercion)
-runner config set logSession true
-runner config set pi.model.default "nan/qwen3-32b" --scope global
+bunx @gtrabanco/agentic-workflow@<pin> config set logSession true
+bunx @gtrabanco/agentic-workflow@<pin> config set pi.model.default "nan/qwen3-32b" --scope global
 
 # Discover every writable node, its type, category and shipped default
-runner config list
-runner config list --category pi --json
+bunx @gtrabanco/agentic-workflow@<pin> config list
+bunx @gtrabanco/agentic-workflow@<pin> config list --category pi --json
 
 # Resolved view, validation, reset, initializer, composed schema
-runner config show
-runner config validate --scope both
-runner config validate --sanitize
-runner config reset logSession.publisher
-runner config init --scope project
-runner config default [--scope global|project|both] [--no-backup]
-runner config schema
+bunx @gtrabanco/agentic-workflow@<pin> config show
+bunx @gtrabanco/agentic-workflow@<pin> config validate --scope both
+bunx @gtrabanco/agentic-workflow@<pin> config validate --sanitize
+bunx @gtrabanco/agentic-workflow@<pin> config reset logSession.publisher
+bunx @gtrabanco/agentic-workflow@<pin> config init --scope project
+bunx @gtrabanco/agentic-workflow@<pin> config default [--scope global|project|both] [--no-backup]
+bunx @gtrabanco/agentic-workflow@<pin> config schema
 ```
 
 `--project <dir>` points at the project root (default: cwd); `--global-dir <dir>`
@@ -585,7 +585,7 @@ not parse is refused the same way and the file keeps its previous bytes (issue
 #915 S3). A file that is present but broken is named by `config validate` with
 its path and `line:column`; the pi package's own refusal names the file the same
 way at `session_start`, so the bytes an operator has to open are in the message.
-`runner doctor --check config-files` reports the same file as a mismatch — as it
+`bunx @gtrabanco/agentic-workflow@<pin> doctor --check config-files` reports the same file as a mismatch — as it
 does a file that exists but cannot be read, never as an absent file.
 
 ## Programmatic API

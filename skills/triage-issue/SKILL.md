@@ -15,7 +15,7 @@ description: >
 ---
 
 # Triage Issue
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -105,7 +105,7 @@ what THIS skill needs: the location index (e.g. `docs/ROADMAP.md`, whose
 `## Fixes` table is the fix index) and fix SPEC template, and the roadmap
 tables. **Retrieval aid (optional, never authoritative):**
 when the index entry point exists, run it once before the forge read —
-`runner doc --query "<topic terms>" --json-only` — to surface prior
+`bunx @gtrabanco/agentic-workflow@<pin> doc --query "<topic terms>" --json-only` — to surface prior
 findings, decisions and session-log entries on this topic. It is a fast path
 over the same corpus grep covers: a missing index, an absent entry point, or an
 empty answer changes nothing (grep stays the exhaustive fallback — AC21), and
@@ -119,7 +119,7 @@ the transport lives in the crate, so this is the same command on any forge
 (`skills/runner-contract/references/RUNNER.md` owns the invocation):
 
 ```sh
-runner forge-read issue <N> --comments
+bunx @gtrabanco/agentic-workflow@<pin> forge-read issue <N> --comments
 ```
 
 
@@ -180,7 +180,7 @@ triage-issue ────┤                    or fold-findings (ledger row)
                  └─ wontfix ─────────▶ propose close
 ```
 
-In review-finding mode, `replan-in-unit` runs `runner unit-route
+In review-finding mode, `replan-in-unit` runs `bunx @gtrabanco/agentic-workflow@<pin> unit-route
 <unit>`: its `route: replan` line prints
 the planner command — `/unit-lane <unit>` for a feature, `/unit-lane --fix <n>`
 for a fix — which re-runs the

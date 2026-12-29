@@ -26,7 +26,7 @@ them when a leg runs; this file says what the *lane* requires on top of them.
   AC2). Only an explicit `relay.transport: pi-web` with no bridge
   refuses, and the refusal names the bridge's loss alone.
 - Whether pi-web, its session daemon and the Relay package are actually there is
-  the tool doctor's `relay` row, never a local guess: `runner doctor --check relay`
+  the tool doctor's `relay` row, never a local guess: `bunx @gtrabanco/agentic-workflow@<pin> doctor --check relay`
   prints that one row, whose status is the answer (`ok`, `unreachable`, `missing`,
   `not-applicable`) and whose advisory names the missing half and the route below.
 
@@ -55,16 +55,16 @@ requirement, a step, a gate or an evidence row.
 
 ## Packet
 
-`runner relay check <unit>` validates what follows; the mode is
+`bunx @gtrabanco/agentic-workflow@<pin> relay check <unit>` validates what follows; the mode is
 read-only and names the fault it found. pi-web validates the same three
 documents on dispatch with its own bounds (a non-empty UTF-8 regular file of at
 most 262,144 bytes each), so a packet the checker passes is a packet the tool can
 read.
 
-The checker has one owner — the crate's `runner relay` service —
+The checker has one owner — the crate's `bunx @gtrabanco/agentic-workflow@<pin> relay` service —
 and two entry points that print the identical block: the workspace's script
-(`runner relay …`, present in a project that adopted the
-workflow) and the crate (`runner relay …`, present wherever
+(`bunx @gtrabanco/agentic-workflow@<pin> relay …`, present in a project that adopted the
+workflow) and the crate (`bunx @gtrabanco/agentic-workflow@<pin> relay …`, present wherever
 `@gtrabanco/agentic-workflow` is installed). A project carrying only the crate
 runs the same five modes and needs no `scripts/` at all.
 
@@ -129,7 +129,7 @@ carrier and gates. Then:
    pointer above; the baton is `State: Draft — awaiting approval`, `Legs: none →
    1`, `Phase: P<n>` for the first unfinished phase; the log carries the
    bootstrap entry.
-2. Validate it: `runner relay check <unit>` exits 0 (and
+2. Validate it: `bunx @gtrabanco/agentic-workflow@<pin> relay check <unit>` exits 0 (and
    `budget <unit>` for the handover ceiling).
 3. **Ask the owner unless the seam decides it by code.** With a host able to
    dispatch and the packet `bootstrap-needed` or `draft`, the router prints a
@@ -163,12 +163,12 @@ name the **final duty** the coherence-review leg's close-out half owes before
 writing `State: Complete`: push the branch, open the PR with `Closes #N` and the
 unit doc as verification record, post the `/review-change` receipt at the PR
 head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run
-`runner relay check <unit>` to PASS.
+`bunx @gtrabanco/agentic-workflow@<pin> relay check <unit>` to PASS.
 
 ## The seam's default — `relay.seam`
 
 The owner records which answer the lane acts on at the seam. One key, in the
-unified config (`runner config get relay.seam`), with four values (the
+unified config (`bunx @gtrabanco/agentic-workflow@<pin> config get relay.seam`), with four values (the
 vocabulary is `RELAY_SEAMS` in the schema package):
 
 | Value | What it does | What it never does |
@@ -193,7 +193,7 @@ line, never the config file.
 ## Transport — `relay.transport`
 
 The dispatch tool resolves which transport carries a leg. One key, unified
-config (`runner config get relay.transport`), vocabulary `RELAY_TRANSPORTS` in
+config (`bunx @gtrabanco/agentic-workflow@<pin> config get relay.transport`), vocabulary `RELAY_TRANSPORTS` in
 the schema package:
 
 | Value | What it does | What it never does |
@@ -265,7 +265,7 @@ records `Needs help` and the chain stops — no further review or correction leg
 
 The coherence verdict is evidence, not a receipt: it **emits no receipt**,
 because a receipt binds an open PR's head and the lane gate runs before the PR
-exists. A `REVIEW-VERDICT: PASS` never satisfies `runner review-receipt verify
+exists. A `REVIEW-VERDICT: PASS` never satisfies `bunx @gtrabanco/agentic-workflow@<pin> review-receipt verify
 --pr <N>`, and a `## Final review receipt` heading written into the unit doc is
 not a receipt either — it is prose about one.
 
@@ -285,10 +285,10 @@ packet cannot reach `State: Complete` and wait for a later audit. The duty is:
 push the branch, open the PR with `Closes #N` and the unit doc as verification
 record, post the `/review-change` receipt at the PR head, record
 `Review: receipt current at <40-hex>[ · pr <url>]`, and run
-`runner relay check <unit>` to PASS before writing `State: Complete`.
+`bunx @gtrabanco/agentic-workflow@<pin> relay check <unit>` to PASS before writing `State: Complete`.
 
 ```sh
-runner relay closeout <unit>   # the ladder: the receipt verdict + the → Next: block
+bunx @gtrabanco/agentic-workflow@<pin> relay closeout <unit>   # the ladder: the receipt verdict + the → Next: block
 ```
 
 The mode is read-only and offline — it reads the baton, never the forge — and its
@@ -296,7 +296,7 @@ block is the machine shape below:
 
 ```text
 relay-closeout@1
-# produced-by: `runner relay closeout <unit>` (the same command the crate's own bin dispatches)
+# produced-by: `bunx @gtrabanco/agentic-workflow@<pin> relay closeout <unit>` (the same command the crate's own bin dispatches)
 # input: the packet's status.md — `State:` and `Review:`
 field | shape | what it orders
 receipt | current | stale | not-current | absent | the receipt's state, read from the `Review:` line; `stale` names another head, `not-current` records no receipt, `absent` means the line is missing
@@ -331,8 +331,8 @@ whatever tool wrote it.**
 
 | layer | where | what it does |
 |---|---|---|
-| L1 — the write/edit gate | every `write`/`edit` | a write that leaves `status.md` at `State: Complete` while `runner relay check <unit>` reports a fault is refused with the existing fault wording and the repair command |
-| L2 — the bash pre-filter | every bash `tool_call` | fires only on the published closed direct-write pattern set (`sed -i`, `>`, `>>`, `tee`, `truncate`, `cp`) aimed at a guarded packet document; the refusal is consent-gated and names `runner relay check <slug>` and the repair |
+| L1 — the write/edit gate | every `write`/`edit` | a write that leaves `status.md` at `State: Complete` while `bunx @gtrabanco/agentic-workflow@<pin> relay check <unit>` reports a fault is refused with the existing fault wording and the repair command |
+| L2 — the bash pre-filter | every bash `tool_call` | fires only on the published closed direct-write pattern set (`sed -i`, `>`, `>>`, `tee`, `truncate`, `cp`) aimed at a guarded packet document; the refusal is consent-gated and names `bunx @gtrabanco/agentic-workflow@<pin> relay check <slug>` and the repair |
 | L3 — the settle audit | once per settle | hashes the guarded packet documents before vs after; a change with no legitimate writer's record is a finding with the derived undo/retry — never a block |
 
 **The conduct rule (S5).** A guard keeps doing its job whenever it can; it
@@ -369,11 +369,11 @@ model reference through the fail-closed chain, so a leg dispatches on its own
 tier's model instead of the conductor's:
 
 ```sh
-runner relay tiers <unit> --global <file> --project <file>   # one line per leg
+bunx @gtrabanco/agentic-workflow@<pin> relay tiers <unit> --global <file> --project <file>   # one line per leg
 ```
 
 The tiers are not declared on this page: they are the **catalog's**, read for the
-unit's `implement` and `review` steps from the catalog (`runner ceremony tier classify`) by the command above — the
+unit's `implement` and `review` steps from the catalog (`bunx @gtrabanco/agentic-workflow@<pin> ceremony tier classify`) by the command above — the
 same source `unit-lane` names. Each line carries the leg's tier, the resolved
 `model`, its `thinking` and the `source:` route it resolved from; `--global` and
 `--project` take the two `pi-agentic-workflow` config files the pi host resolves
@@ -513,7 +513,7 @@ plus any `transport-degraded: <reason>` line a failed probe recorded.
 
 Two readings answer "is Relay available here" without a packet: the router's
 `relay:` line for this unit's session, and the doctor's `relay` row for the
-environment. `runner doctor --check relay` prints that row — the session marker,
+environment. `bunx @gtrabanco/agentic-workflow@<pin> doctor --check relay` prints that row — the session marker,
 the daemon endpoint PI WEB itself resolves, and the installed `@jmfederico/pi-relay`
 with its two skills — and it reports the session-dispatch bridge as the host's own
 question (`observable: false`) rather than as a probed fact. It never dispatches,
@@ -533,14 +533,14 @@ so reading it costs nothing and decides nothing about consent.
 
 | What | Command | Outcome |
 |---|---|---|
-| packet valid, charter a pointer, baton a position | `runner relay check <unit>` | exit 0, `verdict: PASS` |
-| handover within the ceiling | `runner relay budget <unit>` | exit 0, `measured` under `ceiling` |
-| each leg's dispatch reference | `runner relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
-| the pending leg's reference, at the restart that never re-runs `tiers` | `runner relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block), plus the `+ model-discipline:` advisory when both leg kinds resolve one model — the verdict never moves |
-| the transport a leg dispatches on, and why | `runner relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
-| obligations closed before handoff | `runner relay obligations <unit>` | exit 0, `open: 0` |
-| the close-out ladder, and the receipt the merge gate rests on | `runner relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
-| the lane's context stays inside its budgets | `runner skill-context` | exit 0 |
+| packet valid, charter a pointer, baton a position | `bunx @gtrabanco/agentic-workflow@<pin> relay check <unit>` | exit 0, `verdict: PASS` |
+| handover within the ceiling | `bunx @gtrabanco/agentic-workflow@<pin> relay budget <unit>` | exit 0, `measured` under `ceiling` |
+| each leg's dispatch reference | `bunx @gtrabanco/agentic-workflow@<pin> relay tiers <unit> --global <file> --project <file>` | exit 0, one `tier`/`model`/`thinking`/`source` line per leg |
+| the pending leg's reference, at the restart that never re-runs `tiers` | `bunx @gtrabanco/agentic-workflow@<pin> relay check <unit> --global <file> --project <file>` | exit 0, one `dispatch:` line and one `transport:` line (the `relay-dispatch@1` block), plus the `+ model-discipline:` advisory when both leg kinds resolve one model — the verdict never moves |
+| the transport a leg dispatches on, and why | `bunx @gtrabanco/agentic-workflow@<pin> relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
+| obligations closed before handoff | `bunx @gtrabanco/agentic-workflow@<pin> relay obligations <unit>` | exit 0, `open: 0` |
+| the close-out ladder, and the receipt the merge gate rests on | `bunx @gtrabanco/agentic-workflow@<pin> relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
+| the lane's context stays inside its budgets | `bunx @gtrabanco/agentic-workflow@<pin> skill-context` | exit 0 |
 
 ## Forbidden
 

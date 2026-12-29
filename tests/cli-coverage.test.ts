@@ -72,8 +72,10 @@ const RUNNER_DOC = path.join(ROOT, "skills", "runner-contract", "references", "R
 // facade and the table moved beside it, same entries, one dispatch registry.
 const RUNNER_TABLE = path.join(ROOT, "packages", "agentic-workflow", "src", "runner", "runner-commands.ts");
 
-/** The symbol a skill cites instead of a path: RUNNER.md §What a skill cites. */
-export const SYMBOLIC_FORM = "runner";
+/** The invocation a skill cites instead of a path: RUNNER.md §What a skill cites. */
+export const SYMBOLIC_FORM = "bunx @gtrabanco/agentic-workflow@<pin>";
+/** The retired word the contract no longer accepts as a launcher. */
+const RETIRED = "runner";
 /** The four scripts that are this repository's own authoring tools (S6). */
 export const REPO_AUTHORING = Object.freeze(["skill-lint", "release", "version-parity-gate", "lint-changeset"]);
 
@@ -105,7 +107,10 @@ export interface Finding {
 }
 
 const CITATION = /\b(bun|node)\s+scripts\/([a-z0-9-]+)\.mjs/g;
-const LAUNCHER = /\b(bunx|npx|pnpm\s+dlx)\s+(?:--?\S+\s+)*@?[\w@/.-]*agentic-workflow/g;
+/** Any launcher spelling that names the package, with or without a version pin. */
+const LAUNCHER = /\b(bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+(?:--?\S+\s+)*@?[\w@/.-]*agentic-workflow(?:@[^\s`]+)?/g;
+/** The pinned placeholder invocation RUNNER.md sanctions for a skill. */
+const PINNED_INVOCATION = /^\S+(?:\s+--yes)?\s+@gtrabanco\/agentic-workflow@<pin>$/u;
 const PIN = /@gtrabanco\/agentic-workflow@(\d+\.\d+\.\d+|latest)/g;
 
 function read(file: string): string {
@@ -157,6 +162,24 @@ export function proseLines(file: string): Array<[number, string]> {
     if (!fenced) lines.push([index + 1, line]);
   }
   return lines;
+}
+
+/**
+ * The retired `runner <subcommand>` spellings of a prose line, skipping the CLI's
+ * own `runner resolve` / `runner resolve-passes` subcommand path when a pinned
+ * launcher precedes it (the one place the word `runner` is a service name).
+ */
+export function symbolicRun(line: string, ordered: string[]): string[] {
+  const set = new Set(ordered);
+  const found: string[] = [];
+  for (const match of line.matchAll(/(?<![\w/@.-])runner\s+(<subcommand>|[a-z][a-z0-9-]*)/gu)) {
+    const token = match[1];
+    if (token !== "<subcommand>" && !set.has(token)) continue;
+    const before = line.slice(0, match.index);
+    if (/(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@?[\w@/.-]*agentic-workflow@\S+\s+$/u.test(before)) continue;
+    found.push(match[0]);
+  }
+  return found;
 }
 
 /** Every `scripts/<stem>.mjs` a markdown file cites, with its file and line. */
@@ -334,10 +357,17 @@ export function shippedFindings(): Finding[] {
       }
       for (const [index, line] of proseLines(file)) {
         for (const match of line.matchAll(LAUNCHER)) {
+          // The pinned placeholder invocation is the sanctioned spelling a skill
+          // cites; any other launcher form (scope-less, @latest, a hard-coded
+          // version) is a finding.
+          if (PINNED_INVOCATION.test(match[0].trim())) continue;
           findings.push({ code: "launcher-in-skill", skill: skill.name, file, line: index, text: match[0] });
         }
         for (const match of line.matchAll(PIN)) {
           findings.push({ code: "pin-in-skill", skill: skill.name, file, line: index, text: match[0] });
+        }
+        for (const match of symbolicRun(line, runnerCommands())) {
+          findings.push({ code: "symbolic-runner", skill: skill.name, file, line: index, text: match });
         }
         for (const name of REPO_AUTHORING) {
           if (new RegExp(`scripts/${name}\\.mjs|\\b${name}\\.mjs\\b`, "u").test(line)) {
@@ -377,7 +407,7 @@ test("a shipped skill never cites a script tree it does not ship", () => {
   assert.deepEqual(
     findings.map((finding) => `${finding.code} ${path.relative(ROOT, finding.file)}:${finding.line}`),
     [],
-    `shipped skills must cite the symbolic runner form, never a script path:\n${describe(findings)}`,
+    `shipped skills must cite the pinned invocation, never a script path:\n${describe(findings)}`,
   );
 });
 
@@ -537,19 +567,23 @@ test("the runner contract's op enumeration is a promise the registry keeps", () 
   assert.deepEqual(findings, [], "a row's op enumeration is a promise the registry must keep");
 });
 
-test("the symbolic form is legal in a shipped skill and the launcher forms are not", () => {
+test("the pinned invocation is legal in a shipped skill and the scope-less/retired forms are not", () => {
   // The rule is asserted by its own counter-example: the detector must catch the
   // three shapes, so a green run above means something (never a vacuous scan).
   const corpus: Array<[string, boolean]> = [
+    ["bunx @gtrabanco/agentic-workflow@<pin> phase-lint x", false],
     ["bunx @gtrabanco/agentic-workflow@4.10.0 phase-lint x", true],
     ["npx --yes @gtrabanco/agentic-workflow@latest phase-lint x", true],
-    ["pnpm dlx @gtrabanco/agentic-workflow phase-lint x", false],
+    ["pnpm dlx @gtrabanco/agentic-workflow phase-lint x", true],
   ];
-  for (const [line, pinned] of corpus) {
-    assert.ok([...line.matchAll(LAUNCHER)].length > 0, `the launcher detector misses: ${line}`);
-    assert.equal([...line.matchAll(PIN)].length > 0, pinned, `the pin detector misses: ${line}`);
+  for (const [line, hardPin] of corpus) {
+    const match = [...line.matchAll(LAUNCHER)][0];
+    assert.ok(match, `the launcher detector misses: ${line}`);
+    assert.equal(!PINNED_INVOCATION.test(match[0].trim()) || [...line.matchAll(PIN)].length > 0, hardPin, `the pin detector misses: ${line}`);
   }
-  assert.deepEqual([...`Use the \`runner phase-lint <plan>\` form.`.matchAll(LAUNCHER)], []);
-  assert.deepEqual([...`Use the \`runner phase-lint <plan>\` form.`.matchAll(PIN)], []);
+  assert.equal(PINNED_INVOCATION.test("bunx @gtrabanco/agentic-workflow@<pin>"), true, "the placeholder pin is the sanctioned form");
+  assert.equal(PINNED_INVOCATION.test("bunx @gtrabanco/agentic-workflow"), false, "the scope-less package is not a sanctioned launcher");
+  assert.deepEqual(symbolicRun("Use the `runner phase-lint <plan>` form.", ["phase-lint"]), ["runner phase-lint"], "the retired word is caught");
+  assert.deepEqual(symbolicRun("`bunx @gtrabanco/agentic-workflow@<pin> runner resolve phase-lint` answers", ["phase-lint"]), [], "the resolver path after a launcher is not the retired word");
 });
 

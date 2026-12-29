@@ -15,7 +15,7 @@ description: >
 
 # Agentic Workflow Doctor — batch ceremony-failure triage
 
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole run — nowhere else spells either.
@@ -32,7 +32,7 @@ write one sentence per class.
 Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) before ending every turn. This skill is a **read-only reporter** with one consent-gated write: the read-only profile substitutes the commit/push/PR boxes, and `publish` is the only command that reaches the forge. Skill-specific additions:
 
 ```
-✓ All five `runner workflow-doctor` commands that apply ran, and each exit code is
+✓ All five `bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor` commands that apply ran, and each exit code is
   recorded (`mine`, `battery`, `bundle`, `route`, and `publish` only on consent)
 ✓ The triage file was written by lookup against references/RUBRIC.md — one row per
   marker kind the mine receipt carries, no verdict or reason outside the rubric
@@ -78,8 +78,8 @@ the end. Each step's stdout is the next step's input.
 ### 1. Mine the record
 
 ```
-runner workflow-doctor mine --json > "$tmp/mine.json"
-runner workflow-doctor mine
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor mine --json > "$tmp/mine.json"
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor mine
 ```
 
 The second form is the human block: carriers read, one line per marker kind, the
@@ -89,8 +89,8 @@ retry with a different flag.
 ### 2. Read the live facts
 
 ```
-runner workflow-doctor battery --json > "$tmp/battery.json"
-runner workflow-doctor battery --unit <slug>
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor battery --json > "$tmp/battery.json"
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor battery --unit <slug>
 ```
 
 `--unit` is optional (the slug the user named); without it the tier cell reads
@@ -138,8 +138,8 @@ Rules the command enforces (a violation refuses the whole bundle by name):
 ### 4. Render the bundle
 
 ```
-runner workflow-doctor bundle --triage "$tmp/triage.json" --mine "$tmp/mine.json" --battery "$tmp/battery.json" --json > "$tmp/bundle.json"
-runner workflow-doctor bundle --triage "$tmp/triage.json" --mine "$tmp/mine.json" --battery "$tmp/battery.json"
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor bundle --triage "$tmp/triage.json" --mine "$tmp/mine.json" --battery "$tmp/battery.json" --json > "$tmp/bundle.json"
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor bundle --triage "$tmp/triage.json" --mine "$tmp/mine.json" --battery "$tmp/battery.json"
 ```
 
 The human form is the receipt you show the user: the allowlisted header cells,
@@ -149,8 +149,8 @@ one `## Report class` section per finding, the discarded table, the counts. The
 ### 5. Route it upstream
 
 ```
-runner workflow-doctor route --bundle "$tmp/bundle.json" --search "<the defect in a few words>"
-runner workflow-doctor route --bundle "$tmp/bundle.json" --candidate 698 --candidate 701
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor route --bundle "$tmp/bundle.json" --search "<the defect in a few words>"
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor route --bundle "$tmp/bundle.json" --candidate 698 --candidate 701
 ```
 
 Try the known corpus first, one `--candidate` each — the documented ceremony
@@ -166,8 +166,8 @@ Show the bundle and the routing receipt verbatim. Ask **one** question: file on
 which issues, or hand the draft over. Only on an explicit yes in this turn:
 
 ```
-runner workflow-doctor publish --issue <n> --bundle "$tmp/bundle.json" --repo gtrabanco/agentic-workflow --yes
-runner workflow-doctor publish --new-title "<title>" --bundle "$tmp/bundle.json" --repo gtrabanco/agentic-workflow --yes
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor publish --issue <n> --bundle "$tmp/bundle.json" --repo gtrabanco/agentic-workflow --yes
+bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor publish --new-title "<title>" --bundle "$tmp/bundle.json" --repo gtrabanco/agentic-workflow --yes
 ```
 
 `--repo` is the **upstream** tracker, never the user's own repository. Without
@@ -180,10 +180,10 @@ with `no filing`.
 
 **Allowed**
 
-- `runner workflow-doctor mine | battery | bundle | route` — read-only, any time.
+- `bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor mine | battery | bundle | route` — read-only, any time.
 - Reading `references/RUBRIC.md` and the project's own guides for orientation.
 - Writing only inside the scratch directory; removing it at the end.
-- `runner workflow-doctor publish` — after an explicit yes, to the upstream
+- `bunx @gtrabanco/agentic-workflow@<pin> workflow-doctor publish` — after an explicit yes, to the upstream
   tracker the user named.
 
 **Forbidden**

@@ -60,7 +60,7 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
   published vocabulary token, a claim kind, a phrase a surface asserted, a
   reader/echo pattern) carries its `swept: /<pattern>/<flags> → expected <n> in
   <glob>` line on the fold's `## Log` entry — class `workflow`, the project's
-  own survivors rule, and `runner promise-coherence` re-runs it as
+  own survivors rule, and `bunx @gtrabanco/agentic-workflow@<pin> promise-coherence` re-runs it as
   `sweep-mismatch`
 ✓ Edge cases the SPEC's dev scenarios name are actually handled in code, not
   just in tests

@@ -31,7 +31,7 @@ Ask one consented question: **“Create the project config file now?”**. On ye
 run the package's own initializer — never hand-write the file:
 
 ```bash
-runner config init --scope project
+bunx @gtrabanco/agentic-workflow@<pin> config init --scope project
 ```
 
 The command writes a commented `.pi/agentic-workflow.json5` whose every value is
@@ -41,15 +41,15 @@ On no, write nothing and record the residual; the CLI still resolves defaults.
 For a package-specific section, the owner is the package, not this skill:
 
 ```bash
-runner config set pi.model.default provider/model-id --scope project
+bunx @gtrabanco/agentic-workflow@<pin> config set pi.model.default provider/model-id --scope project
 ```
 
 (Replace `model.default` with the path `config list` prints; the pi package
 publishes its own section.)
 
 Before the lane starts, read the config's health instead of discovering it at
-triage: `runner config validate --scope both` names every problem by file and
-`line:column`, and `runner doctor --check config-files` reports the same file as
+triage: `bunx @gtrabanco/agentic-workflow@<pin> config validate --scope both` names every problem by file and
+`line:column`, and `bunx @gtrabanco/agentic-workflow@<pin> doctor --check config-files` reports the same file as
 a `mismatch` — including a file that exists but cannot be read, which is never
 reported as absent. Both are read-only, and the pi package's `session_start`
 states the same problems once, so a skipped check costs a message instead of a
@@ -73,7 +73,7 @@ After `config init`, and again on an existing install whose files drifted, ask
 The answer runs the package's own engine — never a hand-written file:
 
 ```bash
-runner config default [--scope global|project|both]
+bunx @gtrabanco/agentic-workflow@<pin> config default [--scope global|project|both]
 ```
 
 - **Yes** ⇒ run it, print the receipt (files written, keys materialized, keys
@@ -98,7 +98,7 @@ The answer is written by the CLI, never by hand — one project-relative
 directory per entry:
 
 ```bash
-runner config set batchScheduler.surfaces '["src/pages","src/shared","migrations"]' --scope project
+bunx @gtrabanco/agentic-workflow@<pin> config set batchScheduler.surfaces '["src/pages","src/shared","migrations"]' --scope project
 ```
 
 - **Answered** ⇒ the value is the project's vocabulary. Every key a unit
@@ -115,7 +115,7 @@ runner config set batchScheduler.surfaces '["src/pages","src/shared","migrations
 ## Verification
 
 ```bash
-runner config validate --scope both
+bunx @gtrabanco/agentic-workflow@<pin> config validate --scope both
 ```
 
 Exit 0 is clean; exit 2 lists every issue by path. `--sanitize` removes unknown

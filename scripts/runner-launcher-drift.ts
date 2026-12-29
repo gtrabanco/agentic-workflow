@@ -134,12 +134,14 @@ export function loadTree({ root = REPO_ROOT }: { root?: string } = {}): Map<stri
 }
 
 /**
- * The symbolic head the contract declares, read out of its own section's fenced
- * block (`runner <subcommand> [args...]`). Never restated here: a contract that
- * stops declaring the form returns an empty list and fails the pin closed.
+ * The pinned invocation the contract's §What a skill cites declares, read out
+ * of its own fenced block:
+ * `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]`. Never
+ * restated here: a contract that stops declaring the form returns an empty list
+ * and fails the pin closed.
  *
  * @param {string | undefined} text
- * @returns {string[]}
+ * @returns {string[]} the launcher heads the block declares (e.g. `["bunx"]`)
  */
 export function sanctionedHeads(text: string | undefined): string[] {
   if (typeof text !== "string") return [];
@@ -149,10 +151,33 @@ export function sanctionedHeads(text: string | undefined): string[] {
   const section = next === -1 ? text.slice(start) : text.slice(start, next);
   const heads = new Set<string>();
   for (const line of section.split("\n")) {
-    const match = /^\s*([a-z][a-z0-9-]*)\s+<subcommand>/u.exec(line);
+    const match = /^\s*(bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow@(?:<pin>|\d+\.\d+\.\d+)\s+<subcommand>/u.exec(line);
     if (match !== null) heads.add(match[1]);
   }
   return [...heads].sort();
+}
+
+/**
+ * The retired symbolic spellings one context carries: the bare word `runner`
+ * followed by a subcommand the registry claims or by the `<subcommand>`
+ * placeholder, when no launcher already precedes it. `runner resolve` /
+ * `runner resolve-passes` after a pinned launcher are the CLI's own subcommand
+ * path (`runner` resolving), never the retired launcher.
+ *
+ * @param {string} context
+ * @returns {string[]}
+ */
+const LAUNCHER_PREFIX = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@?[\w@/.-]*agentic-workflow@\S+\s+$/u;
+
+export function symbolicLaunchers(context: string): string[] {
+  const text = String(context);
+  const found: string[] = [];
+  for (const match of text.matchAll(/(?<![\w/@.-])runner[ \t]+(<subcommand>|[a-z][a-z0-9-]*)/gu)) {
+    const token = match[1];
+    if (LAUNCHER_PREFIX.test(text.slice(0, match.index))) continue;
+    if (token === "<subcommand>" || ORDERED.has(token)) found.push(`runner ${token}`);
+  }
+  return found;
 }
 
 /**
@@ -294,12 +319,13 @@ export function scanLauncherDrift(input: ScanLauncherDriftInput | Map<string, st
   }
 
   const sanctioned = sanctionedHeads(files.get(RUNNER_CONTRACT));
+  const invocation = `${sanctioned[0] ?? "bunx"} @gtrabanco/agentic-workflow@<pin> <subcommand>`;
   if (sanctioned.length === 0) {
     findings.push({
       code: "sanctioned-form-missing",
       file: RUNNER_CONTRACT,
       line: null,
-      detail: `${CONTRACT_SECTION} no longer declares the symbolic form (\`<head> <subcommand> [args...]\`), so the pin cannot sanction the replacement it exists to enforce`,
+      detail: `${CONTRACT_SECTION} no longer declares the pinned invocation (\`bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]\`), so the pin cannot sanction the replacement it exists to enforce`,
     });
   }
 
@@ -312,7 +338,9 @@ export function scanLauncherDrift(input: ScanLauncherDriftInput | Map<string, st
     });
   }
 
-  const citation = sanctioned.length === 0 ? null : new RegExp(`(?:^|[^\\w/@.-])${sanctioned[0]}\\s+[a-z][a-z0-9-]*`, "u");
+  const citation = sanctioned.length === 0
+    ? null
+    : /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow@(?:<pin>|\d+\.\d+\.\d+)\s+[a-z][a-z0-9-]*/u;
   let citations = 0;
 
   for (const file of checked) {
@@ -325,7 +353,15 @@ export function scanLauncherDrift(input: ScanLauncherDriftInput | Map<string, st
           code: "bare-launcher",
           file,
           line: context.line,
-          detail: `\`${quoted}\` — \`${launcher.command}\` names the scope-less package, which has no bin, so no reader can resolve it; order \`${sanctioned[0] ?? "runner"} <subcommand>\` (owner: ${RUNNER_CONTRACT} § What a skill cites)`,
+          detail: `\`${quoted}\` — \`${launcher.command}\` names the scope-less package, which has no bin, so no reader can resolve it; order \`${invocation}\` (owner: ${RUNNER_CONTRACT} § What a skill cites)`,
+        });
+      }
+      for (const symbolic of symbolicLaunchers(context.text)) {
+        findings.push({
+          code: "symbolic-launcher",
+          file,
+          line: context.line,
+          detail: `\`${quoted}\` — \`${symbolic}\` is the retired symbolic form: no executable carries the name \`runner\`; order \`${invocation}\` (owner: ${RUNNER_CONTRACT} § What a skill cites)`,
         });
       }
     }
@@ -367,7 +403,9 @@ function main(argv: readonly string[]): number {
       `runner-launcher-drift: ${finding.file}${finding.line === null ? "" : `:${finding.line}`} ${finding.code} — ${finding.detail}\n`,
     );
   }
-  process.stdout.write(`bare-launcher: ${findings.filter((finding) => finding.code === "bare-launcher").length}\n`);
+  process.stdout.write(
+    `bare-launcher: ${findings.filter((finding) => finding.code === "bare-launcher").length} · symbolic-launcher: ${findings.filter((finding) => finding.code === "symbolic-launcher").length}\n`,
+  );
   process.stdout.write(
     `roots: ${SCANNED_ROOTS.join(",")} · sanctioned: ${sanctioned.join(",") || "-"} · ordered: ${ordered.length} · citations: ${citations} · files: ${checked}\n`,
   );

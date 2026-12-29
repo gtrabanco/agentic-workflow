@@ -22,7 +22,7 @@ review → docs → release. The catalog returns a filtered, ordered subset.
 restated here: the review's session count follows the unit's recorded risk tier,
 and the one owner of what each mode means is `review-topology@1` in
 [`skills/review-change/SKILL.md`](../../review-change/SKILL.md) §Session topology
-(per-tier values: the catalog's `reviewTopology`; reader: `runner ceremony
+(per-tier values: the catalog's `reviewTopology`; reader: `bunx @gtrabanco/agentic-workflow@<pin> ceremony
 review topology <unit>`). A `standard`
 tier fuses the finder axes into one session; `high` keeps one per pass; the
 `--adversarial N` route is isolated at every tier.

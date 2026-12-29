@@ -10,7 +10,7 @@ The mechanical facts — timestamp, branch, commit count and range, files touche
 — are computed for you:
 
 ```
-runner session-close render --summary "<what this session did>" \
+bunx @gtrabanco/agentic-workflow@<pin> session-close render --summary "<what this session did>" \
   --decisions "<key choices + why>" --next "<the concrete next step>"
 ```
 
@@ -25,7 +25,7 @@ It writes nothing. Apply its output where the project opted in.
   file):
 
   ```
-  runner journal write --kind narrative --summary "<summary>" \
+  bunx @gtrabanco/agentic-workflow@<pin> journal write --kind narrative --summary "<summary>" \
     --decisions "<choices + why>" --next "<next step>" [--session <id>]
   ```
 
@@ -62,7 +62,7 @@ to name: append a new one.
 Commit the entry and prove the tree is clean:
 
 ```
-runner session-close close
+bunx @gtrabanco/agentic-workflow@<pin> session-close close
 ```
 
 It refuses unless the entry was written the way the project opted in —

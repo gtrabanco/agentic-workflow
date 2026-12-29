@@ -12,7 +12,7 @@
 > Fix specification — one single unit document. Copy this folder to
 > `docs/fix/<issue-number>-<topic>/`, fill every section, register the
 > entry in the `## Fixes` table of `docs/ROADMAP.md`. This is the same closed unit doc
-> `runner unit-route --triage` reads for a feature, in the re-cut
+> `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage` reads for a feature, in the re-cut
 > `spec-by-reference` shape; the fix template keeps four extra sections
 > (`Issue`, `Branch`, `Depends on`, `Regression scope`) on top. A unit opened
 > before the re-cut keeps the legacy 14-section shape — both are accepted, and a
@@ -175,7 +175,7 @@ What this unit makes obsolete: every surface, token, pane, helper, contract or
 narrative it **retires**, each with its replacement or its no-consumer evidence
 (`rg -c '<the removed name>' <scope>` → 0; `grep -c` is the fallback when rg is
 absent). A **strictly additive** unit answers with its computed surface
-inventory instead — `runner residual-classify --inventory --base <rev>`
+inventory instead — `bunx @gtrabanco/agentic-workflow@<pin> residual-classify --inventory --base <rev>`
 prints one row per added surface (manifest, diff-derived) with the state the
 plan decides for it, and that table is the anti-divergence receipt. A
 retirement is legitimate only in the `orphan` state: `andamio` binds it behind
@@ -199,7 +199,7 @@ during implementation never expand scope beyond the declared regression boundary
 ## Risk tier
 
 The unit's ceremony is proportional to risk, and the tier is **computed, never
-chosen**: `runner ceremony tier classify` reads the change's paths and
+chosen**: `bunx @gtrabanco/agentic-workflow@<pin> ceremony tier classify` reads the change's paths and
 contents and emits `passive | standard | high` (owner:
 `skills/execute-phase/references/risk-tiers.md`, block `risk-tier-verdict@1`).
 Copy the verdict below verbatim; a tier written from memory is not a tier.
@@ -302,7 +302,7 @@ and this section names it — never both. Before the unit ships, every row is
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `runner unit-route --triage <slug>`
+> Paste the `## Triaged steps` block from `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <slug>`
 > here verbatim. This block is the machine's authoritative step list; the lane
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
@@ -328,7 +328,7 @@ axis | <axis> | the review axis that found it
 severity | BLOCKER \| CRITICAL \| WARNING \| SUGGESTION | the published ladder (meanings owned by `skills/review-implementation/references/CLASSIFY.md` §Severity ladder): `BLOCKER` requires a reproducer and is never a conversion target
 impact | blocking \| docs-only \| report-only | whether the finding affects behaviour, only documents, or nothing that blocks: `blocking`/`docs-only` for a `BLOCKER`, and `report-only` for a pre-existing advisory, which never earns a correction round
 class | product \| plan \| source \| environment \| runtime \| workflow | the owner that repairs it; `workflow` names the workflow's own scaffold, gate or carrier and is `report-only`, routed upstream (issue #698)
-route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`runner unit-route`), and `class` names the owner that repairs it
+route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`bunx @gtrabanco/agentic-workflow@<pin> unit-route`), and `class` names the owner that repairs it
 ```
 
 | id | S# / file:line | axis | severity | impact | class | route |

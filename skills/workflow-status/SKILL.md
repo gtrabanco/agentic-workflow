@@ -12,7 +12,7 @@ description: >
 ---
 
 # Workflow Status (the orchestrator's sensor)
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -20,7 +20,7 @@ description: >
 One read-only pass that answers, in a single fixed JSON envelope: **what exists,
 what is blocked on what, what is startable right now, and what the recommended
 next command is.** The **script is the deterministic producer**:
-`runner workflow-status` executes the published `SENSOR_CORE` sequence
+`bunx @gtrabanco/agentic-workflow@<pin> workflow-status` executes the published `SENSOR_CORE` sequence
 (steps 1–9 including 6a) and prints the envelope. This skill runs the script,
 reads the JSON, interprets it against the references below, and prints the human
 report — it never assembles the envelope by hand.
@@ -30,7 +30,7 @@ report — it never assembles the envelope by hand.
 Load and verify the **canonical** [Turn contract](../orchestration-envelope/references/TURN_CONTRACT.md) before ending every turn; the **read-only profile** substitutes boxes 1–5 (nothing was edited, committed, pushed, or created — read-only, always). Skill-specific additions:
 
 ```
-✓ The script was RUN — `runner workflow-status [--json-only]
+✓ The script was RUN — `bunx @gtrabanco/agentic-workflow@<pin> workflow-status [--json-only]
   [--last-envelope <json|path>] [--compact]` (node is the fallback when bun is
   absent, per the repository's runtime convention); the envelope is the script's
   stdout, never assembled by the model

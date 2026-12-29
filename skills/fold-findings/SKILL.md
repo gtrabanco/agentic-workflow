@@ -13,7 +13,7 @@ description: >
 ---
 
 # Fold Findings
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -32,7 +32,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
 ✓ 2. For each FOLDED batch: the gate was RUN (not assumed) and green, one
      atomic commit was RUN with its sha pasted, and (if the branch has an open PR)
      `git push` was RUN immediately after that commit. The gate was run **as the
-     producer** (`runner gate-receipt run`, owner: `LEDGERS.md` §The producer, `gate-producer@1`), so
+     producer** (`bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run`, owner: `LEDGERS.md` §The producer, `gate-producer@1`), so
      the batch's gate run is the receipt a consumer reads. A project with
      no handshake gate runs its declared gate command directly and records
      the declared absence instead (owner block's `absent` field).
@@ -190,7 +190,7 @@ no schema field). Eight fields, always present:
   `manifest <sha>` digest after the exit code: the same run is both.
 - **The command derives the branch, the fold never hand-picks it.** After the
   bookkeeping commits and the gate run, emit the machine receipt:
-  `runner repair-receipt emit --pr <N> --unit <NN-slug> --reviewed <the reviewed head>`.
+  `bunx @gtrabanco/agentic-workflow@<pin> repair-receipt emit --pr <N> --unit <NN-slug> --reviewed <the reviewed head>`.
   It re-derives the delta class, the scope digest, the acceptance hash, the gate
   evidence, the path checkpoint at the unit doc's last declared phase and the
   open `BLOCKER`/`CRITICAL` count, and prints/posts the typed
@@ -226,12 +226,12 @@ conclusion the already-run router printed, never the invocation itself: on
 `route: replan` the planner command it printed — `/unit-lane <slug>` for a
 feature unit or `/unit-lane --fix <n>` for a fix unit; on `route: decision` stop
 and surface the decision to the user, never a planner. `<unit>` is the bare folder number or the full slug (both resolve). The invocation
-`runner unit-route <unit>` is the discovery step the fold already
+`bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` is the discovery step the fold already
 ran; it is never the recommendation.
 
 **Freeze-batch (product owner present).** Any taken `fix-now` row whose `Route`
 cell begins `product owner`, `product-owned` or `owned by product` (head-anchored,
-identical to `runner unit-route`'s `PRODUCT_ROUTE` regex,
+identical to `bunx @gtrabanco/agentic-workflow@<pin> unit-route`'s `PRODUCT_ROUTE` regex,
 per the `PRODUCT_ROUTE` rule) freezes the batch too —
 nothing folds, no `folded: yes` flips, no commits: the fold loop repairs source,
 never authority (`pre-execution-review` POLICY §4). The receipt records
@@ -287,7 +287,7 @@ is a `workflow` finding at review.
 `**F<n>**` fold line that names a commit, a count or a validator output must use
 the recomputable shapes — the `· fold <sha> in `<repo-relative path>`` citation
 (S1) and a re-runnable recital riding the same line (S2) — and
-`runner promise-coherence` recomputes every token it carries after the write. An
+`bunx @gtrabanco/agentic-workflow@<pin> promise-coherence` recomputes every token it carries after the write. An
 irrecomputable claim is never a passing sentence: it fails closed with a named
 reason, or is recorded as a named skip when its command this pass cannot
 execute. The grammar and its fail-closed codes are stated once in
@@ -318,7 +318,7 @@ a re-trigger condition in the unit's `known-issues.md` and opens no correction
 round — it never becomes a `fix-now` row and never spends the budget. The floor,
 the note shape and the exclusions are stated once in
 [`references/NIMIO.md`](references/NIMIO.md); the machine reading is
-`runner correction-budget --unit <unit-dir>`, whose `nimio` count is
+`bunx @gtrabanco/agentic-workflow@<pin> correction-budget --unit <unit-dir>`, whose `nimio` count is
 already subtracted from the computed budget.
 
 ## Relationship to other skills
@@ -371,8 +371,8 @@ decision to skip.
 
 | Batch state | Branch | `→ Next:` (consumer) |
 |---|---|---|
-| freeze-batch (≥ 1 product-owned row) | `PRODUCT-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `product` — the lane repairs the half through its `design` step, its `review` step re-judges it; the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran) |
-| freeze-batch (≥ 1 replan-class row) | `REPLAN-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `replan` — user confirms, the lane's `plan` step appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user — the conclusion printed by `runner unit-route <unit>` (discovery step the fold already ran) |
+| freeze-batch (≥ 1 product-owned row) | `PRODUCT-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `product` — the lane repairs the half through its `design` step, its `review` step re-judges it; the conclusion printed by `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` (discovery step the fold already ran) |
+| freeze-batch (≥ 1 replan-class row) | `REPLAN-ROUTE` | `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix) when the router concludes `replan` — user confirms, the lane's `plan` step appends the phases and its `review` step gates, then `/execute-phase` on this unit; on `route: decision` stop and surface the decision to the user — the conclusion printed by `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` (discovery step the fold already ran) |
 | freeze-batch (checkpoint `fail` outside the degraded rows) | `PATH-PROTECTION-ROUTE` | the human owner — the frozen rows wait for the `approval` row the checkpoint asked for (authority `human-owner`), or for the plan's missing `path-protection-plan@1`, never for the fold to author either |
 | `all-repair-in-place` + docs-only + green sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` | `RE-REVIEW-SKIPPED` | skip — green sweep + docs-only ⇒ skip is default (S9); re-review requires recorded justification — if a consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |
 | `all-repair-in-place` + docs-only + no sweep declaration + no folded row severity `BLOCKER` or `CRITICAL` + prior consumer skip decision | `RE-REVIEW-SKIPPED` | skip — consumer has explicitly decided to skip the re-review — if the consumer still picks a continuation, both are valid and /review-change is named first, /audit-pr the cited alternative |

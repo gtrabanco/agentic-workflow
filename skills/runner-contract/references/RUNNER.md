@@ -1,10 +1,10 @@
 # The runner — one invocation, one pin, one closed set
 
-> Owner of the runner's invocation contract (the closed set and the symbolic
+> Owner of the runner's invocation contract (the closed set and the pinned
 > citation live here). Every skill that runs a
 > deterministic workflow command cites this file for the **launcher** and the
-> **version** and nothing else; the command itself it states with the symbolic
-> form below.
+> **version** and nothing else; the command itself it states with the pinned
+> invocation below.
 
 ## The invocation
 
@@ -54,28 +54,31 @@ package installer | the closed set above | <the first eligible candidate in runn
 
 ## What a skill cites
 
-A skill that runs a runner command states it with the symbolic form and names
+A skill that runs a runner command states it with the pinned invocation and names
 this contract beside it:
 
 ```text
-runner <subcommand> [args...]
+bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
 ```
 
-`runner` means "the first candidate in The invocation's closed set that is
-eligible, at the pin above". A skill never spells a launcher and never restates
-the order: the words live here, the choice lives in code, and the two cannot
-drift apart.
+`<pin>` is the version the `runner-pin@1` block above stamps, and the version to
+execute is what `runner resolve` answers: `bunx @gtrabanco/agentic-workflow@<pin>
+runner resolve <subcommand> [args...]` prints the argv a caller spawns. A skill
+never spells the scope-less package name, never restates the launcher order and
+never guesses the version: the words live here, the choice lives in code, and
+the two cannot drift apart.
 
-The ban is enforced, not remembered: the repository's authoring gate reads the
-shipped pages under `skills/`, `template/` and `docs/workflow/`, and a
-code context that spells the scope-less launcher — a fenced line, an inline span,
-a line beginning with it — is a `bare-launcher` finding naming the file and the
-line. What the spelling names is the CLI's own registry (`HELP_REGISTRY`) and
-the form sanctioned here, so a subcommand added to the crate is covered the day
-it lands and a contract that stops declaring this form fails the pin closed. The
-scope-less npm name resolves to nothing — a `0.0.0` placeholder without a `bin`
-— which is why the ban is absolute for an instruction and why the exact-version
-spelling in **The invocation** (above) stays legal.
+The bare word `runner` followed by a subcommand is **not** a citation: no
+executable carries the name `runner`, so a reader who copies it hits `command not
+found`. The repository's launcher-drift gate reads the shipped pages under `skills/`,
+`template/` and `docs/workflow/`, and a code context — a
+fenced line, an inline span, a line beginning with it — that spells either the
+scope-less package name (`agentic-workflow <subcommand>`, a `0.0.0` placeholder
+with no `bin`) or the retired bare-`runner` form is a finding naming the file and
+the line. What the spelling names is the CLI's own registry
+(`HELP_REGISTRY`) and the form sanctioned here, so a subcommand added to the
+crate is covered the day it lands and a contract that stops declaring this form
+fails the pin closed.
 
 `<pin>` is read from this file — never restated, never guessed, never replaced by
 `latest`. A skill that hard-codes a version re-opens the per-release maintenance
@@ -84,12 +87,12 @@ drifts from the crate's own version.
 
 ## The two-step resolution
 
-`runner` above is symbolic: no executable carries that name. Outside pi, a
-session or a person resolves the invocation once, then runs what the resolver
-answered.
+No executable carries the name `runner`: it is the CLI's own subcommand that
+answers the resolution, never a launcher. Outside pi, a session or a person
+resolves the invocation once, then runs what the resolver answered.
 
-**1. Resolve.** Append `runner resolve` and then the subcommand and arguments the
-skill names — the answer carries them, so nothing is appended by hand:
+**1. Resolve.** Append the `runner resolve` operation and then the subcommand and arguments
+the skill names — the answer carries them, so nothing is appended by hand:
 
 ```text
 bunx @gtrabanco/agentic-workflow@<pin> runner resolve <subcommand> [args...]
@@ -120,7 +123,7 @@ no longer be there.
 A tree where nothing resolves is answered, never guessed: exit `2` with
 `RUNNER REFUSAL —` naming every candidate it tried and why each was ineligible,
 so the repair — install a candidate, or set the override — is the message. A
-skill still cites the symbolic form and never this line: resolving is the
+skill still cites the pinned invocation and never this line: resolving is the
 reader's step, and the ban above is absolute for an instruction.
 
 ## What the pin buys: one download, then a cache hit
@@ -152,7 +155,7 @@ AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/agentic-workflow/bin/agentic-work
 - Unset, the closed set decides. The repository's own suite sets it to the
   working tree's bin, which is how the crate is dogfooded before a cut.
 - **This repository's authoring checkout arms the override by default**:
-  `runner setup-env` writes a gitignored `.pi/vehicle.env` naming this
+  `bunx @gtrabanco/agentic-workflow@<pin> setup-env` writes a gitignored `.pi/vehicle.env` naming this
   checkout's bin, and the tool doctor's `dogfooding-vehicle` row reports the state
   (owner: `docs/workflow/SETUP.md` § The vehicle). This file stays the only home
   of the value's shape and of what honours it.
@@ -178,7 +181,7 @@ that carries it. The next canary cut makes the branch tree coherent again.
 ```text
 runner-mapping@1
 field | value
-in-pi | in a pi session `runner <subcommand>` is the `agentic_workflow_run` tool (or its typed twin), never a shell command — no `runner` executable; `subcommand` is the service alone, every later token an `args` entry
+in-pi | in a pi session a skill's pinned invocation `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>` is the `agentic_workflow_run` tool (or its typed twin), never a shell command — no `runner` executable; `subcommand` is the service alone, every later token an `args` entry
 discovery | the tools are deferred; call `agentic_workflow_run` by name in codemode — the primary route; `tool_search` over the `agentic-workflow` namespace is the fallback only (the typed twins, an unknown name) and matches just terms present in a tool's document: query the subcommand's name or a paraphrase of words that document carries
 outside-pi | outside pi, the launcher and pin come from `runner-contract/references/RUNNER.md`
 ```
@@ -186,13 +189,13 @@ outside-pi | outside pi, the launcher and pin come from `runner-contract/referen
 This block is the mapping's one owner. A pi session that never opens
 this file still gets it: the pi package's skill bundler
 injects it after the frontmatter of every staged `SKILL.md` that cites the
-symbolic form, and the pi extension's bash seam answers a literal `runner …`
+pinned invocation, and the pi extension's bash seam answers a literal `runner …`
 shell call with the same bytes. Nothing else owns the wording — an edit here
 reaches the bundle at the next build, and a hand-edited copy fails its suite.
 
 The shape row is why a call body composes the way it does: the
 tool's `subcommand` is one argv token, so it carries the service and nothing
-else — `runner journal write --kind narrative` becomes `subcommand: "journal"`
+else — `bunx @gtrabanco/agentic-workflow@<pin> journal write --kind narrative` becomes `subcommand: "journal"`
 with `args: ["write", "--kind", "narrative"]`. A spaced `"journal write"` is a
 service the crate does not have, which is the refusal the row prevents.
 

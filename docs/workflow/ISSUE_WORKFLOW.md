@@ -31,7 +31,7 @@ to `/unit-lane --from-issue <N>` with a phased `SPEC.md`.
 ## Stage 0 — Read the issue and the project
 
 **Wave?** A wave of same-class pending issues — **at least two**, census read
-from `runner findings-corpus`'s repeat-class rows, never from feel — triages
+from `bunx @gtrabanco/agentic-workflow@<pin> findings-corpus`'s repeat-class rows, never from feel — triages
 batched by default: one session, one verdict block per issue, per-issue labels,
 still one summary table. Cost policy, not a format change; a single complex
 issue stays unbatched, **per-issue isolation** holds (one failed verification
@@ -51,7 +51,7 @@ itself in full (body, labels, comments) through the guarded read, which fences
 third-party text and strips hidden content before the model sees it:
 
 ```sh
-runner forge-read issue <N> --comments
+bunx @gtrabanco/agentic-workflow@<pin> forge-read issue <N> --comments
 ```
 
 ## Stage 1 — Parse the issue's own contract
@@ -138,7 +138,7 @@ Whatever the verdict:
 - **The issue body's `## Surfaces` stays true** — it is what the batch
   scheduler (`batch-scheduler`) routes parallel work on, so a stale section
   plans the wrong lanes and a missing one plans a guess. Triage writes it from
-  the emitter, never by hand: `runner batch-scheduler --infer-surfaces
+  the emitter, never by hand: `bunx @gtrabanco/agentic-workflow@<pin> batch-scheduler --infer-surfaces
   <n>` prints the block (or `- surface-unknown`), and an existing declaration is
   never rewritten — a contradiction is reported and the owner changes it. The
   lane vocabulary is the scheduler's (`skills/batch-scheduler/references/PLAN.md`),

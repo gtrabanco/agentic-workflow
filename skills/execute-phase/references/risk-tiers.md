@@ -4,7 +4,7 @@
 > The roadmap row is the issue's canonical link.
 > Every other file cites this one; nothing restates the table.
 
-The tier is **computed, never chosen**. `runner ceremony tier classify` — the
+The tier is **computed, never chosen**. `bunx @gtrabanco/agentic-workflow@<pin> ceremony tier classify` — the
 classifier the crate ships — reads repo evidence — the changed
 paths, their contents, and nothing else — and emits one of the published tiers.
 No skill, phase or model may decide a tier, and no input accepts one: the tier
@@ -77,7 +77,7 @@ tier when the change is also `size_tier: small` (the row states its own limit).
 | Tier | What it owes | Verification |
 |---|---|---|
 | `passive` | inline work, **no unit doc ceremony**: no unit folder, no phases, no evidence table, no review pass | structural readback (below) |
-| `standard` | the current unit-doc ceremony: the unit doc with its `## Tasks` phases, `## Log` evidence lines, and the declared gates | the project's gates; closeout is receipt-only on the machine gate (`runner audit-pr-gate evaluate` over the `review-change:pass` receipt + the `gate-receipt@1`) |
+| `standard` | the current unit-doc ceremony: the unit doc with its `## Tasks` phases, `## Log` evidence lines, and the declared gates | the project's gates; closeout is receipt-only on the machine gate (`bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate evaluate` over the `review-change:pass` receipt + the `gate-receipt@1`) |
 | `size_tier:small` | a **modulation of `standard`**, never a tier of its own: a **compressed one-doc lane** — investigate, design and plan fold into one short unit doc (objective, ACs, tasks; no separate research/design artifact), then implement + log, **one fused review run** — on a model distinct from the implementer's (`ORCHESTRATE.md`'s floor), and **no `audit-pr` session** | the same gates the `standard` tier owes, condensed into the one doc; the fused review's receipt is the durable review record |
 | `high` | the unit-doc ceremony **plus** a named high-risk item in the unit doc's `Impact`/`Non-goals` half, and the full review pass | `/review-change`, then `/audit-pr` before merge |
 

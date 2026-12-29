@@ -8,7 +8,7 @@ with one state: `/flow` drives a unit step by step from machine state to done,
 outside pi, the direct way to run the lane.
 
 The program's deterministic half is the runner's `flow` subcommand
-(`runner flow <unit>`): it senses, decides and hands over — it never
+(`bunx @gtrabanco/agentic-workflow@<pin> flow <unit>`): it senses, decides and hands over — it never
 runs a step itself. The two pi commands are thin doors over it, so a host that
 carries only the crate still has the driver, and the two can never disagree about
 what comes next.
@@ -195,7 +195,7 @@ Review is a ladder, not a command. Each rung is a receipt the next rung reads:
    instead of re-running the axes, and answers `MERGE-READY` or the evidenced
    blockers. A stale receipt is a blocker, not a formality. `high`-tier only
    (unit 974 S3): a `standard`-tier PR closes receipt-only on the machine gate
-   (`runner audit-pr-gate evaluate` over the `review-change:pass` receipt +
+   (`bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate evaluate` over the `review-change:pass` receipt +
    `gate-receipt@1`); `/audit-pr` is optional escalation, never owed.
 
 `unit-route` reports the rung the unit is on (`fold`, `execute`, `close-out`), and
@@ -225,7 +225,7 @@ Where a unit is in its ladder is never a judgement call:
 ## Where the pieces live
 
 - The driver: `packages/agentic-workflow/src/runner/flow.ts`, dispatched as
-  `runner flow` (`packages/agentic-workflow/src/runner/cli.mjs`).
+  `bunx @gtrabanco/agentic-workflow@<pin> flow` (`packages/agentic-workflow/src/runner/cli.mjs`).
 - The router it consumes: `packages/agentic-workflow/src/runner/unit-route.ts`
   (its `--triage` and its route are the driver's only inputs).
 - The closed catalog: `packages/agentic-workflow/src/runner/catalog.json`.

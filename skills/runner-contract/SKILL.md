@@ -20,25 +20,26 @@ command they cite, with no clone of this repository.
 [RUNNER.md](references/RUNNER.md) is that contract's one home: the closed
 launcher set, the canonical invocation, the version pin, the subcommand map and
 the exit codes. **The launcher and the pin live there and nowhere else** — a
-skill cites the runner with the symbolic form below and points at RUNNER.md, so
+skill cites the runner with the pinned invocation below and points at RUNNER.md, so
 a release stamps one file instead of thirteen and a runner choice has one
 owner.
 
 ## What a skill cites
 
-A skill that runs a runner command states the command with the symbolic form
-below and names this contract beside it:
+A skill that runs a runner command states it with the pinned invocation below and
+names this contract beside it:
 
 ```text
-runner <subcommand> [args...]
+bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
 ```
 
-`runner`, the launcher order and the pin all come from
-[RUNNER.md](references/RUNNER.md) — never spelled in a skill, never restated,
-never guessed, never replaced by `latest`. A skill that hard-codes a launcher or
-a version re-opens the per-release manual edit this contract exists to remove,
-and the drift gate fails closed on a pin that drifts from the crate's own
-version.
+The launcher, the pin and the closed set all come from
+[RUNNER.md](references/RUNNER.md) — the version to execute is what `runner
+resolve` answers, never guessed, never replaced by `latest`. A skill that
+hard-codes a version re-opens the per-release manual edit this contract exists to
+remove, and the drift gate fails closed on a pin that drifts from the crate's own
+version. The bare word `runner` followed by a subcommand is not a citation: no
+executable carries that name.
 
 When a reader outside pi must turn that form into a command, the contract's
 [The two-step resolution](references/RUNNER.md) section owns the route — resolve
@@ -57,9 +58,11 @@ ship, and no skill cites them.
 ## Authority
 
 - The bin's surface: `@gtrabanco/agentic-workflow`'s `agentic-workflow` binary.
-- The subcommand table: `runner help` (the CLI's own registry).
-- The launcher choice: printed by `runner resolve` and pinned to RUNNER.md's
-  `runner-set@1` block by the crate's own suite.
+- The subcommand table: `bunx @gtrabanco/agentic-workflow@<pin> help` (the CLI's
+  own registry).
+- The launcher choice: printed by `bunx @gtrabanco/agentic-workflow@<pin> runner
+  resolve` and pinned to RUNNER.md's `runner-set@1` block by the crate's own
+  suite.
 - The crate's README: `@gtrabanco/agentic-workflow`'s README (one Commands row
   per subcommand, asserted by the crate's surface suite).
 - The pin: [RUNNER.md](references/RUNNER.md), stamped by

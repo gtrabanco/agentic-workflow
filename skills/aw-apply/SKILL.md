@@ -21,7 +21,7 @@ agentic-workflow itself and is never offered to a target project; a portable,
 ceremony-free projection of the same contract ships as the pi package's
 `/aw-apply` prompt for repositories without this workflow.
 
-**Runner commands** below are `runner <subcommand> [args…]` — the launcher,
+**Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher,
 its order and the pin are owned by
 [references/RUNNER.md](../runner-contract/references/RUNNER.md). Read its
 §The two-step resolution once per session and run every command at the
@@ -49,12 +49,12 @@ Load and verify the **canonical**
   row-upsert` / `row-remove` with the CAS expectation (`--expect <sha>`) and
   the key-cell rule (`row-upsert` accepts the composed `done · [#N](url)`
   settle cell the checker demands; `row-remove` removes the row(s) keyed to
-  the unit); the journal through `runner journal write` (corrections via
-  `--supersedes`); `runner unit-doc validate` after every consumed-ledger
+  the unit); the journal through `bunx @gtrabanco/agentic-workflow@<pin> journal write` (corrections via
+  `--supersedes`); `bunx @gtrabanco/agentic-workflow@<pin> unit-doc validate` after every consumed-ledger
   write — never a hand edit, never a hand deletion
 ✓ When routing chose `one-shot`: the record is exactly
   [references/ISSUE_PROCESS.md](../triage-issue/references/ISSUE_PROCESS.md)'s
-  one-shot record (pre-spec cut, owner consent, `runner gate-receipt run`,
+  one-shot record (pre-spec cut, owner consent, `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run`,
   the issue's dated closing comment with the digest, `ceremony passive add`
   when the classifier answered `passive`) — no unit ledgers, no EXTERNAL
   VERIFY receipt run for it
@@ -75,7 +75,7 @@ Load and verify the **canonical**
 
 Before any byte changes, read the state that answers the request:
 
-1. `runner workflow-status` — the sensor's envelope: what is in flight and
+1. `bunx @gtrabanco/agentic-workflow@<pin> workflow-status` — the sensor's envelope: what is in flight and
    what it recommends.
 2. `docs/ROADMAP.md` — both tables (`## Features`, `## Fixes`): the row for
    the issue in play, its status and its linked PR.
@@ -92,7 +92,7 @@ words only pick the verb. Then route.
 The machine oracle first, computed never chosen:
 
 ```text
-runner ceremony tier classify --paths <the planned set>
+bunx @gtrabanco/agentic-workflow@<pin> ceremony tier classify --paths <the planned set>
 ```
 
 Its verdict (`risk-tier-verdict@1`) is not overridable by this prompt. Then
