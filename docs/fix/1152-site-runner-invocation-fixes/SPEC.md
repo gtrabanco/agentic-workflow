@@ -270,6 +270,15 @@ V | V<n> | a finding's verification
   - El sitio en español está solo muy parcialmente traducido, usa gemma4 para textos
   ```
 - **D1** — 2026-12-28, routing decision (`aw-apply` §Routing): `ceremony tier classify` → `standard` (executable-content) disqualifies `one-shot` (fail closed upward); no pending design decision (the per-version tag mapping is S1's own text), change contained (site pages + one gate check + suite cases) → `local-minimal`, the owner is the external verifier.
+- **E1** — 2026-12-28, `bun test tests/site-doctor.test.ts` (suite alone at `fd6aaa783`) · exit 1 · 2 fail — the two `runner-commands` cases red against the base gate (unknown check id), 15 pre-existing cases pass. RED observed.
+- **E2** — 2026-12-28, `bun test tests/site-doctor.test.ts` (implementation at `d7b4f1ebf`) · exit 0 · 17 pass / 0 fail. GREEN observed; `bun scripts/site-doctor.mjs` · exit 0 · verdict PASS, 0 findings.
+- **E3** — 2026-12-28, `bun scripts/red-first.ts` · exit 0 · PASS, 0 findings — the IR4 split (suite-alone red commit, implementation green commit) is exactly what the case rule orders.
+- **E4** — 2026-12-28, `bun run --cwd apps/site build` · exit 0 · 37 pages/tree · pagefind 74 pages; assembled `docs/ (stable v5.0.0)`, `docs/next/ (canary main)`.
+- **E5** — 2026-12-28, `bun scripts/local-gate.ts --skip-network` · exit 0 · `local-gate: PASS — 18 step(s) in 371s`; the root gate inside it: 88/88 suites PASS.
+- **E6** — 2026-12-28, `bunx -y @gtrabanco/agentic-workflow@latest <service> --help` per service (setup-env, elicitation, unit-doc, unit-route, review-receipt, gate-receipt, flow, workflow-status) · exit 0 each; `@latest version-parity-gate` · exit 1 `EDIT REFUSAL — Unknown service` (the exact refusal the stable release page quotes); `@canary version-parity-gate --help` · exit 0. PE-001 verified.
+- **E7** — 2026-12-28, viewBox post-build (figures in dist/docs/next/): first-feature 201×902 · release 228×486 · gate-lifecycle 540×614 · release-train 276×614 (was 1819/1067/1358/1396 wide); Starlight content column 45rem=720px → all inside at native font size. OB-4 verified.
+- **E8** — 2026-12-28, `rg -n 'runner (setup-env|elicitation|unit-route|unit-doc|review-receipt|gate-receipt|version-parity-gate)' apps/site/src/content apps/site/src/components` · exit 1 (no match) — the only survivor is install.md's named in-pi mention (line 54, mapping citation). OB-1 verified; the built /es/ H1 spot-checks (Introducción, Instalar y primera ejecución, Primera feature o fix) and the built release page's `Unknown service:` quote verify OB-3/OB-5.
+- **R1** — 2026-12-28, HEAD `8b1e1aaea6fdbafe9490dcb5a78fa43f0696e97c` · REVIEW-PASS · cycle 1 · `review-receipt emit --pr 1155` posted at the PR head (contract v1, scope apps/site + gate + suite + es, axes coverage recorded on the receipt, 0 open findings).
 - **P1** — P1 — RED observed: the two new runner-commands cases refuse (the gate answers unknown check id) before the script change; every pre-existing case's assertion untouched
 - **P2** — P3+P4+P5 — pages rewritten per version (wizard channel step, install/who-for/first-feature/receipts/gate-lifecycle/release/release-train/lane-flow), four LR fences to TB, seven es pages written; site-doctor runner-commands 0 findings; suite 17/17 green
 - **P3** — P6 evidence — rebuild exit 0 (37p/tree, pagefind 74); stable tree serves bunx @latest and no symbolic runner (rg dist empty); release page carries the real Unknown-service refusal; canary tree carries @canary version-parity-gate; es pages serve Spanish H1s; site-doctor PASS 0 findings; suite 17/17
@@ -277,10 +286,11 @@ V | V<n> | a finding's verification
 - **P5** — release half — changeset intent .changeset/bitter-donkeys-teach.md (@gtrabanco/agentic-workflow patch); lint-changeset ok
 - **P6** — IR4 split landed — fd6aaa783 suite alone (red observed over the base), d7b4f1ebf implementation observed green (17/17, site-doctor PASS); red-first verdict PASS 0 findings
 - **P7** — close-out — triage block pasted verbatim (print-drift clean), 5 obligations flipped verified on foreground-run validators (rg sweep empty of symbolic commands, suite 17/17, es H1 spot-checks, viewBox table, refusal quote in built release page), LINEAGE OK obligations closed (5); local gate PASS 18 steps in 371s (skip-network), root gate 88/88
+- **P8** — review — REVIEW-PASS receipt current at 8b1e1aae posted on PR #1155 (review-receipt emit/post; spot check: rg sweep over src clean of symbolic commands)
 
 ## Next
 
-P1: append the two red cases to `tests/site-doctor.test.ts` and observe the suite refuse.
+P6 closed: all evidence rows recorded (E1–E8), the REVIEW-PASS receipt is current at the PR head (`8b1e1aae`, posted as the SHA-bound comment on [#1155](https://github.com/gtrabanco/agentic-workflow/pull/1155)), and the merge gate's next step is `audit-pr` on the open PR. The owner's verdict closes the unit.
 
 ## References
 
