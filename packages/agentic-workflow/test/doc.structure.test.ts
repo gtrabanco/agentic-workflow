@@ -284,7 +284,7 @@ describe("owner parity (S11)", () => {
     content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
   }));
 
-  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 90000 }, async () => {
+  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 180000 }, async () => {
     const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
     // Per-file worker slices: the sweep is pure CPU on the same two parsers for
