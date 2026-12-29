@@ -1,0 +1,10 @@
+{
+  "after": "5a249face4a6eaceb2c77c4ea00e17af53f19a98",
+  "before": "96b72360e36534c31e57c74f5a5cd18ce45c4452",
+  "contract": "corpus-delta@1",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "event": "review",
+  "rationale": "The final R4 receipt refresh row (reviewMarks +1, findings 0) — the unit is closed at PR head 96b72360 and this line is its last Log record before merge.",
+  "rowDigests": [],
+  "unit": "1152-site-runner-invocation-fixes"
+}
