@@ -14,9 +14,11 @@ claiming the rule is only cited. `audit-docs` runs the sweep as one of its check
 and `product-audit`'s duplication dimension composes it, so the corpus is read on
 every pass instead of only when someone remembers.
 
-Adding a rule is adding a row — and a rule whose phrase matches nothing is
-reported as a dead seed, so a row that stops describing the tree cannot sit here
-quietly.
+A `phrase` is a literal substring, or `re:<pattern>` compiled as a regular
+expression when only one form is the copy (the runner pin matches a restated
+version literal, never the computed launcher formula). Adding a rule is adding a
+row — and a rule whose phrase matches nothing is reported as a dead seed, so a
+row that stops describing the tree cannot sit here quietly.
 
 ```text
 restatement-corpus@1
@@ -27,7 +29,7 @@ red-first | AGENTS.md | script+suite pair | skills/** | - | skills/execute-phase
 weaker-than-author | skills/unit-lane/references/ORCHESTRATE.md | weaker than the author | skills/** | - | -
 no-slash-menu | skills/orchestration-envelope/references/PORTABILITY.md | follow it literally | skills/** | - | -
 inline-degrade | skills/unit-lane/references/ORCHESTRATE.md | degrade inline | skills/** | - | -
-runner-pin | skills/runner-contract/references/RUNNER.md | @gtrabanco/agentic-workflow@ | skills/**,docs/workflow/** | - | skills/runner-contract/SKILL.md
+runner-pin | skills/runner-contract/references/RUNNER.md | re:@gtrabanco/agentic-workflow@[0-9] | skills/**,docs/workflow/** | - | skills/runner-contract/SKILL.md
 urgency-label-vocabulary | skills/triage-issue/references/LABELS.md | fix-next | skills/**,docs/workflow/** | docs/workflow/ISSUE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,docs/workflow/ORCHESTRATION.md,skills/init-workspace/SKILL.md,skills/init-workspace/references/BOOTSTRAP_WRITE.md,skills/init-workspace/references/UPGRADE.md,skills/workflow-status/references/ENVELOPE_CORE.md,skills/workflow-status/references/SENSOR_CORE.md | -
 diff-anti-gaming | packages/agentic-workflow/src/runner/sensors/diff-guard.ts | shrink a diff | skills/**,docs/workflow/** | docs/workflow/FEATURE_WORKFLOW.md,docs/workflow/LANE_FLOW.md,skills/execute-phase/SKILL.md,skills/unit-lane/SKILL.md,skills/unit-lane/references/IMPLEMENT.md,skills/unit-lane/references/PLAN.md | -
 ```

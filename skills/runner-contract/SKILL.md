@@ -35,7 +35,7 @@ bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "$
 
 The launcher, the pin and the closed set all come from
 [RUNNER.md](references/RUNNER.md) — the version to execute is what `runner
-resolve` answers, never guessed, never replaced by `latest`. A skill that
+resolve` answers — never restated here, never guessed, never replaced by `latest`. A skill that
 hard-codes a version re-opens the per-release manual edit this contract exists to
 remove, and the drift gate fails closed on a pin that drifts from the crate's own
 version. The bare word `runner` followed by a subcommand is not a citation: no
