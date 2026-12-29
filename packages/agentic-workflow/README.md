@@ -9,7 +9,7 @@ created it as the vehicle the roadmap mandated (rows 37/38/42/45, declined 43):
 the first producer feature creates the crate, later producers land their scripts
 as subcommands of it.
 
-- **Shipped via `@gtrabanco/pi-agentic-workflow` (the pi package), pinned pure-JS dependencies, and eight optional platform binary packages; strict TypeScript compiled by the shared bun emit owner (`scripts/package-build.ts`) to `dist/` (JS + declarations).** The published `bin` is a launcher: it executes the compiled AOT binary from the host `@gtrabanco/agentic-workflow-<os>-<arch>` package (npm `os`/`cpu`/`libc` selectors download only that one) and falls back to the JS CLI in `dist/bin/agentic-workflow-cli.js` when that optional package is absent.
+- **Shipped via `@gtrabanco/pi-agentic-workflow` (the pi package), pinned pure-JS dependencies, and eight optional platform packages; strict TypeScript compiled by the shared bun emit owner (`scripts/package-build.ts`) to `dist/` (JS + declarations).** The published `bin` is a launcher: it executes the host `@gtrabanco/agentic-workflow-<os>-<arch>` package's payload — the compiled AOT binary on the native rows, the JS build (staged as `bin/cli.mjs`) on the rows whose payload mode is `js` — and falls back to the crate's own JS CLI in `dist/bin/agentic-workflow-cli.js` when that optional package (or its payload) is absent. A row's payload mode is one closed value carried on the release matrix: `aot` on the four native rows, `js` on the non-native rows until a recorded beats-JS receipt licenses `jit`, and `aot` again the day the AOT-cross probe passes (fix 1149).
   `bun run build` runs `bun ../../scripts/package-build.ts .` over `src/` — the crate's type gate is `bun check -p tsconfig.json` (the `typecheck` script; the local gate's `typecheck` step).
   Repository tooling runs with bun first and node as the guaranteed fallback
   (`AGENTS.md` §Verification); `typebox` is exact-pinned and carries the `doc`
@@ -53,6 +53,17 @@ the consent-gated loader (`loadExtensions`, `registerProjectExtensions`).
 
 The documented usage block can carry closed names only — an unknown service
 refuses at dispatch with exit 2, never at usage-read time.
+
+## Release payloads — the per-row mode (fix 1149)
+
+`scripts/release-binary.ts` owns the eight-target matrix and one closed
+payload mode per row (`aot | jit | js`). The native rows publish an AOT
+binary; a non-native row publishes the crate's emitted JS CLI at `bin/cli.mjs`
+(`stagePlatformJs`) and never compiles a binary, unless a recorded beats-JS
+receipt — measured by the `js` arm of `scripts/bench-aot.ts` — licenses `jit`.
+The AOT-cross probe (`supportsAotCrossCompile`) flips a row from `js` to `aot`
+the day bun compiles AOT for a foreign target, with no data edit. The eight
+platform packages keep publishing; only their payload changes.
 
 ## Commands
 

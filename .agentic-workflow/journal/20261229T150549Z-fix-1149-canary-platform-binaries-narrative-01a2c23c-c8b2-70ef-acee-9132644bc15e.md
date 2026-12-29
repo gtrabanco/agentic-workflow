@@ -1,0 +1,6 @@
+## 2026-12-29T15:05:49Z — fix/1149-canary-platform-binaries — narrative
+- **Commits:** 52 (`3bdc6542…caaef022`)
+- **Files:** 59 files
+- **Summary:** Closed out the git-publishing thread for fix/1149-canary-platform-binaries: confirmed the unit branch was genuinely pushed to origin (remote and local HEAD both at caaef0225, 52 commits published, local-gate pre-push PASS in 413s) and diagnosed why git status kept showing 'ahead 52, behind 63' — the branch's upstream was misconfigured to origin/main, not its own remote branch.
+- **Decisions:** Pushed explicitly to origin/fix/1149-canary-platform-binaries instead of a bare git push, because the configured upstream was origin/main and a bare push would have targeted main (against the one-PR-vs-main rule). Fixed the tracking with git branch --set-upstream-to=origin/fix/1149-canary-platform-binaries so status now reports 'up to date'; the divergence against main is expected PR-side, not a publishing failure.
+- **Next:** Branch is published and clean: open/update the PR from fix/1149-canary-platform-binaries to main and let the owner integrate (never push main directly). If git status here still compares to origin/main after a fetch, re-check with git branch -vv.

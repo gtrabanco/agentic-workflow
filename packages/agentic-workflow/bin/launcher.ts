@@ -43,17 +43,27 @@ function platformPackageName(): string {
   return `@gtrabanco/agentic-workflow-${process.platform}-${process.arch}${libc}`;
 }
 
-function resolvePlatformBinary(): string | null {
+function resolvePlatformPackageDir(): string | null {
   const packageName = platformPackageName();
-  let packageJson: string;
   try {
-    packageJson = require.resolve(`${packageName}/package.json`);
+    return path.dirname(require.resolve(`${packageName}/package.json`));
   } catch {
     return null;
   }
+}
+
+function resolvePlatformBinary(packageDir: string): string | null {
   const binaryName = process.platform === "win32" ? "agentic-workflow.exe" : "agentic-workflow";
-  const binary = path.join(path.dirname(packageJson), "bin", binaryName);
+  const binary = path.join(packageDir, "bin", binaryName);
   return existsSync(binary) ? binary : null;
+}
+
+/** The js payload a non-native platform package publishes (fix 1149, D3): the
+ *  crate's emitted JS CLI staged at `bin/cli.mjs`. Served through the host's
+ *  own node (process.execPath) — win32-safe, no shebang reliance. */
+function resolvePlatformJs(packageDir: string): string | null {
+  const js = path.join(packageDir, "bin", "cli.mjs");
+  return existsSync(js) ? js : null;
 }
 
 function run(command: string, args: string[]): never {
@@ -67,6 +77,11 @@ function run(command: string, args: string[]): never {
 }
 
 const args = process.argv.slice(2);
-const binary = resolvePlatformBinary();
-if (binary !== null) run(binary, args);
+const platformDir = resolvePlatformPackageDir();
+if (platformDir !== null) {
+  const binary = resolvePlatformBinary(platformDir);
+  if (binary !== null) run(binary, args);
+  const platformJs = resolvePlatformJs(platformDir);
+  if (platformJs !== null) run(process.execPath, [platformJs, ...args]);
+}
 run(process.execPath, [FALLBACK_CLI, ...args]);
