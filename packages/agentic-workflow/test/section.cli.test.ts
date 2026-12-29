@@ -128,7 +128,7 @@ describe("section CLI failures (S10)", () => {
     const file = fixture(DOC);
     const result = run(["section", "locate", "--file", file, "--selector", '"Nope"']);
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /^SECTION REFUSAL — NO_MATCH — /);
+    assert.match(plainStderr(result.stderr), /^SECTION REFUSAL — NO_MATCH — /);
     assert.equal(result.stdout, "");
   });
 
@@ -140,7 +140,7 @@ describe("section CLI failures (S10)", () => {
     assert.equal(receipt.ok, false);
     assert.equal(receipt.code, "AMBIGUOUS_MATCH");
     assert.equal(receipt.matches, 2);
-    assert.match(result.stderr, /^SECTION REFUSAL — AMBIGUOUS_MATCH — /);
+    assert.match(plainStderr(result.stderr), /^SECTION REFUSAL — AMBIGUOUS_MATCH — /);
     assert.equal(fs.readFileSync(file, "utf8"), ["## A", "", "one", "", "## A", "", "two", ""].join("\n"), "a refusal writes nothing");
   });
 
@@ -150,7 +150,7 @@ describe("section CLI failures (S10)", () => {
       const result = run(["section", "locate", "--file", file, "--selector", selector]);
       assert.equal(result.status, 1, `selector ${selector}`);
       assert.equal(result.stdout, "");
-      assert.match(result.stderr, /^section: /);
+      assert.match(plainStderr(result.stderr), /^section: /);
     }
   });
 
@@ -170,14 +170,14 @@ describe("section CLI failures (S10)", () => {
     for (const args of cases) {
       const result = run(args);
       assert.equal(result.status, 1, `args ${JSON.stringify(args)}`);
-      assert.match(result.stderr, /^section: /, `args ${JSON.stringify(args)}`);
+      assert.match(plainStderr(result.stderr), /^section: /, `args ${JSON.stringify(args)}`);
     }
   });
 
   it("reports an unreadable file as a usage/IO error (exit 1)", () => {
     const result = run(["section", "locate", "--file", path.join(ROOT, "missing.md"), "--selector", '"A"']);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /^section: /);
+    assert.match(plainStderr(result.stderr), /^section: /);
   });
 });
 
