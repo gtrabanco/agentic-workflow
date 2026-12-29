@@ -71,7 +71,7 @@ reads what this skill declares — it never writes it).
    - `gh issue list --state open --limit 200 --json number,title,labels,state,updatedAt`
    - `gh pr list --state open` — an open PR carrying an issue's work is its
      live state; nothing drafted here shadows it
-   - `bunx @gtrabanco/agentic-workflow@<pin> forge-read issue <n> --comments` for each candidate issue whose
+   - `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read issue <n> --comments` for each candidate issue whose
      scope may absorb the proposal (fences third-party text, strips hidden
      content — never re-derive a body from memory or search snippets)
    - `docs/ROADMAP.md` — both tables (`## Features`, `## Fixes`): each open
@@ -116,7 +116,7 @@ reads what this skill declares — it never writes it).
 ### 2. Declare surfaces the planner reads — through the emitter
 
 - `## Surfaces` is required on every new or amended issue body, and it is
-  never hand-written: `bunx @gtrabanco/agentic-workflow@<pin> batch-scheduler --infer-surfaces <n>` prints
+  never hand-written: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") batch-scheduler --infer-surfaces <n>` prints
   the block to paste (for a drafted issue, run it after `gh issue create`
   and append the block via `gh issue edit <n> --body-file` — or paste the
   printed block into the draft when the emitter can resolve it from the
@@ -148,8 +148,8 @@ reads what this skill declares — it never writes it).
 
 Every drafted issue carries a `## Verify on main` section naming the
 evidence the implementing agent must re-derive from the current tree before
-starting (the sensors to re-read — `bunx @gtrabanco/agentic-workflow@<pin> workflow-status`,
-`bunx @gtrabanco/agentic-workflow@<pin> batch-scheduler --no-state`; the state to confirm — the trigger's
+starting (the sensors to re-read — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-status`,
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") batch-scheduler --no-state`; the state to confirm — the trigger's
 counts, the surfaces that still exist). It keeps the issue honest against
 work already landed: an issue whose clause no longer reproduces at head is
 obsolete and routes back to Step 0's `Obsolete` outcome. Phrase it as
@@ -174,7 +174,7 @@ phases (`P1, P2, …`) belong to the lane, not to the issue.
   fork the escaping onto the shell).
 - A proposed close that carries a delivery condition (`closed as covered by
   #N`, `proceeds when #N`) is checked before it is written:
-  `bunx @gtrabanco/agentic-workflow@<pin> delivery-conditions --close-check <n>` — exit 1 means the cover
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") delivery-conditions --close-check <n>` — exit 1 means the cover
   is not landed; the payload states that in its route, it does not close.
 
 ## Output contract
@@ -232,4 +232,4 @@ the delivery-condition check when a condition is recorded.
 → Next: present this plan block to the owner; on confirmation run `/triage-issue <n>` for every proposal that needs a verdict
   · `gh issue create`/`edit`/`comment` payloads → the owner confirmed the plan and these run exactly as printed
   · `/issue-fold` → the reconciliation found foldable families instead of new scope
-  · `bunx @gtrabanco/agentic-workflow@<pin> batch-scheduler --no-state` → after the plan lands, to see which lanes the new declarations unblock
+  · `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") batch-scheduler --no-state` → after the plan lands, to see which lanes the new declarations unblock

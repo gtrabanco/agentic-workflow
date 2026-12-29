@@ -3,7 +3,7 @@
 1. **Gather** — Step 0: project contract, PR, SPEC + artifacts, CI status.
 2. **Consume the review receipt** — Step 1: run the receipt verifier, which
    fetches `headRefOid` + comments and applies the currency rule itself:
-   `bunx @gtrabanco/agentic-workflow@<pin> review-receipt verify --pr <N>` — exit `0` current, `3`
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt verify --pr <N>` — exit `0` current, `3`
    absent, `4` stale. Its `headRefOid` is the current head SHA: a marker for any
    other SHA is stale, never preserved from a local diff.
    - **current (0)** → acknowledge scope/axes, acceptance coverage, invariant
@@ -22,7 +22,7 @@
    pass / blocker / n-a with the artifact that proves it. The three
    terminal-hygiene gates (`tree-clean`, `branch-pushed`, `pr-ready`) are **read
    from state, never asserted** — hygiene previously had no owner at merge time:
-   `bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate hygiene --pr <N> --apply` (exit `0` clean, `2`
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") audit-pr-gate hygiene --pr <N> --apply` (exit `0` clean, `2`
    blocked). `--apply` performs the only mechanical repair there is (`gh pr
    ready`, so a draft is flipped rather than reported); a dirty tree names its
    paths and an unpushed branch its commit count — those stay the author's to fix.
@@ -69,7 +69,7 @@
    re-appended; a genuinely new blocker gets the next `Fn` id.
 7. **Post the verdict receipt on the PR (both verdicts).** The verdict must be
    visible on the PR itself — as a **comment**, never in a commit message. Run
-   `bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate comment --pr <N> --head <head
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") audit-pr-gate comment --pr <N> --head <head
    SHA> --gates-json <gate map>`: it builds the fixed body for the verdict it
    derived — the `audit-pr:merge-ready` marker on MERGE-READY and
    the `audit-pr:blocked` marker on BLOCKED (S7) — posts once, re-reads, and **exits non-zero unless the newest marker

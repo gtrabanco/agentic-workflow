@@ -64,7 +64,7 @@ to 16,046 estimated tokens while preserving their contracts behind explicit
 routes. Validate the catalog with:
 
 ```sh
-bunx @gtrabanco/agentic-workflow@<pin> skill-context   # the context-budget sweep (launcher and fallback forms: the runner contract)
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context   # the context-budget sweep (launcher and fallback forms: the runner contract)
 ```
 
 Prompt caching may reduce repeated latency or billed input on a supporting
@@ -85,7 +85,7 @@ limits.
 
 One document, adaptive steps. `unit-lane` is the single conductor for a
 feature or a fix — the door entries run it for you in pi, and outside pi it
-is the direct way to run the lane: `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <unit>` — the symbolic form, whose
+is the direct way to run the lane: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route --triage <unit>` — the symbolic form, whose
 launcher and pin are the [runner contract](../../skills/runner-contract/references/RUNNER.md)'s
 — reads the unit doc
 against the closed catalog (`packages/agentic-workflow/src/runner/catalog.json` — `research, design, plan,
@@ -111,7 +111,7 @@ owns that packet and leg contract, and without pi-web the per-phase hand-off
 is unchanged. Every step
 boundary is also a memory boundary: `unit-lane`'s `references/MEMORY.md` is the
 single home of the Engram protocol — the bounded probe
-(`bunx @gtrabanco/agentic-workflow@<pin> memory probe`) before a session's first read, the saves at
+(`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") memory probe`) before a session's first read, the saves at
 unit start / each phase transition / close under `unit/<NN-slug>/doc`, the fixed
 recall order, and the rule that a degraded layer is recorded and never blocks.
 The `execute-phase` and `log-session` texts carry a pointer, never a restatement.
@@ -211,13 +211,13 @@ with no arguments uses the default stated here.
 | `execute-phase` | `/execute-phase <NN> [P<k>] \| --fix <n> [P<k>] [--max-attempts N] \| [--force]` | Target only → execute every remaining phase and close the unit. Explicit `P<k>` → execute exactly that phase. `--max-attempts N` bounds phase repair attempts (default 3). `--force` is the recorded user-only dependency/status override. |
 | `fold-findings` | `/fold-findings [finding-id …]` | No args: repairs the complete pending fix-now queue, grouping only compatible corrections. IDs restrict the queue. Every member still receives its own `FOLDED \| DISPUTED \| BLOCKED` result. |
 | `init-workspace` | `/init-workspace [target-dir]` | Defaults to the current directory. On a repo that already has the scaffold it auto-switches to **upgrade mode** (additive: proposes only the new/missing template blocks), which also reconciles and retires a legacy `CLAUDE.md` into `AGENTS.md` — with consent only. |
-| `issue-fold` | `/issue-fold [--dry-run] \| [--apply]` | Defaults to `--dry-run`: reads the forge (or local Markdown backlog), normalizes open issues, prints the consolidation table and exact mutation commands, and stops with an `open-questions@1` consent block. `--apply` runs the confirmed closes/folds and keeps roadmap rows plus `bunx @gtrabanco/agentic-workflow@<pin> docs-generate --check` in sync. |
+| `issue-fold` | `/issue-fold [--dry-run] \| [--apply]` | Defaults to `--dry-run`: reads the forge (or local Markdown backlog), normalizes open issues, prints the consolidation table and exact mutation commands, and stops with an `open-questions@1` consent block. `--apply` runs the confirmed closes/folds and keeps roadmap rows plus `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` in sync. |
 | `log-session` | `/log-session [note]` | The optional note is prepended to the entry's Summary. |
 | `product-audit` | `/product-audit [path-or-area]` | Explicit invocation only: the audit runs when a measured trigger is met (`audit-trigger@1`) or the owner asks; an under-threshold invocation returns `insufficient-corpus`. Defaults to the whole product; a path/area narrows the sweep. Proposes only — never fixes. |
 | `resolve-repository-state` | `/resolve-repository-state <contradiction-id>` | Verifies both evidence sources and publishes the next frozen snapshot, or stops with explicit missing input. |
 | `review-change` | `/review-change [path-or-glob] [--adversarial N]` | Defaults to the current change (branch diff vs the default branch); a path widens/narrows. `--adversarial N` → N independent, context-clean adversarial reviewers in parallel; the pass **verifies instead of enumerating**: every candidate is arbitrated `kill \| confirm` with evidence, a diff-only reflector drops what the diff does not ground, and a misattributed reproducer is re-scoped — then the survivors are merged and deduped (opt-in; auto-recommended for `L`/sensitive changes). |
 | `triage-issue` | `/triage-issue <n> [n…] \| --prioritize-now <unit> F<k> [F<j>…]` | Issue batches produce independent verdicts plus one summary table; review-finding mode attempts every unresolved finding now and routes oversized work to `/unit-lane` plus new manual phases; a typed receipt is a legal input beside a markdown findings file. |
-| `unit-lane` | `/unit-lane <NN-slug \| "<idea>"> [--retriage] \| --fix <n> \| --from-issue <n>` | The adaptive lane: creates/triages the unit doc, runs the catalog steps the router returns, records evidence, and commits per step. The design step opens with the **gap interview** — one batched form-turn over the unit's open decisions (recommended option + why, `Decide for me` recorded in `decisions.md`, cheap defaults recorded as assumptions) — and deferred user ideas land in the unit doc's `## Future` (never implemented; reviewed at close, on session resume, and when work returns to the area). A raw idea creates the unit; `--fix`/`--from-issue` create it from a tracked issue. `--retriage` re-runs the catalog. A gap is never inferred — the three-tier dispatch (provenance with a recorded search receipt → research into 2–3 options → `bunx @gtrabanco/agentic-workflow@<pin> needs-input` prints `open-questions@1` and the run stops, routed to the owning stage) replaces the former re-ask loop. |
+| `unit-lane` | `/unit-lane <NN-slug \| "<idea>"> [--retriage] \| --fix <n> \| --from-issue <n>` | The adaptive lane: creates/triages the unit doc, runs the catalog steps the router returns, records evidence, and commits per step. The design step opens with the **gap interview** — one batched form-turn over the unit's open decisions (recommended option + why, `Decide for me` recorded in `decisions.md`, cheap defaults recorded as assumptions) — and deferred user ideas land in the unit doc's `## Future` (never implemented; reviewed at close, on session resume, and when work returns to the area). A raw idea creates the unit; `--fix`/`--from-issue` create it from a tracked issue. `--retriage` re-runs the catalog. A gap is never inferred — the three-tier dispatch (provenance with a recorded search receipt → research into 2–3 options → `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input` prints `open-questions@1` and the run stops, routed to the owning stage) replaces the former re-ask loop. |
 | `workflow-status` | `/workflow-status [--json-only] [--last-envelope <json\|path>]` | Default: human summary + the machine envelope. `--json-only` → envelope only (driver mode). `--last-envelope` → the driver's persisted envelope as a crash-recovery **hint** (diffed against recomputed state; never authoritative). No argument passing on your agent? Paste the JSON in the message — the last fenced json block of the *request* is read as the hint. |
 
 ## Built-in companions (Claude Code)

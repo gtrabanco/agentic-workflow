@@ -20,7 +20,7 @@ agentic-workflow itself and is never offered to a target project; a portable,
 ceremony-free projection of the same contract ships as the pi package's
 `/aw-review` prompt for repositories without this workflow.
 
-**Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher,
+**Runner commands** below are `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args…]` — the launcher,
 its order and the pin are owned by
 [references/RUNNER.md](../runner-contract/references/RUNNER.md). Read its
 §The two-step resolution once per session and run every command at the
@@ -103,7 +103,7 @@ and the behavior:
 - **Ceremony scope (what the verdict may demand).** This mode never runs
   the lane, so the verdict judges **the mode's own contract** — the
   verbatim `S#`s, the frozen ledgers read by the machine reader
-  (`bunx @gtrabanco/agentic-workflow@<pin> unit-doc validate`), their validators re-run green here, the
+  (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-doc validate`), their validators re-run green here, the
   declared verification commands, the base-vs-head diff, the sibling sweep,
   the spot check — plus the delivery surfaces the apply shape promises
   (docs and state written through the writers that own them). It never

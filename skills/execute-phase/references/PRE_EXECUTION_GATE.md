@@ -5,7 +5,7 @@ never that an independent reviewer accepted them. Before any edit, require the
 unit doc's Evidence rows to be current (one Evidence row per acceptance criterion,
 each with a verified command/digest/output) and the triage block to be present
 and current in the unit doc. The triage block was produced by
-`bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage <slug>` and pasted verbatim; if the unit doc
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route --triage <slug>` and pasted verbatim; if the unit doc
 has been edited since the triage block was written, the Evidence rows are stale.
 
 **Fail closed on both states** — missing Evidence or stale unit doc:

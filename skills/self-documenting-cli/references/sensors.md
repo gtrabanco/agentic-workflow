@@ -4,7 +4,7 @@ A sensor **computes** and prints; a guard **decides** and exits. Neither writes.
 That is the whole contract, and it is what makes them safe to run on a tree you
 are in the middle of changing.
 
-**Flag spelling is not here.** It is `bunx @gtrabanco/agentic-workflow@<pin> help <subcommand>`.
+**Flag spelling is not here.** It is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <subcommand>`.
 
 ## The exit codes that are not errors
 

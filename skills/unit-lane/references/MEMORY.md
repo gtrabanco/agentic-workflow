@@ -13,8 +13,8 @@ a thin instruction plus a pointer here; they never restate it.
 Run the bounded health probe once per session, before the first read:
 
 ```sh
-bunx @gtrabanco/agentic-workflow@<pin> memory probe        # human block
-bunx @gtrabanco/agentic-workflow@<pin> memory probe --json # memory-probe@1 verdict
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") memory probe        # human block
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") memory probe --json # memory-probe@1 verdict
 ```
 
 It is bounded (4 s / 10 s per check, 30 s ceiling), writes nothing, issues no

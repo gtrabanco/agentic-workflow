@@ -296,7 +296,7 @@ fragment bytes itself; a new credential shape belongs in the shipped scanner
 
 ## Triaged steps
 
-> Verbatim from `bunx @gtrabanco/agentic-workflow@<pin> unit-route --triage 935-journal-write-time-redaction` after the doc was cut:
+> Verbatim from `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route --triage 935-journal-write-time-redaction` after the doc was cut:
 
 ```text
 TRIAGE — 935-journal-write-time-redaction (fix)

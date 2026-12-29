@@ -117,7 +117,7 @@ export const CRATE_COMMANDS: readonly string[] = Object.freeze([
  * @param {{enforcingCommand: string}} rule
  */
 export function pointerLine(rule: { enforcingCommand: string }): string {
-  return `> Enforced by \`${rule.enforcingCommand}\` — this section's prose is not shipped in the pi bundle; the standalone skills/ tree carries the full text. In a pi session the pin is the crate this package installs and the extension spawns it at that exact version; outside pi, cite \`bunx @gtrabanco/agentic-workflow@<pin> <subcommand>\` and let the standalone contract resolve it.`;
+  return `> Enforced by \`${rule.enforcingCommand}\` — this section's prose is not shipped in the pi bundle; the standalone skills/ tree carries the full text. In a pi session the pin is the crate this package installs and the extension spawns it at that exact version; outside pi, cite \`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>\` and let the standalone contract resolve it.`;
 }
 
 const sha256Digest = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");

@@ -13,7 +13,7 @@ description: >
 ---
 
 # Review Change
-> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -29,7 +29,7 @@ For a final PR review, the turn is incomplete until this additional box passes:
 
 ```text
 ✓ Decision: REVIEW-PASS + PR exists →
-  `bunx @gtrabanco/agentic-workflow@<pin> review-receipt emit --pr <N> --head "$(git rev-parse HEAD)" …`
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt emit --pr <N> --head "$(git rev-parse HEAD)" …`
   RUN and exited 0 — the script posts the SHA-bound comment, re-reads the PR
   comments, and exits non-zero unless the newest exact-HEAD
   `review-change:pass` marker is confirmed, so its exit code IS this box
@@ -87,7 +87,7 @@ accept a path/glob to widen or narrow. State the scope at the top of the report.
 
 When the reviewed change belongs to a unit document, its per-phase
 `Relevant files:` lists are the review's read set **around the diff**: resolve
-the union with `bunx @gtrabanco/agentic-workflow@<pin> relevant-files <unit-doc> --phase all` and read
+the union with `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relevant-files <unit-doc> --phase all` and read
 those files, bounded, instead of surveying the repository. Git still owns the
 review scope — the diff decides what is in it, the lists decide what is read to
 judge it, and the sub-section is metadata owned by `phase-contract` (a file
@@ -130,7 +130,7 @@ Per Workflow conventions + documentation map, decide axes from:
 2. **Footprint:** what the diff touches (UI, API, infra, domain). An axis applies
    only when both project and footprint support it.
 3. **Prior findings (optional retrieval aid, never authoritative):** when the
-   index entry point exists, `bunx @gtrabanco/agentic-workflow@<pin> doc --query "<change topic>"
+   index entry point exists, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc --query "<change topic>"
    --json-only` may surface earlier findings, decisions and session-log entries
    on the same surface before the passes run. A missing index, an absent entry
    point, or an empty answer changes nothing — grep stays the exhaustive
@@ -166,7 +166,7 @@ the unit's **recorded** risk tier, and the tier is computed, never chosen
 topology before any pass:
 
 ```bash
-bunx @gtrabanco/agentic-workflow@<pin> ceremony review topology <unit>
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony review topology <unit>
 ```
 
 The receipt is `review-topology@1`. The per-tier **values** are machine config —
@@ -229,7 +229,7 @@ session it never runs.
 
 **Pass model routing.** Resolve every pass's model **before**
 spawning from the operator's approved table, not the session model:
-`bunx @gtrabanco/agentic-workflow@<pin> resolve-passes` (the `resolve-passes@1` receipt) → launch
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") resolve-passes` (the `resolve-passes@1` receipt) → launch
 each pass with its row's pinned `model` and record the row's `source` in the
 pass record. `spawn: "auto"` = the operator delegated the choice (record the
 tier justification in the report); `spawn: "inline"` — or a pinned model

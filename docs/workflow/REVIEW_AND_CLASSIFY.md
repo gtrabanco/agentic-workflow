@@ -82,7 +82,7 @@ the review (D3):
 
 - **fix-now** → folds directly into the current unit's open step. Never a
   tracked issue (AC 12).
-- **fix-now / replan-in-unit** → run `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` (the symbolic
+- **fix-now / replan-in-unit** → run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` (the symbolic
   form of the [runner contract](../../skills/runner-contract/references/RUNNER.md)); its
   `route: replan` line triggers `unit-lane` to append user-confirmed steps to
   the unit's catalog (via triage re-run), then `execute-phase` runs them on
@@ -146,7 +146,7 @@ gate, because the whole point is to catch what one reviewer would miss.
 Stage 4 (verification & review), alongside `/code-review`, `/security-review`,
 `/verify`. It adds the **classification + project-aware axes** those don't, in
 one pass. Routes **fix-now** into the current unit's open step, **replan-in-unit**
-through `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` triggering `unit-lane` to append
+through `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` triggering `unit-lane` to append
 user-confirmed catalog steps, surfaces
 **decision-required** to the user,
 and batches independent **proposals** for the user to route to `triage-issue`.

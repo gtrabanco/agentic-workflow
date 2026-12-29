@@ -20,7 +20,7 @@ this repository's own gate:
   citation that point every copied guide at the page.
 - `skills/unit-lane/references/TESTS.md` — the test-step test-economy contract.
 - `skills/execute-phase/references/TEST_IMPACT.md` — the fail-closed selective
-  gate semantics over `bunx @gtrabanco/agentic-workflow@<pin> test-impact` and `bunx @gtrabanco/agentic-workflow@<pin> test-route`.
+  gate semantics over `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact` and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route`.
 - `skills/init-workspace/references/BOOTSTRAP_WRITE.md` / `UPGRADE.md` — seeding
   `docs/workflow/TEST_ECONOMY.md` and filling its declaration block from the
   charter answers; unresolved slots remain explicit residuals.
@@ -34,7 +34,7 @@ Main's red gate was repaired at its owners before any measurement:
 
 - `docs-generate` treats the annex-shaped folder id (`905b-…`) like
   `roadmap-settle` does — no own roadmap row, no NN collision — so the committed
-  projection is a fixed point again (`bunx @gtrabanco/agentic-workflow@<pin> docs-generate --check` exit 0).
+  projection is a fixed point again (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` exit 0).
 - Roadmap feature row 974 is settled to its merged PR `#1005` through
   `ceremony roadmap row-upsert` (`--expect` CAS).
 - The projection manifest digest for `runner-invocation-not-shipped` is rebound
@@ -102,7 +102,7 @@ node fallback runtime (the `node --test` per-file fallback, the declared
 fallback) — the matrix this guard protects — never the deleted
 declared subset (restoring one is a decision of its own unit).
 
-Measured cold start of `bunx @gtrabanco/agentic-workflow@<pin> runner resolve --json` (three runs, same host):
+Measured cold start of `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve --json` (three runs, same host):
 137–147 ms after the change; the issue's pre-fold measurement was ~237 ms on
 this checkout with the eager graph. The heavy `phase-lint` suite standalone
 measured 27 s under the lazy bin (issue baseline in the gate's old 4-worker run:
@@ -174,7 +174,7 @@ on this head (`bun scripts/local-gate.mjs`, default pool): **PASS — 23 step(s)
 339 s** (the issue's baseline was 840 s; 501 s / 60% below it); the serialized
 `--jobs 2` run was also green at 529 s, and both printed the wall line on stderr.
 The declared 180 s wall stays a stated budget with its overage reported, not
-a quietly loosened number. Test-LOC trend from `bunx @gtrabanco/agentic-workflow@<pin> test-budget --trend` at this head:
+a quietly loosened number. Test-LOC trend from `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-budget --trend` at this head:
 
 | Surface | production | test | ratio |
 |---|---:|---:|---:|

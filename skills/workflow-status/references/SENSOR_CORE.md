@@ -1,6 +1,6 @@
 ## Process (fixed sequence — executed by the script)
 
-`bunx @gtrabanco/agentic-workflow@<pin> workflow-status` executes this whole sequence (git/forge
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-status` executes this whole sequence (git/forge
 collection, urgency labels-only scan, roadmap + fix-index parse, dependency
 closure, readiness + step-6a receipt sensing, phase progress, review-mark
 currency, fix-now fold projection) and prints the fixed Envelope v2 JSON. The
@@ -99,7 +99,7 @@ live evidence against a frozen ledger remains a contradiction candidate.
    MERGE-READY bound to the PR's current head SHA (look for the audit
    comment marker on the PR)? Derive `review_pending` (no current mark) /
    `audit_pending` / `merge_ready` per unit.
-8a. **Risk tier → `detail.risk_tier`.** The classifier (`bunx @gtrabanco/agentic-workflow@<pin> ceremony tier
+8a. **Risk tier → `detail.risk_tier`.** The classifier (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony tier
    classify`) reads the branch's own change — the diff against its merge base plus any
    uncommitted path, and those files' contents — and emits the tier as
    `{tier, reason, reason_kind, signals[], task_size{…}}`. This sensor projects

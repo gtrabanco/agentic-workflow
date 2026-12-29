@@ -55,7 +55,7 @@ Offer to create `<root>/.pi/extensions/pi-permission-system/config.json` through
 the command, never by hand:
 
 ```bash
-bunx @gtrabanco/agentic-workflow@<pin> provision permissions --write
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") provision permissions --write
 ```
 
 The command renders the documented baseline (bash asks, `rm -rf *` denies,

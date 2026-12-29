@@ -19,8 +19,8 @@
 **A box that runs a command discloses what the command needs.** When a box
 invokes a command with a placeholder (`runner <command> <unit-dir>`), the same
 skill's text must name the artifact that placeholder requires — the script
-declares it (`PREREQUISITES` in `bunx @gtrabanco/agentic-workflow@<pin> needs-input`) and
-`bunx @gtrabanco/agentic-workflow@<pin> promise-coherence` checks the disclosure. A box that instructs a
+declares it (`PREREQUISITES` in `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input`) and
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` checks the disclosure. A box that instructs a
 run the skill never equips reproduces the failure it was written to prevent
 (`missing-unit-doc`).
 
@@ -32,7 +32,7 @@ run the skill never equips reproduces the failure it was written to prevent
 
 Boxes 1–5 are mechanical. Demonstrate them by running the verifier and pasting
 its one-line receipt beside the git/forge evidence. It is one implementation with
-two faces: `bunx @gtrabanco/agentic-workflow@<pin> turn-contract` (the universal CLI), which the
+two faces: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") turn-contract` (the universal CLI), which the
 scaffold shim `template/.agentic-workflow/hooks/turn-contract.sh` resolves and
 execs, and the `turn-contract` sibling binary the crate ships. It needs bash + git + the
 remote's forge CLI (`gh`, `glab` or `gt`), with `--remote`/`--forge` naming what
@@ -99,7 +99,7 @@ hand-authored: a block the runner emits (`TRIAGE —`, `open-questions@1`, the
 the turn. The model never paraphrases, summarises or re-renders it — a pasted
 copy that drifted from the machine's own emission is `print-drift`.
 
-The verifier is the machine half: `bunx @gtrabanco/agentic-workflow@<pin> unit-lineage` byte-compares the blocks
+The verifier is the machine half: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-lineage` byte-compares the blocks
 a unit doc pastes (`## Triaged steps`, `## Open questions`) against its own
 re-derivation and answers `print-drift` naming the block; the turn-contract
 boxes above stay the judgment half. A block whose paste drifted is refused, not
@@ -144,14 +144,14 @@ next | continuation
 
 An input a step cannot resolve is never inferred: the step stops and hands the
 questions back. The block below is that hand-off — printed by
-`bunx @gtrabanco/agentic-workflow@<pin> needs-input`, never hand-authored — so a weaker model copies it
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input`, never hand-authored — so a weaker model copies it
 instead of paraphrasing the questions away. Interactive, the block is the pause
 point and the run waits for a user decision; unattended, it is a hard fail
 carrying the same block.
 
 ```text
 open-questions@1
-# produced-by: `bunx @gtrabanco/agentic-workflow@<pin> needs-input` <unit-dir> [--workspace <dir>] [--json]
+# produced-by: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input` <unit-dir> [--workspace <dir>] [--json]
 # input:       <unit-dir>/SPEC.md + <unit-dir>/decisions.md (the ledger's own grammar is
 #              published by the template agent guide, template/AGENTS.md) +, for a
 #              substrate route, the workspace's substrate census

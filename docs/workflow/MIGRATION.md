@@ -93,7 +93,7 @@ this release the same verdict runs at three moments, through one reader
 (`packages/agentic-workflow/src/unit-lineage/index.mjs`, now with a `--stage`
 flag):
 
-- **plan close** — `bunx @gtrabanco/agentic-workflow@<pin> unit-doc <slug> validate` fails a plan-done document
+- **plan close** — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-doc <slug> validate` fails a plan-done document
   (a pasted `## Triaged steps` block plus at least one `## Tasks` phase bullet)
   that resolves no ledger home, printing the reason and the repair route. It also
   resolves `docs/fix/<slug>` beside `docs/features/<slug>`, and it exits non-zero
@@ -114,7 +114,7 @@ the table's own header is now refused by name, in both directions — that was t
 relay reader's fail-closed rule and it survives the unification instead of being
 deleted with its parser. The measured cost is disclosed: seven unit ledgers in
 this repository already carry such a row (a doubled pipe, an unescaped pipe inside
-a value, or a dropped column claiming closure), so re-running `bunx @gtrabanco/agentic-workflow@<pin> unit-lineage`
+a value, or a dropped column claiming closure), so re-running `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-lineage`
 on those units now answers `BLOCKED` with the cell count. Repairing them is each
 unit's own work; the rule is not relaxed for them.
 
@@ -138,12 +138,12 @@ necesita, para eso es el universal cli"). The skills, however, kept telling a
 target agent to run `bun scripts/<name>.mjs`. Every one of those scripts is now
 a subcommand of `@gtrabanco/agentic-workflow`, and every shipped skill that
 cited one names the command instead, in the symbolic form
-`bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]` (the launcher, the pin and the closed candidate
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]` (the launcher, the pin and the closed candidate
 set are `skills/runner-contract/references/RUNNER.md`'s). The procedure is
 [`CLI.md`](CLI.md).
 
 **What you have to do.** Nothing for a project that installed the release: the
-pin moves with the skills, so `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>` resolves to the same train
+pin moves with the skills, so `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>` resolves to the same train
 that carries the command. A project that copied a skill's command into its own
 scripts must call the CLI form now — the script names below are gone from the
 shipped prose, and in this repository each `scripts/<name>.mjs` survives only as
@@ -159,7 +159,7 @@ it is the gate that keeps this table honest.
 
 | Retired citation | Command now |
 |---|---|
-| `bun scripts/relevant-files.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> relevant-files` |
+| `bun scripts/relevant-files.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relevant-files` |
 
 ## 2026-11-17 — the template hooks are shims over the universal CLI (issue #554)
 
@@ -191,39 +191,39 @@ the shim shape and each capability's answer without the CLI; the per-capability
 suites (`test-command-guard.sh`, `test-turn-contract.sh`,
 `test-git-identity-check.sh`, `test-fullauto-merge.sh`) still run the same cases,
 now through the CLI.
-| `bun scripts/roadmap-settle.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> roadmap-settle` |
-| `bun scripts/docs-generate.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> docs-generate` |
-| `bun scripts/docs-generated-merge.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> docs-generated-merge` |
-| `bun scripts/shared-doc-merge.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> shared-merge` |
-| `bun scripts/test-impact.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> test-impact` |
-| `bun scripts/session-close.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> session-close` |
-| `bun scripts/findings-corpus.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> findings-corpus` |
-| `bun scripts/correction-budget.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> correction-budget` |
-| `bun scripts/differential-baseline.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> differential-baseline` |
-| `bun scripts/review-state.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> review-state` |
-| `bun scripts/scope-manifest.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> scope-manifest` |
-| `bun scripts/review-receipt.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> review-receipt` |
-| `bun scripts/gate-receipt.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt` |
-| `bun scripts/adversarial-verdict.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> adversarial-verdict` |
-| `bun scripts/audit-pr-gate.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> audit-pr-gate` |
-| `bun scripts/unit-lineage.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> unit-lineage` |
-| `bun scripts/dependency-advisory-pass.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> dependency-advisory-pass` |
-| `bun scripts/skill-context.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> skill-context` |
-| `bun scripts/promise-coherence.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> promise-coherence` |
-| `bun scripts/batch-scheduler.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> batch-scheduler` |
-| `bun scripts/restatement-sweep.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep` |
-| `bun scripts/residual-classify.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> residual-classify` |
-| `bun scripts/repository-state.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> repository-state` |
-| `bun scripts/coverage-gap.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> coverage-gap` |
-| `bun scripts/journal-corpus.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> journal-corpus` |
-| `bun scripts/dimension-regression.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> dimension-regression` |
-| `bun scripts/decision-promotion.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> decision-promotion` |
-| `bun scripts/test-obligation-tags.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> test-obligation-tags` |
-| `bun scripts/retention-debt.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> retention-debt` |
-| `bun scripts/prose-gate-inventory.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> prose-gate-inventory` |
-| `bun scripts/test-route.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> test-route` |
-| `bun scripts/setup-env.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> setup-env` |
-| `bun scripts/relay-packet.mjs` | `bunx @gtrabanco/agentic-workflow@<pin> relay` |
+| `bun scripts/roadmap-settle.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") roadmap-settle` |
+| `bun scripts/docs-generate.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate` |
+| `bun scripts/docs-generated-merge.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generated-merge` |
+| `bun scripts/shared-doc-merge.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") shared-merge` |
+| `bun scripts/test-impact.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact` |
+| `bun scripts/session-close.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") session-close` |
+| `bun scripts/findings-corpus.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") findings-corpus` |
+| `bun scripts/correction-budget.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") correction-budget` |
+| `bun scripts/differential-baseline.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") differential-baseline` |
+| `bun scripts/review-state.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-state` |
+| `bun scripts/scope-manifest.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") scope-manifest` |
+| `bun scripts/review-receipt.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt` |
+| `bun scripts/gate-receipt.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt` |
+| `bun scripts/adversarial-verdict.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") adversarial-verdict` |
+| `bun scripts/audit-pr-gate.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") audit-pr-gate` |
+| `bun scripts/unit-lineage.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-lineage` |
+| `bun scripts/dependency-advisory-pass.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dependency-advisory-pass` |
+| `bun scripts/skill-context.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context` |
+| `bun scripts/promise-coherence.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` |
+| `bun scripts/batch-scheduler.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") batch-scheduler` |
+| `bun scripts/restatement-sweep.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep` |
+| `bun scripts/residual-classify.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") residual-classify` |
+| `bun scripts/repository-state.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") repository-state` |
+| `bun scripts/coverage-gap.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") coverage-gap` |
+| `bun scripts/journal-corpus.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal-corpus` |
+| `bun scripts/dimension-regression.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dimension-regression` |
+| `bun scripts/decision-promotion.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") decision-promotion` |
+| `bun scripts/test-obligation-tags.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-obligation-tags` |
+| `bun scripts/retention-debt.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") retention-debt` |
+| `bun scripts/prose-gate-inventory.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") prose-gate-inventory` |
+| `bun scripts/test-route.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route` |
+| `bun scripts/setup-env.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env` |
+| `bun scripts/relay-packet.mjs` | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay` |
 
 ## 2026-11-09 — a unit doc declares its provenance, so a major bump is dispatched per document (issue #462)
 
@@ -265,7 +265,7 @@ A generation the schema package does not publish is red at `verify`
   frozen evidence would falsify the record it describes.
 - **A re-cut of the carrier** (a section-set change) adds a `format` generation
   and its row above, and re-stamps the in-flight units with
-  `bunx @gtrabanco/agentic-workflow@<pin> unit-doc <slug> provenance`. One generation per layout: two
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-doc <slug> provenance`. One generation per layout: two
   layouts sharing a generation is exactly the silent misparse this contract
   removes.
 - **Consuming the stamp from another language?** Read the four fields as the
@@ -372,7 +372,7 @@ pre-existing issues, Tasks, Evidence, Progress log, Next, References), and the
 re-cut **spec-by-reference** shape, whose `## Specs` numbers the owner's
 requirements `S#` verbatim (replacing Objective / Why / User outcome / Acceptance
 criteria), whose `## Tasks` links each phase to its `S#`, and whose `## Findings` +
-append-only `## Log` replace Evidence + Progress log. `bunx @gtrabanco/agentic-workflow@<pin> unit-route`
+append-only `## Log` replace Evidence + Progress log. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route`
 resolves which shape a document carries; both route, lint and execute. Closed units
 keep the shape they were written in and are never rewritten.
 
@@ -484,7 +484,7 @@ four fixture-building suites moved with it in the same change.
 ## 2026-09-11 — the workflow-status envelope has a deterministic script producer (`workflow-status` 3.3.0, additive)
 
 **Additive minor bump, no migration required.** `workflow-status` 3.2.1 → 3.3.0
-ships `bunx @gtrabanco/agentic-workflow@<pin> workflow-status`, the deterministic producer of the Envelope
+ships `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-status`, the deterministic producer of the Envelope
 v2 the skill used to assemble from prose. The script executes the published
 `SENSOR_CORE` sequence (steps 1–9 incl. 6a), self-validates with the schema
 package's `validateEnvelope` (diagnostic only — a mismatch is printed to stderr as
@@ -1247,7 +1247,7 @@ Every runtime command a skill cites now ships **inside** the npm package
 without a clone of this repository. The invocation is the same for all of them:
 
 ```sh
-bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]
 ```
 
 `<pin>` is read from `skills/runner-contract/references/RUNNER.md` — the one file

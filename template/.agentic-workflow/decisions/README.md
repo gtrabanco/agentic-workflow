@@ -4,7 +4,7 @@ Data, never logic. One `decision-template@1` JSON document per file, validated
 strictly by the schema package's `validateDecisionTemplate` (unknown keys are
 refused at their own path; the option set is closed; the threshold lives in
 `(0, 1]`; the escalation target is mandatory). The file's name is the template
-id: `triage-route.json` answers `bunx @gtrabanco/agentic-workflow@<pin> signal explain triage-route`.
+id: `triage-route.json` answers `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") signal explain triage-route`.
 
 ## What each file answers
 
@@ -35,7 +35,7 @@ A project turns the adapter on in its own config, never in a template file:
 - `auth_env_var` is the **name** of the environment variable that carries the
   credential — never the credential itself.
 - `consumers.<name>` is `on` | `off` | `shadow`. Absent means `off`: with no
-  `decisions` section, or with every consumer switched off, `bunx @gtrabanco/agentic-workflow@<pin> signal run`
+  `decisions` section, or with every consumer switched off, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") signal run`
   records `unconfigured`, calls no endpoint and writes one fail-closed audit row
   (byte-identical to a project without the adapter).
 - `shadow` records a recommendation the workflow never enforces; enforcement
@@ -44,9 +44,9 @@ A project turns the adapter on in its own config, never in a template file:
 ## Invoking the producer
 
 ```
-bunx @gtrabanco/agentic-workflow@<pin> signal explain <template-id>                     # the closed option set, offline
-bunx @gtrabanco/agentic-workflow@<pin> signal run --template <id> --state <file|->      # typed result + one audit row
-bunx @gtrabanco/agentic-workflow@<pin> signal run --template <id> --state <file|-> --shadow --expected <file>
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") signal explain <template-id>                     # the closed option set, offline
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") signal run --template <id> --state <file|->      # typed result + one audit row
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") signal run --template <id> --state <file|-> --shadow --expected <file>
 ```
 
 The audit log is one JSONL row per call at

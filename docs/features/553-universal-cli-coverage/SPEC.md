@@ -46,7 +46,7 @@ research.md | kept
 > "Migrate the target-critical scripts into the universal CLI (crate subcommands or sibling bins, the #352 pattern; MIGRATION.md's table grows), each with its tests"
 
 **S2 — Re-point every shipped-skill citation to the pinned CLI invocation.**
-> "Re-point every shipped-skill citation to the pinned invocation `bunx @gtrabanco/agentic-workflow@<pin> <sub>` (RUNNER.md's table grows; normative-drift pins it)"
+> "Re-point every shipped-skill citation to the pinned invocation `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <sub>` (RUNNER.md's table grows; normative-drift pins it)"
 
 **S3 — `docs-generate` becomes a CLI subcommand.**
 > "docs-generate becomes a CLI subcommand so template/AGENTS.md and bootstrap cite a command that exists"

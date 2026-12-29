@@ -15,7 +15,7 @@ description: >
 ---
 
 # Review Implementation (internal scope/classification engine)
-> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -110,7 +110,7 @@ each classification as its table row immediately and drop raw file content.
   rubric.
 - Sits in **Stage 4** of the feature workflow (verification & review).
 - `fix-now` folds into the current unit; `replan-in-unit` runs
-  `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>`,
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>`,
   whose `route: replan` line names the
   planner that appends user-confirmed phases before `execute-phase`;
   `decision-required` blocks for the user; independent work becomes proposals

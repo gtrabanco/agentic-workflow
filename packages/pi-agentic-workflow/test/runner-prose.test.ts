@@ -97,7 +97,7 @@ test("the minimal-mode prompt templates are the one invocation-citing surface, b
 test("the projected contract keeps the pi route and drops the invocation", () => {
   const runner = readFileSync(join(BUNDLE, "runner-contract", "references", "RUNNER.md"), "utf8");
   assert.match(runner, /^## In a pi session$/mu, "the pi route stays in the packaged contract");
-  assert.match(runner, /^bunx @gtrabanco\/agentic-workflow@<pin> <subcommand> \[args\.\.\.\]$/mu, "the pinned invitation pi sessions resolve stays");
+  assert.match(runner, /^bunx -y @gtrabanco\/agentic-workflow@.*? <subcommand> \[args\.\.\.\]$/mu, "the pinned invitation pi sessions resolve stays");
   assert.match(runner, /Enforced by `runner resolve`/u, "the invocation section is pointerised, not paraphrased");
   assert.doesNotMatch(runner, /runner-set@1/u, "the closed-set table is the standalone tree's, not the bundle's");
 });

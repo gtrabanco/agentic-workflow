@@ -364,7 +364,7 @@ steps: P1, P2, P3, P4, P5, P6, P7, P8, P9
   rendered-fact row; the distribution test proves the declared publish surface runs the
   runner with no repository file behind it · commit `0533c39b`.
 - **P6** — 2026-11-12, the prose re-point: 33 skill files moved off `bun scripts/<runtime>.mjs`
-  onto `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>`, with the `npx` fallback named
+  onto `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>`, with the `npx` fallback named
   and one pointer block per citing skill naming RUNNER.md as the pin's home; five touched
   ceilings re-measured and re-based · commit `7cb595a3`.
 - **G4** — 2026-11-12, HEAD `bdf47890` · `node --test packages/agentic-workflow/test/runner.distribution.test.mjs`

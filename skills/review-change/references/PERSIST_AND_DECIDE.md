@@ -38,7 +38,7 @@ exact command tokens.
 
    **Merged unit → no write** (a PR exists and its state is `MERGED` — check
    `gh pr view --json state` when a PR is open; otherwise the unit is unmerged
-   by definition). Otherwise the append routes through `bunx @gtrabanco/agentic-workflow@<pin> ceremony
+   by definition). Otherwise the append routes through `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony
    findings append`, the carrier's refuse-on-write writer —
    never a hand-spliced row. Each
    **fix-now** finding of severity `BLOCKER`,
@@ -46,8 +46,8 @@ exact command tokens.
    through the canonical table in `CLASSIFY.md`) and whose `impact` is not
    `report-only` (a `report-only` row is a report note — the baseline-advisory
    rule never earns a correction round):
-   dedupe via `bunx @gtrabanco/agentic-workflow@<pin> ceremony findings read --slug <unit>`, then append
-   `bunx @gtrabanco/agentic-workflow@<pin> ceremony findings append --slug <unit> --axis … --severity … --impact … --class … --route … --target "S<n> · <file>:<line>"`
+   dedupe via `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony findings read --slug <unit>`, then append
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony findings append --slug <unit> --axis … --severity … --impact … --class … --route … --target "S<n> · <file>:<line>"`
    (or `--file`/`--line` for a location target), carrying the
    verbatim `Sev` value into `severity` — that
    row comes from a **confirmed** candidate only and carries its
@@ -83,7 +83,7 @@ exact command tokens.
    performed and consumes an identical-head green mark instead of re-running,
    see `LEDGERS.md` §gate-ran@1; `docs(<unit>): persist review findings`);
    **the review's gate run is produced, not bare**: this append is a signed-byte
-   write, so the gate runs as `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run` *after* the rows are
+   write, so the gate runs as `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run` *after* the rows are
    final and *before* this commit, and the mark's `manifest <sha>` slot carries
    the receipt's digest (owner: `LEDGERS.md` §The producer, `gate-producer@1`).
    A project with no handshake gate runs its declared gate command directly and
@@ -92,7 +92,7 @@ exact command tokens.
    lands, and the merge gate then blocks on it.
    pushed when a PR is open;
    an uncommitted append hands the next review a dirty-tree stop — except a
-   machine-owned ledger row written by `bunx @gtrabanco/agentic-workflow@<pin> ceremony findings append`
+   machine-owned ledger row written by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony findings append`
    (`machine-ledger-commit@1`, `LEDGERS.md`), which box 5 exempts. On
    `REVIEW-PASS` with an open PR the SHA-bound receipt is the durable record:
    head and posted receipt stay identical.
@@ -106,7 +106,7 @@ exact command tokens.
    which is a precondition of the report, not a follow-up:
 
    ```
-   bunx @gtrabanco/agentic-workflow@<pin> review-receipt emit --pr <N> \
+   bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt emit --pr <N> \
      --head "$(git rev-parse HEAD)" --scope "<reviewed surface>" \
      --axes "<axes run and skipped>" --coverage "<criterion-to-evidence>" \
      --invariants pass|n/a --proposals <n> --manual "<items or none>" \
@@ -128,9 +128,9 @@ exact command tokens.
    fix that before printing anything in step 13, and never recommend
    `/audit-pr` while the receipt is not current.
 
-   `REVIEW-FAIL` and `NEEDS-DECISION` post their **own** typed receipt — the pass marker is never reused for a non-pass verdict: `bunx @gtrabanco/agentic-workflow@<pin> review-receipt emit --verdict REVIEW-FAIL|NEEDS-DECISION --pr <N> --head "$(git rev-parse HEAD)" --cycle <n> --findings <open count> --summary "<one line>"`. It posts the `review-change:fail` / `review-change:needs-decision` marker and exits non-zero unless it landed. `verify` reports it as `status: failed` beside the pass status; it is a trace, never currency. Record the status and continue to step 13. No PR → the documented pre-PR path, and the receipt box reads `n/a: no PR`.
+   `REVIEW-FAIL` and `NEEDS-DECISION` post their **own** typed receipt — the pass marker is never reused for a non-pass verdict: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt emit --verdict REVIEW-FAIL|NEEDS-DECISION --pr <N> --head "$(git rev-parse HEAD)" --cycle <n> --findings <open count> --summary "<one line>"`. It posts the `review-change:fail` / `review-change:needs-decision` marker and exits non-zero unless it landed. `verify` reports it as `status: failed` beside the pass status; it is a trace, never currency. Record the status and continue to step 13. No PR → the documented pre-PR path, and the receipt box reads `n/a: no PR`.
 
-   Read-only check, any time: `bunx @gtrabanco/agentic-workflow@<pin> review-receipt verify --pr <N>`
+   Read-only check, any time: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt verify --pr <N>`
    prints `current | absent | stale` and exits `0 | 3 | 4`.
 
 13. **Report block — Return exactly this structure** after step 12 succeeds
@@ -179,12 +179,12 @@ exact command tokens.
      then re-run /review-change on the changed HEAD (bounded at two cycles; a
      third cycle never starts without an explicit user instruction)
      · /audit-pr → only after the table is clean (not yet — findings open)
-      · any finding routed replan-in-unit or owned by plan? → `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` prints `route: replan` and the planner
+      · any finding routed replan-in-unit or owned by plan? → `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` prints `route: replan` and the planner
         command (`/unit-lane <unit>` for a feature, `/unit-lane --fix <n>` for a
         fix); the lane re-runs its plan step on this branch, its review step
         gates, then `/execute-phase <unit>` (yes: list the finding ids; no: omit
         this line)
-      · any finding owned by product? → `bunx @gtrabanco/agentic-workflow@<pin> unit-route <unit>` prints
+      · any finding owned by product? → `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` prints
         `route: product` + the lane hand-off — `/unit-lane <unit>` for a feature,
         `/unit-lane --fix <n>` for a fix: the lane repairs the half, its review
         step re-judges it (yes: list the ids; no: omit this line)

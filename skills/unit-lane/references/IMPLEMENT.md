@@ -22,7 +22,7 @@ At each execution boundary, print exactly one phase hand-off and end the turn:
 ```
 
 `<k>` = first unfinished phase (lowest `P<n>` bullet the Progress log does not
-record; `bunx @gtrabanco/agentic-workflow@<pin> unit-route <NN-slug>` prints it — if every phase is
+record; `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <NN-slug>` prints it — if every phase is
 recorded while the index still reads `in-progress`, the router refuses with
 `UNIT ROUTE — error … settle the index or roadmap status` and exits 1). `<tier>` =
 the `implement` entry of the triage block's `Tiers:` line. Never the bare
@@ -47,7 +47,7 @@ its work landed in the unit doc before continuing:
       callers of what changed, consumers of what it delivers, and every mention
       that stops being true; a surviving mention is part of the same phase, not
       a finding for the next review
-- [ ] `bunx @gtrabanco/agentic-workflow@<pin> promise-coherence` RUN at the lane's resume → `verdict
+- [ ] `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` RUN at the lane's resume → `verdict
       PASS` (the unit doc's declared validators reproduce at the head)
 
 ## Allowed

@@ -31,13 +31,13 @@ Write into the unit doc's **References** section:
 - [ ] Commit messages follow conventional format (`type(scope): description`)
 - [ ] PR body includes the Evidence section as verification record
 - [ ] Index row settled via the crate's writer — feature: re-emit the row with
-      `bunx @gtrabanco/agentic-workflow@<pin> roadmap docs/ROADMAP.md rowUpsert
+      `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") roadmap docs/ROADMAP.md rowUpsert
       '{"nn":"<NN>","slug":"<slug>","status":"done · [#<pr>](<pr-url>)"}'`,
       every other cell as it is; fix: write the row with
-      `bunx @gtrabanco/agentic-workflow@<pin> roadmap docs/ROADMAP.md fixrow
+      `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") roadmap docs/ROADMAP.md fixrow
       '{"issue":"<N>","url":"<issue-url>","topic":"<slug>","status":"done · [#<pr>](<pr-url>)"}'`
       — the `## Fixes` writer keys the row by the issue number in its
-      `[#N](url)` cell (a Fixes row is never a hand edit). `bunx @gtrabanco/agentic-workflow@<pin> roadmap-settle` exits 0 afterwards (the settle is code, never prose)
+      `[#N](url)` cell (a Fixes row is never a hand edit). `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") roadmap-settle` exits 0 afterwards (the settle is code, never prose)
 - [ ] `git status --porcelain` is empty
 
 ## Allowed

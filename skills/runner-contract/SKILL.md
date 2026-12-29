@@ -30,7 +30,7 @@ A skill that runs a runner command states it with the pinned invocation below an
 names this contract beside it:
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]
 ```
 
 The launcher, the pin and the closed set all come from
@@ -58,9 +58,9 @@ ship, and no skill cites them.
 ## Authority
 
 - The bin's surface: `@gtrabanco/agentic-workflow`'s `agentic-workflow` binary.
-- The subcommand table: `bunx @gtrabanco/agentic-workflow@<pin> help` (the CLI's
+- The subcommand table: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help` (the CLI's
   own registry).
-- The launcher choice: printed by `bunx @gtrabanco/agentic-workflow@<pin> runner
+- The launcher choice: printed by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner
   resolve` and pinned to RUNNER.md's `runner-set@1` block by the crate's own
   suite.
 - The crate's README: `@gtrabanco/agentic-workflow`'s README (one Commands row

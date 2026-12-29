@@ -58,11 +58,11 @@ A skill that runs a runner command states it with the pinned invocation and name
 this contract beside it:
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]
 ```
 
 `<pin>` is the version the `runner-pin@1` block above stamps, and the version to
-execute is what `runner resolve` answers: `bunx @gtrabanco/agentic-workflow@<pin>
+execute is what `runner resolve` answers: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json")
 runner resolve <subcommand> [args...]` prints the argv a caller spawns. A skill
 never spells the scope-less package name, never restates the launcher order and
 never guesses the version: the words live here, the choice lives in code, and
@@ -95,7 +95,7 @@ resolves the invocation once, then runs what the resolver answered.
 the skill names — the answer carries them, so nothing is appended by hand:
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> runner resolve <subcommand> [args...]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve <subcommand> [args...]
 ```
 
 **2. Run the answered `argv`.** The text form is the same fact on two lines — the
@@ -103,7 +103,7 @@ candidate that answered, and the command to spawn:
 
 ```text
 RUNNER RESOLVED — bunx
-argv: bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]
+argv: bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]
 ```
 
 A script reads the same answer as one object — `runner resolve --json` with the
@@ -155,7 +155,7 @@ AGENTIC_WORKFLOW_RUNNER="bun /absolute/path/to/agentic-workflow/bin/agentic-work
 - Unset, the closed set decides. The repository's own suite sets it to the
   working tree's bin, which is how the crate is dogfooded before a cut.
 - **This repository's authoring checkout arms the override by default**:
-  `bunx @gtrabanco/agentic-workflow@<pin> setup-env` writes a gitignored `.pi/vehicle.env` naming this
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env` writes a gitignored `.pi/vehicle.env` naming this
   checkout's bin, and the tool doctor's `dogfooding-vehicle` row reports the state
   (owner: `docs/workflow/SETUP.md` § The vehicle). This file stays the only home
   of the value's shape and of what honours it.
@@ -181,8 +181,8 @@ that carries it. The next canary cut makes the branch tree coherent again.
 ```text
 runner-mapping@1
 field | value
-in-pi | in a pi session a skill's pinned invocation `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>` is the `agentic_workflow_run` tool (or its typed twin), never a shell command — no `runner` executable; `subcommand` is the service alone, every later token an `args` entry
-discovery | the tools are deferred; call `agentic_workflow_run` by name in codemode — the primary route; `tool_search` over the `agentic-workflow` namespace is the fallback only (the typed twins, an unknown name) and matches just terms present in a tool's document: query the subcommand's name or a paraphrase of words that document carries
+in-pi | in a pi session the pinned `bunx -y @gtrabanco/agentic-workflow@<version>` invocation a skill carries is the `agentic_workflow_run` tool (or its typed twin), never a shell command; `subcommand` is the service alone, every later token an `args` entry
+discovery | the tools are deferred; call `agentic_workflow_run` by name in codemode — the primary route; `tool_search` over the `agentic-workflow` namespace is the fallback only and matches terms present in a tool's document (or a paraphrase)
 outside-pi | outside pi, the launcher and pin come from `runner-contract/references/RUNNER.md`
 ```
 
@@ -195,7 +195,7 @@ reaches the bundle at the next build, and a hand-edited copy fails its suite.
 
 The shape row is why a call body composes the way it does: the
 tool's `subcommand` is one argv token, so it carries the service and nothing
-else — `bunx @gtrabanco/agentic-workflow@<pin> journal write --kind narrative` becomes `subcommand: "journal"`
+else — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal write --kind narrative` becomes `subcommand: "journal"`
 with `args: ["write", "--kind", "narrative"]`. A spaced `"journal write"` is a
 service the crate does not have, which is the refusal the row prevents.
 

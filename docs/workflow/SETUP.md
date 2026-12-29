@@ -20,13 +20,13 @@ exists cannot be launched by bun (`npx --yes @gtrabanco/agentic-workflow@<pin>
 setup-env` — the pin is
 [RUNNER.md's](../../skills/runner-contract/references/RUNNER.md), never restated
 here). The command's own flags are `--check` (verify only) and `--doctor
-[--json]` (the tool doctor's envelope), so `bunx @gtrabanco/agentic-workflow@<pin> setup-env --check` is the
+[--json]` (the tool doctor's envelope), so `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --check` is the
 read-only half; the runner's own invocation contract — the compiled binary first,
 the package-installer fallback after it — is that same file's.
 
 The first two are this repository's
 provisioner; `--doctor` is the deterministic **checker** (feature 537,
-`bunx @gtrabanco/agentic-workflow@<pin> doctor`) and prints the same `doctor@1` envelope the bin and
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor`) and prints the same `doctor@1` envelope the bin and
 `init-workspace` read, so a state is never re-derived by hand.
 
 When the tools are already present and only stale, `update-dev-tools` is the
@@ -55,16 +55,16 @@ target: run everything inside WSL (the scripts refuse `win32` with this note).
 | `bun` | the repo's preferred runtime — scripts, suites and the runner crate itself (bun-only, unit 1011) | the toolchain table below — opt-in, then repaired to `.bun-version` |
 | `node` | the documented fallback runtime for the repo's scripts and suites; you need it anyway to install the `pi` CLI (`npm install -g @earendil-works/pi-coding-agent` requires npm) | you — the scripts neither verify nor install node (S11) |
 | `git` | the repo itself | you |
-| `pi` CLI | the agent this workflow ships for; hosts the `gentle-engram` pi package | you — `npm install -g @earendil-works/pi-coding-agent`; `bunx @gtrabanco/agentic-workflow@<pin> setup-env` fails with a clear message when it is absent, it never installs pi |
+| `pi` CLI | the agent this workflow ships for; hosts the `gentle-engram` pi package | you — `npm install -g @earendil-works/pi-coding-agent`; `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env` fails with a clear message when it is absent, it never installs pi |
 
 `.node-version` records the Node major the repo's own CI suites run (`v24` at
-the time of writing); it is read by CI, not by `bunx @gtrabanco/agentic-workflow@<pin> setup-env`. A newer major
+the time of writing); it is read by CI, not by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env`. A newer major
 on your machine is fine — node is your prerequisite, not the script's concern
 (S11).
 
 ## The doctor — what the state actually is
 
-`bunx @gtrabanco/agentic-workflow@<pin> doctor` (`bunx @gtrabanco/agentic-workflow@<pin> setup-env --doctor` is the same envelope's installer half) is one
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor` (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --doctor` is the same envelope's installer half) is one
 read-only pass over the **documented** tool inventory — the `tool-inventory@1`
 block of [`packages/agentic-workflow/README.md`](../../packages/agentic-workflow/README.md) —
 and it is the single declaration of what the workflow depends on: each row says
@@ -81,7 +81,7 @@ un-armed shared-merge driver, a missing `pre-push` hook), `unreachable`, or
 defect). A missing **required** surface exits 1; a missing optional one is an
 advisory that never fails the run.
 
-`bunx @gtrabanco/agentic-workflow@<pin> setup` is the mutating half and asks only where a write or a
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup` is the mutating half and asks only where a write or a
 real decision exists: `ask-consent-write` runs the **project's own** installer
 after an explicit yes, `instruct-only` prints the exact command, `residual` names
 a decision another owner makes, and the second run is a no-op. Nothing installs
@@ -98,12 +98,12 @@ owns its value shape and every consumer); this page owns only how this
 repository's checkout is **armed** with it.
 
 ```sh
-bunx @gtrabanco/agentic-workflow@<pin> setup-env           # arms it: writes .pi/vehicle.env (gitignored)
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env           # arms it: writes .pi/vehicle.env (gitignored)
 . .pi/vehicle.env           # source it in the shell that launches your session
-bunx @gtrabanco/agentic-workflow@<pin> setup-env --check   # verifies it, read-only: the row names the observed source
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --check   # verifies it, read-only: the row names the observed source
 ```
 
-`bunx @gtrabanco/agentic-workflow@<pin> setup-env` writes the override pointing at this checkout's
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env` writes the override pointing at this checkout's
 `packages/agentic-workflow/bin/agentic-workflow.ts` launched with `bun` (the
 crate is bun-only, unit 1011). The file is local and per-checkout by construction — its value
 is an absolute path — so a fresh worktree re-runs the provisioner instead of
@@ -117,7 +117,7 @@ in the check output and nothing is written. An empty value is the unset spelling
 When a merged unit touched `skills/` or `packages/`, the next session's installed
 release is behind the tree **by construction** — that is the normal state, not a
 defect. The tool doctor's `dogfooding-vehicle` row is what makes it visible:
-`bunx @gtrabanco/agentic-workflow@<pin> setup-env --doctor` prints it with the installed version, the
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --doctor` prints it with the installed version, the
 newest canary tag and the resolved target. Two moves, and only two:
 
 - **arm the override** for a session that must see the tree right now (the
@@ -134,7 +134,7 @@ instead of filing a defect (owner:
 
 ## The toolchain, per tool
 
-`bunx @gtrabanco/agentic-workflow@<pin> setup-env` is **progressive** (S8): every pass probes the
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env` is **progressive** (S8): every pass probes the
 machine and runs one layer of fixes — tools first, then config — so a step is
 installed before the next one runs. A failed step stops the pipeline naming
 the tool; the loop re-verifies (max 3 passes) until everything checks out or
@@ -179,7 +179,7 @@ local state — which is exactly what the config layer rebuilds. If serena (or
 the root suites) misbehave in a new worktree, run the same command there:
 
 ```sh
-cd /path/to/worktree && bunx @gtrabanco/agentic-workflow@<pin> setup-env
+cd /path/to/worktree && bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env
 ```
 
 It converges to exit 0 once the local state exists, so a worktree resetup is
@@ -248,4 +248,4 @@ hook is refused without `--force`):
 | Hook | Install route | What it does |
 |---|---|---|
 | `pre-push` | `bun scripts/local-gate.ts --install-hook` | runs the gate's offline subset before a push (owner: `AGENTS.md` → Verification → "Where the gate runs"). |
-| `pre-commit` (telemetry capture net, issue #1030) | `bun scripts/telemetry-precommit-hook.ts --install-hook` (or `bunx @gtrabanco/agentic-workflow@<pin> telemetry hook-install`) | reconstructs the two telemetry carriers from Pi's transcripts and stages them into the commit that produced them: `docs/workflow/TIER_COST.md` and `.pi/.telemetry/sessions.jsonl` — both the `auto` zone since the session-store re-classification (owner decision 2026-12-25: the telemetry a change produces is part of that change). Silence on a clean store; a reconstructor failure is reported to stderr and never blocks a mechanical commit either, which runs with the `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` escape hatch set. |
+| `pre-commit` (telemetry capture net, issue #1030) | `bun scripts/telemetry-precommit-hook.ts --install-hook` (or `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") telemetry hook-install`) | reconstructs the two telemetry carriers from Pi's transcripts and stages them into the commit that produced them: `docs/workflow/TIER_COST.md` and `.pi/.telemetry/sessions.jsonl` — both the `auto` zone since the session-store re-classification (owner decision 2026-12-25: the telemetry a change produces is part of that change). Silence on a clean store; a reconstructor failure is reported to stderr and never blocks a mechanical commit either, which runs with the `AGENTIC_WORKFLOW_SKIP_TELEMETRY_HOOK=1` escape hatch set. |

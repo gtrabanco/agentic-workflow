@@ -1,6 +1,6 @@
 # The restatement corpus — one rule, one owner, one sweep
 
-The seed set for `bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep`. A rule restated where its owner
+The seed set for `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep`. A rule restated where its owner
 already says it is the defect class this repository keeps paying for — a copy
 loses nuance silently (the one-PR rule lost its inline-batch exception; the
 tests step restated red-first twice inside one file and one copy dropped the
@@ -59,9 +59,9 @@ trusted, which is the generalization `TEST_IMPACT.md` needed.
 ## Running it
 
 ```sh
-bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep                 # the repository this file lives in
-bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep --repo <dir>    # another tree (fixtures, a checkout)
-bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep --json          # the machine document
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep                 # the repository this file lives in
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep --repo <dir>    # another tree (fixtures, a checkout)
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep --json          # the machine document
 ```
 
 The block is fixed: a header, one `FINDING <code> — <rule>: <file> — <detail>`

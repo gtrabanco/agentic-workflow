@@ -13,7 +13,7 @@
    when the work is a wave of same-class issues — **at least two** pending
    issues of the same class (`needs-triage` and no open verdict). Batching is a
    **cost policy with a stated trigger**, not a format change: the census is
-   machine data, read from `bunx @gtrabanco/agentic-workflow@<pin> findings-corpus` (its repeat-class rows and
+   machine data, read from `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") findings-corpus` (its repeat-class rows and
    per-class counts), never from feel. A single complex or mixed-issue triage
    stays unbatched. The wave condition is judged by the session from those
    machine-readable numbers — the threshold is live-tuned; a deterministic op
@@ -120,7 +120,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    until the vehicle is ruled out. Read the tool doctor's `dogfooding-vehicle` row
    (the row's statuses, evidence and instruction are owned by the crate README's
    `tool-inventory@1`) and the working tree, then apply this table. The decision it
-   encodes is implemented once, in the crate's doctor service (`bunx @gtrabanco/agentic-workflow@<pin> doctor`),
+   encodes is implemented once, in the crate's doctor service (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor`),
    and its sibling suite refuses a drift between the two. The
    override's semantics stay where they are owned —
    `../runner-contract/references/RUNNER.md` — and are never restated here:
@@ -172,7 +172,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
      only with the honest `same-model` label and the owner's recorded exception
      (owner: `skills/pre-execution-review/references/POLICY.md` §Independence),
      never silence. It does not
-     skip the producer: the gate is executed as `bunx @gtrabanco/agentic-workflow@<pin> gate-receipt run` (owner:
+     skip the producer: the gate is executed as `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run` (owner:
      `LEDGERS.md` §The producer, `gate-producer@1`), so the run leaves the receipt
      the consumers read instead of standing beside one. Its record is the issue's
      dated closing comment carrying that receipt's digest and status — its
@@ -209,9 +209,9 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    - **remove** — the deletion decision is a measurement, never a free judgment
      (design note 11 of the direction). The verdict carries its inputs as
      receipts and fails closed: **no measured verdict, no removal.**
-     - **residual state** — `bunx @gtrabanco/agentic-workflow@<pin> residual-classify --receipt
+     - **residual state** — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") residual-classify --receipt
        <surface|symbol> --date <YYYY-MM-DD>`; for the surfaces the unit itself
-       adds, `bunx @gtrabanco/agentic-workflow@<pin> residual-classify --inventory --base <rev>`. An
+       adds, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") residual-classify --inventory --base <rev>`. An
        **orphan** is the only retire-legitimate state: a scaffold (`andamio`)
        requires the recorded planned-consumer promise, and `half-built` routes
        to resume instead of removal.
@@ -234,7 +234,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    a file with the Write tool (plain Markdown, real backticks, zero backslashes)
    and post it with **`gh issue comment <n> --body-file <path>`** (or the
    declared forge's equivalent) — never an inline `--body "…"` or a quoted
-   heredoc, which mangle backticks. After posting, `bunx @gtrabanco/agentic-workflow@<pin> forge-read issue <n>
+   heredoc, which mangle backticks. After posting, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read issue <n>
    --comments` must show the backticks rendering, no literal `` \` ``. On a
    fix-now + high-severity verdict, the comment also states the urgency label
    applied (or the failure to apply it — see *Apply-on-verdict (urgency)*
@@ -255,7 +255,7 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    what you run before proposing or writing the close:
 
    ```
-   bunx @gtrabanco/agentic-workflow@<pin> delivery-conditions --close-check <n> [--issues-file <cache>]
+   bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") delivery-conditions --close-check <n> [--issues-file <cache>]
    ```
 
    Exit 0 passes; exit 1 is `REFUSAL covered-by-open` and the block names the
@@ -270,14 +270,14 @@ remove | none | the unit that performs the deletion, carrying its measured recei
    **Declare the surfaces.** The batch scheduler routes parallel
    work on the issue body's `## Surfaces`, and a missing one is planned as a
    guess:
-   - `bunx @gtrabanco/agentic-workflow@<pin> batch-scheduler --infer-surfaces <n>` prints the block to
+   - `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") batch-scheduler --infer-surfaces <n>` prints the block to
      paste (fences inert, `## Where`/`## In scope` honored, resolved through the
      project's own lane vocabulary) or `- surface-unknown`. `--issues-file
      <cache>` works offline. Never hand-write the lane keys: they are the
      script's, and the vocabulary is the project's (owner:
      `skills/batch-scheduler/references/PLAN.md` § The surface vocabulary).
    - When the emitter answers on stderr that the keys came from the project's
-     tree rather than a declaration, record that config line (`bunx @gtrabanco/agentic-workflow@<pin> config set
+     tree rather than a declaration, record that config line (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set
      batchScheduler.surfaces '[…]' --scope project`) in the triage receipt as the
      follow-up that would pin them — a discovered lane follows a directory rename.
    - **No `## Surfaces`** → append the printed block with
@@ -342,7 +342,7 @@ the prose that stalled the close — recorded in a comment, fulfilled four month
 later, and noticed only two consumer units after that.
 
 This section is the owner of the lifecycle and of the recognisable phrasings. The
-implementation is the crate's `bunx @gtrabanco/agentic-workflow@<pin> delivery-conditions` service and the
+implementation is the crate's `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") delivery-conditions` service and the
 vocabulary is `@gtrabanco/agentic-workflow-schema`'s `DELIVERY_CONDITION_*`
 consts; the
 `stalled-when` column below states the rule that function implements, so a change
@@ -371,8 +371,8 @@ check this" is to say so. Advisories never fail a run; a stall does.
 **Two mechanisms, one command.**
 
 ```
-bunx @gtrabanco/agentic-workflow@<pin> delivery-conditions --close-check <n> [--issues-file <cache>] [--repo <owner/name>] [--json]
-bunx @gtrabanco/agentic-workflow@<pin> delivery-conditions --sweep [--issues-file <cache>] [--repo <owner/name>] [--root <dir>] [--limit <n>] [--json]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") delivery-conditions --close-check <n> [--issues-file <cache>] [--repo <owner/name>] [--json]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") delivery-conditions --sweep [--issues-file <cache>] [--repo <owner/name>] [--root <dir>] [--limit <n>] [--json]
 ```
 
 - `--close-check <n>` is the guard: run it before proposing or writing a close.

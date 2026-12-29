@@ -136,7 +136,7 @@ export function loadTree({ root = REPO_ROOT }: { root?: string } = {}): Map<stri
 /**
  * The pinned invocation the contract's §What a skill cites declares, read out
  * of its own fenced block:
- * `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]`. Never
+ * `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]`. Never
  * restated here: a contract that stops declaring the form returns an empty list
  * and fails the pin closed.
  *
@@ -151,8 +151,8 @@ export function sanctionedHeads(text: string | undefined): string[] {
   const section = next === -1 ? text.slice(start) : text.slice(start, next);
   const heads = new Set<string>();
   for (const line of section.split("\n")) {
-    const match = /^\s*(bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow@(?:<pin>|\d+\.\d+\.\d+)\s+<subcommand>/u.exec(line);
-    if (match !== null) heads.add(match[1]);
+    const match = /^\s*(bunx|npx(?:\s+--yes)?|pnpm\s+dlx)(?:\s+-y)?\s+@gtrabanco\/agentic-workflow@/u.exec(line);
+    if (match !== null && line.includes("<subcommand>")) heads.add(match[1]);
   }
   return [...heads].sort();
 }
@@ -167,7 +167,7 @@ export function sanctionedHeads(text: string | undefined): string[] {
  * @param {string} context
  * @returns {string[]}
  */
-const LAUNCHER_PREFIX = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@?[\w@/.-]*agentic-workflow@\S+\s+$/u;
+const LAUNCHER_PREFIX = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)(?:\s+-y)?\s+@?[\w@/.-]*agentic-workflow@[^\n]*\s+$/u;
 
 export function symbolicLaunchers(context: string): string[] {
   const text = String(context);
@@ -319,13 +319,13 @@ export function scanLauncherDrift(input: ScanLauncherDriftInput | Map<string, st
   }
 
   const sanctioned = sanctionedHeads(files.get(RUNNER_CONTRACT));
-  const invocation = `${sanctioned[0] ?? "bunx"} @gtrabanco/agentic-workflow@<pin> <subcommand>`;
+  const invocation = `${sanctioned[0] ?? "bunx"} -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>`;
   if (sanctioned.length === 0) {
     findings.push({
       code: "sanctioned-form-missing",
       file: RUNNER_CONTRACT,
       line: null,
-      detail: `${CONTRACT_SECTION} no longer declares the pinned invocation (\`bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]\`), so the pin cannot sanction the replacement it exists to enforce`,
+      detail: `${CONTRACT_SECTION} no longer declares the pinned invocation (\`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]\`), so the pin cannot sanction the replacement it exists to enforce`,
     });
   }
 
@@ -340,7 +340,7 @@ export function scanLauncherDrift(input: ScanLauncherDriftInput | Map<string, st
 
   const citation = sanctioned.length === 0
     ? null
-    : /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow@(?:<pin>|\d+\.\d+\.\d+)\s+[a-z][a-z0-9-]*/u;
+    : /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)(?:\s+-y)?\s+@gtrabanco\/agentic-workflow@/u;
   let citations = 0;
 
   for (const file of checked) {

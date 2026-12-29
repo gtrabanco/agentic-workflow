@@ -26,7 +26,7 @@ Never improvised at spawn time. One brief per atomic work unit, with:
 4. **`expected_duration` and resource `requirements`** — the progress-led
    guard's inputs (see below).
 5. **The model** — resolved from the operator's table by
-   `bunx @gtrabanco/agentic-workflow@<pin> resolve-passes` (the fail-closed chain: `passes.<name>`
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") resolve-passes` (the fail-closed chain: `passes.<name>`
    → `passes.default` → the configured cheap tier → inline). Never re-derived
    by the orchestrator; `auto` only when the operator wrote it.
 
@@ -56,7 +56,7 @@ the review's judgment still runs on the distinct model.
 - **Spawn** — `subagents_run` (the durable-subagent substrate the package
   registers; the run gets its own record, model and cost accounting). The
   delegate is context-free: it reads the brief, not the orchestrator's
-  context. Admission is deterministic: `bunx @gtrabanco/agentic-workflow@<pin> resources detect`
+  context. Admission is deterministic: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") resources detect`
   prints the host envelope, `resources admit` checks the brief's expectations
   and requirements against it and against the operator's caps — a refusal is
   a decision to make, never bypassed.

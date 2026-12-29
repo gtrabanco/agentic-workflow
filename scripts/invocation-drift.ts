@@ -66,7 +66,7 @@ export const GUIDE_LINE =
 
 /** S2 — the per-turn box both executor skills must carry. */
 export const TURN_BOX =
-  "✓ Tool choice re-made this turn — `bun` before `node` on manual invocation, `rg` before `grep` on search; availability checked once with `bunx @gtrabanco/agentic-workflow@<pin> setup-env --check` (node and grep stay the documented fallback)";
+  "✓ Tool choice re-made this turn — `bun` before `node` on manual invocation, `rg` before `grep` on search; availability checked once with `bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' \"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json\") setup-env --check` (node and grep stay the documented fallback)";
 
 /** S10/S11 — the suite facts the sweep must carry, never move. */
 const SUITE_CARVE_OUT = [

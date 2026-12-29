@@ -13,7 +13,7 @@ description: >
 ---
 
 # Init Workspace
-> **Runner commands** below are `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -57,7 +57,7 @@ explicit yes; context never supplies one, and an ambiguous repository state
 (partially scaffolding) is not a route to guess. A consent gap is an open
 question: **(0) provenance** (search the repo's own docs and record where) →
 **(1) research** (concrete options) → **(2) halt**: run `bun
-`bunx @gtrabanco/agentic-workflow@<pin> needs-input <unit-dir>`, paste the `open-questions@1` block verbatim,
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input <unit-dir>`, paste the `open-questions@1` block verbatim,
 stop with the questions carried in it. The dispatcher needs a unit folder, and
 consent gaps usually precede any unit — so the run first writes a scratch one
 (`SPEC.md` + `decisions.md` in a `mktemp` directory, deleted after the paste)
@@ -108,14 +108,14 @@ Inspect the target dir (`[target-dir]`, default cwd) before touching anything:
   `Cargo.toml`, `Gemfile`, …) to *propose* gate commands and naming conventions.
 - Note the git state (is it a repo, what's the default branch, and the **remote
   URL → forge**: github.com → GitHub/`gh`, gitlab → GitLab/`glab`, else ask).
-- Read the **tool evidence once**: `bunx @gtrabanco/agentic-workflow@<pin> doctor --json` prints one row per documented tool with its real evidence and
+- Read the **tool evidence once**: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor --json` prints one row per documented tool with its real evidence and
   a move — take the rows as the tool facts instead of re-deriving a path, a
   version or a hook by hand. An `instruct-only` row is the exact command to
   print, an `ask-consent-write` row is the project's own installer and still
   needs this skill's consent, and a `residual` row names what another owner
   decides. The row contract is the crate README's `tool-inventory@1` block. The
   `relay` row is the one answer to "can this workspace chain Relay legs" — read
-  it (`bunx @gtrabanco/agentic-workflow@<pin> doctor --check relay`) instead of probing the session marker or a
+  it (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor --check relay`) instead of probing the session marker or a
   package path by hand.
 
 
@@ -201,7 +201,7 @@ step 4:
 
 Asking the interview is not the deliverable; the answer must exist as a written
 scaffold section. One deterministic gate says so:
-`bunx @gtrabanco/agentic-workflow@<pin> substrate check --workspace <dir>` prints one row per substrate class —
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") substrate check --workspace <dir>` prints one row per substrate class —
 `architecture` (the architecture document), `decision-records` and `api-posture`
 (the charter's slots) and `documentation-map` (the guide's table) — each
 `present`, `declined` or `absent`, and exits 0 only when nothing is absent.
@@ -219,7 +219,7 @@ one offer per class, resolved as written, declined, or left as a residual.
 
 The census above asks whether a section exists; this asks whether the unit-doc
 templates still carry the shape the installed release requires, where a drifted
-one makes every unit the lane cuts reject at audit. `bunx @gtrabanco/agentic-workflow@<pin> scaffold-contract check
+one makes every unit the lane cuts reject at audit. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") scaffold-contract check
 --workspace <dir>` prints one `SURFACE <path> — MATCH|MISMATCH|ABSENT` row per
 exported template and one `MISMATCH` line per disagreement, exiting 0 only when
 every present template matches; a workspace with none answers `SCAFFOLD ABSENT`,
@@ -229,7 +229,7 @@ never a pass it did not measure.
 additive writes — a drifted template is a named repair block, and parity stays
 idempotent (a tailored template is a residual).
 
-**Authoring:** `bunx @gtrabanco/agentic-workflow@<pin> scaffold-contract authoring <unit-doc> --workspace <dir>`
+**Authoring:** `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") scaffold-contract authoring <unit-doc> --workspace <dir>`
 runs the same comparison on a staged unit doc — wrong heading level, missing or
 duplicated section, an `ac-hash` the section cannot re-derive — so the defect
 surfaces at emission; run it before the unit doc's first commit.
@@ -266,7 +266,7 @@ surfaces at emission; run it before the unit doc's first commit.
 .** Bash and file-access gating is `@gotgenes/pi-permission-system`,
   installed by the operator, never by this skill on its own initiative: a yes runs
   the package's installer, a no writes nothing and records the residual, and the
-  project's policy file is created through `bunx @gtrabanco/agentic-workflow@<pin> provision permissions`
+  project's policy file is created through `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") provision permissions`
   only when it does not exist (an existing one is the operator's). The offer, the
   authoring section a project declares its own guards in, and the verification
   checklist are
@@ -274,7 +274,7 @@ surfaces at emission; run it before the unit doc's first commit.
   is that package's own documentation and this skill never restates it.
 - **The docs-site format is a declared choice.** The `Docs site` block's
   `format` slot (`markdown`/`md`, `mdx`/`starlight`/`docusaurus`, `html`,
-  `latex`/`tex`) decides what `bunx @gtrabanco/agentic-workflow@<pin> docs-generate` renders, so a new
+  `latex`/`tex`) decides what `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate` renders, so a new
   project is asked for it and an existing one is offered it additively, with
   consent, in upgrade mode. Declining writes nothing; no format means markdown
   with the degradation reported, never a silent default.
@@ -288,7 +288,7 @@ surfaces at emission; run it before the unit doc's first commit.
   declared placeholders rather than losing it, and a project whose guide already
   carries its own laws keeps them: upgrade mode adds the missing state cells, it
   never rewrites a rule the project wrote. Both routes measure the guide with
-  `bunx @gtrabanco/agentic-workflow@<pin> guide-bytes --root <dir> --json` and warn when it is `over` the
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") guide-bytes --root <dir> --json` and warn when it is `over` the
   declared host byte ceiling (fact owner: `docs/workflow/LOADING.md`
   `host-byte-ceilings@1`); the offered repair moves sections to referenced docs
   or declares a split point, never rewrites owner content to fit.
@@ -331,7 +331,7 @@ surfaces at emission; run it before the unit doc's first commit.
   on a later visit without a fresh yes. The hooks are best-effort by contract
   (`doc --sync --quiet`, always exit 0 — a fast path never breaks git).
   **Record the runner the install resolved**: with the same yes,
-  run `bunx @gtrabanco/agentic-workflow@<pin> runner resolve --json doc --sync --quiet` and write the answer's `argv`
+  run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve --json doc --sync --quiet` and write the answer's `argv`
   to `.agentic-workflow/hooks/runner.local`, one token per line, adding that
   path to the project's `.gitignore` — it names this machine's absolute paths,
   so it is local by construction. The hook executes that argv verbatim before
@@ -363,10 +363,10 @@ surfaces at emission; run it before the unit doc's first commit.
   [BOOTSTRAP_WRITE](references/BOOTSTRAP_WRITE.md) step 13; the scan's declared
   level (what it is — and what it is not) is owned by
   `.agentic-workflow/hooks/README.md` §Push-range secret scan. This skill provides
-  neither a second copy; `secretsScan.canaries` is offered on canary use (via `bunx @gtrabanco/agentic-workflow@<pin> config set`).
+  neither a second copy; `secretsScan.canaries` is offered on canary use (via `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set`).
 - **The gate-receipt handshake script is offered with consent.** The merge gate reads the gate's machine evidence, which needs a
   gate **script** speaking the `--json <path>` handshake and writing a
-  `local-gate-result@1` document (`bunx @gtrabanco/agentic-workflow@<pin> gate-receipt` parses it). One
+  `local-gate-result@1` document (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt` parses it). One
   consent question asks whether to emit `scripts/local-gate.<ext>` running the
   project's §Commands gate command string and amend the guide's `gate receipt`
   line to name it; a no writes nothing and keeps `gate receipt | none` (a
@@ -377,7 +377,7 @@ surfaces at emission; run it before the unit doc's first commit.
   six-field rule this skill never restates.
 - **Unified config is offered, never hand-written.** One consented
   question offers the project config; a yes runs
-  `bunx @gtrabanco/agentic-workflow@<pin> config init --scope project` (which refuses
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config init --scope project` (which refuses
   to overwrite), a no writes nothing and records the residual. The two files,
   their scopes, the resolution order and the new-feature policy are owned by
   [CONFIG](references/CONFIG.md); this skill never restates a schema or edits a
@@ -457,7 +457,7 @@ OpenCode adapter does not load this fallback.
   (upgrade),
   and every accepted safety adapter is active and fixture-tested — or explicitly
   listed as a residual when its hook API/dependency was unavailable,
-  and `bunx @gtrabanco/agentic-workflow@<pin> substrate check --workspace <dir>` reports `Verdict: complete` (or
+  and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") substrate check --workspace <dir>` reports `Verdict: complete` (or
   every absent class carries a recorded decline).
   The adaptive lane conventions (unit document, triage, catalog steps, guards,
   evidence, commit formats) are written into AGENTS.md.

@@ -118,7 +118,7 @@ test("the rule this run implements cites the run, never a pending check", () => 
   // cited from here" — is the superseded text this case freezes out.
   const rule = fs.readFileSync(path.join(ROOT, "skills/review-implementation/references/CLASSIFY.md"), "utf8");
   assert.ok(fs.existsSync(CLI), "the cited run exists at the crate entry");
-  assert.match(rule, /bunx @gtrabanco\/agentic-workflow@<pin> differential-baseline/, "the rule cites the baseline run");
+  assert.match(rule, /bunx -y @gtrabanco\/agentic-workflow@.*? differential-baseline/, "the rule cites the baseline run");
   assert.doesNotMatch(rule, /until it exists/, "the rule no longer calls the baseline check pending");
 });
 

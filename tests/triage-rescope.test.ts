@@ -138,7 +138,7 @@ test("#441 a one-shot leaves no unit doc; the record is the issue's dated closin
 
 test("#441 remove is measured: three named inputs, no measurement no removal, orphan only", () => {
   const text = read(ISSUE_PROCESS);
-  assert.match(text, /bunx @gtrabanco\/agentic-workflow@<pin> residual-classify --receipt/u,
+  assert.match(text, /bunx -y @gtrabanco\/agentic-workflow@.*? residual-classify --receipt/u,
     "the removal verdict cites the deterministic retire receipt");
   assert.match(text, /code-net|ARW/u, "the removal verdict cites the code-net ratio the corpus owns");
   assert.match(text, /impact sweep/i, "the removal verdict cites the impact sweep");
@@ -217,7 +217,7 @@ test("#441 neither new verdict invents a label", () => {
 
 test("#812-S5 the wave condition reads the findings-corpus census, not feel", () => {
   const text = read(ISSUE_PROCESS);
-  assert.match(text, /bunx @gtrabanco\/agentic-workflow@<pin> findings-corpus/u,
+  assert.match(text, /bunx -y @gtrabanco\/agentic-workflow@.*? findings-corpus/u,
     "the wave condition names `runner findings-corpus` as its machine source");
   assert.match(text, /at least two|≥ ?2/u, "the trigger states its threshold: at least two same-class issues");
   assert.match(text, /cost policy/i, "batching is a cost policy with a stated trigger, not a format change");

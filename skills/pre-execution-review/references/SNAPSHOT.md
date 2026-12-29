@@ -5,7 +5,7 @@ digest**. One command produces it, so an author, a reviewer and a consumer canno
 drift apart while reading the same bytes.
 
 ```bash
-bunx @gtrabanco/agentic-workflow@<pin> pre-execution-snapshot build --stage <spec|plan> --unit <NN-slug|fix-N> \
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") pre-execution-snapshot build --stage <spec|plan> --unit <NN-slug|fix-N> \
   [--dir <artifact-dir>] [--unit-kind <feature|fix>] [--artifact-revision <id>] \
   [--source-revision <sha>] [--parent <64-hex>] [--json <out-file>]
 ```
@@ -68,7 +68,7 @@ Rules the builder enforces and no caller may improvise around:
 ### Re-verifying a receipt (consumers)
 
 ```bash
-bunx @gtrabanco/agentic-workflow@<pin> pre-execution-snapshot verify --stage <spec|plan> --unit <NN-slug|fix-N> \
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") pre-execution-snapshot verify --stage <spec|plan> --unit <NN-slug|fix-N> \
   [--dir <artifact-dir>] [--unit-kind <feature|fix>] [--receipt <receipt-id-or-digest>] \
   [--parent <64-hex>] [--policy <version>] [--source-revision <sha>] [--artifact-revision <id>]
 ```

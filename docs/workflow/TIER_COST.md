@@ -50,7 +50,7 @@ line, one line per settled run and cumulative, for a consumer that streams
 instead of reading this document (a consumer differences consecutive lines; the
 ledger holds the session's latest totals).
 
-**The one reconstruction row.** `bunx @gtrabanco/agentic-workflow@<pin> telemetry reconstruct write`
+**The one reconstruction row.** `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") telemetry reconstruct write`
 (issue #624) is the second writer, and it is manual: when the sink never flushed
 (a pi-web session stays alive between prompts, so `session_shutdown` never fires),
 the command rebuilds the session from Pi's own transcript and appends it here. The
@@ -243,8 +243,8 @@ rewriting the file — an identical row lands once, and a side that edited a
 committed row instead of appending refuses closed (the row stays as it was and the
 merge is left for a human). Two installation surfaces keep that true: the scaffold
 (`init-workspace`, which appends the registry lines and runs
-`bunx @gtrabanco/agentic-workflow@<pin> shared-merge --install`) and, for a project that had telemetry
-before the class existed, `bunx @gtrabanco/agentic-workflow@<pin> telemetry merge-install`. The
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") shared-merge --install`) and, for a project that had telemetry
+before the class existed, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") telemetry merge-install`. The
 reconciliation below arms the driver too. An un-armed clone degrades to git's
 textual merge, which is the conflict this exists to prevent — `agentic-workflow
 doctor` reports that state.

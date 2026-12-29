@@ -72,7 +72,7 @@ What consumes this unit's deliverables, and what stops being true when it lands:
 - **`skills/runner-contract/references/RUNNER.md` is the invocation's one home.**
   Today it is one of 33 bundled files that name the runner; after this unit it is
   the only one, and every other skill's citation changes shape from
-  `bunx @gtrabanco/agentic-workflow@<pin> <sub>` to `runner <subcommand> [args…]`.
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <sub>` to `runner <subcommand> [args…]`.
   Every skill that runs a deterministic command (13 header notes, 145 citation
   lines repo-wide) is re-pointed in the same change; a stale
   `bunx …` citation left anywhere under `skills/` fails the parity gate.
@@ -115,7 +115,7 @@ Strictly additive? No — four surfaces are retired, each with its replacement:
 | Retired | Replacement | No-consumer evidence |
 |---|---|---|
 | `journal/headless.mjs`'s private `resolveRunner` + `hasCommand` + `bunFloor` (the action's only resolver) | `packages/agentic-workflow/src/runner/resolve.mjs`, imported relative from the action's checkout | `rg -c 'function resolveRunner' journal/headless.mjs` → 0 after the change; the S13 suite proves identical argv/refusal behaviour |
-| `bunx @gtrabanco/agentic-workflow@<pin> <sub>` citations outside `RUNNER.md` (145 lines, 48 files) | `runner <subcommand> [args…]`, defined once in RUNNER.md | `rg -l '(bunx\|npx( --yes)?\|pnpm dlx) @gtrabanco/agentic-workflow' skills` → `RUNNER.md` only |
+| `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <sub>` citations outside `RUNNER.md` (145 lines, 48 files) | `runner <subcommand> [args…]`, defined once in RUNNER.md | `rg -l '(bunx\|npx( --yes)?\|pnpm dlx) @gtrabanco/agentic-workflow' skills` → `RUNNER.md` only |
 | `(npx fallback if bun is not installed)` and its variants (the prose-side runner choice) | RUNNER.md's closed set + the pointer every skill already carries | `rg -c 'npx fallback if bun is not installed' skills` → 0 |
 | pi's README `npx` example and `mutation-check.mjs`'s `npx tsc` | the crate's `log render` command pointer; `bun x tsc` (same tool, the runtime pi ships) | `rg -n '(bunx\|npx)' packages/pi-agentic-workflow/README.md packages/pi-agentic-workflow/scripts` → 0 |
 

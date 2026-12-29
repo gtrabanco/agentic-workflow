@@ -55,9 +55,9 @@ typecheck command | <the type-check command, or none>
 ## Selective gate
 
 - Derive the affected suites with the runner's impact command:
-  `bunx @gtrabanco/agentic-workflow@<pin> test-impact --base <rev>`.
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact --base <rev>`.
 - Resolve the minimal route for a changed path with the runner's planner:
-  `bunx @gtrabanco/agentic-workflow@<pin> test-route --check <path>` and the committed route map the declaration
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route --check <path>` and the committed route map the declaration
   names.
 - Union the impact set and the route-map suites for a targeted run; any
   unmatched/refused/unreadable answer falls back to the full gate.
@@ -177,7 +177,7 @@ Record the measured outcome here and update it in the same change that moves it:
 The coverage columns are measured against the declared floor and ideal; an
 under-floor surface either closes its gap or carries a grounded exemption.
 
-The per-unit test-LOC ladder trend is measured by `bunx @gtrabanco/agentic-workflow@<pin> test-budget --trend`;
+The per-unit test-LOC ladder trend is measured by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-budget --trend`;
 the baseline above is the clamp, never a target to prune toward.
 
 ## Test utility classes (the deletion ladder)

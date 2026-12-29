@@ -36,7 +36,7 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
 
 ```
 ✓ The entry was WRITTEN with accurate git facts: appended to docs/LOGS.md, or — when the fragment carrier `.agentic-workflow/journal/` exists (issue #405) — written as a new fragment there (the aggregator owns the journal; a direct append is refused)
-✓ `bunx @gtrabanco/agentic-workflow@<pin> session-close close` RAN and exited 0 (or 2, with the leftover paths named) — the entry is committed, not left riding along
+✓ `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") session-close close` RAN and exited 0 (or 2, with the leftover paths named) — the entry is committed, not left riding along
 ✓ A stale entry, when one existed, was CORRECTED through `journal write --supersedes <fragment>` — never edited and never deleted; an entry already in `docs/LOGS.md` is a new append, because the journal is append-only
 ```
 
@@ -114,7 +114,7 @@ the HEAD sha and start time at session open.
    [the journal writer reference](references/JOURNAL.md).
 
    ```text
-   bunx @gtrabanco/agentic-workflow@<pin> session-close render --summary "<what this session did>" \
+   bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") session-close render --summary "<what this session did>" \
      --decisions "<key choices + why>" --next "<the concrete next step>"
    ```
 
@@ -122,7 +122,7 @@ the HEAD sha and start time at session open.
 
    - **No fragment carrier** (the default): `docs/LOGS.md`, appended at the end.
    - **Fragment carrier** (`.agentic-workflow/journal/` exists):
-     the fragment writer (`bunx @gtrabanco/agentic-workflow@<pin> journal write --kind narrative …`), never
+     the fragment writer (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal write --kind narrative …`), never
      `docs/LOGS.md` (the aggregator owns that file). Its refusal on a second
      entry of one kind and the grammar owner (`journal-fragment-grammar@1` +
      `journal-write-grammar@1` in `@gtrabanco/agentic-workflow`'s README) are
@@ -131,7 +131,7 @@ the HEAD sha and start time at session open.
    Omit `--decisions` / `--next` when there is nothing real to record. A
    user-supplied note is prepended to the Summary.
 
-5. **Close the session** — `bunx @gtrabanco/agentic-workflow@<pin> session-close close` commits the entry and
+5. **Close the session** — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") session-close close` commits the entry and
    proves the tree is clean (exit `0` clean, `2` the named leftovers are still
    dirty, `1` refused). Its refusal rules and the never-`git add -A` boundary
    are in the reference.

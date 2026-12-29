@@ -39,7 +39,7 @@ asking for `init-workspace`:
 
 ## The merge wiring
 
-The aggregator is `bunx @gtrabanco/agentic-workflow@<pin> journal aggregate` (shipped with
+The aggregator is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal aggregate` (shipped with
 `@gtrabanco/agentic-workflow`): it appends the pending fragments to
 `docs/LOGS.md` newest-first (ties: branch, kind, session ascending), deletes
 the consumed fragments, and refuses anything ambiguous with exit 2 before the
@@ -95,7 +95,7 @@ cd "$GIT_WORK_TREE" || exit 0
 # the next push, and an unconsumed fragment is never lost — only delayed.
 exec 9>.agentic-workflow/journal/.aggregate.lock
 flock -n 9 || { echo "journal aggregate already running; the next push retries" >&2; exit 0; }
-CI=true bunx @gtrabanco/agentic-workflow@<pin> journal aggregate || exit 1   # refusal: fragments stay, nothing is lost
+CI=true bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal aggregate || exit 1   # refusal: fragments stay, nothing is lost
 git add .agentic-workflow/journal docs/LOGS.md
 git -c user.name="journal-bot" -c user.email="journal-bot@$(hostname)" \
   commit -m "docs(log): aggregate journal fragments" -- .agentic-workflow/journal docs/LOGS.md || exit 0
@@ -166,9 +166,9 @@ The naming grammar and the content rules have **one owner**:
 (`packages/agentic-workflow/README.md`, implemented in
 `src/journal/fragment.mjs`). Hand the entry to the writer and let it compute
 the name, the timestamp and the bytes — a writer never composes a filename:
-`bunx @gtrabanco/agentic-workflow@<pin> journal write --kind <mechanical|narrative>` takes the prose
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal write --kind <mechanical|narrative>` takes the prose
 fields (or `--facts` for the mechanical kind), and its own field contract is
-`journal-write-grammar@1` in the same owner file. `bunx @gtrabanco/agentic-workflow@<pin> journal
+`journal-write-grammar@1` in the same owner file. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal
 name` stays the read-only answer for a caller that wants to inspect the name.
 One entry per conversation per kind: a second entry of the same kind from
 one session is refused (`already registered`, exit 2) — the auto-log's

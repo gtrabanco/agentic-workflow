@@ -63,9 +63,9 @@ the unit router already read. Slots are written by the deterministic writer,
 never by hand:
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> charter state --guide AGENTS.md
-bunx @gtrabanco/agentic-workflow@<pin> charter land  --guide AGENTS.md --answers <payload>
-bunx @gtrabanco/agentic-workflow@<pin> charter check --guide AGENTS.md --bank <this file>
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter state --guide AGENTS.md
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter land  --guide AGENTS.md --answers <payload>
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter check --guide AGENTS.md --bank <this file>
 ```
 
 - `state` is the run's first read: it reports every keyed slot of the guide's
@@ -151,7 +151,7 @@ question twice.
   checklist is the drift this slot exists to prevent (one owner per rule,
   `AGENTS.md`'s working rules).
 - **A lane reads them with a named-slot read:**
-  `bunx @gtrabanco/agentic-workflow@<pin> charter state --guide AGENTS.md --slots "Active objective,Standing requirements"`
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter state --guide AGENTS.md --slots "Active objective,Standing requirements"`
   answers `filled`, `placeholder` or `slot absent` per key and exits 1 when it
   cannot answer — a reported degradation a lane records, never a silent skip.
   `slot absent` is the state of a guide written before the slot existed, which is
@@ -193,7 +193,7 @@ ships a driver, because a capture is always the adopting team's stack. A value o
 `n/a — no artifact evidence required` is a legal answer: with no driver declared,
 a capture criterion fails closed with a `manual:` label instead of passing on
 prose (owner: `skills/verification-contract/SKILL.md`), and
-`bunx @gtrabanco/agentic-workflow@<pin> materialize evidence` is the check that reports it.
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize evidence` is the check that reports it.
 
 ## Authoring a new question
 

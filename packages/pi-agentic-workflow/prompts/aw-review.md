@@ -16,7 +16,7 @@ Every command this template names (`runner …`, `ceremony …`) is reached thro
    bunx @gtrabanco/agentic-workflow@canary runner resolve --json
    ```
 
-   The answer's `argv` names the launcher and the **exact pin**. From it, every command is `bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]` — run at the exact pin the resolve answered, never a version spelled by hand, never `latest`, never the scope-less bare name (it resolves to a `0.0.0` placeholder), and never a local worktree bin (that is the authoring checkout's override, not this command's route).
+   The answer's `argv` names the launcher and the **exact pin**. From it, every command is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args...]` — run at the exact pin the resolve answered, never a version spelled by hand, never `latest`, never the scope-less bare name (it resolves to a `0.0.0` placeholder), and never a local worktree bin (that is the authoring checkout's override, not this command's route).
 2. **Run the answered form.** Every `runner <subcommand> [args...]` below reads "the resolved CLI + this subcommand and args".
 
 If the resolve refuses (`RUNNER REFUSAL —`), the repair is in its message — install the candidate it names or set the override; do not fall back to another spelling.

@@ -6,11 +6,11 @@ A blank or vague scope or acceptance-criteria input is a gap, not a licence to
 infer. The order is fixed: search the repository's own docs first and append an
 `open-question` row to the unit folder's `decisions.md` recording where; research
 an external gap into 2–3 concrete options. A gap surviving both runs
-`bunx @gtrabanco/agentic-workflow@<pin> needs-input <unit-dir>`, pastes the `open-questions@1` block
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input <unit-dir>`, pastes the `open-questions@1` block
 and stops — route `design` for scope/architecture questions. When the search
 found nothing because **no document is scaffolded to own the fact**, the route is
 `init-workspace:<class>` instead: the dispatcher verifies that claim against the
-workspace's substrate census (`bunx @gtrabanco/agentic-workflow@<pin> substrate check`), and a claim on a surface
+workspace's substrate census (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") substrate check`), and a claim on a surface
 that already exists is refused (`substrate-present`), so the scaffold route is
 never a way around an owner. "Decide for me" is
 a legitimate answer: the lane chooses and records the choice with its reason.
@@ -180,7 +180,7 @@ still uses it, asked before breaking (the sweep `fold-findings` runs on a defect
 *why nothing can be removed*. Retirements are a design deliverable, not a
 review-time discovery — the plan step turns each into a planned task. A
 **strictly additive** unit answers with its computed surface inventory instead:
-`bunx @gtrabanco/agentic-workflow@<pin> residual-classify --inventory --base <rev>` prints one row per
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") residual-classify --inventory --base <rev>` prints one row per
 added surface (manifest, diff-derived) with the state the plan decides for it,
 and that table is the anti-divergence receipt. A surface that lands with no
 consumer yet records its **named planned consumer** — the only thing that turns
@@ -238,7 +238,7 @@ never restates their values (rows `OBJ-06` and `OBJ-07`,
 `skills/init-workspace/references/ENGINEERING_INTERVIEW.md`):
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> charter state --guide AGENTS.md --slots "Active objective,Standing requirements"
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter state --guide AGENTS.md --slots "Active objective,Standing requirements"
 ```
 
 - **Active objective** — name in one line which part of it this unit advances,
@@ -328,7 +328,7 @@ Mechanics — one batched form-turn, never one-question-per-turn:
   when no questions remain.
 
 The questions are the `open-questions@1` block of the unit folder's
-`decisions.md` — the grammar `bunx @gtrabanco/agentic-workflow@<pin> needs-input` reads, published in the
+`decisions.md` — the grammar `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input` reads, published in the
 template agent guide's question protocol. Append the block (never a table of
 your own invention) and carry a search receipt on every question:
 
@@ -442,7 +442,7 @@ Recompute it with the runner's own op — the section body with the heading
 excluded and the next `## ` heading excluded, hashed with sha256:
 
 ```sh
-bunx @gtrabanco/agentic-workflow@<pin> unit-doc <slug> section-hash ["Acceptance criteria"]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-doc <slug> section-hash ["Acceptance criteria"]
 ```
 
 It prints the 64-hex digest for the committed unit doc's section, the same

@@ -36,19 +36,19 @@ invents profile slots or waives a verification contract.
 | **SEO** | Indexability, metadata, structured data | none — model sweep (the `review-seo` pass) | web |
 | **Brand / voice** | User-facing copy vs. the brand guide | none — model sweep (the `review-brand` pass) | surfaces with copy |
 | **Tech debt** | Accumulated shortcuts, TODO/FIXME, stale abstractions | per-language dead-code linters when the profile declares them — receipt-quoted; the accumulated-debt remainder is model | all |
-| **Residue — duplication** | Duplicate content across code **and skill/docs prose** — a grammar block, checklist, table, contract or paragraph copied where a reference should carry it; the duplication check today diff-scoped in `review-code`, re-swept product-wide (see § Residue sweeps) | `bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep` receipt-quoted for the seeded rules (`restatement-corpus@1`); the diff-scoped `review-code` check is consumed where a diff exists; the unseeded remainder is model | all |
+| **Residue — duplication** | Duplicate content across code **and skill/docs prose** — a grammar block, checklist, table, contract or paragraph copied where a reference should carry it; the duplication check today diff-scoped in `review-code`, re-swept product-wide (see § Residue sweeps) | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep` receipt-quoted for the seeded rules (`restatement-corpus@1`); the diff-scoped `review-code` check is consumed where a diff exists; the unseeded remainder is model | all |
 | **Residue — unused code** | Code — and skill prose, same rule — that nothing consumes, classified two ways per the classifier's rule (§ Residue sweeps): delivered-feature-without-consumer → bug finding; orphaned-by-requested-replacement/removal → deletion candidate; the dead-code check today diff-scoped in `review-code`, re-swept product-wide | per-language dead-code linters when the profile declares them — receipt-quoted | all |
 | **Residue — documentation** | Obsolete docs (they describe surfaces that no longer exist) and missing docs (a live **consumer-facing** surface with no consumer-facing doc — the document-or-don't-coin residue); composes `audit-docs` and never restates its axes (see § Residue sweeps) | `audit-docs` output — receipt-quoted, never restated (see § Residue sweeps) | all |
 | **Process & docs** | Incomplete phases, aging open issues, **solvable known-issues**, doc completeness, missing/optimizable workflow docs, capability-inventory freshness (`docs/CAPABILITIES.md` ↔ code drift) | `audit-docs` mechanical checks — receipt-quoted | all |
 | **Workflow discipline** | The workflow's own rules held: branch/PR discipline, `done · #<pr>` links, phase naming (`P1…`), per-phase docs, commit format, dependency closures, artifact language — **run `audit-docs` checks mechanically** (cite the count from `audit-docs`; never restated in the dimension table); never assume a rule held because it "should". **Scope-export recurrence:** across the most recent units (merged or in-flight), each with a non-empty `## Amendments` descope log or a descope-classified born issue (`audit-pr`'s scope-bleed gate) counts as one scope-exporting unit — **≥ 2 consecutive** such units is a planning-quality finding ("features cut too big for real capacity"), routed to the atomicity/split rules, not re-litigated as a per-unit defect | `audit-docs` mechanical checks — receipt-quoted (already the contract of this row) | all |
 | **Roadmap coherence** | Stale/obsolete/superseded features, missing dependencies, gaps & opportunities | `audit-docs` script-first index checks — receipt-quoted where they cover the row set; the gap/opportunity judgment is model | all |
-| **Installed tooling** | Installed skills + connected MCP servers vs. the project's applicable axes and roadmap features — unregistered-but-useful items, and tooling that would change a feature's scope; every row the project registered in its `review-extras@1` note is reported with its decay state (`unpinned`, `stale`, `incomplete`), so an extra that rotted is a finding rather than a memory | `bunx @gtrabanco/agentic-workflow@<pin> skills inventory --guide AGENTS.md` — receipt-quoted for the registered set; the MCP half is the agent's own inventory, stated plainly when it cannot be enumerated | all |
-| **Coverage gaps** | Declared verification criteria with no detector, admitted recurring finding classes with no preventive gate, and declared detectors consuming no criterion — the forward-looking half the findings corpus does not cover | `bunx @gtrabanco/agentic-workflow@<pin> coverage-gap <repo>` receipt-quoted (`coverage-gap@1`, § Coverage-gap sweep) | all |
-| **Journal signals** | The corrections a session had to make, the sessions each unit consumed (rework), and the findings its own reviewers refuted — cross-joined to the findings corpus, so a class the journal alone records still arrives with the corpus row it belongs to | `bunx @gtrabanco/agentic-workflow@<pin> journal-corpus <repo>` receipt-quoted (`journal-corpus@1`, § Journal-signal sweep) | all |
-| **Materialization-gap** | Repeated hand-run procedures and written conventions no carrier checks, flagged as convertible candidates the lane materializes — routine→skill (shaped per `SKILL_AUTHORING.md`), convention→carrier, mined competing patterns (§ Materialization-gap sweep); exact-or-skip admission, each candidate rung-classified on the `MATERIALIZATION_RUNGS` ladder, the sensor never executes a conversion | `bunx @gtrabanco/agentic-workflow@<pin> journal-corpus <repo>` receipt-quoted (`journal-corpus@1`); `bunx @gtrabanco/agentic-workflow@<pin> materialize-audit <repo>` on demand (`materialization-receipt@1`, reports candidates not materializes); the candidate judgment is the model remainder | all |
-| **Retention debt** | Merged units still carrying the process artifacts a settle collapses (task lists, phase logs, review ledgers, the evidence table) — and the documents that can never be settled because they carry no provenance stamp — product-wide, so the tree's cost stops growing with every shipped unit | `bunx @gtrabanco/agentic-workflow@<pin> retention-debt <repo>` receipt-quoted (`retention-debt@1`, § Retention-debt sweep) | all |
-| **Decision promotion** | A decision whose scope is cross-unit must land in exactly ONE permanent owner doc — the guide's laws, `ARCHITECTURE.md` or `ARCHITECTURAL_INVARIANTS.md` — with the unit ledger citing it and never restating it; the sweep reports every cross-unit decision that names no owner doc, every decision captured after the rule landed with no scope cell, and every ledger the dispatcher cannot read | `bunx @gtrabanco/agentic-workflow@<pin> decision-promotion <repo>` receipt-quoted (`decision-promotion@1`, § Decision-promotion sweep) | all |
-| **Distributable-surface scope** | A shipped surface that resolves *this repository's* path as if the consumer's project owned it — code, never convention: the declaration each CLI subcommand carries (`project`, `product`, `host`) plus the foreign-tree run of the read-only ones | `bunx @gtrabanco/agentic-workflow@<pin> single-repo-leaks` receipt-quoted (`single-repo-leaks@1`, § Single-repo-leak sweep) | all |
+| **Installed tooling** | Installed skills + connected MCP servers vs. the project's applicable axes and roadmap features — unregistered-but-useful items, and tooling that would change a feature's scope; every row the project registered in its `review-extras@1` note is reported with its decay state (`unpinned`, `stale`, `incomplete`), so an extra that rotted is a finding rather than a memory | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills inventory --guide AGENTS.md` — receipt-quoted for the registered set; the MCP half is the agent's own inventory, stated plainly when it cannot be enumerated | all |
+| **Coverage gaps** | Declared verification criteria with no detector, admitted recurring finding classes with no preventive gate, and declared detectors consuming no criterion — the forward-looking half the findings corpus does not cover | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") coverage-gap <repo>` receipt-quoted (`coverage-gap@1`, § Coverage-gap sweep) | all |
+| **Journal signals** | The corrections a session had to make, the sessions each unit consumed (rework), and the findings its own reviewers refuted — cross-joined to the findings corpus, so a class the journal alone records still arrives with the corpus row it belongs to | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal-corpus <repo>` receipt-quoted (`journal-corpus@1`, § Journal-signal sweep) | all |
+| **Materialization-gap** | Repeated hand-run procedures and written conventions no carrier checks, flagged as convertible candidates the lane materializes — routine→skill (shaped per `SKILL_AUTHORING.md`), convention→carrier, mined competing patterns (§ Materialization-gap sweep); exact-or-skip admission, each candidate rung-classified on the `MATERIALIZATION_RUNGS` ladder, the sensor never executes a conversion | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal-corpus <repo>` receipt-quoted (`journal-corpus@1`); `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize-audit <repo>` on demand (`materialization-receipt@1`, reports candidates not materializes); the candidate judgment is the model remainder | all |
+| **Retention debt** | Merged units still carrying the process artifacts a settle collapses (task lists, phase logs, review ledgers, the evidence table) — and the documents that can never be settled because they carry no provenance stamp — product-wide, so the tree's cost stops growing with every shipped unit | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") retention-debt <repo>` receipt-quoted (`retention-debt@1`, § Retention-debt sweep) | all |
+| **Decision promotion** | A decision whose scope is cross-unit must land in exactly ONE permanent owner doc — the guide's laws, `ARCHITECTURE.md` or `ARCHITECTURAL_INVARIANTS.md` — with the unit ledger citing it and never restating it; the sweep reports every cross-unit decision that names no owner doc, every decision captured after the rule landed with no scope cell, and every ledger the dispatcher cannot read | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") decision-promotion <repo>` receipt-quoted (`decision-promotion@1`, § Decision-promotion sweep) | all |
+| **Distributable-surface scope** | A shipped surface that resolves *this repository's* path as if the consumer's project owned it — code, never convention: the declaration each CLI subcommand carries (`project`, `product`, `host`) plus the foreign-tree run of the read-only ones | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") single-repo-leaks` receipt-quoted (`single-repo-leaks@1`, § Single-repo-leak sweep) | all |
 
 Skip inapplicable axes (no a11y/SEO/brand for a CLI/library/infra product) and
 **say which you skipped and why**. Every axis is covered by the workflow's own
@@ -65,12 +65,12 @@ sweep states what it sampled, like every dimension. Findings route through the
 classifier (`review-implementation`, `CLASSIFY.md`) like every other finding.
 The orphan/deletion side reuses the four residual states —
 **used / scaffold / half-built / orphan** — the vocabulary is owned by
-`bunx @gtrabanco/agentic-workflow@<pin> residual-classify` and never restated or forked here.
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") residual-classify` and never restated or forked here.
 
 **Duplicate content** — pass only if:
 
 - ✓ every duplicated grammar block, checklist, table, contract or paragraph found is either a reference to a single owner or carries its declared reason for the copy
-- ✓ a restatement of a **seeded** rule carries its owner pointer: the sweep the corpus declares runs first and its receipt is quoted (`bunx @gtrabanco/agentic-workflow@<pin> restatement-sweep`, corpus `restatement-corpus@1` in `skills/audit-docs/references/RESTATEMENT.md`), so the seeded half is deterministic and the unseeded remainder is what the model reads
+- ✓ a restatement of a **seeded** rule carries its owner pointer: the sweep the corpus declares runs first and its receipt is quoted (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") restatement-sweep`, corpus `restatement-corpus@1` in `skills/audit-docs/references/RESTATEMENT.md`), so the seeded half is deterministic and the unseeded remainder is what the model reads
 - ✓ a **shadow copy** — a file, script, schema, helper or prose block whose original lives in a pinned dependency or a published package — is a duplicate of that artifact, not a local convenience: one finding citing the copy, the artifact and its pin; vendoring is legitimate only with its provenance header and a recorded reason, never as a silent fork
 - ✓ each confirmed duplicate is one finding citing both locations
 - ✓ the same sweep run over the clean fixture twin (below) yields zero findings
@@ -106,7 +106,7 @@ declared product convention (`docs/ROADMAP.md`, `docs/features/<NN>`,
 `.agentic-workflow/`, `AGENTS.md`, the unit-doc grammar) is not a finding: a
 consumer adopts it. The inverse is.
 
-The sweep consumes ONE deterministic receipt — `bunx @gtrabanco/agentic-workflow@<pin> single-repo-leaks` — and
+The sweep consumes ONE deterministic receipt — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") single-repo-leaks` — and
 quotes it; it is never re-derived by inspection, and no prose copy of the
 declaration exists:
 
@@ -132,7 +132,7 @@ The lexical half — a sweep of every repo-looking literal in `packages/*/src` �
 deliberately *not* the instrument: it cannot separate a resolved path from a
 prose citation (measured at 458 raw hits, 138 with comments stripped, dominated
 by citations), so it measures wording instead of resolution. The census that applied the sweep
-to the six candidates it was opened with is `bunx @gtrabanco/agentic-workflow@<pin> single-repo-leaks`'s own
+to the six candidates it was opened with is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") single-repo-leaks`'s own
 documented result.
 
 ### The receipt grammar (`single-repo-leaks@1`)
@@ -152,7 +152,7 @@ verdict | PASS · FAIL · REFUSED | `PASS` only with zero findings; `REFUSED` wh
 
 The forward-looking half the findings corpus does not cover: the corpus attributes what
 already went wrong, this join asks what the project declared against what could
-catch it. It consumes ONE deterministic receipt — `bunx @gtrabanco/agentic-workflow@<pin> coverage-gap
+catch it. It consumes ONE deterministic receipt — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") coverage-gap
 <repo>` — quoted like every other producer and never re-derived by inspection.
 The receipt crosses three committed carriers: the project's verification-criteria
 catalogue (`docs/workflow/VERIFICATION_CRITERIA.md`; its shape and closed
@@ -160,7 +160,7 @@ provenance set are owned by `template/docs/workflow/VERIFICATION_CRITERIA.md` an
 `audit-docs` check 16), the installed detectors (`docs/workflow/GATE_INVENTORY.md`
 through its one reader, plus the review surfaces the guide's
 `ceremony-profile@1` leaves paid — the consumption-side rule), and the corpus
-(`bunx @gtrabanco/agentic-workflow@<pin> findings-corpus`'s own `buildCorpus`, never a second parser). A
+(`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") findings-corpus`'s own `buildCorpus`, never a second parser). A
 carrier the project does not carry is named in the receipt and its edge reads
 `n/a` — never guessed.
 
@@ -198,7 +198,7 @@ by `SKILL.md` (`<verb> — <target>`, never a command invocation); the three
 destinations below are what each gap class resolves to, and no bespoke route is
 introduced here:
 
-- a recommended external skill covers the gap → `bunx @gtrabanco/agentic-workflow@<pin> skills discover`
+- a recommended external skill covers the gap → `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills discover`
   (trusted registries → the nine `skill-lint` checks → per-candidate
   owner consent), with the install and its registration as separate decisions
 - an own skill or gate is warranted → a proposal: `/unit-lane` builds it under its
@@ -211,7 +211,7 @@ introduced here:
 A unit that adds or changes a review dimension, a review skill or an audit producer
 re-verifies that the previously present dimensions still pass — the workflow-side
 analogue of the residue sweeps' features-preserved-without-it check. The gate is
-`bunx @gtrabanco/agentic-workflow@<pin> dimension-regression`: over a push range it refuses a dropped
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dimension-regression`: over a push range it refuses a dropped
 dimension with no recorded owner decision (`dimension-dropped`) and a review-surface
 change with no recorded run (`missing-reverification-evidence`), and its sibling
 suite re-asserts the frozen dimension set on every push. Unconstrained
@@ -280,7 +280,7 @@ or an unmaterialized convention, and repeat procedures stay hand-run. This
 sweep is the detector for the two conversions: the routine the project executes
 by hand again, and the written convention a deterministic carrier could check
 but no carrier does. It consumes the same producer receipt the Journal-signal
-sweep consumes — `bunx @gtrabanco/agentic-workflow@<pin> journal-corpus <repo>` (`journal-corpus@1`)
+sweep consumes — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal-corpus <repo>` (`journal-corpus@1`)
 receipt-quoted, never re-run by the model — and the candidate judgment (which
 procedure repeats, which statement is unmaterialized) is the model remainder.
 The sensor is the detector and the lane the materializer: a candidate ships as
@@ -311,7 +311,7 @@ published vocabularies); this sweep creates no
 class the export does not publish, and the finding machinery's existing
 severity/impact/route vocabulary applies unchanged.
 
-**On-demand sweep — `bunx @gtrabanco/agentic-workflow@<pin> materialize-audit <repo>`.** The same detector runs
+**On-demand sweep — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize-audit <repo>`.** The same detector runs
 outside the audit as a read-only, receipt-quoted sensor
 (`materialization-receipt@1`; command row in the crate README). It reads the
 target's **own declarations** — its guide's documentation map (the prose
@@ -385,7 +385,7 @@ No routing grammar beyond these two destinations is created here, and the
 hand-off grammar is restated nowhere (IR11).
 
 This sweep adds a dimension, so the evolution-regression rule governs it:
-`bunx @gtrabanco/agentic-workflow@<pin> dimension-regression` re-verifies that the dimensions already present
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dimension-regression` re-verifies that the dimensions already present
 still pass (see § Evolution regression (anti-erosion)).
 
 ## Retention-debt sweep (pass-only-if)
@@ -408,7 +408,7 @@ verdict | `PASS` (no debt) or `DEBT` (at least one finding)
 
 | Code | What it means | Route |
 |---|---|---|
-| `pending-trim` | a proved-merged unit with a full carrier and a stamp still carries trimmable files | `bunx @gtrabanco/agentic-workflow@<pin> doc archive --unit <id>` (dry-run first), when the project's `docRetention.mode` allows |
+| `pending-trim` | a proved-merged unit with a full carrier and a stamp still carries trimmable files | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc archive --unit <id>` (dry-run first), when the project's `docRetention.mode` allows |
 | `unstamped-doc` | the unit carries no `doc-provenance@1` stamp (or an older generation) and is out of scope forever | provenance re-stamp, then the trim; the procedure is `docs/workflow/RETENTION.md` |
 | `unclassified-file` | the unit folder carries a file the published matrix classifies neither trimmable nor kept | declare it in `UNIT_DOC_TRIM_FILES` / `UNIT_DOC_KEEP_FILES` — a matrix edit, never a guess |
 
@@ -428,7 +428,7 @@ decision, recorded at capture time by `decision-scope@1` in
 `cross-unit` lands in exactly ONE permanent owner doc, with the unit ledger
 linking it.
 
-This sweep consumes ONE deterministic receipt — `bunx @gtrabanco/agentic-workflow@<pin> decision-promotion
+This sweep consumes ONE deterministic receipt — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") decision-promotion
 <repo>` — quoted like every other producer and never re-derived by inspection.
 
 ### The receipt grammar (`decision-promotion@1`)
@@ -472,7 +472,7 @@ ledger the parser cannot read routes to the same lane as a ledger repair — nev
 a bespoke route, never an automatic edit of `AGENTS.md`.
 
 This sweep adds a dimension, so the evolution-regression rule governs it:
-`bunx @gtrabanco/agentic-workflow@<pin> dimension-regression` re-verifies that the dimensions already
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dimension-regression` re-verifies that the dimensions already
 present still pass.
 
 
@@ -525,7 +525,7 @@ authority.
   this sweep at all
 
 This sweep changes a dimension, so the evolution-regression rule governs it:
-`bunx @gtrabanco/agentic-workflow@<pin> dimension-regression` re-verifies that the dimensions already
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dimension-regression` re-verifies that the dimensions already
 present still pass (see § Evolution regression (anti-erosion)).
 
 **Fuga-detector posture — propose the revision at audit time.** The sweep asks

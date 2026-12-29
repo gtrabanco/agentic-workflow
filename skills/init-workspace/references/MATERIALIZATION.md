@@ -28,7 +28,7 @@ and `materialize check` reports what is still unanswered.
 ## Read the answer before proposing anything
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> materialize plan --guide AGENTS.md
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize plan --guide AGENTS.md
 ```
 
 One row per declared boundary, plus the feature map and the evidence driver, plus
@@ -98,7 +98,7 @@ and this command in its evidence carrier; with no driver declared the criterion
 fails closed with a `manual:` label instead of passing on prose:
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> materialize evidence --guide AGENTS.md --unit docs/features/<NN>-<slug>/SPEC.md
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize evidence --guide AGENTS.md --unit docs/features/<NN>-<slug>/SPEC.md
 ```
 
 The convention itself is owned by `skills/verification-contract/SKILL.md`.
@@ -116,7 +116,7 @@ own row in the same change (`skills/unit-lane/references/DOCS.md`).
 ## Where the check runs
 
 ```text
-bunx @gtrabanco/agentic-workflow@<pin> materialize check --guide AGENTS.md
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize check --guide AGENTS.md
 ```
 
 Reads the charter's boundary slot, `docs/architecture/ARCHITECTURAL_INVARIANTS.md`

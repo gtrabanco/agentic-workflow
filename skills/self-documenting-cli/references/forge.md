@@ -4,7 +4,7 @@ The forge is where this crate's re-derivation cost was highest: the same five
 workarounds were rediscovered across sessions because nobody wrote them down
 where the next session looks. This file is that record.
 
-**Flag spelling is not here.** It is `bunx @gtrabanco/agentic-workflow@<pin> help <subcommand>`. What
+**Flag spelling is not here.** It is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <subcommand>`. What
 *is* here is the shape of the five frictions, because each one is a trap that a
 flag list does not warn you about.
 

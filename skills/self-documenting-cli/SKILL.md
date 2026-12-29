@@ -13,7 +13,7 @@ description: >
 # Self-documenting CLI (the usage layer)
 
 The universal CLI (`@gtrabanco/agentic-workflow`) ships 73 subcommands behind one
-pin. Its **grammar** has exactly one owner: `bunx @gtrabanco/agentic-workflow@<pin> help`. This skill
+pin. Its **grammar** has exactly one owner: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help`. This skill
 owns the other half — *when to reach for which family, in what order* — because
 that is the part a model gets wrong repeatedly and the part no flag list answers.
 
@@ -21,11 +21,11 @@ that is the part a model gets wrong repeatedly and the part no flag list answers
 
 **Before guessing a flag, query the CLI's own help.** A guessed flag does not
 fail quietly and it does not fail memorably: it produces a refusal the next
-session must re-derive. `bunx @gtrabanco/agentic-workflow@<pin> help <subcommand>` costs one command
+session must re-derive. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <subcommand>` costs one command
 and answers with the subcommand's usage, its closed `ops` and its `flags`.
 
-- A bare `bunx @gtrabanco/agentic-workflow@<pin> help` prints the index grouped by family.
-- `bunx @gtrabanco/agentic-workflow@<pin> help --json` prints the same facts as machine data.
+- A bare `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help` prints the index grouped by family.
+- `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help --json` prints the same facts as machine data.
 - Every subcommand answers `--help` and `-h` with the identical block.
 
 Never cite a flag from memory. Never read the crate README to learn a signature
@@ -53,7 +53,7 @@ them stops fighting the CLI:
 - **A refusal is exit 2 and names its repair.** `EDIT REFUSAL — <reason>`, a
   sensor's own prefix, or a ceremony JSON error — each carries the legal
   candidates where the subcommand is a closed registry, and one
-  `bunx @gtrabanco/agentic-workflow@<pin> help <sub>` pointer. Exit 1 is a usage error; exit 0 is an
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <sub>` pointer. Exit 1 is a usage error; exit 0 is an
   answer, including a sensor that says "degraded". **A degraded answer is not a
   failure** — it is a fact to report.
 - **Success receipts are byte-stable.** A command's stdout on success is a

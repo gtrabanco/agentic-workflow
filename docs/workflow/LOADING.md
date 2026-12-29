@@ -82,7 +82,7 @@ host cuts the whole `AGENTS.md` chain (global + per-folder files summed) at a
 fixed byte count, silently. The measured facts live below with their provenance;
 the machine owner of the enforced ceiling is
 `packages/agentic-workflow/src/guide-bytes/index.ts` (`HOST_BYTE_CEILINGS`), and
-`bunx @gtrabanco/agentic-workflow@<pin> guide-bytes` is the reader.
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") guide-bytes` is the reader.
 
 ```text
 host-byte-ceilings@1
@@ -106,7 +106,7 @@ codex | 0.167.0 | 2026-11-08 | 32768 | silent truncation of the whole AGENTS.md 
   working rules, verification) is the bytes a truncating host must keep, and
   everything below the marker (project charter, the reference tail and the
   volatile machine region) is read on demand by path. The marker is measured,
-  never trusted: `bunx @gtrabanco/agentic-workflow@<pin> guide-bytes --root . --guide template/AGENTS.md --guide
+  never trusted: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") guide-bytes --root . --guide template/AGENTS.md --guide
   AGENTS.md` measures the prefix and reports the total beside it.
 - **Fail closed.** A missing or unreadable guide is a refusal (exit 2), a
   duplicated split marker is refused, and a guide over the ceiling exits 1; the

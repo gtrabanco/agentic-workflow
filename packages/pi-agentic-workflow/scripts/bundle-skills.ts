@@ -69,20 +69,20 @@ export const RUNNER_MAPPING_MARKER = "runner-mapping@1";
  * block is a contract change, not a wording tweak: it rides
  * in every packaged skill that cites a runner command.
  */
-export const RUNNER_MAPPING_ESTIMATE_MAX = 194;
+export const RUNNER_MAPPING_ESTIMATE_MAX = 178;
 
 /** Where the mapping's owner lives inside a skills tree. */
 const RUNNER_MAPPING_OWNER = join("runner-contract", "references", "RUNNER.md");
 
 /**
  * A pinned invocation citation: a backticked span carrying
- * `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>` (the pin is `<pin>` or an
+ * `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>` (the pin is `<pin>` or an
  * exact version), or a fenced line starting with it. Prose that mentions the
  * package ("a narrower runner later") is not a citation, and neither is the
  * `runner-set@1` table. The closing backtick is optional because a skill may
  * open a long span and close it lines later.
  */
-const RUNNER_CITATION = /`bunx @gtrabanco\/agentic-workflow@(?:<pin>|\d+\.\d+\.\d+)[^`]*`?|^bunx @gtrabanco\/agentic-workflow@(?:<pin>|\d+\.\d+\.\d+)[^\n]*/mu;
+const RUNNER_CITATION = /`bunx -y @gtrabanco\/agentic-workflow@[^`]*`?|^bunx -y @gtrabanco\/agentic-workflow@[^\n]*/mu;
 
 
 /**

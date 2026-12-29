@@ -4,7 +4,7 @@ Every write in this crate goes through a service that validates before it moves
 a byte. The point is not ceremony: a write that refuses is cheaper than a write
 that lands wrong and is discovered three phases later.
 
-**Flag spelling is not here.** It is `bunx @gtrabanco/agentic-workflow@<pin> help <subcommand>`.
+**Flag spelling is not here.** It is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <subcommand>`.
 
 ## The read → compare → write loop (the CAS pattern)
 
