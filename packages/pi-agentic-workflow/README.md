@@ -1,5 +1,9 @@
 # @gtrabanco/pi-agentic-workflow
 
+> The reader-facing documentation — install guides, journey walkthroughs,
+> reference and release notes — lives on the site: [agwo.party](https://agwo.party).
+> This README stays development-facing: the package surface and how to work on it.
+
 One install of the [agentic-workflow](https://github.com/gtrabanco/agentic-workflow)
 method into [Pi](https://github.com/badlogic/pi-mono): the canonical skills, a
 friendly slash command for each of them, and optional per-command model routing

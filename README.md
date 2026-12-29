@@ -4,6 +4,12 @@
 
 # Agentic Workflow Skills
 
+> **The front door is the documentation site: [agwo.party](https://agwo.party).**
+> Install guides, the five journey walkthroughs, the architecture and lane-flow
+> diagrams, the skills/packages reference and the release notes live there.
+> This README stays development-facing: what the repository holds and how to
+> work on it. The machine-dense workflow reference stays in [`docs/workflow/`](docs/workflow/README.md).
+
 A reusable set of **agent skills** that run a disciplined, doc-driven workflow
 for building software with agents — from idea/issue to a reviewed, classified,
 merge-ready change. The skills are **project-adaptive**: they discover and obey
@@ -305,63 +311,10 @@ the sensed state and the next action without spawning anything.
 
 ## How to use them
 
-Full tutorial in **[`docs/workflow/`](docs/workflow/README.md)**. In short:
-
-### Build a feature
-
-```
-# New unit: docs/features/NN-<slug>/SPEC.md (14 sections)
-/unit-lane NN                      → triage picks the steps this unit needs; the lane runs them one per turn
-                                   → execution is handed off one phase at a time: /execute-phase NN P<k>
-                                   → a finished unit always opens its PR + flips to done (built, not merged)
-/fold-findings → re-run /review-change  # manual review→fold; unresolved findings go to triage/replan
-/audit-pr                          # merge gate: merge-ready or blockers (never merge with pending docs)
-                                   → human merges
-```
-
-See **[`docs/workflow/FEATURE_WORKFLOW.md`](docs/workflow/FEATURE_WORKFLOW.md)**.
-
-### Handle an issue
-
-```
-/triage-issue <N>
-   → reads the issue's "when to fix" trigger, verifies it against the current code
-   → fix-now     → lane fix mode → execute-phase --fix
-     fix-in-unit → resolve on the open unit's own branch (execute-phase / fold-findings / replan)
-     promote     → lane feature mode (triage → catalog steps)
-     postpone    → dated comment, leave open (no inline work)
-     wontfix     → propose close
-```
-
-Reduce the open backlog before triaging or scheduling:
-
-```
-/issue-fold [--dry-run]          # default preview: fold same-surface families, close verified-fixed bugs
-/issue-fold --apply              # mutate only after the owner confirms the open-questions@1 block
-```
-
-See **[`docs/workflow/ISSUE_WORKFLOW.md`](docs/workflow/ISSUE_WORKFLOW.md)**.
-
-### Review, audit & classify
-
-```
-/review-change                  # runs the right reviews per platform + classifies → one table + manual checks
-/audit-pr                       # is THIS PR ready to merge?  merge-ready or blockers
-/product-audit                  # where does the whole product stand?  issues + roadmap proposals
-/audit-docs                     # did the docs drift from code / roadmap?
-```
-
-See **[`docs/workflow/REVIEW_AND_CLASSIFY.md`](docs/workflow/REVIEW_AND_CLASSIFY.md)**.
-
-### Resume across sessions
-
-```
-/log-session                    # before /clear or closing: log what you did + the next step (docs/LOGS.md, or a fragment when the carrier is on)
-```
-
-The `template/` ships free, opt-in Claude Code hooks (`template/.claude/`) that
-auto-append a mechanical entry on every `/clear` and exit, and can re-inject the
-last entry on start so you resume cold — no model, no token cost for the capture.
+The five journey walkthroughs (install and first run, first feature or fix,
+reading receipts and gates, cutting a release, recovering a stuck lane) and
+their diagrams are on the site: **[agwo.party/docs/](https://agwo.party/docs/)**.
+The machine-dense tutorial for this repository is **[`docs/workflow/`](docs/workflow/README.md)**.
 
 ## Core principles
 

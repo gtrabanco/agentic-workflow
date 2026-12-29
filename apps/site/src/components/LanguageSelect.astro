@@ -1,0 +1,126 @@
+---
+/**
+ * Override of Starlight's `LanguageSelect` that carries the version selector
+ * beside the locale selector (owner-confirmed path grammar, S16/S17).
+ *
+ * The selector offers exactly the consultable pair — stable and canary — and
+ * maps the current page to its sibling in the other version (same page path,
+ * other version prefix), so a reader switches versions without losing the page
+ * they were on. Historical archive pages show the archive notice instead and
+ * keep the selector on the consultable pair; an archive is never presented as a
+ * consultable surface. A missing Spanish page is the locale's own concern and
+ * falls back with a notice there.
+ */
+import config from "virtual:starlight/user-config";
+import Select from "@astrojs/starlight/components/Select.astro";
+import {
+  currentVersion,
+  readVersions,
+  selectorEntries,
+  versionPrefix,
+} from "../lib/versions.mjs";
+
+const versions = readVersions();
+const cur = currentVersion();
+const isConsultable = cur === "stable" || cur === "canary";
+
+// The prefix this build serves under; the landing build is emitted at the site
+// root (`base: "/"`) and carries no version prefix.
+const curPrefix = versionPrefix(cur).replace(/\/$/, "");
+const pathname = Astro.url.pathname;
+const inVersionTree = pathname.startsWith(curPrefix);
+const rest = inVersionTree ? pathname.slice(curPrefix.length) : pathname;
+
+// The locale segment sits right after the version prefix (`/es/...`), so a
+// sibling URL in another version or locale keeps the reader's page.
+const isEs = rest === "/es" || rest.startsWith("/es/");
+const baseRest = isEs ? rest.replace(/^\/es/, "") || "/" : rest;
+const pageIn = (prefix, locale) => {
+  const tail = baseRest.startsWith("/") ? baseRest : `/${baseRest}`;
+  const localized = locale === "es" ? `/es${tail === "/" ? "/" : tail}` : tail;
+  return `${prefix.replace(/\/$/, "")}${localized}`;
+};
+const currentLocale = isEs ? "es" : "en";
+
+const versionOptions = selectorEntries(versions).map((entry) => ({
+  value: pageIn(versionPrefix(entry.id), currentLocale),
+  label: entry.label,
+  selected: isConsultable && entry.id === cur,
+}));
+
+const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
+  value: pageIn(versionPrefix(cur), code === "root" ? "en" : code),
+  label: locale.label,
+  selected: code === Astro.locals.starlightRoute.locale,
+}));
+---
+
+{isConsultable && (
+  <aw-version-select class="aw-version-select">
+    <Select
+      icon="open-book"
+      label="Documentation version"
+      options={versionOptions}
+      width="10em"
+    />
+  </aw-version-select>
+)}
+
+{config.isMultilingual && (
+  <starlight-lang-select>
+    <Select
+      icon="translate"
+      label={Astro.locals.t("languageSelect.accessibleLabel")}
+      options={localeOptions}
+      width="7em"
+    />
+  </starlight-lang-select>
+)}
+
+{!isConsultable && (
+  <span class="aw-archive-badge" data-archive={isConsultable ? "" : cur}>
+    Archive · {cur}
+  </span>
+)}
+
+<script>
+  const wireSelect = (host) => {
+    const select = host.querySelector("select");
+    if (select) {
+      select.addEventListener("change", (event) => {
+        if (event.currentTarget instanceof HTMLSelectElement) {
+          window.location.pathname = event.currentTarget.value;
+        }
+      });
+    }
+  };
+  class VersionSelect extends HTMLElement {
+    connectedCallback() {
+      wireSelect(this);
+    }
+  }
+  class LanguageSelect extends HTMLElement {
+    connectedCallback() {
+      wireSelect(this);
+    }
+  }
+  if (!customElements.get("aw-version-select"))
+    customElements.define("aw-version-select", VersionSelect);
+  if (!customElements.get("starlight-lang-select"))
+    customElements.define("starlight-lang-select", LanguageSelect);
+</script>
+
+<style>
+  .aw-version-select,
+  .aw-archive-badge {
+    display: flex;
+    align-items: center;
+    color: var(--sl-color-gray-2);
+    font-size: var(--sl-text-sm);
+  }
+  .aw-archive-badge {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.25rem;
+  }
+</style>
