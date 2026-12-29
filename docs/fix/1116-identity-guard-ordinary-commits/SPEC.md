@@ -174,6 +174,8 @@ none — nothing was deferred.
 - **Defect 2 is already fixed in the base tree** by `#1042` commits `dab184d77` (JS bin emit/repoint) and `04e322f9b` (platform launcher + JS fallback). **does-not-affect** this unit's deliverable: P3 verifies it with node ≥26 and bun; no bin source is changed here.
 - **Defect 3's decision record already exists** as `docs/fix/1042-bun-150-migration-d9/decisions.md` D12 (2026-12-22). The stale contradiction in that unit's SPEC Non-goals D3/D4 and `AGENTS.md`'s runtime paragraph is amended at P4. **does-not-affect** defects 1 and 2.
 - **The root gate's shell suites and `pack-bin` need the schema `dist/` build** (gitignored); `bun run --cwd packages/agentic-workflow-schema build` prepares it. **does-not-affect** the shim cases; recorded for reproducibility.
+- **`tests/bench-aot.test.ts` needs the gitignored `dist-compile/agentic-workflow` binary** (the same pre-existing checkout issue #1042 recorded); the full gate bails there when it is absent. **does-not-affect** this unit's steps; the selected 9-step offline gate is green.
+- **`site-doctor` needs the gitignored `apps/site/dist` build**; it reports missing assembled dist files on a clean checkout. **does-not-affect** this unit's steps; the affected gate steps are green.
 
 ## Tasks
 
@@ -281,6 +283,7 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
 - **E14** — 2026-12-29, `bun scripts/red-first.ts` · exit 0 · `red-first: 0 finding(s)`, `verdict: PASS`.
 - **E15** — 2026-12-29, `bunx -y @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 unit-doc 1116-identity-guard-ordinary-commits validate` · exit 0 · `{"ok": true, "violations": []}`; `unit-doc 1042-bun-150-migration-d9 validate` · exit 0 · `ok: true`; `ceremony docs check-docs-language .` · exit 0 · `{"valid": true, "es-files": []}`; `guide-bytes --root . --json` · exit 0 · `verdict: ok`.
 - **E16** — 2026-12-29, `bunx -y @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 journal write --kind narrative ...` · exit 0 · `.agentic-workflow/journal/20261229T212612Z-fix-1116-identity-guard-shim-narrative-local.md` (1,100 bytes).
+- **G1** — 2026-12-29, `bun scripts/local-gate.ts --skip-network --only docs-generated-projection,version-parity-content,journal-carrier-check,log-immutability,secret-scan,unit-lineage,skill-context-budgets,identity-resolved,worktree-guard` · exit 0 · `local-gate: PASS — 9 step(s) in 4s`. Full `bun scripts/local-gate.ts --skip-network --jobs 4` exited 1 on pre-existing checkout prerequisites (`tests/bench-aot.test.ts` absent `dist-compile/` binary; `site-doctor` absent `apps/site/dist/`), not on this unit's surfaces.
 
 ## Next
 
