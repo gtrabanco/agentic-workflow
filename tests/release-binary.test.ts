@@ -324,7 +324,7 @@ test("the release job spells bash for the steps that use shell syntax — the wi
   }
 });
 
-test("the release job's bun installs the compile floor — canary until 1.5.0 ships stable (F4)", async () => {
+test("the release job's bun installs the pinned stable line — never a floating channel (F4)", async () => {
   const block = jobBlock(read(PUBLISH), "release-binary");
   const { MIN_COMPILE_BUN_VERSION, bunVersionAtLeast } = await import("../scripts/compile-surface.ts");
   const pin = read(".bun-version").trim();
@@ -332,7 +332,14 @@ test("the release job's bun installs the compile floor — canary until 1.5.0 sh
     bunVersionAtLeast(pin, MIN_COMPILE_BUN_VERSION),
     `the committed reach pin (.bun-version ${pin}) meets the compile floor ${MIN_COMPILE_BUN_VERSION}`,
   );
-  assert.match(block, /bun-version:\s*canary/u, "the release job installs the canary channel (pin 1.5.0 is not yet published stable; revert to bun-version-file: .bun-version then)");
+  // The temporary canary channel expired on 2026-12-29: the 1.5.1 canary dropped
+  // the linux-aarch64 native target, so the cross compile failed (run
+  // 52587245738). `latest` is the pinned stable line the floor names.
+  assert.match(
+    block,
+    /bun-version:\s*latest/u,
+    "the release job installs the pinned stable line (the canary channel moved underneath the cut)",
+  );
 });
 
 test("the release job publishes the target as an npm optional platform package", async () => {

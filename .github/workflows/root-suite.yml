@@ -55,9 +55,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          # Kept in lockstep with the committed pin, .bun-version: the workspace
-          # lock is version 2, which an older bun cannot parse.
-          bun-version: canary
+          bun-version: latest
 
       - name: Cache the bun package cache
         # The lockfile-versioned install dominates a cold CI run; the cache

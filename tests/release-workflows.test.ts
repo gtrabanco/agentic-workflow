@@ -627,7 +627,7 @@ test("the local-first decision names its owner in the workflow and the guide", (
   assert.match(read("AGENTS.md"), /### Where the gate runs/, "the guide owns the rule");
 });
 
-test("every workflow installs the bun channel the committed pin needs (canary until 1.5.0 ships stable)", () => {
+test("every workflow installs the bun channel the pinned stable line (latest)", () => {
   const dir = path.join(repoRoot, ".github/workflows");
   const workflows = fs.readdirSync(dir).filter((name) => name.endsWith(".yml")).sort();
   assert.ok(workflows.length > 0, "the workflows exist");
@@ -645,7 +645,15 @@ test("every workflow installs the bun channel the committed pin needs (canary un
         if (line.trim() !== "" && lineIndent < indent) break;
         block += `${line}\n`;
       }
-      assert.match(block, /bun-version:\s*canary/u, `${name}:${i + 1} installs the canary channel (the committed pin 1.5.0 is not yet published stable)`);
+      // `latest` is the pinned stable line (1.5.0, the .bun-version floor) —
+      // the old floating `canary` channel moved underneath a cut on 2026-12-29
+      // (the 1.5.1 canary dropped the linux-aarch64 native target and
+      // `compile bun-linux-arm64` failed, run 52587245738).
+      assert.match(
+        block,
+        /bun-version:\s*latest/u,
+        `${name}:${i + 1} installs the pinned stable line, never a floating channel`,
+      );
     }
   }
   assert.ok(checked.length >= 4, "the pin check saw every workflow that sets up bun");

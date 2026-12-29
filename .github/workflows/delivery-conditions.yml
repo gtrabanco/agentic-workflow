@@ -52,9 +52,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          # Lockstep with every workflow: the committed .bun-version pin (the
-          # workspace lock is version 2, which an older bun cannot parse).
-          bun-version: canary
+          bun-version: latest
 
       - name: Install workspace
         run: bun install --frozen-lockfile

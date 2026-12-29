@@ -152,7 +152,7 @@ jobs:
       - name: Setup Bun (one workspace lock at the root — kept in lockstep with CI)
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       # Issue #723's follow-up made release.ts an eager importer of the
       # projection engine and the schema package, so the plan needs the
       # workspace's node_modules links — never assumed. The schema dist the
@@ -235,7 +235,7 @@ jobs:
       - name: Setup Bun (one workspace lock at the root — kept in lockstep with CI)
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
 
       # Issue #723's follow-up made release.ts an eager importer of the
       # projection engine and the schema package, and apply runs before the
@@ -387,7 +387,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -568,14 +568,12 @@ jobs:
           registry-url: "https://registry.npmjs.org"
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
-        # Lockstep with the committed pin, .bun-version (1.5.0): the workspace
-        # lock is version 2, which an older bun cannot parse — a skew fails
-        # `bun install --frozen-lockfile` before the gate runs.
-        # TEMPORARY canary channel: bun 1.5.0 is the committed pin but not yet
-        # a published stable release; revert to bun-version-file: .bun-version
-        # when the stable ships.
+        # Lockstep with the committed pin, .bun-version (1.5.0 released stable
+        # 2026-12): the workspace lock is version 2, which an older bun cannot
+        # parse — a skew fails `bun install --frozen-lockfile` before the gate
+        # runs. `latest` is that same line while 1.5.x is newest stable.
         with:
-          bun-version: canary
+          bun-version: latest
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -646,7 +644,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -727,7 +725,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -837,7 +835,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -917,7 +915,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       # Publish and dist-tag writes both go through Trusted Publishing:
       # OIDC needs npm >= 11.5.1 to publish and >= 11.21 to move a dist-tag.
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
@@ -983,7 +981,7 @@ jobs:
       - name: Setup Bun (no node — the CLI is a compiled bun binary, bun-only verify)
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       - name: Expand the eight-target matrix from the one owner module
         id: expand
         run: |
@@ -1018,10 +1016,10 @@ jobs:
         with:
           node-version-file: .node-version
           registry-url: "https://registry.npmjs.org"
-      - name: "Setup Bun (the compile floor — TEMPORARY canary until bun 1.5.0 ships stable, then back to bun-version-file: .bun-version)"
+      - name: Setup Bun
         uses: oven-sh/setup-bun@v2.2.0
         with:
-          bun-version: canary
+          bun-version: latest
       - name: Ensure npm supports Trusted Publishing (>= 11.21 — publish + dist-tag)
         run: npm install -g npm@latest
       - name: Install (bun, frozen lockfile)

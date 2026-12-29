@@ -128,6 +128,7 @@ reading-coverage@1
 # excluded: docs/research/2026-11-28-review-on-slices-ab/harness/out/ — packed raw instrument call records (112), written by the harness run step (data, not a read surface); the per-call summary is its results/all-calls.csv, rowed
 # excluded: docs/research/2026-11-28-review-on-slices-ab/harness/out-campaign/ — packed raw campaign call records (32), written by the harness run step (data, not a read surface); the per-call summary is its results/campaign-2026-12-16.csv, rowed
 # excluded: docs/research/2026-12-16-review-recall-eval/harness/out-recall/ — packed raw recall call records (66), written by the harness run step (data, not a read surface); the per-layer summary is its results/recall-2026-12-16.csv, rowed
+# excluded: docs/research/2026-12-29-ceremony-cross-project-audit/miners/ — packed raw subagent miner reports (4), written by the audit's mining step (data, not a read surface); the parent-verified summary is the audit .md in the same folder, rowed
 file | tier | depth | evidence
 .github/ISSUE_TEMPLATE/config.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/ISSUE_TEMPLATE/feature.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -264,6 +265,9 @@ docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/3-pilot-execute-phase.
 docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/4-pilot-review-batch.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
 docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/5-tla-ci-isolation.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, feature-form prefix); read as written
 docs/research/2026-12-20-tla-ts-promptfoo-adoption/issues/optional-6-attribution-wording-repair.title.txt | 2-rarely | full | the payload's gh issue create --title-file companion (one line, bug-form prefix); read as written
+docs/research/2026-12-29-ceremony-cross-project-audit/2026-12-29-ceremony-cross-project-audit.md | 2-rarely | scanned | structural scan: the miners table and the six structural families, the per-family evidence carriers and the discarded-finding annex; the four miners/ reports are excluded raw subagent records the parent's own verification covers
+docs/research/2026-12-29-gentle-rescan/README.md | 2-rarely | scanned | structural scan: the scope-and-sources section and the candidate-units annex (§8); research note, nothing adopted, evidence-only by its own status line
+docs/research/papers-sweep-2026-12-29.md | 2-rarely | scanned | structural scan: section headings, arXiv owner pointers and the proposal verdicts — same shape as the papers-sweep-2026-12-04 row above, sixth sweep of the series
 docs/telemetry/schema.json | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/CONFIG.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/workflow/CLI.md | 1-on-demand | full | written and read end-to-end by unit 553 (this page is that unit's own deliverable, so the read is the author's)
