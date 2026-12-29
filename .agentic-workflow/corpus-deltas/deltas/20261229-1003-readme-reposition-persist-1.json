@@ -1,0 +1,14 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1003-readme-reposition",
+  "event": "persist",
+  "before": "95eb6805ac4a03d355c8980cfb1f15d3d0e9beeb",
+  "after": "1767e7c29725abb2dc63a73c3094c43a8b3c7155",
+  "counts": { "findings": 3, "reviewMarks": 0 },
+  "rowDigests": [
+    { "file": "docs/fix/1003-readme-reposition/SPEC.md", "digest": "16c47123882a" },
+    { "file": "docs/fix/1003-readme-reposition/SPEC.md", "digest": "2c9337785323" },
+    { "file": "docs/fix/1003-readme-reposition/SPEC.md", "digest": "20a0c6883a8a" }
+  ],
+  "rationale": "The external-verify receipt's sibling sweep persisted three finding rows in the unit doc — F1 (the four apps/site identity strings), F2 (the AGENTS.md identity sentence) and F3 (the dated papers-sweep terrain line, advisory). The correction batch fixed F1 and F2; F3 stays the owner's queue; each row cites its file:line and route in the SPEC ## Findings table."
+}
