@@ -129,3 +129,4 @@ Commit: `8d79db8bd` (unit doc: E12–E15 + the Next pointer to P5).
 
 No next slice named (relay: handoff leaves slice selection to leg 4). Remaining
 phases: P5 (docs/state, PR `Closes #1150`), coherence review.
+- 2026-12-29 — Leg 4 dispatched on transport: pi-web (auto: bridge present)
