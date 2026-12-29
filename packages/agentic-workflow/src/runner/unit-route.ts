@@ -756,7 +756,7 @@ function relayCloseoutDuty(slug: string): string {
   return (
     ` · final duty (coherence-review leg): push the branch, open the PR with \`Closes #<issue>\` and the unit doc as verification record, ` +
     `post the \`/review-change\` receipt at the PR head, record \`Review: receipt current at <40-hex>[ · pr <url>]\`, ` +
-    `and run \`runner relay check ${slug}\` to PASS before writing \`State: Complete\``
+    `and run \`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check ${slug}\` to PASS before writing \`State: Complete\``
   );
 }
 

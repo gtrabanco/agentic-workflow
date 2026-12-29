@@ -4,7 +4,7 @@ These commands answer questions about the machine the workflow runs on and about
 the CLI's own surface. They are the ones to reach for when something *works
 elsewhere* and does not work here.
 
-**Flag spelling is not here.** It is `runner help <subcommand>`.
+**Flag spelling is not here.** It is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <subcommand>`.
 
 ## Diagnose before improvising
 

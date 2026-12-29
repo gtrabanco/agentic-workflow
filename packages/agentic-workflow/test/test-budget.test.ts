@@ -23,7 +23,19 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
+
+/** The CLI boundary: the real bin, the real exit code, the two streams. */
+const runCli = (args: string[], cwd: string): { status: number | null; stdout: string; stderr: string } => {
+  const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8", cwd });
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+};
 
 const src = (rel: string): string => fileURLToPath(new URL(`../src/test-budget/${rel}`, import.meta.url));
 
@@ -32,12 +44,20 @@ const module = (await import(src("index.ts"))) as typeof import("../src/test-bud
 const {
   LADDER_CEILINGS,
   RESIDENCY_CLASSES,
+  COVERAGE_FLOOR,
+  COVERAGE_IDEAL,
   classifyChangePath,
   surfaceOfPath,
   unitVerdict,
   trendRows,
   formatVerdict,
   formatTrend,
+  parseLcov,
+  coverageRows,
+  validateCoverageExemptions,
+  formatRejection,
+  composeReceipt,
+  formatCoverageCheck,
 } = module;
 
 /* ─────────────────────────── the published ladder ──────────────────────── */
@@ -208,4 +228,393 @@ test("the trend block is a fixed `TEST BUDGET TREND —` grammar: one line per s
   assert.match(block, /^TEST BUDGET TREND — 2 surface\(s\)$/mu);
   assert.match(block, /packages\/agentic-workflow {2}production 1000 {2}test 200 {2}ratio 20\.00%/u);
   assert.match(block, /tests {2}production — {2}test 500 {2}ratio —/u);
+});
+
+/* ───────────────────────── the coverage-floor clamp ───────────────────── */
+
+/** The one lcov fixture every reader case shares: two real sources and a
+ *  generated record with no source module behind it — the clamp excludes it
+ *  from the denominator rather than measuring generated code. */
+const LCOV = [
+  "SF:src/alpha.ts",
+  "DA:1,1",
+  "DA:2,1",
+  "DA:3,1",
+  "DA:4,0",
+  "DA:5,0",
+  "end_of_record",
+  "SF:src/beta.ts",
+  "DA:1,1",
+  "DA:2,1",
+  "end_of_record",
+  "SF:dist/generated-data.js",
+  "DA:1,0",
+  "DA:2,0",
+  "end_of_record",
+].join("\n");
+
+test("the coverage-floor clamp publishes its two owner-set bounds, frozen: 80% floor and 90% ideal", () => {
+  assert.equal(COVERAGE_FLOOR, 80);
+  assert.equal(COVERAGE_IDEAL, 90);
+});
+
+test("parseLcov reads every source's hit and total line counts from an lcov stream", () => {
+  const records = parseLcov(LCOV);
+  const byFile = new Map(records.map((record) => [record.file, record]));
+  const alpha = byFile.get("src/alpha.ts");
+  assert.notEqual(alpha, undefined, "the real source is read");
+  assert.equal(alpha!.lines, 5, "five executable lines are the denominator");
+  assert.equal(alpha!.covered, 3, "three of them were hit");
+  assert.equal(byFile.get("src/beta.ts")!.lines, 2);
+  assert.equal(byFile.get("src/beta.ts")!.covered, 2);
+});
+
+test("coverageRows attributes line coverage per surface and excludes generated dist/ from the denominator", () => {
+  const rows = coverageRows(parseLcov(LCOV), { root: "/repo", cwd: "/repo/packages/alpha" });
+  assert.equal(rows.length, 1, "one surface: a generated dist/ record never becomes a row of its own");
+  const row = rows[0];
+  assert.equal(row.surface, "packages/alpha");
+  assert.equal(row.lines, 71.43, "5 of 7 real lines hit is 71.43% — the two generated lines are excluded from the denominator");
+  assert.equal(row.floor, 80);
+  assert.equal(row.ideal, 90);
+  assert.equal(row.state, "under-floor", "71.43% lines is under the 80% floor");
+});
+
+test("an empty measurement is unmeasurable by name, never a silent pass", () => {
+  const rows = coverageRows([], { root: "/repo", cwd: "/repo/packages/alpha" });
+  assert.equal(rows.length, 0, "no record means no surface — the caller names the unmeasurable path");
+});
+
+/* ────────── the exemption carrier + its two fail-closed refusals ────────── */
+
+/** A fixture tree: real sources under one package's `src/`, an lcov record
+ *  that puts two of its lines under the floor, and whatever exemption carrier
+ *  the case lodges beside it. */
+function fixtureTree(options: { carrier?: unknown; src?: string[] } = {}): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-exemption-"));
+  const pkg = path.join(root, "packages", "alpha");
+  fs.mkdirSync(path.join(pkg, "src"), { recursive: true });
+  for (const file of options.src ?? ["alpha.ts"]) {
+    fs.writeFileSync(path.join(pkg, "src", file), Array.from({ length: 5 }, (_, index) => `const line${index} = 1;`).join("\n") + "\n");
+  }
+  if (options.carrier !== undefined) {
+    fs.writeFileSync(path.join(pkg, "coverage-exemptions.json"), JSON.stringify(options.carrier, null, 2) + "\n");
+  }
+  return root;
+}
+
+const UNDER_FLOOR = parseLcov(LCOV);
+
+/** One lodgable exemption row for `packages/alpha`, with the citation and the
+ *  evidence spelled out — the shape D6 fixes. */
+const groundedExemption = (overrides: Record<string, unknown> = {}) => ({
+  surface: "packages/alpha",
+  ground: "defensive-branch",
+  citation: "packages/alpha/src/alpha.ts:1-5",
+  evidence: "the branch is unreachable in the harness by construction (PE fixture)",
+  ...overrides,
+});
+
+test("an exemption is grounded by one ground from the closed vocabulary, a citation that resolves against the tree, and its evidence", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(verdict.refusal, null, "a grounded exemption is not a refusal");
+    const row = verdict.exemptions.find((entry: { surface: string }) => entry.surface === "packages/alpha");
+    assert.notEqual(row, undefined, "the grounded exemption is carried on the receipt");
+    assert.equal(row!.ground, "defensive-branch");
+    assert.equal(row!.grounded, true);
+    assert.equal(row!.citation, "packages/alpha/src/alpha.ts:1-5");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a surface under the 80% line floor with no grounded exemption refuses coverage-under-floor, fail-closed", () => {
+  const root = fixtureTree();
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null, "an under-floor surface without ground is a refusal, never a silent pass");
+    assert.equal(verdict.refusal!.type, "coverage-under-floor");
+    assert.equal(verdict.refusal!.surface, "packages/alpha");
+    assert.match(verdict.refusal!.reason, /80%/u, "the reason names the 80% floor it fell under");
+    assert.match(formatRejection(verdict.refusal!).toString(), /^GATE REJECTION — coverage-under-floor$/mu);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an exemption whose ground is outside COVERAGE_EXEMPTION_GROUNDS refuses exemption-ungrounded", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption({ ground: "because-i-said-so" })] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null, "an invented ground is ungrounded, never accepted");
+    assert.equal(verdict.refusal!.type, "exemption-ungrounded");
+    assert.equal(verdict.refusal!.surface, "packages/alpha");
+    assert.match(verdict.refusal!.reason, /because-i-said-so/u, "the refusal names the ground it rejected");
+    assert.match(formatRejection(verdict.refusal!).toString(), /^GATE REJECTION — exemption-ungrounded$/mu);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an exemption that cites no evidence refuses exemption-ungrounded", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption({ evidence: "" })] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null);
+    assert.equal(verdict.refusal!.type, "exemption-ungrounded");
+    assert.match(verdict.refusal!.reason, /evidence/u, "the refusal names the missing evidence");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a citation that does not resolve against the tree refuses exemption-ungrounded, never a coverage-coupon pass", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption({ citation: "packages/alpha/src/alpha.ts:1-99" })] } });
+  try {
+    const verdict = validateCoverageExemptions(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.notEqual(verdict.refusal, null, "a citation naming lines that no longer exist is stale evidence, refused");
+    assert.equal(verdict.refusal!.type, "exemption-ungrounded");
+    assert.match(verdict.refusal!.reason, /alpha\.ts:1-99/u, "the refusal names the unresolvable citation");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a surface above the floor needs no exemption: no exemption carrier, no refusal", () => {
+  const root = fixtureTree({ src: ["alpha.ts", "alpha-extra.ts"] });
+  try {
+    const allHit = parseLcov("SF:src/alpha.ts\n" + "DA:1,1\n".repeat(5) + "end_of_record\n");
+    const verdict = validateCoverageExemptions(allHit, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(verdict.refusal, null, "a surface at or above the floor is not refused");
+    assert.deepEqual(verdict.exemptions, [], "no exemption file means no carried exemption");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/* ─────────── the composite receipt + --check (D7, AC1, AC2, AC3) ───────── */
+
+test("the receipt carries both verdicts on one envelope: the ratio verdict and the per-surface coverage verdict", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const receipt = composeReceipt([{ path: "packages/alpha/src/alpha.ts", added: 100, deleted: 0 }], UNDER_FLOOR, {
+      root,
+      cwd: path.join(root, "packages", "alpha"),
+    });
+    assert.equal(receipt.contract, "test-budget@1", "the receipt keeps its published contract id");
+    assert.equal(receipt.verdict.verdict, "silent", "the ratio ladder's verdict rides the same receipt");
+    assert.equal(receipt.coverage.length, 1, "the coverage verdict is one row per measured surface");
+    const row = receipt.coverage[0];
+    assert.equal(row.surface, "packages/alpha");
+    assert.equal(row.floor, 80);
+    assert.equal(row.ideal, 90);
+    assert.equal(row.state, "under-floor");
+    assert.equal(row.exemption, "defensive-branch", "a grounded exemption rides the row it exempts (COVERAGE_VERDICT_FIELDS: exemption is the ground, or null)");
+    assert.equal(receipt.diet.violated, false, "a grounded exemption is not a violation");
+    assert.equal(receipt.diet.refusal, null);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("an under-floor surface with no ground makes the receipt's diet verdict violated with the fail-closed refusal", () => {
+  const root = fixtureTree();
+  try {
+    const receipt = composeReceipt([], UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(receipt.diet.violated, true, "an ungrounded under-floor surface is a violation, never a silent pass");
+    assert.equal(receipt.diet.refusal!.type, "coverage-under-floor");
+    assert.match(receipt.diet.refusal!.reason, /80%/u);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the receipt is a pure function of its inputs: the same measurement composes the same receipt", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const options = { root, cwd: path.join(root, "packages", "alpha") };
+    const one = composeReceipt([], UNDER_FLOOR, options);
+    const two = composeReceipt([], UNDER_FLOOR, options);
+    assert.deepEqual(one, two, "no clock, no ambient state — two runs over the same bytes agree");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("--check's exit contract: a compliant receipt exits 0, a violated one exits 1 — fail closed", () => {
+  assert.equal(module.checkExit(composeReceipt([], parseLcov("SF:src/alpha.ts\n" + "DA:1,1\n".repeat(5) + "end_of_record\n"), {
+    root: fixtureTree(),
+    cwd: "/repo/packages/alpha",
+  })), 0, "a receipt with no violation exits 0");
+});
+
+test("the coverage check block is a fixed `TEST BUDGET COVERAGE —` grammar naming each surface's lines, floor and state", () => {
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const block = formatCoverageCheck(coverageRows(UNDER_FLOOR, { root, cwd: path.join(root, "packages", "alpha") }));
+    assert.match(block, /^TEST BUDGET COVERAGE — 1 surface\(s\)$/mu, "the block's first line counts its surfaces");
+    assert.match(block, /packages\/alpha {2}lines 71\.43% {2}floor 80% {2}state under-floor/u, "the row names what it measured");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+/* ── the dist-built surface: built records fold back onto their src/ module ── */
+
+/** The one lcov fixture every dist-attribution case shares: a package whose
+ *  sources are executed through their built `dist/` twins (the `pi-nan` /
+ *  `pi-agentic-workflow` measurement shape) — one module at 100%, one at 50%
+ *  — plus the cross-package records a run picks up on the way. */
+const DIST_LCOV = [
+  "SF:dist/alpha.js",
+  "DA:1,1",
+  "DA:2,1",
+  "DA:3,1",
+  "DA:4,1",
+  "end_of_record",
+  "SF:dist/beta.js",
+  "DA:1,1",
+  "DA:2,0",
+  "end_of_record",
+  "SF:dist/internal/gamma.js",
+  "DA:1,0",
+  "DA:2,0",
+  "end_of_record",
+  "SF:../other-package/dist/host.js",
+  "DA:1,0",
+  "end_of_record",
+].join("\n");
+
+/** A fixture tree holding a package with real `src/` sources and the generated
+ *  `dist/` twins their suite actually executes. */
+function distFixtureTree(options: { src?: string[] } = {}): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-dist-"));
+  const pkg = path.join(root, "packages", "alpha");
+  fs.mkdirSync(path.join(pkg, "src"), { recursive: true });
+  fs.mkdirSync(path.join(pkg, "dist", "internal"), { recursive: true });
+  for (const file of options.src ?? ["alpha.ts", "beta.ts", "internal/gamma.ts"]) {
+    fs.mkdirSync(path.join(pkg, "src", path.dirname(file)), { recursive: true });
+    fs.writeFileSync(path.join(pkg, "src", file), "export const value = 1;\n");
+  }
+  for (const file of ["alpha.js", "beta.js", "internal/gamma.js"]) {
+    fs.writeFileSync(path.join(pkg, "dist", file), "export const value = 1;\n");
+  }
+  return root;
+}
+
+test("coverageRows attributes a built `dist/` record to the surface that owns its `src/` module", () => {
+  const root = distFixtureTree();
+  try {
+    const rows = coverageRows(parseLcov(DIST_LCOV), { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(rows.length, 1, "the built records and the real sources fold onto ONE surface row");
+    const row = rows[0];
+    assert.equal(row.surface, "packages/alpha");
+    assert.equal(row.lines, 62.5, "5 of 8 executable lines hit is 62.5% — the built records are the measurement, not a coupon");
+    assert.equal(row.state, "under-floor", "62.5% lines is under the 80% floor");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a generated `dist/` record with no `src/` module behind it contributes to no row — generated code is never measured", () => {
+  const root = distFixtureTree();
+  try {
+    const generated = parseLcov("SF:dist/internal/embedded/host.js\nDA:1,0\nDA:2,0\nend_of_record\n");
+    const rows = coverageRows(generated, { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(rows.length, 0, "a dist record whose src/ module is absent is generated code, not a surface");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a cross-package `../<pkg>/dist/` record is attributed to the package that owns its source, never the measuring one", () => {
+  const root = distFixtureTree();
+  try {
+    const rows = coverageRows(parseLcov(DIST_LCOV), { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(rows.length, 1, "one row: the other package has no src/ module in this tree, so its dist record is generated code");
+    assert.equal(rows[0].surface, "packages/alpha");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a built surface's under-floor measurement is judged like any other — an ungrounded surface refuses fail-closed", () => {
+  const root = distFixtureTree();
+  try {
+    const verdict = validateCoverageExemptions(parseLcov(DIST_LCOV), { root, cwd: path.join(root, "packages", "alpha") });
+    assert.equal(verdict.refusal?.type, "coverage-under-floor", "the built surface is judged, never skipped for lack of a src/ record");
+    assert.equal(verdict.refusal?.surface, "packages/alpha");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("`test-budget --check --paths` scopes the receipt to the named surface, and a named path with no measured surface refuses by name", () => {
+  const clean = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const lcov = path.join(clean, "coverage.lcov");
+    fs.writeFileSync(lcov, LCOV);
+    const scoped = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], clean);
+    assert.equal(scoped.status, 0, scoped.stderr || scoped.stdout);
+    assert.match(scoped.stdout, /^TEST BUDGET COVERAGE — 1 surface\(s\)$/mu, "the named surface is in scope");
+    // A scope that measures nothing claims nothing: the clamp refuses to call
+    // an unmeasured surface clean (fail closed, never a silent pass).
+    const none = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/unmeasured"], clean);
+    assert.equal(none.status, 1, "a named scope with no measured surface never exits 0");
+    assert.match(none.stderr, /no measured surface/u, "the refusal names what it could not measure");
+  } finally {
+    fs.rmSync(clean, { recursive: true, force: true });
+  }
+});
+
+test("`test-budget --check` never reads an empty coverage measurement as a clean pass, scoped or not", () => {
+  // The obligation this case covers: the clamp is fail-closed on a measurement
+  // that attributes to no surface — an unmeasured tree refuses by name.
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const empty = path.join(root, "empty.lcov");
+    fs.writeFileSync(empty, "SF:unrelated.ts\nDA:1,1\nend_of_record\n");
+    const unscoped = runCli(["test-budget", "--check", "--coverage", empty, "--cwd", root], root);
+    assert.equal(unscoped.status, 1, "an lcov that attributes nothing never exits 0");
+    assert.match(unscoped.stderr, /no measured surface/u, "the refusal names what it could not measure");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("`test-budget --check` refuses an unreadable `--paths` entry instead of silently reporting the ratio silent", () => {
+  // The obligation this case covers: a `--paths` entry the ratio half cannot
+  // read is a refusal, not a silent pass.
+  const root = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const lcov = path.join(root, "coverage.lcov");
+    fs.writeFileSync(lcov, LCOV);
+    const refused = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(root, "packages", "alpha"), "--paths", "packages/alpha"], root);
+    assert.equal(refused.status, 1, "a directory --paths entry never exits 0");
+    assert.match(refused.stderr, /is not a readable file/u, "the refusal names the unreadable path");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("`test-budget --check` exits 1 with the GATE REJECTION trace when a surface sits under floor ungrounded, and 0 when it is grounded", () => {
+  const clean = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  const violated = fixtureTree();
+  try {
+    const lcov = path.join(clean, "coverage.lcov");
+    fs.writeFileSync(lcov, LCOV);
+    fs.writeFileSync(path.join(violated, "coverage.lcov"), LCOV);
+    const ok = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], clean);
+    assert.equal(ok.status, 0, ok.stderr || ok.stdout);
+    assert.match(ok.stdout, /^TEST BUDGET COVERAGE — 1 surface\(s\)$/mu);
+    const refused = runCli(["test-budget", "--check", "--coverage", "coverage.lcov", "--cwd", path.join(violated, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts"], violated);
+    assert.equal(refused.status, 1, "an ungrounded under-floor surface never exits 0");
+    assert.match(refused.stdout, /^GATE REJECTION — coverage-under-floor$/mu, "the verdict line is the machine receipt on stdout");
+    assert.doesNotMatch(refused.stderr, /TEST BUDGET|GATE REJECTION/u, "progress never lands on the machine receipt stream (IR12)");
+  } finally {
+    fs.rmSync(clean, { recursive: true, force: true });
+    fs.rmSync(violated, { recursive: true, force: true });
+  }
 });

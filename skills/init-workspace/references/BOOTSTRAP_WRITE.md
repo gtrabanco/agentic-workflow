@@ -25,7 +25,7 @@ one item, one yes/no question — never a grouped multi-option question.
    the project wrote. The shape is owned by
    `docs/workflow/SKILL_AUTHORING.md` §"The target project's guide"; this step
    writes it, it never restates the rules. **Measure the written guide's
-   bytes** with `runner guide-bytes --root <dir> --json`: a guide `over` the
+   bytes** with `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") guide-bytes --root <dir> --json`: a guide `over` the
    declared host byte ceiling (`host-byte-ceilings@1` in
    `docs/workflow/LOADING.md`; 32,768 B on a truncating host) moves sections to
    referenced docs under `docs/` linked with when-to-read lines, or declares a
@@ -34,7 +34,7 @@ one item, one yes/no question — never a grouped multi-option question.
    The `Docs site` write is **additive**: on a fresh scaffold the block is
    filled in place, and on an existing install it is offered with its consent
    question first and left untouched on a refusal. A declared format is
-   rendered by `runner docs-generate`; the project's first unit's docs
+   rendered by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate`; the project's first unit's docs
    step cites the same command, so never hand-write a generated page.
    **Write the charter answers where tier-0 reads reach them**:
    the identity layer fills the guide's `## Project charter` section verbatim —
@@ -50,7 +50,7 @@ one item, one yes/no question — never a grouped multi-option question.
    profile contract's. **Layer 3 lands through the deterministic writer** (unit
    556): assemble one payload from the interview —
    `{ "date": "<YYYY-MM-DD>", "answers": {…}, "defaults": {…} }` — and run
-   `runner charter land --guide AGENTS.md --answers <payload>`.
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter land --guide AGENTS.md --answers <payload>`.
    A slot the project already filled is reported `kept`
    and left byte-identical (a team convention always wins); a placeholder with
    an answer is `written`; a placeholder covered only by a bank default becomes
@@ -68,7 +68,7 @@ one item, one yes/no question — never a grouped multi-option question.
    machine-checked shape (`<boundary> → machine: <mechanism>` or
    `<boundary> → prose-only`), which is the location the materialization step
    reads. Run
-   `runner charter check --guide AGENTS.md --bank <the shipped bank>` first:
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter check --guide AGENTS.md --bank <the shipped bank>` first:
    it proves every question still lands in a
    slot this guide carries. The verification-criteria answers fill
    `docs/workflow/VERIFICATION_CRITERIA.md` (copied from the template) with one
@@ -93,9 +93,9 @@ one item, one yes/no question — never a grouped multi-option question.
    never a note to carry forward: load
    [materialization](MATERIALIZATION.md) and run its round here, after the
    landing and before the closing report. Read the plan first
-   (`runner materialize plan --guide AGENTS.md`), propose one outcome per
+   (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize plan --guide AGENTS.md`), propose one outcome per
    `pending` boundary, and write the sanctioned ones back with
-   `runner materialize apply --guide AGENTS.md --outcomes <payload>` — the only
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize apply --guide AGENTS.md --outcomes <payload>` — the only
    writer, and it needs an explicit `consent: "yes"` per item: a scaffolded rule
    lands in the tree and flips the charter answer to `machine: <mechanism>`, a
    filed forge issue records its reference, and a `no` writes nothing and prints
@@ -107,7 +107,7 @@ one item, one yes/no question — never a grouped multi-option question.
    in the closing report.
 5. **Install the generated-surfaces and shared-document merge drivers.** The generated
    projection and the roadmap tables are functions of the tree
-   (`runner docs-generate`), and the shared documents the concurrent
+   (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate`), and the shared documents the concurrent
    sessions write are covered by the class registry, so two branches
    that regenerate or append must never conflict by hand. In bootstrap and
    upgrade alike, after the template write: (a) keep `template/.gitattributes`
@@ -125,8 +125,8 @@ one item, one yes/no question — never a grouped multi-option question.
    the class vocabulary) and never
    touching unrelated entries — each path is claimed once, so a
    project never carries two `merge=` claims on one path; (b) arm the drivers in
-   the checkout's git config: `runner docs-generated-merge --install`
-   and `runner shared-merge --install`,
+   the checkout's git config: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generated-merge --install`
+   and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") shared-merge --install`,
    and verify `git config --get merge.docs-generated.driver` and
    `git config --get merge.agentic-shared-roadmap.driver` are non-empty (the
    other class keys arm in the same loop; the shared-driver suite pins them
@@ -195,7 +195,7 @@ one item, one yes/no question — never a grouped multi-option question.
 12. **Offer the subagent routing and resource config (ask-first).** If the project installs `@gtrabanco/pi-agentic-workflow`, offer to seed the `pi-agentic-workflow` config with the subagent layer's two operator surfaces — **never written without a yes**:
     - the `passes` recommended entries for the review family (one cheap tier for the finders, `"auto"` left out unless the operator wants delegated choice);
     - the optional `subagents` key (`"parallelism": "auto"` plus caps shaped `"<n> of <m> <unit>"`, or the key omitted entirely — absent means the self-detected envelope with conservative defaults).
-    Write every accepted key through the package's own writer — never by hand: `runner config set pi.passes.<name> '{"model":"<reference>","thinking":"<level>"}' --scope project` for one pass, and `runner config set pi.subagents '{"parallelism":"auto"}' --scope project` for the caps. The writer validates the value against the package's schema before the file changes and refuses bytes that do not parse, so this step cannot emit a missing bracket; a refused write exits non-zero and names the path, and the step records that residual instead of retrying by hand. An existing owner-written file is never rewritten: propose the additive keys by their `config set` line, and record a declined offer as a residual. When the pi package is absent, this step is a residual with the package README's `Spawned passes` + `Subagent layer` sections as the documented route.** Keep the canonical policy and
+    Write every accepted key through the package's own writer — never by hand: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set pi.passes.<name> '{"model":"<reference>","thinking":"<level>"}' --scope project` for one pass, and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set pi.subagents '{"parallelism":"auto"}' --scope project` for the caps. The writer validates the value against the package's schema before the file changes and refuses bytes that do not parse, so this step cannot emit a missing bracket; a refused write exits non-zero and names the path, and the step records that residual instead of retrying by hand. An existing owner-written file is never rewritten: propose the additive keys by their `config set` line, and record a declined offer as a residual. When the pi package is absent, this step is a residual with the package README's `Spawned passes` + `Subagent layer` sections as the documented route.** Keep the canonical policy and
    fullauto wrapper at `.agentic-workflow/hooks/`. Seed the shipped
    path-protection policy at `.agentic-workflow/path-policy.json` and its doc
    page at `.agentic-workflow/path-protection.md`, beside the hooks — the
@@ -260,7 +260,7 @@ one item, one yes/no question — never a grouped multi-option question.
     validation, so no canary value enters config or tree), matched literally so
     a tracked line carrying one is the typed fail-closed `secret-canary-match`
     finding. A **yes** writes the prefixes through the CLI, never by hand:
-    `runner config set secretsScan.canaries '<json array>' --scope project`, and
+    `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set secretsScan.canaries '<json array>' --scope project`, and
     records the declared shapes in `AGENTS.md` §Secrets. A **no** — or a project
     that never declares canary use — offers nothing and writes nothing: the
     shipped default is `[]`, so no key means no canary rule (the config-defaults rule).
@@ -283,10 +283,10 @@ one item, one yes/no question — never a grouped multi-option question.
    ([BOOTSTRAP_DISCOVERY](BOOTSTRAP_DISCOVERY.md) step 3) is recorded by that
    route's own command, one `review-extras@1` row per skill carrying source,
    pin, install date and axis:
-   `runner skills register --guide AGENTS.md --name <n> --source <s>
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills register --guide AGENTS.md --name <n> --source <s>
    --pin <p> --axis <a>`. The scaffolded `AGENTS.md` already carries the note
    and an empty block, so registration appends a row and never invents a
-   section; `runner skills inventory --guide AGENTS.md` reads the
+   section; `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills inventory --guide AGENTS.md` reads the
    block back and is what `product-audit`'s Installed tooling dimension
    reports. A `no` writes no row.
 16. **Seed the urgency labels (feature 15, injection-safe urgency).** Create the
@@ -304,13 +304,13 @@ one item, one yes/no question — never a grouped multi-option question.
    (never fail the whole scaffold on it).
 17. **Offer the gate-receipt handshake script.** The
    merge gate reads the verification gate's machine evidence as a
-   `gate-receipt@1` document, and the producer (`runner gate-receipt run`) needs
+   `gate-receipt@1` document, and the producer (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run`) needs
    a gate **script** that speaks the handshake: invoked with `--json <path>`, it
    runs the project's declared gate command string from `AGENTS.md` §Commands
    and writes a `local-gate-result@1` document there (`schema:`, plus one
    `steps[]` row per gate step carrying `id`, `status` `passed|failed|skipped`,
    `exit_code`, `duration_ms` and the bounded `stdout_tail`/`stderr_tail` — the
-   shape `runner gate-receipt` parses). Without a script the lane can only
+   shape `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt` parses). Without a script the lane can only
    record a declared absence (`gate receipt | none`), so this offer is what
    makes a fresh install carry the receipt the merge standard reads. Ask it as
    **one yes/no question**, consent-gated like every other install: "emit

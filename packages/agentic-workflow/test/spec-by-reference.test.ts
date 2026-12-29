@@ -180,51 +180,8 @@ test("#308 the clean migrated tree lints PASS unchanged", () => {
 });
 
 // ---------------------------------------------------------------------------
-// 3. The router reads both shapes (P4 makes this pass)
+// 3. The router reads both shapes — the routing cases live in unit-route.test.ts
 // ---------------------------------------------------------------------------
-
-test("#308 a migrated unit triages from the re-cut section set", () => {
-  const { status, stdout, stderr } = route(["--triage", "21-migrated-shape"]);
-  assert.equal(status, 0, stderr);
-  assert.match(stdout, /^TRIAGE — 21-migrated-shape \(feature\)$/m);
-  assert.match(stdout, /^Steps: .*implement/m);
-});
-
-test("#308 a migrated unit records done phases from ## Log and routes to the next phase", () => {
-  const { status, stdout, stderr } = route(["21-migrated-shape"]);
-  assert.equal(status, 0, stderr);
-  assert.match(stdout, /^route: execute$/m, stdout);
-  // `phase-done:` — `P1` is recorded in this unit's `## Log` and `P2` is not, so
-  // the first unfinished phase is `P2` even though a legacy doc would have read
-  // an empty `## Progress log` and answered `P1`.
-  assert.match(stdout, /^next: \/execute-phase 21-migrated-shape P2 \(tier: /m, stdout);
-});
-
-test("#308 a migrated unit whose log records every phase refuses a bare execute route", () => {
-  // The router's documented boundary, unchanged by the migration: an in-progress
-  // unit with every phase recorded is neither executable nor auditable, so it
-  // fails closed and names the status the operator must settle.
-  const { status, stderr } = route(["22-migrated-done"]);
-  assert.equal(status, 1);
-  assert.match(stderr, /all phases recorded but status is 'in-progress'/);
-});
-
-test("#308 the legacy unit routes and triages exactly as before the migration", () => {
-  const legacy = route(["20-legacy-shape"]);
-  assert.equal(legacy.status, 0, legacy.stderr);
-  assert.match(legacy.stdout, /^next: \/execute-phase 20-legacy-shape P2 \(tier: /m, legacy.stdout);
-  const triage = route(["--triage", "20-legacy-shape"]);
-  assert.equal(triage.status, 0, triage.stderr);
-  assert.match(triage.stdout, /^Steps: .*evidence/m, "the legacy 14-section doc still triages");
-});
-
-test("#308 a migrated unit's OPEN rows are read from ## Findings, not review-findings.md", () => {
-  const findings = path.join(TREE, "docs/features/21-migrated-shape/SPEC.md");
-  const text = read(findings);
-  assert.match(text, /^## Findings$/m, "the migrated shape declares its own findings carrier");
-  assert.equal(fs.existsSync(path.join(TREE, "docs/features/21-migrated-shape/review-findings.md")), false,
-    "the migrated unit keeps no side ledger: the doc is the carrier");
-});
 
 // ---------------------------------------------------------------------------
 // 4. The section contract learns both shapes (P2 makes this pass)

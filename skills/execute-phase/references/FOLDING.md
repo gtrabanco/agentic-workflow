@@ -36,7 +36,7 @@ findings end up "solved" locally but absent from the merged PR:
   bound tripped. Name the literal stale form, never a program. A fold that
   changes a token/claim-shaped surface and emits no declaration is a `workflow`
   finding at review.
-✓ `runner promise-coherence` RUN → `verdict PASS` (the repaired claims
+✓ `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` RUN → `verdict PASS` (the repaired claims
   reproduce at the head; every declared sweep re-runs to its expected count and
   an over-bound pattern is refused by name; the fold line's own broadcast
   claims — every `· fold <sha> in `<path>`` citation and the recital/count
@@ -86,7 +86,7 @@ actually ran — a row in the legacy `review-findings.md`, a `## Log` `G` line f
 re-cut unit:
 `GATE-RAN | HEAD <40-hex sha> | <cmds> | exit <code>`. A green run is recorded;
 a red run is also recorded (exit code ≠ 0 is evidence, not silence). The run is
-also the receipt's run: the gate is executed as `runner gate-receipt run` and the
+also the receipt's run: the gate is executed as `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run` and the
 mark's `manifest <sha>` slot carries the receipt's digest, produced as the step's
 last signed-byte write (owner: `LEDGERS.md` §The producer, `gate-producer@1`).
 Any skill
@@ -105,7 +105,7 @@ lines) and closes the unit's tracked issues via `Closes #N`.
 
 ## The sweep declaration grammar
 
-The one statement of the fields the checklist box names. `runner promise-coherence`
+The one statement of the fields the checklist box names. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence`
 parses the line and re-runs it; `AGENTS.md`'s `normative-surfaces@1` inventory
 declares this block as the grammar's owner, and the schema package's
 `SWEEP_CLAIM_KINDS` const cites it as its home.
@@ -129,10 +129,10 @@ stale form instead.
 The one statement of what a fold line may broadcast (unit 819, S1–S4). A
 `**F<n>**` fold line (a unit's `## Log`, a legacy unit's `## Progress log`)
 that names a commit, a count or a validator output is a machine claim:
-`runner promise-coherence` recomputes it at the head, and a claim it cannot
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` recomputes it at the head, and a claim it cannot
 recompute fails closed with a named reason, never a pass on the fold's word.
 This block is the grammar's owner; the engine mechanizes it, never redefines it
-(`runner promise-coherence` is the machine home, with its `CLAIM_KINDS` /
+(`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` is the machine home, with its `CLAIM_KINDS` /
 `REASON_CODES` vocabularies).
 
 ```text

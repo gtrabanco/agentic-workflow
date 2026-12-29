@@ -90,7 +90,7 @@ verdict:
 
 1. **Upstream lineage is current** — run the machine check and read its fixed
    verdict; the gate never re-implements the check by hand:
-   `runner unit-lineage --unit <unit>` prints exactly one of
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-lineage --unit <unit>` prints exactly one of
    `LINEAGE OK — legacy …` / `LINEAGE OK — lane-era …` (pass) or
    `LINEAGE BLOCKED — <reason>` followed by a `→ Next:` route (**BLOCKED** —
    that route). The check keys the lane-era/legacy split on evidence, not on an
@@ -100,11 +100,11 @@ verdict:
    criteria` is the canonical acceptance source):
    - **Legacy path** — opened only when the unit's `progress.md` carries a
      `## Pre-execution review receipt v1 — plan` whose digest **re-derives**
-     (`runner pre-execution-snapshot verify --stage plan` exits 0 over the
+     (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") pre-execution-snapshot verify --stage plan` exits 0 over the
      bound bytes): the unit's
      `progress.md` carries
      `## Pre-execution review receipt v1 — plan` whose digest re-derives
-     identically (`runner pre-execution-snapshot verify --stage plan
+     identically (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") pre-execution-snapshot verify --stage plan
      --parent <the receipt's Product digest>`; a fix unit binds no parent —
      `structural.reasonCode`/`changedPaths` name the drifted dimension), and —
      for a feature unit — its named `— spec` parent re-derives the same way.
@@ -121,7 +121,7 @@ verdict:
    - **Lane-era path** (feature 61's single-doc contract) — the unit doc's
      Evidence section carries the `## Triaged steps` block whose `Steps:` /
      `Skipped:` / `Budget:` lines re-derive identically from the doc's own
-     facts (`runner unit-route --triage <unit>`), and the obligation
+     facts (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route --triage <unit>`), and the obligation
      ledger carries ≥1 row with every row `verified` or an explicit
      `n/a: <reason>` (see item 2 for the ledger shapes). This comparison binds
      the unit doc's **bytes**: the triage output is a pure function of the

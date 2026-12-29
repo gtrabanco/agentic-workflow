@@ -197,6 +197,37 @@ test("gate-receipt: a green run writes the envelope and the full log", () => {
   assert.doesNotMatch(JSON.stringify(receipt), /gate log line/u, "the log is referenced, never inlined");
 });
 
+// A full gate run takes tens of minutes, and the handshake document used to be
+// written under the OS temp root (`/tmp/gate-result-*`): a host temp sweeper
+// removing that dir mid-run lost the only written verdict — the ENOENT that
+// degraded a 22-step all-green gate run (issue #1040 F8). The handshake lives
+// beside the receipt it feeds, inside the gitignored `.agentic-workflow/gate/`.
+test("gate-receipt: the handshake document lives under the checkout's gate dir, never the OS temp root", () => {
+  const root = toyProject();
+  const seen = path.join(root, "seen.json");
+  const gate = path.join(root, "recording-gate.mjs");
+  fs.writeFileSync(gate, `#!/usr/bin/env node
+import fs from "node:fs";
+const argv = process.argv.slice(2);
+const at = argv.indexOf("--json");
+const out = at === -1 ? null : argv[at + 1];
+fs.writeFileSync(${JSON.stringify(seen)}, JSON.stringify({ out }));
+if (out) fs.writeFileSync(out, JSON.stringify({
+  schema: "${GATE_RESULT_SCHEMA}", status: 0, bail: true, jobs: 1, duration_ms: 1,
+  steps: [{ id: "root-suite", title: "root-suite", status: "passed", exit_code: 0, duration_ms: 1, stdout_tail: "", stderr_tail: "" }],
+}));
+process.exit(0);
+`);
+  const result = run(root, ["run", "--gate", gate, "--root", root]);
+  assert.equal(result.status, 0, result.stderr);
+  const { out } = JSON.parse(fs.readFileSync(seen, "utf8"));
+  assert.ok(typeof out === "string" && out.length > 0, "the gate script received its handshake path");
+  assert.ok(
+    path.dirname(out).startsWith(path.join(root, ".agentic-workflow", "gate")),
+    `the handshake stays under the checkout's gate dir, never the OS temp root (got ${out})`,
+  );
+});
+
 test("gate-receipt: a red run names the failing check with bounded fragments", () => {
   const root = toyProject();
   const stderrLines = Array.from({ length: 30 }, (_, index) => `not ok ${index} - case ${index}: expected 1, got 2`);

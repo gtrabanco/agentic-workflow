@@ -25,7 +25,7 @@ a tier never narrows what another found.
 
 ## The block
 
-Run the hint: `runner test-impact --base <rev>` (a CLI subcommand, never a
+Run the hint: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact --base <rev>` (a CLI subcommand, never a
 project-local script, because the scaffold ships no `scripts/` tree). It prints this block, in this order (the
 trailing `fallback:` and `lsp:` lines appear only when they apply):
 
@@ -63,7 +63,7 @@ lsp: available (typescript, markdown) — pass --references with find_referencin
 A phase's verification can reuse the same impact set instead of paying the full
 gate on every checkpoint — fail-closed:
 
-- Resolve a changed path's minimal route with `runner test-route --check <path>`
+- Resolve a changed path's minimal route with `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route --check <path>`
   against the project's committed route map (declared in
   `docs/workflow/TEST_ECONOMY.md`).
 - A targeted verdict runs the union of the impact set and the route-map suites.

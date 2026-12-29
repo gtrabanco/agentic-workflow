@@ -10,22 +10,24 @@
  */
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, describe, it } from "node:test";
+import { Worker } from "node:worker_threads";
 
-import { buildDocIndex, collectDocIndex } from "../src/doc/structure.ts";
+import { UNIT_DOC_TYPES, buildDocIndex, collectDocIndex } from "../src/doc/structure.ts";
 import { validateDocIndex } from "../src/doc/structure-schema.ts";
 import { canonicalJson, corpusFiles } from "../src/doc/manifest.ts";
-import { scanChunks } from "../src/doc/chunks.ts";
-import { sectionsWithIds } from "../src/doc/docops.ts";
+import { leadingFrontmatterEnd, parseFrontmatter } from "../src/doc/chunks.ts";
+import { compareDocParity } from "./doc-parity.worker.ts";
+import type { ParityRow } from "./doc-parity.worker.ts";
 import { parseUnitDocPhases } from "../src/runner/unit-doc-phases.ts";
 
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
+const PARITY_WORKER = new URL("./doc-parity.worker.ts", import.meta.url);
 
 const DIRS = new Set<string>();
 function scratch(name: string): string {
@@ -282,32 +284,52 @@ describe("owner parity (S11)", () => {
     content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
   }));
 
-  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 180000 }, () => {
+  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 180000 }, async () => {
     const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
+    // Per-file worker slices: the sweep is pure CPU on the same two parsers for
+    // every file and deterministic per file, so the slice rows aggregate in any
+    // order. A runtime that cannot start a worker sweeps in this thread — same
+    // rows (compareDocParity is the parent's fallback path too), slower wall.
+    const workers = Math.max(2, Math.min(6, os.cpus().length));
+    const perSlice = Math.ceil(corpus.length / workers);
+    const slices = Array.from({ length: workers }, (_, i) => corpus.slice(i * perSlice, (i + 1) * perSlice)).filter((s) => s.length > 0);
+    const runSlice = (files: typeof corpus): Promise<ParityRow[]> =>
+      new Promise((resolve, reject) => {
+        let worker: Worker;
+        try {
+          worker = new Worker(PARITY_WORKER, { workerData: { files } });
+        } catch {
+          resolve(files.map(compareDocParity));
+          return;
+        }
+        const settle = (finish: (value: ParityRow[]) => void, rows: ParityRow[]) => {
+          void Promise.resolve(worker.terminate()).then(() => finish(rows), () => finish(rows));
+        };
+        worker.once("message", (message) => {
+          if (message !== null && typeof message === "object" && message.error !== undefined) {
+            settle(reject, []);
+            return;
+          }
+          settle(resolve, message.rows);
+        });
+        worker.once("error", () => settle(reject, []));
+      });
+    let rows: ParityRow[];
+    try {
+      rows = (await Promise.all(slices.map(runSlice))).flat();
+    } catch {
+      rows = corpus.map(compareDocParity);
+    }
     const drifted = [];
     const artifacts = [];
     const swallowed = [];
     let paired = 0;
-    for (const { relative, content } of corpus) {
-      const sections = sectionsWithIds(content, relative);
-      const chunks = scanChunks(content, relative).chunks.filter((chunk) => chunk.section !== null);
-      const sectionLines = new Set(sections.map((section) => section.lines[0]));
-      const byLine = new Map(chunks.map((chunk) => [chunk.lines[0], chunk.id]));
-      // Both directions: a chunk heading the tree does not have, and a section
-      // the chunker never produced. One scanner means neither can happen.
-      for (const chunk of chunks) {
-        if (!sectionLines.has(chunk.lines[0])) artifacts.push(`${relative}:${chunk.lines[0]}`);
-      }
-      for (const section of sections) {
-        const chunkId = byLine.get(section.lines[0]);
-        if (chunkId === undefined) {
-          swallowed.push(`${relative}:${section.lines[0]}`);
-          continue;
-        }
-        paired += 1;
-        if (chunkId !== section.id) drifted.push(`${relative}:${section.lines[0]} chunk=${chunkId} index=${section.id}`);
-      }
+    for (const row of rows) {
+      paired += row.paired;
+      drifted.push(...row.drifted);
+      artifacts.push(...row.artifacts);
+      swallowed.push(...row.swallowed);
     }
     assert.ok(paired > 8000, `the corpus shrank: ${paired} paired sections`);
     assert.deepEqual(drifted.slice(0, 5), [], `${drifted.length} section id(s) drift from the chunker's`);
@@ -337,11 +359,26 @@ describe("owner parity (S11)", () => {
   });
 
   it("agrees with the phase-contract owner on every in-tree unit doc", { timeout: 180000 }, () => {
-    const index = buildDocIndex(corpus.map(({ relative, content }) => ({ path: relative, content })));
+    // `index.units` holds exactly the docs whose frontmatter type is a unit type,
+    // and each unit is derived from its own bytes alone — so the case builds the
+    // index over the unit docs only instead of re-parsing the whole corpus
+    // (docs/LOGS.md alone is a 4 MB mdast parse; the corpus is 2,254 files for
+    // ~300 units). The unit set is the same set, read once.
+    const isUnit = (content: string): boolean => {
+      const lines = content.split(/\r?\n/);
+      const end = leadingFrontmatterEnd(lines);
+      if (end === 0) return false;
+      return UNIT_DOC_TYPES.includes(String(parseFrontmatter(lines.slice(1, end - 1)).type));
+    };
+    const unitDocs = corpus.filter(({ content }) => isUnit(content));
+    const index = buildDocIndex(unitDocs.map(({ relative, content }) => ({ path: relative, content })));
+    assert.equal(index.units.length, unitDocs.length, "every unit-typed document is an index unit — the filter drops none");
     assert.ok(index.units.length > 20, `the unit corpus shrank: ${index.units.length}`);
+    const byPath = new Map(unitDocs.map(({ relative, content }) => [relative, content]));
     const disagreed = [];
     for (const unit of index.units) {
-      const text = fs.readFileSync(path.join(ROOT, unit.path), "utf8");
+      const text = byPath.get(unit.path);
+      assert.ok(text !== undefined, `the unit doc ${unit.path} is in the corpus the case filtered`);
       const owner = parseUnitDocPhases(text).phases.map((phase) => `P${phase.number}`);
       const ours = unit.phases.map((phase) => phase.id);
       if (owner.join(",") !== ours.join(",")) disagreed.push(`${unit.path}: owner=[${owner}] index=[${ours}]`);

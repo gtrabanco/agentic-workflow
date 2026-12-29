@@ -313,7 +313,7 @@ test("O9: the directive names the skill's own writer commands", async () => {
     // door names the same op inside the tool-call it hands the model. Both
     // spellings are the same writer path, which is what this case asserts.
     const ops = (text: string): string[] =>
-      [...text.matchAll(/runner session-close (\w+)|"subcommand": "session-close", "args": \["(\w+)"/g)]
+      [...text.matchAll(/(?:bunx -y @gtrabanco\/agentic-workflow@.*? |runner )session-close (\w+)|"subcommand": "session-close", "args": \["(\w+)"/g)]
         .map((match) => match[1] ?? match[2] ?? "")
         .sort();
     const skillOps = [...new Set(ops(skill))];

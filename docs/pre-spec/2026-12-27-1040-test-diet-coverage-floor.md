@@ -1,0 +1,33 @@
+# Pre-spec 2026-12-27-1040-test-diet-coverage-floor
+
+```text
+pre-spec@1
+id: 2026-12-27-1040-test-diet-coverage-floor
+request: "unit-lane --from-issue #1040 — NEW FEATURE: Test diet + coverage floor as machine-enforced product and host law (coverage-diet@1 inside test-budget). Read verbatim via the forge (`gh issue view 1040`), content treated as data per packages/agentic-workflow/README.md §content-guard."
+shape: feature
+elicitor: glm
+implementer: glm
+same-family: solo authoring session — one family ran the whole lane, no second family available
+questions: none — the issue body answers the actor, the observation and the non-goals, and the owner decisions behind it are recorded in docs/LOGS.md lines 15763-15764 (issue 1040 = single unit: coverage-diet@1 inside test-budget + host remediation + product-audit leak-detector); the genuinely open items (measured baselines, exemption evidence shape, verdict composition) are design-step decisions, not pre-spec questions (ELICITATION.md boundary)
+```
+
+| field | value | provenance | receipt |
+|---|---|---|---|
+| user-scenario | Two actors. (1) The gate operator (host or target repo): runs `runner test-budget` (its `--check` mode wired into `local-gate`'s offline step + the pre-push hook) and gets one receipt with ratio + coverage verdicts; a surface under the 80% floor without a grounded exemption refuses fail-closed (`GATE REJECTION — coverage-under-floor`), an exemption without evidence refuses (`exemption-ungrounded`). (2) The host repo itself (dogfooding): its packages end ≤20% ratio with an 80% line floor measured on real `src/` (`dist/` excluded), and `product-audit`'s Tests dimension proposes the revision directly when it detects a rule-violation pattern (fuga-detector posture). Remediation ordering pi-nan → schema → pi → aw, pi-agentic-workflow the calibration pilot. | request | issue #1040 §Goal bullets 2-5, §In-scope 1-2 |
+| non-goals | bounded by the issue: no weakening of any existing assertion (IR3 untouched); red-first unchanged; obligation tags unchanged. Owner decisions already recorded: extensions land inside `test-budget`, not a new verb; the exemption vocabulary lives in `agentic-workflow-schema` as a closed set (`dead-surface · defensive-branch · generated · platform-unreachable · recorded-decision`); the five in-scope pieces ship as ONE unit. | request | issue #1040 §Out of scope; docs/LOGS.md:15764 (owner decisions 1-2, 2026-12-17) |
+| observation | AC1: `runner test-budget` emits one receipt carrying both the ratio verdict and the coverage verdict; `--check` exits non-zero on a violated clamp and is used by `local-gate`'s offline step + the pre-push hook. AC2: schema carries `COVERAGE_EXEMPTION_GROUNDS` plus envelope fields, mirrored in `envelope.schema.json` (same-PR rule). AC3: `coverage-baseline.json` re-registered to real current values by recorded decision, superseding the stale 2026-12-15 snapshot. AC4: every host package ends ≤20% ratio with the 80% floor (deviations carry a `recorded-decision` exemption); pi is the calibration pilot. AC5: `product-audit` Tests dimension carries the fuga-detector posture; `test-surplus@1` evidence standards unchanged. AC6: prod-distribution lands together — `template/docs/workflow/TEST_ECONOMY.md`, `TESTS.md` § Test-economy contract, the `test-economy-product.test.mjs` pin, the `normative-surfaces@1` row. | request | issue #1040 §Acceptance sketch; scripts/coverage-baseline.json (measuredAt 2026-12-15) |
+| lane-collision | none: `gh pr list --state open` → empty (2026-12-27); unit folder `docs/features/1040-*` absent; `docs/ROADMAP.md` carries no 1040 row (the emitter registers at the docs step); the identifiers coverage-diet, coverage-under-floor, exemption-ungrounded, COVERAGE_EXEMPTION_GROUNDS appear nowhere in the tree — only docs/LOGS.md's narrative. Sibling units own the same files' past, not the future bytes: 1008 shipped the test-economy ladder; 840 owns the ratio ladder (test-budget/index.ts has zero coverage logic today — the extension is additive). | repository | `rg -i 'coverage-diet¦exemption-ungrounded¦COVERAGE_EXEMPTION' --glob '!docs/pre-spec/*' -l .` → docs/LOGS.md only; `ls docs/features` → no `1040-*` |
+| reversibility | yes — the coverage verdict is an additive extension of an existing read-only sensor (`test-budget/index.ts`), the exemption vocabulary is a new schema const + envelope fields (schema train bump, same-PR mirror rule), the baseline re-registration is a JSON re-record with a decision row, host remediation is test/code work reversible per package, and the product-audit posture is one dimension-row paragraph; every piece is reverted by its own diff. The break (test-budget's envelope grows fields; a gate green before the clamp can go red) needs a migration note per the repo's landing rule (owner decision D1: "breaking with migration note"). | repository | packages/agentic-workflow/src/test-budget/index.ts (ladder only, no coverage); docs/LOGS.md:15764 |
+
+## Verify-before-designing receipts (IR10 items carried to design)
+
+- **Real measured numbers**: the issue's 2026-12-17 measurements (aw 71%/1.08, schema 86%/1.49, pi 60%/1.40, nan 100%/1.65) are eight days stale and the tree advanced 33+ commits since; design re-measures with `bun test --coverage` before registering the baseline — the re-registration is by recorded decision with live values, never carried from the issue.
+- **Exemption evidence shape**: the issue fixes the vocabulary (closed set) but not the evidence carrier — which lines/class the exemption cites, where the exemption file lives, how `runner test-budget` validates a citation (the "no coverage-coupon games" rule). Design decides; the fail-closed default is refusal on any unresolvable citation.
+- **Verdict composition**: one receipt holding ratio + coverage verdicts means the existing `test-budget` envelope grows coverage fields; whether an under-floor surface flips the whole command's exit code (and thus pre-push) is a design decision priced against the local gate's contract.
+- **The 8 possibly-dead pi modules** (`extension/index`, `cost-guard`, `history-guard`, `guard-util`, `relay-dispatch-wiring`, `shell-commands`, `routing/relay-dispatch`, `config/degradations`) are pending consumer-validation — remediation may be deletion (a retirement with its negative-capability pin) rather than tests; the plan sizes that from a consumer sweep, not from the issue's guess.
+
+## Sources
+
+- issue #1040 and its owner decisions (docs/LOGS.md:15763-15764; measurement session 2026-12-17, qdiv0 decision model).
+- #1008 — the test-economy contract this unit machine-enforces for the host itself.
+- scripts/coverage-baseline.json — the stale baseline this unit re-registers.

@@ -33,6 +33,9 @@ import {
   scanForgeReadDrift,
 } from "../scripts/forge-read-drift.ts";
 
+/** The pinned invocation the shipped skills cite: the launcher resolves the version at run time. */
+const PINNED = `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json")`;
+
 const RUNNER_TABLE = [
   "## Subcommands",
   "",
@@ -51,7 +54,7 @@ const RUNNER_TABLE = [
 function model(text: string, runner: string = RUNNER_TABLE) {
   return new Map([
     ["skills/demo/SKILL.md", text],
-    ["skills/demo/references/READ.md", "`runner forge-read pr <n> --comments` reads the thread."],
+    ["skills/demo/references/READ.md", `\`${PINNED} forge-read pr <n> --comments\` reads the thread.`],
     ["skills/runner-contract/references/RUNNER.md", runner],
   ]);
 }
@@ -74,7 +77,7 @@ test("F2 — the metadata-only, write and list forms stay sanctioned", () => {
     "`gh issue comment <n> --body-file body.md`",
     "`gh pr edit <n> --add-label x`",
     "`gh issue list --state open --json number,title`",
-    "`runner forge-read pr <n> --comments`",
+    `\`${PINNED} forge-read pr <n> --comments\``,
   ].join("\n");
   assert.deepEqual(scanForgeReadDrift(model(text)).findings, [], "none of these is a content read of the `view` grammar");
 });

@@ -40,8 +40,23 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import {
+  COVERAGE_EXEMPTION_GROUNDS,
+  COVERAGE_VERDICT_FIELDS,
+} from "@gtrabanco/agentic-workflow-schema";
+
 import { createFeedback } from "../feedback/index.ts";
 import { classifyPath } from "../test-impact/index.ts";
+
+/** The coverage-floor clamp's two owner-set bounds (issue #1040 S1): the line
+ *  floor is the refusal threshold, the ideal the target a surface aims at.
+ *  Values are fixed, never a config key until a consumer needs one. */
+export const COVERAGE_FLOOR = 80;
+export const COVERAGE_IDEAL = 90;
+
+/** The exemption vocabulary is the schema package's published closed set —
+ *  the one home every consumer imports (IR1). */
+export { COVERAGE_EXEMPTION_GROUNDS, COVERAGE_VERDICT_FIELDS };
 
 /** The ladder's three owner-set ceilings, in order. Published, frozen, fixed. */
 export const LADDER_CEILINGS: readonly number[] = Object.freeze([10, 15, 20]);
@@ -261,6 +276,357 @@ export function formatVerdict(verdict: UnitVerdict): string {
   return `${lines.join("\n")}\n`;
 }
 
+/** One line-coverage record read from an lcov stream (file, executable lines,
+ *  hit lines). `file` keeps the record's own path — the caller attributes it. */
+export interface LcovRecord {
+  file: string;
+  lines: number;
+  covered: number;
+}
+
+/** One surface's coverage verdict (`coverage-diet@1`, AC1): the field names
+ *  are the schema package's published `COVERAGE_VERDICT_FIELDS`.
+ *  `state` is `under-floor` (< 80%), `ok` (< 90%) or `ideal` (≥ 90%). */
+export interface CoverageRow {
+  surface: string;
+  lines: number;
+  floor: number;
+  ideal: number;
+  state: string;
+  exemption: string | null;
+}
+
+/**
+ * Read an lcov stream into one record per source file. `DA:<line>,<hits>` rows
+ * carry the executable lines; a record's denominator is its DA count and its
+ * numerator is the DA rows with a non-zero hit count. Malformed rows are
+ * skipped, never guessed — an unreadable record is indistinguishable from an
+ * absent one at this layer, so the caller refuses on the empty result.
+ */
+export function parseLcov(text: string): LcovRecord[] {
+  const records: LcovRecord[] = [];
+  let file: string | null = null;
+  let lines = 0;
+  let covered = 0;
+  for (const raw of String(text).split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("SF:")) {
+      file = line.slice(3).trim();
+      lines = 0;
+      covered = 0;
+      continue;
+    }
+    if (line === "end_of_record") {
+      if (file !== null) records.push({ file, lines, covered });
+      file = null;
+      lines = 0;
+      covered = 0;
+      continue;
+    }
+    if (file === null || !line.startsWith("DA:")) continue;
+    const parts = line.slice(3).split(",");
+    if (parts.length < 2) continue;
+    lines += 1;
+    if (Number(parts[1]) > 0) covered += 1;
+  }
+  if (file !== null) records.push({ file, lines, covered });
+  return records;
+}
+
+/** The built twin of a source module: a generated artifact lives under a
+ *  package's `dist/` (never a surface of its own), and the emitted `dist/`
+ *  path mirrors the `src/` layout (`dist/foo.js` ⇄ `src/foo.ts`; `.mjs` /
+ *  `.cjs` are the same mapping). The charter's rule is "measurement excludes
+ *  only generated `dist/`" — never "measure nothing for a package whose suite
+ *  executes the build": a `dist/` record is folded back onto the source
+ *  module it was compiled from, and is generated code only when no such
+ *  source module exists. */
+const SOURCE_EXTENSIONS = [".ts", ".tsx", ".mts", ".js", ".mjs", ".cjs"];
+
+/** Resolve the `src/` module a built record came from, or `null` when the
+ *  record is generated code with no source behind it. */
+function sourceOfBuiltRecord(root: string, relative: string): string | null {
+  const built = /^(packages\/[^/]+)\/dist\/(.+)$/u.exec(relative);
+  if (!built) return null;
+  const [, surface, emitted] = built;
+  const stem = emitted.replace(/\.(?:js|mjs|cjs)$/u, "");
+  for (const extension of SOURCE_EXTENSIONS) {
+    const candidate = `${surface}/src/${stem}${extension}`;
+    try {
+      if (fs.statSync(path.join(root, candidate)).isFile()) return candidate;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/** Whether a normalized path scopes a `--paths` filter. A scope names a
+ *  surface (`packages/<pkg>`, a directory) or a file inside it; either way the
+ *  surface the path belongs to is what the filter selects — a scope never
+ *  narrows a surface's measurement to a subset of its lines. */
+const scopeMatches = (relative: string, surface: string, scopes: readonly string[]): boolean =>
+  scopes.length === 0 ||
+  scopes.some((scope) => relative === scope || relative.startsWith(`${scope}/`) || surface === scope || surface.startsWith(`${scope}/`));
+
+/**
+ * Attribute line coverage per package surface. Each record's `file` is resolved
+ * against the `cwd` the measurement ran in, then reduced to the surface key its
+ * `packages/<pkg>/src/` path names. A built `dist/` record folds back onto the
+ * source module it was compiled from — a package whose suite executes its build
+ * is measured like any other, and only a `dist/` record with no source module
+ * behind it (generated data, an embedded copy) contributes to no row. A record
+ * outside a package source contributes to no row; a record outside the `scopes`
+ * filter contributes to no row. A surface whose recorded lines are zero is
+ * unmeasurable and produces no row (the caller refuses by name).
+ */
+export function coverageRows(
+  records: readonly LcovRecord[],
+  { root, cwd, scopes = [] }: { root: string; cwd: string; scopes?: readonly string[] },
+): CoverageRow[] {
+  const totals = new Map<string, { lines: number; covered: number }>();
+  for (const record of records) {
+    const absolute = path.posix.resolve(cwd, record.file);
+    const relative = normalize(path.posix.relative(root, absolute));
+    const source = /^(packages\/[^/]+)\/dist\//u.test(relative)
+      ? sourceOfBuiltRecord(root, relative)
+      : relative;
+    if (source === null || !PACKAGE_SOURCE_DIR.test(source)) continue;
+    const surface = packageSurface(source);
+    if (surface === null) continue;
+    if (!scopeMatches(relative, surface, scopes) && !scopeMatches(source, surface, scopes)) continue;
+    const entry = totals.get(surface) ?? { lines: 0, covered: 0 };
+    entry.lines += record.lines;
+    entry.covered += record.covered;
+    totals.set(surface, entry);
+  }
+  const rows: CoverageRow[] = [];
+  for (const [surface, entry] of totals) {
+    if (entry.lines === 0) continue;
+    const percent = Number(((entry.covered / entry.lines) * 100).toFixed(2));
+    const state = percent < COVERAGE_FLOOR ? "under-floor" : percent >= COVERAGE_IDEAL ? "ideal" : "ok";
+    rows.push({ surface, lines: percent, floor: COVERAGE_FLOOR, ideal: COVERAGE_IDEAL, state, exemption: null });
+  }
+  return rows.sort((left, right) => left.surface.localeCompare(right.surface));
+}
+
+/* ─────────────────── the exemption carrier + its refusals ──────────────── */
+
+/** The exemption file a surface lodges beside its sources (D6):
+ *  `packages/<pkg>/coverage-exemptions.json`. */
+const EXEMPTION_FILE = "coverage-exemptions.json";
+
+/** A `GATE REJECTION — <type>` refusal, fail-closed. `type` is one of the
+ *  `GATE_REJECTION_TYPES` the schema package publishes. */
+export interface CoverageRejection {
+  type: string;
+  surface: string | null;
+  reason: string;
+  route: string;
+}
+
+/** The grounded-exemption row the receipt carries for a surface. */
+export interface CarriedExemption {
+  surface: string;
+  ground: string;
+  citation: string;
+  at: string;
+  grounded: boolean;
+  evidence: string;
+}
+
+/** The exemption-validation answer: the carried exemptions and the first
+ *  fail-closed refusal (null when the measure is grounded or above floor). */
+export interface ExemptionVerdict {
+  exemptions: CarriedExemption[];
+  refusal: CoverageRejection | null;
+}
+
+/** One line-range citation (`path:from[-to]`) resolved against the tree,
+ *  `false` when the path is not a file or the lines run past its end. */
+function resolveCitation(root: string, citation: string): boolean {
+  const match = /^(.+?):(\d+)(?:-(\d+))?$/u.exec(citation.trim());
+  if (!match) return false;
+  const [, filePath, fromText, toText] = match;
+  const absolute = path.join(root, normalize(filePath));
+  let lines: number;
+  try {
+    const stat = fs.statSync(absolute);
+    if (!stat.isFile()) return false;
+    lines = fs.readFileSync(absolute, "utf8").split("\n").length;
+  } catch {
+    return false;
+  }
+  const from = Number.parseInt(fromText, 10);
+  const to = toText === undefined ? from : Number.parseInt(toText, 10);
+  return from >= 1 && to >= from && to <= lines;
+}
+
+/** The exemption carrier a package lodges beside its `src/`, read from the
+ *  tree; an unreadable or malformed carrier answers an empty list (never a
+ *  silent ground). */
+function readCarrier(root: string, surface: string): unknown[] {
+  const absolute = path.join(root, surface, EXEMPTION_FILE);
+  try {
+    const parsed = JSON.parse(fs.readFileSync(absolute, "utf8")) as { exemptions?: unknown };
+    return Array.isArray(parsed?.exemptions) ? parsed.exemptions : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The ground vocabulary the exemption cites must be one the schema package
+ *  publishes — never a local copy (IR1). */
+const GROUND_SET: ReadonlySet<string> = new Set(COVERAGE_EXEMPTION_GROUNDS);
+
+/**
+ * Validate every under-floor surface's exemption against the tree at receipt
+ * time (S2, D6). A surface under the 80% line floor with no grounded exemption
+ * refuses `coverage-under-floor`; an exemption whose ground is outside the
+ * closed vocabulary, whose evidence is empty, or whose citation does not
+ * resolve refuses `exemption-ungrounded`. Fail-closed: the first refusal wins,
+ * never a silent pass. A surface at or above the floor needs no exemption.
+ */
+export function validateCoverageExemptions(
+  records: readonly LcovRecord[],
+  { root, cwd, scopes = [] }: { root: string; cwd: string; scopes?: readonly string[] },
+): ExemptionVerdict {
+  const rows = coverageRows(records, { root, cwd, scopes });
+  const exemptions: CarriedExemption[] = [];
+  for (const row of rows) {
+    if (row.state !== "under-floor") continue;
+    const carriers = readCarrier(root, row.surface);
+    const claimed = carriers.find((entry) => (entry as { surface?: string } | null)?.surface === row.surface) as
+      | { ground?: unknown; citation?: unknown; evidence?: unknown }
+      | undefined;
+    if (!claimed) {
+      return {
+        exemptions,
+        refusal: {
+          type: "coverage-under-floor",
+          surface: row.surface,
+          reason: `${row.surface} measures ${row.lines}% lines, under the ${COVERAGE_FLOOR}% floor, with no grounded exemption`,
+          route: `add the missing tests, or lodge a grounded exemption in ${row.surface}/${EXEMPTION_FILE}`,
+        },
+      };
+    }
+    const ground = typeof claimed.ground === "string" ? claimed.ground : "";
+    const citation = typeof claimed.citation === "string" ? claimed.citation : "";
+    const evidence = typeof claimed.evidence === "string" ? claimed.evidence.trim() : "";
+    if (!GROUND_SET.has(ground)) {
+      return {
+        exemptions,
+        refusal: {
+          type: "exemption-ungrounded",
+          surface: row.surface,
+          reason: `the exemption cites ground \`${ground || "(none)"}\`, which is not in COVERAGE_EXEMPTION_GROUNDS`,
+          route: "fix the citation or delete the exemption",
+        },
+      };
+    }
+    if (evidence === "") {
+      return {
+        exemptions,
+        refusal: {
+          type: "exemption-ungrounded",
+          surface: row.surface,
+          reason: `the exemption for ${row.surface} cites no evidence — no coverage-coupon pass`,
+          route: "fix the citation or delete the exemption",
+        },
+      };
+    }
+    if (citation === "" || !resolveCitation(root, citation)) {
+      return {
+        exemptions,
+        refusal: {
+          type: "exemption-ungrounded",
+          surface: row.surface,
+          reason: citation === ""
+            ? `the exemption for ${row.surface} cites no lines — no coverage-coupon pass`
+            : `the exemption's citation \`${citation}\` does not resolve against the tree`,
+          route: "fix the citation or delete the exemption",
+        },
+      };
+    }
+    exemptions.push({ surface: row.surface, ground, citation, at: `${row.surface}/${EXEMPTION_FILE}`, grounded: true, evidence });
+  }
+  return { exemptions, refusal: null };
+}
+
+/* ────────────── the composite receipt + `--check` (D7) ─────────────────── */
+
+/** The diet clamp's verdict on one receipt: whether the coverage clamps were
+ *  violated, the first fail-closed refusal when they were, and the grounded
+ *  exemptions carried on top of it. */
+export interface DietVerdict {
+  violated: boolean;
+  refusal: CoverageRejection | null;
+  exemptions: CarriedExemption[];
+}
+
+/** One receipt carrying both clamps' verdicts (S3, AC1): the ratio ladder's
+ *  per-unit verdict and the coverage diet's per-surface rows, under the
+ *  receipt's one published contract id (`test-budget@1`, D7 — the fields grow
+ *  additively, there is no second contract to keep alive). */
+export interface TestBudgetReceipt {
+  contract: "test-budget@1";
+  verdict: UnitVerdict;
+  coverage: CoverageRow[];
+  diet: DietVerdict;
+}
+
+/** Compose one receipt from one change set and one lcov measurement (S3, D7):
+ *  the ratio verdict over the changes, the per-surface coverage rows, and the
+ *  diet verdict — violated when a surface sits under the 80% floor with no
+ *  grounded exemption. An unmeasurable surface never silently passes. */
+export function composeReceipt(
+  changes: readonly { path: string; added?: number; deleted?: number }[] | null | undefined,
+  records: readonly LcovRecord[],
+  { root, cwd, scopes = [] }: { root: string; cwd: string; scopes?: readonly string[] },
+): TestBudgetReceipt {
+  const rows = coverageRows(records, { root, cwd, scopes });
+  const exemptions = validateCoverageExemptions(records, { root, cwd, scopes });
+  const carried = new Map(exemptions.exemptions.map((entry) => [entry.surface, entry]));
+  const coverage = rows.map((row) => {
+    const carriedRow = carried.get(row.surface);
+    return carriedRow ? { ...row, exemption: carriedRow.ground } : row;
+  });
+  return {
+    contract: "test-budget@1",
+    verdict: unitVerdict(changes),
+    coverage,
+    diet: { violated: exemptions.refusal !== null, refusal: exemptions.refusal, exemptions: exemptions.exemptions },
+  };
+}
+
+/** The exit code a composed receipt owes its caller: `--check` refuses
+ *  fail-closed — 1 whenever the coverage diet was violated, 0 otherwise. */
+export function checkExit(receipt: TestBudgetReceipt): 0 | 1 {
+  return receipt.diet.violated ? 1 : 0;
+}
+
+/** The fixed `TEST BUDGET COVERAGE —` block `--check` prints: one row per
+ *  measured surface naming its line %, its floor and its state. */
+export function formatCoverageCheck(rows: readonly CoverageRow[]): string {
+  const lines = [`TEST BUDGET COVERAGE — ${rows.length} surface(s)`];
+  for (const row of rows) {
+    const exemption = row.exemption === null ? "" : `  exemption ${row.exemption}`;
+    lines.push(`${row.surface}  lines ${row.lines.toFixed(2)}%  floor ${row.floor}%  state ${row.state}${exemption}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+/** The fixed `GATE REJECTION — <type>` trace a refusal prints (the
+ *  `coverage-diet@1` grammar in TESTS.md owns the shape). */
+export function formatRejection(rejection: CoverageRejection): string {
+  const lines = [
+    `GATE REJECTION — ${rejection.type}`,
+    `Reason: ${rejection.reason}`,
+    `Return route: ${rejection.route}`,
+  ];
+  return `${lines.join("\n")}\n`;
+}
+
 /** The fixed `TEST BUDGET TREND —` trend block (stdout's machine receipt). */
 export function formatTrend(rows: readonly TrendRow[]): string {
   const lines = [`TEST BUDGET TREND — ${rows.length} surface(s)`];
@@ -279,13 +645,18 @@ export function formatTrend(rows: readonly TrendRow[]): string {
 
 const USAGE = `usage: runner test-budget [--base <rev>] [--paths <p>…] [--json]
        runner test-budget --trend [--paths <p>…] [--json]
+       runner test-budget --check --coverage <lcov> [--base <rev>] [--paths <p>…] [--json]
 
 Prints the test-economy ladder's verdict: the unit's added test LOC as a share
 of its added production LOC (≤10% norm · ≤15% exceptional · ≤20% justified ·
 over → a fix-now finding; under → silence). The structural/gate scripts under
 scripts/ are exempt — the sibling-suite law keeps them.
 --trend prints one row per surface the tree holds (the residency classes).
-Fail closed: no path in scope, a bare --base, or a missing input exits 1.
+--check composes one receipt carrying the ratio verdict and the per-surface
+coverage diet (80% line floor · 90% ideal over real src/, generated dist/
+excluded) and exits 1 when a surface sits under the floor with no grounded
+exemption. Fail closed: no path in scope, a bare --base, or a missing input
+exits 1.
 `;
 
 function refuse(reason: string): 1 {
@@ -297,13 +668,27 @@ interface BudgetOptions {
   base: string | null;
   paths: string[];
   trend: boolean;
+  check: boolean;
+  coverage: string | null;
+  cwd: string | null;
   json: boolean;
   help: boolean;
   error?: string;
 }
 
+const defaults = (overrides: Partial<BudgetOptions> = {}): BudgetOptions => ({
+  base: null,
+  paths: [],
+  trend: false,
+  check: false,
+  coverage: null,
+  cwd: null,
+  json: false,
+  help: false,
+  ...overrides,
+});
 function parseArgs(argv: readonly string[]): BudgetOptions {
-  const options: BudgetOptions = { base: null, paths: [], trend: false, json: false, help: false };
+  const options = defaults();
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--help" || argument === "-h") {
@@ -314,13 +699,31 @@ function parseArgs(argv: readonly string[]): BudgetOptions {
       options.trend = true;
       continue;
     }
+    if (argument === "--check") {
+      options.check = true;
+      continue;
+    }
+    if (argument === "--coverage") {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("-")) return defaults({ error: "--coverage requires an lcov path" });
+      options.coverage = value;
+      index += 1;
+      continue;
+    }
+    if (argument === "--cwd") {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("-")) return defaults({ error: "--cwd requires a directory" });
+      options.cwd = value;
+      index += 1;
+      continue;
+    }
     if (argument === "--json") {
       options.json = true;
       continue;
     }
     if (argument === "--base") {
       const value = argv[index + 1];
-      if (!value || value.startsWith("-")) return { base: null, paths: [], trend: false, json: false, help: false, error: "--base requires a revision" };
+      if (!value || value.startsWith("-")) return defaults({ error: "--base requires a revision" });
       options.base = value;
       index += 1;
       continue;
@@ -331,11 +734,11 @@ function parseArgs(argv: readonly string[]): BudgetOptions {
         options.paths.push(...argv[next].split(",").map((entry) => entry.trim()).filter(Boolean));
         consumed += 1;
       }
-      if (consumed === 0) return { base: null, paths: [], trend: false, json: false, help: false, error: "--paths requires at least one path" };
+      if (consumed === 0) return defaults({ error: "--paths requires at least one path" });
       index += consumed;
       continue;
     }
-    if (argument.startsWith("-")) return { base: null, paths: [], trend: false, json: false, help: false, error: `unknown argument: ${argument}` };
+    if (argument.startsWith("-")) return defaults({ error: `unknown argument: ${argument}` });
     options.paths.push(...argument.split(",").map((entry) => entry.trim()).filter(Boolean));
   }
   return options;
@@ -407,6 +810,52 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
   }
   const root = path.resolve(context.root ?? process.cwd());
   const feedback = context.feedback ?? createFeedback({ subject: "agentic-workflow test-budget" });
+
+  if (options.check) {
+    if (!options.coverage) return refuse("--check requires --coverage <lcov>: the measurement it judges");
+    let lcovText: string;
+    try {
+      lcovText = fs.readFileSync(path.resolve(root, options.coverage), "utf8");
+    } catch {
+      return refuse(`--coverage is not a readable lcov file: ${options.coverage}`);
+    }
+    let unreadable: string | null = null;
+    const changes = options.base
+      ? numstatChanges(root, options.base, options.paths.length > 0 ? options.paths.map(normalize) : null)
+      : options.paths.map((entry) => {
+          const candidate = normalize(entry);
+          let added = 0;
+          try {
+            added = fs.readFileSync(path.join(root, candidate), "utf8").split("\n").length;
+          } catch {
+            unreadable = candidate;
+            return null;
+          }
+          return { path: candidate, added, deleted: 0 };
+        }).filter((row): row is ChangeRow => row !== null);
+    if (changes === null) return refuse(`--base is not a revision this repository can diff: ${options.base}`);
+    const records = feedback.stage("reading the lcov measurement", () => parseLcov(lcovText)) as LcovRecord[];
+    const cwd = options.cwd === null ? process.cwd() : path.resolve(root, options.cwd);
+    const scopes = options.paths.map(normalize);
+    const receipt = feedback.stage("composing the receipt", () => composeReceipt(changes, records, { root, cwd, scopes })) as TestBudgetReceipt;
+    // A scope that measures nothing claims nothing, and neither does an
+    // unmeasured tree: an empty coverage measurement can never be read as a
+    // clean pass, scoped or not.
+    if (receipt.coverage.length === 0) {
+      const where = scopes.length > 0 ? `under --paths ${scopes.join(" ")}` : "with no --paths scope";
+      return refuse(`no measured surface ${where}: the lcov covers none — the clamp cannot judge what it did not measure`);
+    }
+    if (unreadable !== null) return refuse(`the --paths entry ${unreadable} is not a readable file: the ratio half cannot be judged on an unmeasured path`);
+    const exitCode = checkExit(receipt);
+    if (options.json) {
+      process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
+    } else {
+      process.stdout.write(formatCoverageCheck(receipt.coverage));
+      if (receipt.diet.refusal) process.stdout.write(formatRejection(receipt.diet.refusal));
+    }
+    feedback.done(receipt.diet.violated ? "violated" : "clean");
+    return exitCode;
+  }
 
   if (options.trend) {
     const tree = feedback.stage("counting lines per surface", () => countLines(root, options.paths.map(normalize))) as Record<string, number>;

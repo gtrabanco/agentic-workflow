@@ -18,7 +18,7 @@ const read = (...parts: string[]): string => readFileSync(fileURLToPath(new URL(
 
 /** The subcommands inside the one scoped, pinned usage line. */
 function usageTokens(text: string, label: string): string[] {
-  const match = text.match(/usage: bunx @gtrabanco\/agentic-workflow@<pin> <([^>]+)>/u);
+  const match = text.match(/usage: bunx -y @gtrabanco\/agentic-workflow@.*? <([^>]+)>/u);
   assert.ok(match, `${label} declares its scoped usage line`);
   return match[1].split("|");
 }
@@ -71,7 +71,7 @@ test("the no-command run names the scoped package at its pin, never the scope-le
   const bin = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
   const result = spawnSync(process.execPath, [bin], { encoding: "utf8" });
   assert.equal(result.status, 1, "no subcommand is a usage error");
-  assert.match(result.stderr, /^usage: bunx @gtrabanco\/agentic-workflow@<pin> </mu, "the scoped package and its pin source are named");
+  assert.match(result.stderr, /^usage: bunx -y @gtrabanco\/agentic-workflow@.*? </mu, "the scoped package and its pin source are named");
   assert.match(result.stderr, /the `runner-contract` skill's references\/RUNNER\.md/u, "the reader is pointed at the pin's owner by the name a target project can resolve (issue #717)");
   assert.doesNotMatch(result.stderr, /usage: agentic-workflow </u, "the scope-less spelling that resolves to the placeholder is gone");
 });
@@ -163,7 +163,7 @@ test("the usage line is generated, not hand-listed in the bin", () => {
   const binText = read("bin", "agentic-workflow.ts");
   assert.doesNotMatch(
     binText,
-    /usage: bunx @gtrabanco\/agentic-workflow@<pin> <[a-z]/u,
+    /usage: bunx -y @gtrabanco\/agentic-workflow@.*? <[a-z]/u,
     "the bin names no subcommand-list literal — the enumeration is the seam's answer",
   );
   assert.match(binText, /composedHelpNames\(\)\.join\("\\|"\)/u, "the generator is in place");

@@ -72,7 +72,7 @@ new doc takes ownership of a task:
 | Anything under `packages/` — including a new Pi host release | [`docs/workflow/PACKAGES.md`](docs/workflow/PACKAGES.md); a host-version delta runs the method in [`docs/workflow/PI_DELTA.md`](docs/workflow/PI_DELTA.md) — its single owner, with fix 694 and feature 752 cited there as precedents; a host composes from [`docs/workflow/HOSTS.md`](docs/workflow/HOSTS.md) — the host matrix's owner |
 | Picking up work, sequencing a unit | [`docs/ROADMAP.md`](docs/ROADMAP.md), [`docs/workflow/LANE_FLOW.md`](docs/workflow/LANE_FLOW.md) |
 | Writing a unit doc | [`docs/features/_TEMPLATE/SPEC.md`](docs/features/_TEMPLATE/SPEC.md), [`docs/fix/_TEMPLATE/SPEC.md`](docs/fix/_TEMPLATE/SPEC.md) |
-| An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `runner materialize apply` writes, never hand-written |
+| An architecture change or a cross-cutting rule | [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md), [`docs/architecture/ARCHITECTURAL_INVARIANTS.md`](docs/architecture/ARCHITECTURAL_INVARIANTS.md) — the charter's **Architectural boundaries** slot (below) routes each boundary; `docs/workflow/BOUNDARY_ENFORCEMENT.md` is the projection `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize apply` writes when an outcome is declared, never hand-written |
 | A new capability or integration surface | [`docs/CAPABILITIES.md`](docs/CAPABILITIES.md) |
 | Resuming a session, or what happened last | [`docs/LOGS.md`](docs/LOGS.md), [`docs/workflow/REPOSITORY_STATE.md`](docs/workflow/REPOSITORY_STATE.md) — the domain-separation safeguard's detail is [`docs/workflow/DOMAIN_SEPARATION.md`](docs/workflow/DOMAIN_SEPARATION.md) |
 | The tutorial as a whole | [`docs/workflow/README.md`](docs/workflow/README.md) — it owns the pages index |
@@ -211,7 +211,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
 - **Commit format:** conventional commits, e.g. `feat(skills): add execute-phase`,
   `docs(workflow): clarify replicate steps`, `chore(template): add brand stub`.
 - **Tests first for a non-empty test impact set.** A change derives the tests
-  it can affect instead of guessing them — `runner test-impact --base
+  it can affect instead of guessing them — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact --base
   <rev>` answers the set from the touched symbols, the paths its tests name, the
   suite beside each change and any LSP-resolved references — and runs that set
   plus the project gate. A prose-only change answers `empty`: the verdict is
@@ -237,7 +237,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   its reason recorded. A suite also declares its **obligation tag** at its head —
   the surface it protects and the obligations it asserts there (owner:
   [`skills/unit-lane/references/TESTS.md`](skills/unit-lane/references/TESTS.md)
-  § Obligation tags; gate: `runner test-obligation-tags`). A test is
+  § Obligation tags; gate: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-obligation-tags`). A test is
   deleted only through the authority that same file states (§ Deletion
   authority): a scheduled task or a `fix-now (delete)` row, each citing its
   ground — never as a repair to a red suite (`IR3`).
@@ -267,7 +267,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   `template/docs/architecture/ARCHITECTURE.md` § Promoting a decision (product
   surface) applied to this repository's own docs; `product-audit`'s `Decision
   promotion` dimension reports a cross-unit decision that names no owner doc
-  (`runner decision-promotion .`).
+  (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") decision-promotion .`).
 - **Every repetition names its owner.** Before a rule, contract or vocabulary
   enters this guide — or any doc — find the surface that owns it and link it.
   A second copy is allowed only where a consumer cannot reach the owner, and it
@@ -275,7 +275,7 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
   `tests/residue-dimensions.test.ts` refuses a restatement of the no-assumption
   rule outside its owner; the general sweep is #646's.
 - **The runner is the only invocation route — `scripts/` is gate-only.** A
-  product command is reached as `runner <subcommand>` (owner:
+  product command is reached as `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>` (owner:
   [`skills/runner-contract/references/RUNNER.md`](skills/runner-contract/references/RUNNER.md));
   a `scripts/<name>.mjs` file is this repository's own tooling — a gate step, an
   emitter, a suite — and never a skill's invocation route. The forwarder class
@@ -285,19 +285,19 @@ IR15-judge-immunity | the rules, vocabularies and scripts that judge a change ar
 
 ## Verification
 
-**Where tests live:** product code tests live in `packages/*/test/`, gate/tooling
-tests in `scripts/` (issue #840, 2026-12-15). A suite that protects or imports
-`packages/*/src` code lives beside the module it judges; `scripts/*.test.mjs`
-keeps the gate machinery and the documented CLI-integration suites (the dated
-structural/gate-scripts exception: gate scripts keep their sibling-suite rule
-there, neither law amended). `runner test-budget` measures the per-unit test-LOC
-ceiling.
+**Where tests live:** tests live where the code lives — product code tests in
+`packages/*/test/`, gate/tooling tests in `scripts/` (issue #840, 2026-12-15). A
+suite that protects or imports `packages/*/src` code lives beside the module it
+judges; `scripts/*.test.mjs` keeps the gate machinery and the documented
+CLI-integration suites (the dated structural/gate-scripts exception: gate scripts
+keep their sibling-suite rule there, neither law amended). `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-budget`
+measures the per-unit test-LOC ceiling.
 
 This repo has no application build. "Green" means:
 
 - The `skills` CLI discovers every skill: `npx skills add . --list` lists them all.
 - Markdown is well-formed; cross-references between docs resolve.
-- Context budgets pass: `runner skill-context` (every skill's
+- Context budgets pass: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context` (every skill's
   `SKILL.md`) and its `--documents` mode (this guide plus the `docs/workflow/`
   references it indexes) are within the ceilings the same manifest declares.
 - No stack/real-project references leaked into the skills or shared docs.
@@ -315,9 +315,8 @@ This repo has no application build. "Green" means:
   the identical per-file invocation, so a suite is isolated in its own process
   exactly as the per-file rule runs it, `--bail` stops the dispatch at the
   first red and kills the suites still in flight, and the first failing status
-  is forwarded verbatim (unit 100). CI needs no workflow edit — the manual
-  `root-suite.yml` delegates to this script, so the node leg parallelizes the
-  same way.
+  is forwarded verbatim (unit 100). CI needs no edit — `root-suite.yml` delegates to this script, so the node leg
+  parallelizes the same way.
 - If `packages/agentic-workflow/` was touched: `bun run test` passes there and the
   crate's `typecheck` script exits 0.
 - If `packages/agentic-workflow-schema/` was touched: `bun run test` passes
@@ -330,6 +329,8 @@ This repo has no application build. "Green" means:
   (that copy is gitignored and deleted again by `postpack`).
   `test/alias-coverage.test.ts` and `test/skill-parity.test.ts` read both
   trees; the staged one is always rebuilt first, so it is never stale.
+
+<!-- host-byte-split: a truncating host keeps the transfer-relevant prefix above this line; everything below is read on demand by path (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") guide-bytes` checks the prefix against 32,768 B) -->
 
 ### Where the gate runs
 
@@ -349,13 +350,13 @@ range-bound steps dropped). A checkout carrying the old hook reinstalls it with
 `bun scripts/local-gate.ts --install-hook` (works from a worktree); the installed
 hook passes `--jobs auto` (load-sized, `AGENTIC_WORKFLOW_GATE_JOBS` overrides).
 The shared-document classes (issue #498, plus #630's telemetry class) arm the
-same way: `.gitattributes` names each class's paths, `runner shared-merge
+same way: `.gitattributes` names each class's paths, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") shared-merge
 --install` writes the driver config a clone never inherits, and arming is optional —
 an unarmed clone degrades to git's textual merge. The write-path contract is
 [`writer-driver-contract@1`](packages/agentic-workflow/README.md); the generated
 projection carries no per-regeneration line, so two regenerations merge as plain
 text, and the residual case (two branches inserting a row in one sorted table)
-is `docs/generated/**`'s driver, armed by `runner docs-generated-merge
+is `docs/generated/**`'s driver, armed by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generated-merge
 --install`. Either way the gate's `docs-generated-projection` step runs
 `docs-generate --check` on every push — offline and not test-gated, because a
 prose-only push is exactly the push that stales the projection.
@@ -371,7 +372,7 @@ skills running in user projects resolve bun-else-node at invocation
 (`npm_config_user_agent` starting with `bun/` pins bun); (b) **the runner** is a
 `bun compile --trim` compiled binary and bun-only (unit 1011, IR6): the node
 runtime leg is deleted — no `test:node` script, no node-compat gate step, no
-bun→node spawn resolution; `runner resolve` answers the installed binary first,
+bun→node spawn resolution; `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve` answers the installed binary first,
 then the package-installer fallback set (owner: `runner-contract/references/RUNNER.md`).
 **The crate is typed**: strict TS, type-checked by the gate's `typecheck` step and
 built to `dist/` by `bun run --cwd packages/agentic-workflow build` (unit 1045, D2).
@@ -397,22 +398,17 @@ pins this paragraph's facts.
 Manual invocation runs `bun` before `node` and search runs `rg` before `grep`;
 both stay legitimate as the documented fallback when the preferred tool is
 absent — check availability once per session with
-`runner setup-env --check` (`docs/workflow/SETUP.md`), never assume it.
-The `rg`-first *search feature* stays #269's; this rule owns the tool choice only.
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --check` (`docs/workflow/SETUP.md`), never assume it.
+The `rg`-first *search feature* stays #269's; this rule owns tool choice only.
 Retrieval routes by content type (issue #816): prose questions — paraphrases,
 "what do the docs say" — go to the doc index (`doc --query`, hybrid-resolved;
 the keyword-only paths stay keyword-searchable inside it), exact strings and
 regex to `rg`, symbols to the LSP; the index answers relevance, never truth.
 
-**Every CLI reports through the feedback channel.** A command that can take
-noticeable time says so — start, what it is doing, and how long it took — through
-the runner crate's `src/feedback/index.ts`, which publishes `FEEDBACK_TIERS`
-and takes the tier flags `--debug` and `--profile`. Every line goes to **stderr**: stdout and the envelope
-stay the machine receipt. A second progress convention, a private timer or a
-progress byte on stdout is the defect; the contract and its authoring rules are
-owned by [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md).
+**Every CLI reports through the feedback channel.** A long run says so through
+`src/feedback/index.ts` (`--debug`/`--profile`), every line on **stderr**; contract
+owner: [`docs/workflow/FEEDBACK.md`](docs/workflow/FEEDBACK.md).
 
-<!-- host-byte-split: a truncating host keeps the transfer-relevant prefix above this line; everything below is read on demand by path (`runner guide-bytes` checks the prefix against 32,768 B) -->
 
 ## Project charter
 
@@ -448,10 +444,10 @@ item is recorded as a **dated assumption** (`assumed <YYYY-MM-DD> — <value>;
 surfaced and re-confirmed by the first unit that needs it`), never re-asked at
 every bootstrap, never a silent default:
 
-- **Tests & gate policy:** a green `bun scripts/local-gate.ts` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `runner skill-context`
+- **Tests & gate policy:** a green `bun scripts/local-gate.ts` before every merge; a push runs the offline subset (the pre-push hook); suites run bun-first with the node fallback; skill and docs budgets via `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context`
 - **Dependency policy:** exact pins in one bun-workspace lockfile; vendored code keeps a provenance header (source, author, version, license); no backward-compat support — a superseded surface is deleted in the change that supersedes it
-- **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `runner docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
-- **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `runner setup-env --check`, never assumed
+- **Documentation policy:** docs drive the work; generated surfaces (`docs/generated/`, the roadmap tables) are written only by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate`; committed docs are English-only (permanent); documentation currency ships with the unit
+- **Required tooling:** bun-first with the node fallback (`AGENTIC_WORKFLOW_RUNTIME` override), `rg` over `grep`, the `gh` CLI — availability is checked every session via `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --check`, never assumed
 - **Data / PII:** none — the repo processes no personal or production data; the doctor bundles ship anonymized
 - **Config posture:** every declared option is materialized explicitly; a new tunable answers the four config-policy questions before it enters the unified config
 - **i18n:** none — committed artifacts are English-only; bilingualism is a web-layer rendering concern, never a committed artifact (owner decision 2026-10-27, #232)
@@ -518,7 +514,7 @@ and never invent acceptance criteria silently.
 
 The generated documentation projection (`docs/generated/**` — the reverse edge of
 "docs drive the work", issue #396) is plain markdown, rendered only by the
-repository's own emitter (`runner docs-generate`), never hand-written.
+repository's own emitter (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate`), never hand-written.
 The same emitter syncs the two roadmap tables (fix #507): a feature folder without
 a row gains one, every hand-owned cell passes through untouched, and a unit doc's
 `roadmap_summary:` overrides its row's summary cell — edit the unit doc, never the
@@ -608,7 +604,7 @@ generate-verification-schemas.ts | generator (writes the verification schema pro
 generate-pre-execution-schemas.ts --check | check-only (drift report, `bun run check:pre-execution-schemas`) | after
 generate-verification-schemas.ts --check | check-only (drift report, `bun run check:verification-schemas`) | after
 pre-execution-snapshot.mjs verify | check-only (re-derives a bound digest, writes nothing) | after
-runner skill-context (--routes) | check-only (budget report, writes nothing) | after
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context (--routes) | check-only (budget report, writes nothing) | after
 probe-sha256-paths.ts (packages/agentic-workflow-schema) | check-only (SHA-256 path and cost probe, `bun run probe:sha256-paths`, prints digests/timings, writes nothing) | after
 formatter | none declared — this repository has no Prettier, Biome or EditorConfig configuration, so the formatter category is empty here | n/a
 ```
@@ -645,6 +641,8 @@ inviolable-rules | AGENTS.md | block:inviolable-rules@1 | n/a | no
 closing-hand-offs | skills/*/SKILL.md | fenced:→ Next: | skill | no
 gate-rejection-types | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:GATE_REJECTION_TYPES | gate-rejection-type | yes
 gate-rejection-vocabulary | skills/pre-execution-review/references/POLICY.md | block:gate-rejection-vocabulary@1 | gate-rejection-type | yes
+coverage-exemption-ground | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:COVERAGE_EXEMPTION_GROUNDS | coverage-exemption-ground | no
+coverage-diet-grammar | skills/unit-lane/references/TESTS.md | fenced:coverage-diet@1 | coverage-exemption-ground+gate-rejection-type | no
 preflight-gate-traces | skills/execute-phase/references/PREFLIGHT.md | fenced:GATE REJECTION — | gate-rejection-type | no
 pre-execution-gate-trace | skills/execute-phase/references/PRE_EXECUTION_GATE.md | fenced:GATE REJECTION — | gate-rejection-type | no
 sensor-labels | skills/workflow-status/references/PRE_EXECUTION.md | table:One label per stage | n/a | no

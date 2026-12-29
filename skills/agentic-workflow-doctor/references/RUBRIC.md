@@ -60,7 +60,7 @@ class from the project's public description, never from its content.
 
 1. Show the rendered bundle and the routing receipt verbatim.
 2. Ask **one** question: which issue(s), or hand the draft over.
-3. Only on an explicit yes: `runner workflow-doctor publish --issue <n> --bundle
+3. Only on an explicit yes: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-doctor publish --issue <n> --bundle
    <file> --repo gtrabanco/agentic-workflow --yes` (or `--new-title` for a new
    issue). The consent refusal without `--yes` is the gate, not an obstacle.
 4. A declined filing ends the run: `no filing`, and the draft is the user's.

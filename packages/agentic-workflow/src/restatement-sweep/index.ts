@@ -195,6 +195,22 @@ const readIfText = (repo: string, rel: string): string | null => {
   }
 };
 
+/** A phrase is a literal substring, or `re:<pattern>` compiled as a RegExp so a
+ *  row can separate the copy from the form its owner sanctions (a restated pin
+ *  literal vs the computed launcher formula). An unrunnable pattern is a corpus
+ *  fault, never a silent pass. */
+const PATTERN_PREFIX = "re:";
+
+function phraseMatcher(phrase: string): { test: (body: string) => boolean; error?: string } {
+  if (!phrase.startsWith(PATTERN_PREFIX)) return { test: (body) => body.includes(phrase) };
+  try {
+    const re = new RegExp(phrase.slice(PATTERN_PREFIX.length), "u");
+    return { test: (body) => re.test(body) };
+  } catch (error) {
+    return { test: () => false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 /** Does `body` name `owner` — its path or its basename? */
 function namesOwner(body: string, owner: string): boolean {
   const basename = path.basename(owner);
@@ -243,13 +259,18 @@ export function sweep(repo: string): SweepResult {
       findings.push(finding("stale-claim", row.rule, row.claim, `${row.rule}'s claimant does not exist`));
       continue;
     }
+    const phrase = phraseMatcher(row.phrase);
+    if (phrase.error !== undefined) {
+      findings.push(finding("malformed-corpus", row.rule, CORPUS_PATH, `the phrase pattern "${row.phrase}" does not compile: ${phrase.error}`));
+      continue;
+    }
     const inScope = scopeMatcher(row.scope);
     const candidates = files.filter((rel) => inScope(rel) && rel !== row.owner && !row.allow.includes(rel));
     const unowned: string[] = [];
     let hits = 0;
     for (const rel of candidates) {
       const body = textOf(rel);
-      if (body === null || !body.includes(row.phrase)) continue;
+      if (body === null || !phrase.test(body)) continue;
       hits += 1;
       matched.add(rel);
       if (namesOwner(body, row.owner)) continue;
@@ -297,7 +318,7 @@ export function sweep(repo: string): SweepResult {
     if (pointer) continue;
     findings.push(finding(
       "uncovered-claim",
-      rows.find((row) => body.includes(row.phrase))?.rule ?? "-",
+      rows.find((row) => phraseMatcher(row.phrase).test(body))?.rule ?? "-",
       rel,
       `asserts "${CLAIM_PHRASE}" without naming the declared owner of the rule it claims`,
     ));

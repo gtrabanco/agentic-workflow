@@ -239,3 +239,64 @@ test("regression: the process still carries its eleven numbered steps (O11)", ()
   assert.deepEqual(steps, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
     `${PROCESS_REL}'s numbered process changed: ${steps.join(", ")}`);
 });
+
+// ── P11 — the fuga-detector posture (issue #1040 S6/S11, D11) ──────────────
+
+/** The paragraph the posture adds below the block (after its closing
+ *  fence), or fail loudly: a missing posture paragraph is a real miss. */
+const posture = (): string => {
+  const text = sweep();
+  const lines = text.split("\n");
+  const open = lines.findIndex((line) => line.trim() === "```text");
+  assert.notEqual(open, -1, `${DIMENSIONS_REL} § ${SECTION} carries no fenced block`);
+  const close = lines.findIndex((line, index) => index > open && /^```\s*$/.test(line.trim()));
+  assert.notEqual(close, -1, `${DIMENSIONS_REL} § ${SECTION}'s block never closes`);
+  const after = lines.slice(close + 1).join("\n");
+  assert.ok(after.trim().length > 0, `${DIMENSIONS_REL} § ${SECTION} carries no paragraph below the block`);
+  return after;
+};
+
+test("the section carries a fuga-detector posture paragraph below the block (P11)", () => {
+  assert.match(posture(), /fuga-detector posture/i,
+    `${DIMENSIONS_REL} § ${SECTION} names no fuga-detector posture`);
+  assert.match(posture(), /audit time/i,
+    "the posture must act where it runs — at audit time — not only in a later review");
+  assert.match(posture(), /propose/i, "the posture must state what the audit emits");
+  assert.match(posture(), /same evidence standards/i,
+    "the posture must compose the sweep's evidence standards by reference");
+  assert.match(posture(), /finding-route@1/, "the posture must name the published route grammar it shares");
+});
+
+test("the posture enumerates its four rule-violation patterns, and only those (P11)", () => {
+  const text = posture();
+  for (const pattern of ["ungrounded exemption", "ratio creep", "coverage drop", "trivial-constructor class"]) {
+    assert.ok(text.includes(pattern), `the posture lost its \`${pattern}\` pattern`);
+  }
+  assert.match(text, /ungrounded exemption/i);
+  assert.match(text, /ratio creep/i);
+  assert.match(text, /coverage drop/i);
+  assert.match(text, /trivial-constructor class/i);
+});
+
+test("the posture's revision is an audit-time proposal with a named route, never an edit or deletion (P11)", () => {
+  const text = posture();
+  assert.match(text, /revision/i, "the posture names no revision proposal");
+  assert.match(text, /proposal|propose/i, "the posture must be a proposal, never an edit");
+  assert.match(text, /finding-route@1|\/unit-lane/,
+    "the posture's route is not one of the published destinations");
+  assert.match(text, /never (edits?|repairs?|deletes?)|emission only|never deletes/i,
+    "the audit never edits or deletes — the posture extends emission only");
+});
+
+test("regression: test-surplus@1's block and its evidence standards are untouched (P11, S11)", () => {
+  const block = blockByMarker(sweep(), "test-surplus@1");
+  assert.ok(block, "the frozen test-surplus@1 block left the section");
+  assert.deepEqual(block!.header, ["kind", "shape", "what it orders"], "the frozen block's column order moved");
+  assert.deepEqual(
+    block!.rows.filter((row) => row.kind === "check").map((row) => row.shape),
+    ["dead-surface", "obligation-duplicate", "cost-over-value"],
+    "the frozen three-check set changed",
+  );
+  assert.match(block!.body, /still three evidence standards|same evidence standards|never line coverage/i,
+    "the frozen standards' argument was replaced");
+});

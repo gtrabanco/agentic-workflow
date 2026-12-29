@@ -54,7 +54,7 @@ codex | 0.167.0 | 2026-11-08 | 32768 | silent truncation of the whole AGENTS.md 
 
 ### Keep an always-loaded guide under the ceiling
 
-- Run `runner guide-bytes --root <dir> [--guide <path>]... [--json]` after any
+- Run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") guide-bytes --root <dir> [--guide <path>]... [--json]` after any
   guide edit; the command prints one row per measured guide and exits 1 when a
   guide is `over` and 2 when one is missing or unreadable.
 - A guide that fits whole-file is measured whole-file. A guide whose

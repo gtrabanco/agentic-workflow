@@ -13,7 +13,7 @@ description: >
 ---
 
 # Review Verify (internal)
-> **Runner commands** below are `runner <subcommand> [args…]` — the launcher, its
+> **Runner commands** below are `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand> [args…]` — the launcher, its
 > order and the pin are owned by
 > [references/RUNNER.md](../runner-contract/references/RUNNER.md): read it before the
 > first command, then keep it for the whole unit — nowhere else spells either.
@@ -34,12 +34,12 @@ Owned by `skills/review-implementation/references/FINDER_CONTRACT.md` (§Scope):
 read it before the checklist and apply it as written, stating the scope at the
 top of the returned table. Missing reference → STOP.
 
-**Verification receipt (owner: `runner staged-verification`).** Run
-`runner staged-verification verify --unit <slug>`: a fresh full receipt
+**Verification receipt (owner: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") staged-verification`).** Run
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") staged-verification verify --unit <slug>`: a fresh full receipt
 (`stage full`, `verdict pass`, exit 0) is consumed as the staged-verification
 evidence beside the gate receipt — cite its `planDigest` and `verdict`; a
 not-fresh answer names its reason code (exit 1) and a missing/invalid receipt
-(3/5) routes to `runner staged-verification run --stage full`, never a prompt
+(3/5) routes to `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") staged-verification run --stage full`, never a prompt
 to re-derive commands from unit-doc prose. A project declaring zero intent
 commands carries the machine-visible limitation in its full receipt (D5).
 
@@ -72,13 +72,13 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
 ✓ **Claim-evidence loop verification.** Check the fold's claim table (if
   present): every row has `status: ✓`. Any `✗` row means the implementer's
   turn did not complete its claim-evidence loop.
-✓ **Unit-route triage currency.** Re-run `runner unit-route --triage
+✓ **Unit-route triage currency.** Re-run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route --triage
   <slug>` and compare the `Steps:` line against the unit doc's Evidence section.
   Mismatch → stale triage.
-✓ **Gate evidence is consumed, not re-run.** Run `runner gate-receipt verify`; it answers the receipt's state: `current` + `pass` (exit 0) means the
+✓ **Gate evidence is consumed, not re-run.** Run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt verify`; it answers the receipt's state: `current` + `pass` (exit 0) means the
   declared closure has not moved — cite its `checks[]` ids and `manifest.digest`
   as the gate evidence; `missing` (3), `stale` (4) or `invalid` (5) is a finding
-  routed to `runner gate-receipt run`, never a prompt to run the gate
+  routed to `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run`, never a prompt to run the gate
   from this review and never an implicit pass; a current `fail`/`degraded`
   receipt fails the review with the failing check ids and their fragments
 ✓ The change's primary claimed behavior was exercised for real (run the

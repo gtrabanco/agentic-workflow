@@ -117,7 +117,7 @@ expensive-to-decide item the cost table in `skills/unit-lane/references/DESIGN.m
   `open-questions@1` block published by
   `skills/orchestration-envelope/references/TURN_CONTRACT.md`, with its search
   receipt and its researched options; the block's column set is imported from the
-  crate's `runner needs-input` reader, so the layer cannot drift from the
+  crate's `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input` reader, so the layer cannot drift from the
   mechanism that consumes it.
 - **Boundary.** Design-tier questions — scope, architecture, data model,
   deployment, security — stay `DESIGN.md`'s batched ask. This layer asks only
@@ -215,12 +215,12 @@ owner's explicit consent.
 
 ## The check
 
-`runner elicitation check --bank <path> --spec <path>` is the layer's
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") elicitation check --bank <path> --spec <path>` is the layer's
 deterministic half: it validates the bank's cells against the table that carries
 them, then the pre-spec against the bank. It reads, writes nothing, and exits 0
 with `ELICITATION CHECK PASS` or 1 with a finding per refusal.
 
-The refusal codes are the implementation's (`runner unit-route`'s pre-spec
+The refusal codes are the implementation's (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route`'s pre-spec
 refusals), which is their one home: the rules above are the contract, the codes are how it
 is reported. A `2` exit is a usage or readability refusal — a missing file, a
 malformed argument — never a finding.

@@ -510,8 +510,46 @@ export const GATE_REJECTION_TYPES = Object.freeze([
   "path-protection",
   "stale-or-missing-receipt",
   "stale-unit-doc",
+  "coverage-under-floor",
+  "exemption-ungrounded",
 ]);
 export type GateRejectionType = (typeof GATE_REJECTION_TYPES)[number];
+
+/** The coverage-diet exemption grounds (`coverage-exemption-ground`, issue
+ *  #1040 S2): the closed set an exemption may cite before a surface under the
+ *  80% line floor may pass. `dead-surface` — no live consumer reads the code
+ *  (`dead code`); `defensive-branch` — the branch cannot be reached in the
+ *  test harness by construction; `generated` — machine-emitted source not
+ *  maintained by hand; `platform-unreachable` — reached only on a platform
+ *  the suite cannot run; `recorded-decision` — an owner decision recorded in
+ *  the unit's `decisions.md` or the issue. An exemption with no ground, or a
+ *  citation that does not resolve against the tree, refuses fail-closed
+ *  (`exemption-ungrounded`). Sorted, closed, frozen — the one home every
+ *  consumer imports (IR1). */
+export const COVERAGE_EXEMPTION_GROUNDS = Object.freeze([
+  "dead-surface",
+  "defensive-branch",
+  "generated",
+  "platform-unreachable",
+  "recorded-decision",
+]);
+export type CoverageExemptionGround = (typeof COVERAGE_EXEMPTION_GROUNDS)[number];
+
+/** The per-surface coverage verdict fields (`coverage-verdict-fields`, issue
+ *  #1040 AC1): the cells one `test-budget` receipt coverage row carries — the
+ *  surface key, the measured line %, the 80% floor, the 90% ideal, the
+ *  verdict state, and the exemption row (null when none is lodged). Published
+ *  here so the crate and a consumer read the widened receipt's field names
+ *  from this one home rather than restating them. */
+export const COVERAGE_VERDICT_FIELDS = Object.freeze([
+  "surface",
+  "lines",
+  "floor",
+  "ideal",
+  "state",
+  "exemption",
+]);
+export type CoverageVerdictField = (typeof COVERAGE_VERDICT_FIELDS)[number];
 
 /** The needs-input routes (`needs-input-route`, issue #644 S3): the stages that
  *  own a fact and may receive it back through the `open-questions@1` block.

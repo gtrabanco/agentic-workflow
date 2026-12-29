@@ -1,7 +1,7 @@
 # Boundary enforcement record
 
 > **Written by the materialization round, never by hand.** `/init-workspace`
-> creates this file from the template and `runner materialize apply`
+> creates this file from the template and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize apply`
 > maintains it: one row per boundary the charter declares, recording which route
 > the team chose for a `prose-only` answer and what that route produced. The
 > column contract is `materialization@1` in the runner crate's README — this file

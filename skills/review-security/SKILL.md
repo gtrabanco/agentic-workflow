@@ -41,7 +41,7 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
 ✓ Rate limiting / abuse controls considered where a new public surface appears
   (n/a if none)
 ✓ New/updated dependencies pinned and free of known-critical advisories — run
-  `runner dependency-advisory-pass` (node fallback if bun is not
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") dependency-advisory-pass` (node fallback if bun is not
   installed) and cite the row it prints for a dependency this change **adds or
   updates**: a `blocking` row is a finding, a `report-only` row is a report-note,
   and a pre-existing advisory on an untouched dependency is never a finding here

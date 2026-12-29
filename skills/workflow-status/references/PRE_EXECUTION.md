@@ -17,7 +17,7 @@ For every unit whose resolved status is `defined`, `planned` or `in-progress`:
    unit's `progress.md` (no `progress.md`, or no block for that stage → `missing`).
 2. The `snapshot` line — the `sha256:` digest the receipt binds — and each bound
    artifact's current bytes: re-derive the digest with the recipe owner's verify
-   mode — `runner pre-execution-snapshot verify --stage <spec|plan> --unit
+   mode — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") pre-execution-snapshot verify --stage <spec|plan> --unit
    <id> [--parent <64-hex>]` (`pre-execution-review` owns the recipe; a feature plan
    check needs the Product digest it descended from, a fix check binds no parent).
    Read `structural.reasonCode` and `structural.changedPaths` out of the JSON — they

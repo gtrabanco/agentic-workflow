@@ -20,7 +20,7 @@ this repository's own gate:
   citation that point every copied guide at the page.
 - `skills/unit-lane/references/TESTS.md` — the test-step test-economy contract.
 - `skills/execute-phase/references/TEST_IMPACT.md` — the fail-closed selective
-  gate semantics over `runner test-impact` and `runner test-route`.
+  gate semantics over `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact` and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route`.
 - `skills/init-workspace/references/BOOTSTRAP_WRITE.md` / `UPGRADE.md` — seeding
   `docs/workflow/TEST_ECONOMY.md` and filling its declaration block from the
   charter answers; unresolved slots remain explicit residuals.
@@ -34,7 +34,7 @@ Main's red gate was repaired at its owners before any measurement:
 
 - `docs-generate` treats the annex-shaped folder id (`905b-…`) like
   `roadmap-settle` does — no own roadmap row, no NN collision — so the committed
-  projection is a fixed point again (`runner docs-generate --check` exit 0).
+  projection is a fixed point again (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` exit 0).
 - Roadmap feature row 974 is settled to its merged PR `#1005` through
   `ceremony roadmap row-upsert` (`--expect` CAS).
 - The projection manifest digest for `runner-invocation-not-shipped` is rebound
@@ -46,22 +46,38 @@ Main's red gate was repaired at its owners before any measurement:
 
 ## Coverage baseline (R2) — recorded clamp
 
-Captured with `bun test --coverage --coverage-reporter=text` per package on
-2026-12-15 (`scripts/coverage-baseline.json` is the machine baseline):
+Re-registered by recorded decision (unit 1040 D17) on 2026-12-27 from a live
+lcov run per package (`bun test --coverage --coverage-reporter=lcov
+--timeout=<package budget> <package test files>`, run from the package
+directory); `scripts/coverage-baseline.json` is the machine baseline, and the
+clamp measures the line coverage `coverageRows` attributes to real `src/`
+(generated `dist/` excluded from the denominator, a cross-package record
+attributed to the package that owns its source):
 
-| Package | % Funcs | % Lines |
-|---|---:|---:|
-| `packages/agentic-workflow` | 66.60 | 70.63 |
-| `packages/agentic-workflow-schema` | 44.15 | 48.95 |
-| `packages/pi-agentic-workflow` | 57.59 | 60.66 |
-| `packages/pi-nan-agentic-workflow` | 52.96 | 58.82 |
+| Package | Lines % | Covered / total | Floor / ideal | Measured wall |
+|---|---:|---:|---:|---:|
+| `packages/agentic-workflow` | 69.33 | 26890 / 39064 | 80 / 90 | 769.73s |
+| `packages/agentic-workflow-schema` | 92.84 | 7968 / 8667 | 80 / 90 | 11.93s |
+| `packages/pi-agentic-workflow` | 89.70 | 4538 / 5057 | 80 / 90 | 31.72s |
+| `packages/pi-core` | 93.84 | 2749 / 3487 | 80 / 90 | 1.26s |
+| `packages/pi-nan-agentic-workflow` | 97.17 | 721 / 742 | 80 / 90 | 5.39s |
 
-The clamp: `bun test --coverage` per package must report **≥** the recorded
-baseline for both columns; a drop is a review finding until the unit's Evidence
-row states the measured cause and the baseline is re-recorded by decision. The
-crate's all-in-one coverage command is diagnostic only (the 9 shared-state
-failures under one process are the isolation the per-file gate provides); the
-gate's own per-file run is the correctness surface.
+Re-recorded at leg 7 (P7, D18): a built `dist/` record now folds back onto
+its `src/` module, so a package whose suite executes its build is measured
+like any other — `pi-agentic-workflow` and `pi-nan-agentic-workflow` both
+entered the table with that fix. The `lines` cell for pi reads the merged
+gate measurement; the D17 per-package own-run value (`pi` 74.94%, `pi-core`
+78.84%) stays the history.
+
+The clamp (unit 1040, `coverage-diet@1` inside `test-budget`): a surface under
+the 80% line floor without a ground-bearing exemption refuses `GATE REJECTION
+— coverage-under-floor`; 90% is the ideal a surface aims at; an exemption whose
+citation does not resolve refuses `GATE REJECTION — exemption-ungrounded`. The
+pre-2026-12-27 snapshot (2026-12-15, bun's text reporter's `% Funcs` / `% Lines`
+columns, captured before any clamp) is history, never read. The crate's
+all-in-one coverage command is diagnostic only (the 9 shared-state failures
+under one process are the isolation the per-file gate provides); the gate's own
+per-file run is the correctness surface.
 
 ## In-process CLI seam + lazy bin (R3/B1/B2)
 
@@ -86,7 +102,7 @@ node fallback runtime (the `node --test` per-file fallback, the declared
 fallback) — the matrix this guard protects — never the deleted
 declared subset (restoring one is a decision of its own unit).
 
-Measured cold start of `runner resolve --json` (three runs, same host):
+Measured cold start of `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve --json` (three runs, same host):
 137–147 ms after the change; the issue's pre-fold measurement was ~237 ms on
 this checkout with the eager graph. The heavy `phase-lint` suite standalone
 measured 27 s under the lazy bin (issue baseline in the gate's old 4-worker run:
@@ -158,7 +174,7 @@ on this head (`bun scripts/local-gate.mjs`, default pool): **PASS — 23 step(s)
 339 s** (the issue's baseline was 840 s; 501 s / 60% below it); the serialized
 `--jobs 2` run was also green at 529 s, and both printed the wall line on stderr.
 The declared 180 s wall stays a stated budget with its overage reported, not
-a quietly loosened number. Test-LOC trend from `runner test-budget --trend` at this head:
+a quietly loosened number. Test-LOC trend from `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-budget --trend` at this head:
 
 | Surface | production | test | ratio |
 |---|---:|---:|---:|

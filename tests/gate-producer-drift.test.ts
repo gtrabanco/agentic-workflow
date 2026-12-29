@@ -162,7 +162,7 @@ test("gate-producer-drift: the one-shot inline route runs the gate as the produc
   const text = fs.readFileSync(path.join(REPO_ROOT, ISSUE_PROCESS), "utf8");
   const section = oneShotSection(text);
 
-  assert.ok(section.includes("`runner gate-receipt run`"), "the inline route executes the gate through the producer, never beside it");
+  assert.match(section, /`bunx -y @gtrabanco\/agentic-workflow@[^`\n]* gate-receipt run`/u, "the inline route executes the gate through the producer, never beside it");
   assert.ok(section.includes(`\`${PRODUCER_BLOCK}\``), "the route cites the block that owns the rule it applies");
   assert.match(section, /digest/u, "the closing comment carries the receipt's digest, not a bare observed result");
   assert.ok(section.includes("`absent`"), "a project with no handshake gate keeps the block's declared-absence form instead of fabricating a receipt");

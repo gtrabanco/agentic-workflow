@@ -79,7 +79,7 @@ GATE-RAN | HEAD <40-hex sha> | <cmds> | exit <code>
   actually ran (green or red). A red run (exit code ≠ 0) is recorded as
   evidence, not silence.
 - **Produce**: the recorded run *is* the receipt's run — the step's verification
-  gate is executed as `runner gate-receipt run`, and the mark's `manifest <sha>`
+  gate is executed as `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run`, and the mark's `manifest <sha>`
   slot carries the receipt's `manifest.digest`. It is the step's **last
   signed-byte write**, after the step's final document edit and before the commit
   that closes the step; a step whose project declares no handshake gate runs its
@@ -212,7 +212,7 @@ The row shape is published grammar (`evidence-row@1` in
 observed output or a ✓/✗ verdict is a shape violation rather than a style nit.
 
 **Bounded checkpoint (S13/S14).** The claim-evidence loop is only paid if it is
-cheap: `runner test-route --check <changed path>` names the minimal
+cheap: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route --check <changed path>` names the minimal
 suite a path needs, so an intermediate verification costs seconds instead of the
 full gate. An unmatched path answers `route: full-suite` — never fewer tests —
 and the full gate stays what the merge gate and CI run.

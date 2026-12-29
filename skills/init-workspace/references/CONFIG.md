@@ -31,7 +31,7 @@ Ask one consented question: **“Create the project config file now?”**. On ye
 run the package's own initializer — never hand-write the file:
 
 ```bash
-runner config init --scope project
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config init --scope project
 ```
 
 The command writes a commented `.pi/agentic-workflow.json5` whose every value is
@@ -41,15 +41,15 @@ On no, write nothing and record the residual; the CLI still resolves defaults.
 For a package-specific section, the owner is the package, not this skill:
 
 ```bash
-runner config set pi.model.default provider/model-id --scope project
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set pi.model.default provider/model-id --scope project
 ```
 
 (Replace `model.default` with the path `config list` prints; the pi package
 publishes its own section.)
 
 Before the lane starts, read the config's health instead of discovering it at
-triage: `runner config validate --scope both` names every problem by file and
-`line:column`, and `runner doctor --check config-files` reports the same file as
+triage: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config validate --scope both` names every problem by file and
+`line:column`, and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor --check config-files` reports the same file as
 a `mismatch` — including a file that exists but cannot be read, which is never
 reported as absent. Both are read-only, and the pi package's `session_start`
 states the same problems once, so a skipped check costs a message instead of a
@@ -73,7 +73,7 @@ After `config init`, and again on an existing install whose files drifted, ask
 The answer runs the package's own engine — never a hand-written file:
 
 ```bash
-runner config default [--scope global|project|both]
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config default [--scope global|project|both]
 ```
 
 - **Yes** ⇒ run it, print the receipt (files written, keys materialized, keys
@@ -98,7 +98,7 @@ The answer is written by the CLI, never by hand — one project-relative
 directory per entry:
 
 ```bash
-runner config set batchScheduler.surfaces '["src/pages","src/shared","migrations"]' --scope project
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config set batchScheduler.surfaces '["src/pages","src/shared","migrations"]' --scope project
 ```
 
 - **Answered** ⇒ the value is the project's vocabulary. Every key a unit
@@ -115,7 +115,7 @@ runner config set batchScheduler.surfaces '["src/pages","src/shared","migrations
 ## Verification
 
 ```bash
-runner config validate --scope both
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") config validate --scope both
 ```
 
 Exit 0 is clean; exit 2 lists every issue by path. `--sanitize` removes unknown

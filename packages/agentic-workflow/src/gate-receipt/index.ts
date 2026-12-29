@@ -43,7 +43,6 @@ import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { forgeAttributionBlock } from "../review-receipt/attribution.ts";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import process from "node:process";
 
@@ -582,7 +581,14 @@ export async function main(argv: string[] = process.argv.slice(2), context: { ro
   const options = parseArgs(argv, path.resolve(context.root ?? process.cwd()));
 
   if (options.command === "run") {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gate-result-"));
+    // The handshake document lives beside the receipt it feeds, never in the OS
+    // temp root: a full gate run takes tens of minutes, and a host temp sweeper
+    // that removes `/tmp/gate-*` mid-run loses the only written verdict (the
+    // ENOENT that degraded an all-green 22-step run). `.agentic-workflow/` is
+    // gitignored and outside the signed manifest closure.
+    const gateDir = path.join(options.root, ".agentic-workflow", "gate");
+    fs.mkdirSync(gateDir, { recursive: true });
+    const dir = fs.mkdtempSync(path.join(gateDir, "run-"));
     const resultPath = path.join(dir, "result.json");
     try {
       return await runGate(options, resultPath);

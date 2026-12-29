@@ -39,7 +39,7 @@ and every forge document are parsed in JavaScript.
 `PATH` — a host that runs the workflow through `bunx` (issue #718). It adds one
 step between the override and `command -v`: the machine-local pin
 `.agentic-workflow/hooks/runner.local`, which `init-workspace` writes from the
-crate's own resolver answer (`runner resolve --json doc --sync --quiet`) as one
+crate's own resolver answer (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve --json doc --sync --quiet`) as one
 argv token per line, and which the hook executes verbatim. The pin is a local
 file, gitignored on install, so the template ships no second runner version
 literal — the contract's pin stays the only one.

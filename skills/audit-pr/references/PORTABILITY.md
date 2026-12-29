@@ -9,6 +9,6 @@ keeps only its own fallbacks:
   [`ORCHESTRATE.md`](../../unit-lane/references/ORCHESTRATE.md)'s.
 - **Receipt consumption is comment-based, not forge-branded.** The
   `review-change:pass` marker lives in PR comments, read through the guarded
-  read (`runner forge-read pr <N> --comments`). On a forge without a native
+  read (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read pr <N> --comments`). On a forge without a native
   comments list, use its closest equivalent (MR notes, review threads); the
   newest-marker-wins and head-SHA comparison semantics are forge-independent.

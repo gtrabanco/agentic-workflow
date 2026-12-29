@@ -86,7 +86,7 @@ function runHook(
       configEnv[`GIT_CONFIG_VALUE_${index}`] = value;
     });
   }
-  return spawnSync(process.execPath, [entry, "git-identity-check", ...extraArgv], {
+  const result = spawnSync(process.execPath, [entry, "git-identity-check", ...extraArgv], {
     cwd: repo.root,
     encoding: "utf8",
     env: {
@@ -101,6 +101,12 @@ function runHook(
       ...env,
     },
   });
+  // stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+  // run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+  // `feedback: start/done …` to stderr, so the exact-stderr pins hold the
+  // command's own bytes and never the host's clock (unit-route.test.ts precedent).
+  const clean = (text: string): string => text.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+  return { status: result.status, stdout: result.stdout, stderr: clean(result.stderr) };
 }
 
 test("normalizeGitIdentity fills the shipped defaults", () => {

@@ -53,7 +53,7 @@ backticks, zero backslashes) and pass **`--body-file <path>`**
 `gh issue comment --body-file`, or the forge's equivalent) — **never** an inline
 `--body "…"` or a quoted `<<'EOF'` heredoc, both of which mangle backticks or
 preserve the stray `\`. A bare non-Markdown one-liner (e.g. `Closes #12`) may
-stay inline. Verify after: `runner forge-read issue <n>` shows backticks
+stay inline. Verify after: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read issue <n>` shows backticks
 rendering, no literal `` \` ``.
 
 **Notation — forge numbers vs workflow numbers.** Two independent number spaces
@@ -175,14 +175,14 @@ Rules the ledger enforces:
   example, makes the whole ledger unreadable (`malformed-ledger-header`) and its
   questions silently none; documentation and examples belong below the entries.
 - **Halt, do not ask.** The consumed block is printed by the deterministic
-  dispatcher (`runner needs-input`), so a malformed ledger fails closed
+  dispatcher (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input`), so a malformed ledger fails closed
   instead of silently dropping a question.
 
 **Substrate declines (the coverage gate's one record).** An install may leave a
 substrate section absent only with a recorded decline, never by silence: the
 architecture document, the charter's decision-records and API-posture slots, and
 the documentation map are the four classes `/init-workspace` asks about, and
-`runner substrate check --workspace .` refuses an install that leaves
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") substrate check --workspace .` refuses an install that leaves
 one absent without a row here. One row per declined class, written only after
 the owner says yes to the decline (never auto-written), and the block ships
 empty — a populated example would read as a real decline:
@@ -216,7 +216,7 @@ and acceptance criterion at once. The unit's path is decided by a triage
 pass against a closed catalog (research, design, plan, implement, tests,
 evidence, review, docs, release). The lane conductor (`/unit-lane`) orchestrates;
 `execute-phase` runs each step as an atomic gate/commit. A diff-size guard
-(`runner diff-guard`) expels units that exceed their budget back to triage.
+(`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") diff-guard`) expels units that exceed their budget back to triage.
 Evidence rows document what was run, exit status, and verified-by. The progress
 log uses dated entries (`YYYY-MM-DD HH:MM`). Commit format: `type(scope):
 description` (conventional commits). Roadmap rows follow `idea → defined →

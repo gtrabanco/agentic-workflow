@@ -39,13 +39,13 @@ lands.
    what is actually installed
    (`pi --version`; the installed package's `package.json`) and what the
    manifests declare (`peerDependencies` floors, `dependencies` pins).
-2. `runner workflow-status` — what is in flight; a delta unit never stacks
+2. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-status` — what is in flight; a delta unit never stacks
    on an open PR to the same packages.
 3. Read the **method owner**: `docs/workflow/PI_DELTA.md` (its six stages,
    its traps, its evidence carrier and its four checks are the contract this
    skill executes).
 4. Decide the delivery route with the computed tier
-   (`runner ceremony tier classify --paths <planned set>`): a read-only
+   (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ceremony tier classify --paths <planned set>`): a read-only
    investigation with no re-pin is passive prose; a delta unit that moves
    package bytes or re-pins owned surfaces routes through the owner's chosen
    lane (`unit-lane` unless the owner ordered inline work).

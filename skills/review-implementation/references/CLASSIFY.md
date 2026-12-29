@@ -17,7 +17,7 @@ parity pin) — never a prose-only edit.
 ```text
 finding-severity-ladder@1
 token | meaning | what assigning it requires
-BLOCKER | caused by the change and reproducible with realistic input — the merge stops until it is repaired | a reproducer that fails at the head (the differential baseline run, `runner differential-baseline`)
+BLOCKER | caused by the change and reproducible with realistic input — the merge stops until it is repaired | a reproducer that fails at the head (the differential baseline run, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") differential-baseline`)
 CRITICAL | a severe defect the current unit must repair: correctness, security or data loss | the single-owner citation that fails
 WARNING | degraded behaviour, a real untested path, or notable debt | the citation that fails
 SUGGESTION | taste, cosmetics, or a micro-optimisation without a measured need | never persisted and never blocking
@@ -36,7 +36,7 @@ by the change and reproducible with realistic input**. A failure already present
 at the base commit is a **pre-existing advisory**: its impact is `report-only`
 and it **never requires a correction round** — it is reported with its evidence
 and routed to the user, never folded. The run that proves cause is
-`runner differential-baseline --base <rev> --head <rev> --validators
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") differential-baseline --base <rev> --head <rev> --validators
 <file>`: a base failure is the advisory above, and a base-pass/head-fail is a
 `regression` — the only verdict that exits non-zero — so an advisory never
 spends a round. The vocabulary parity gate refuses the one contradiction a
@@ -57,7 +57,7 @@ conversion target**: it is assigned by evidence (a reproducer), so no row of thi
 table reaches it. The table replaces the ad-hoc mapping that lived at
 `PERSIST_AND_DECIDE.md`.
 
-The sensor's own `SEVERITY_VOCABULARY` map (`runner workflow-status`, pinned by the vocabulary-parity gate)
+The sensor's own `SEVERITY_VOCABULARY` map (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-status`, pinned by the vocabulary-parity gate)
 is a direct projection of this table onto the envelope schema's `high|med|low`
 enum, not a competing converter; it always produces a value listed here.
 
@@ -174,7 +174,7 @@ the user routes a proposal to `triage-issue`.
 An in-scope fix-now too large to fold as-is (multi-file redesign, or evidence
 the unit should have been split) keeps its **fix-now** class — size is never a
 reason to downgrade. Set its `Route` to **`replan-in-unit`**: run
-`runner unit-route <unit>` — its `route: replan` line prints the
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` — its `route: replan` line prints the
 planner command (`/unit-lane <unit>` for a feature, `/unit-lane --fix <n>` for a
 fix) — and the unit's SPEC `## Phases`
 ledger gets one or more new phases covering the work, on the SAME branch, the
@@ -266,7 +266,7 @@ your domains):
 
 - **fix-now** → fold directly into the current unit's open phase; never a
   tracked issue, never a standalone planner (AC 12).
-- **fix-now / `replan-in-unit`** → `runner unit-route <unit>` prints
+- **fix-now / `replan-in-unit`** → `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` prints
   `route: replan`; the planner command it prints re-cuts the SPEC `## Phases`
   ledger
   (user confirms), the lane's `review` step gates, then `execute-phase`
@@ -288,8 +288,8 @@ state one per finding in its `Route` cell.
 | Owning stage | Hand-off | Never |
 |---|---|---|
 | `source` | fold locally: `/fold-findings`, then re-run `/review-change` on the changed HEAD | — |
-| `plan` | run `runner unit-route <unit>` → `route: replan`; the planning author re-cuts the artifact (SPEC `## Phases`, an obligation row, an acceptance mapping, a ledger) on the same branch with the user's confirmation, then the lane's **`review` step** precedes `execute-phase` | fold it in code and leave the plan describing the old build |
-| `product` | run `runner unit-route <unit>` → `route: product` → `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix): the lane repairs the half through its `design` step, its `review` step re-judges it | patch the product claim into agreement in code |
+| `plan` | run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` → `route: replan`; the planning author re-cuts the artifact (SPEC `## Phases`, an obligation row, an acceptance mapping, a ledger) on the same branch with the user's confirmation, then the lane's **`review` step** precedes `execute-phase` | fold it in code and leave the plan describing the old build |
+| `product` | run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-route <unit>` → `route: product` → `/unit-lane <slug>` (feature) or `/unit-lane --fix <n>` (fix): the lane repairs the half through its `design` step, its `review` step re-judges it | patch the product claim into agreement in code |
 | `environment` / `runtime` | the existing retry/`BLOCKED` paths | translate into a PASS, or an issue |
 | `workflow` | surface the advisory: the defect is agentic-workflow's, so search the upstream tracker and, if unreported, offer to file it as a new upstream issue (the documented report vehicle); the row persists `report-only` and grants no repair round | fold it inside the project, mark it `fix-now`, or force a re-review |
 

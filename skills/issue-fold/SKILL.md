@@ -18,7 +18,7 @@ description: >
 Default mode is **`--dry-run`**: read, normalize, judge, and print the proposed
 consolidation table plus the exact commands. Nothing mutates until the owner
 confirms and `--apply` runs. Provider detection and the guarded read reuse the
-runner's forge layer (`runner forge-read`); never re-implement a parallel adapter.
+runner's forge layer (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read`); never re-implement a parallel adapter.
 
 ## Turn contract
 
@@ -32,7 +32,7 @@ write box. Skill-specific additions:
 ✓ `--dry-run` is the default: every mutation is previewed, none executed without explicit owner confirmation
 ✓ In-flight work is immutable: an issue with a live branch, active worktree, or open PR is never folded, edited, or closed
 ✓ Every closure cites a reproduction check run in this session (command + observed output at head)
-✓ Every applied mutation preserves bidirectional links and is followed by `runner docs-generate --check` PASS
+✓ Every applied mutation preserves bidirectional links and is followed by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` PASS
 ```
 
 Missing reference → STOP. About to end the turn with any box unchecked? The
@@ -52,7 +52,7 @@ turn is NOT done — complete the missing box first.
 
    | Provider | List / read | Mutate |
    |---|---|---|
-   | GitHub (`gh`) | `gh issue list --state open --limit 200 --json number,title,labels,state` · body `runner forge-read issue <N> --comments` · `gh pr list --state open` | `gh issue comment`, `gh issue edit`, `gh issue close` |
+   | GitHub (`gh`) | `gh issue list --state open --limit 200 --json number,title,labels,state` · body `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read issue <N> --comments` · `gh pr list --state open` | `gh issue comment`, `gh issue edit`, `gh issue close` |
    | GitLab (`glab`) | `glab issue list` · `glab issue view <N>` · `glab mr list` | `glab issue note`, `glab issue update`, `glab issue close` |
    | Gitea/Forgejo (`tea`, or `gt` when detected) | `tea issues list` · `tea issues <N>` · `tea pulls list` | `tea issues comment`, `tea issues close` |
    | Local / no CLI | local Markdown backlog files, `docs/ROADMAP.md` both tables | edit local files after consent |
@@ -61,7 +61,7 @@ turn is NOT done — complete the missing box first.
    entry, or roadmap row `in-progress` ⇒ `inFlight: true`.
 4. **Normalize every issue** to the common record before analyzing:
    `id · title · body · labels · surfaces · inFlight · state`. Read `surfaces`
-   from the body's `## Surfaces` declaration (or `runner batch-scheduler
+   from the body's `## Surfaces` declaration (or `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") batch-scheduler
    --infer-surfaces <N>` when absent); never hand-guess a lane.
 5. Print the normalized set compactly before judging anything.
 
@@ -109,7 +109,7 @@ Issue Madre ← Issues Absorbidas | Cohesion reason | Combined surfaces | Comman
 ```
 
 End the preview with an `open-questions@1` consent block: one row per fold or
-close asking for an explicit yes/no (`runner needs-input` prints the canonical
+close asking for an explicit yes/no (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input` prints the canonical
 block; paste it verbatim and stop). Run mutations only after the owner confirms
 and passes `--apply`. Never apply a fold or close the preview did not list.
 
@@ -121,7 +121,7 @@ and passes `--apply`. Never apply a fold or close the preview did not list.
    --reason completed`, `glab issue close <n>`, `tea issues close <n>`, or the
    local file edit).
 3. Update a `docs/ROADMAP.md` `## Fixes` row to `done` in the same session and
-   run `runner docs-generate --check` to PASS.
+   run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` to PASS.
 
 ## Fold step — foldable family (apply)
 
@@ -135,7 +135,7 @@ and passes `--apply`. Never apply a fold or close the preview did not list.
    not-planned with the traceability comment (or its local equivalent).
 3. Update `docs/ROADMAP.md` in the same session: origin rows
    `folded → <NNN>` and the umbrella row with its summary; run
-   `runner docs-generate --check` to PASS.
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` to PASS.
 
 ## Guardrails
 
@@ -176,7 +176,7 @@ section keeps only its own fallbacks:
 - The preview table and exact commands were printed with an `open-questions@1`
   consent block; mutations ran only on confirmed `--apply`.
 - Every applied fold carries the umbrella, child links, labels, roadmap rows,
-  and `runner docs-generate --check` PASS; every closure cites this session's
+  and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` PASS; every closure cites this session's
   reproduction output.
 
 → Next: `/triage-issue <n1 + n2 + …>` — triage the consolidated backlog before planning

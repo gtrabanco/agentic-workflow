@@ -28,7 +28,7 @@ routes are not stages of each other.
 
 The shape the `aw-apply` prompt carries. Run it in order; the order is the
 contract, not a suggestion. Every workflow command it names is reached through
-the resolved universal CLI — resolve once per session (`<cli> runner resolve`
+the resolved universal CLI — resolve once per session (`<cli> bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve`
 with the project's own pinned form), run every command at the answered form,
 re-resolve when the pin, the shell or the override changes.
 

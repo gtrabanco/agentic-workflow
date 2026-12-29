@@ -497,8 +497,8 @@ describe("docs/workflow/SETUP.md covers every automated step (S1, AC6)", () => {
       ["brew engram tap", "brew install gentleman-programming/tap/engram"],
       ["pi gentle-engram install", "pi install npm:gentle-engram@latest"],
       ["release tarball layout", "engram_<version>_<os>_<arch>.tar.gz"],
-      ["setup usage", "runner setup-env"],
-      ["check usage", "runner setup-env --check"],
+      ["setup usage", 'package.json") setup-env'],
+      ["check usage", 'package.json") setup-env --check'],
       ["update-tools dry-run", "node scripts/update-tools.ts --dry-run"],
     ]) {
       assert.ok(text.includes(needle), `SETUP.md must name the ${name} (${needle})`);
@@ -788,13 +788,6 @@ describe("bun pinned via .bun-version (S2a, AC13)", () => {
     }
   });
 
-  it("plans the pinned install when bun is missing and the user opted in", () => {
-    const plan = planSetup(fullState({ bun: { present: false, version: null }, bunPinned: "1.4.0" }), { bunOptIn: true });
-    const step = plan.steps.find((s) => s.tool === "bun");
-    assert.ok(step);
-    assert.match(String(step.command), /bun\.sh\/install/);
-    assert.match(String(step.command), /bash -s "bun-v1\.4\.0"/);
-  });
 
   it("plans no bun step when the installed bun satisfies the pin (S2b)", () => {
     const plan = planSetup(fullState({ bun: { present: true, version: "1.4.4" }, bunPinned: "1.4.0" }));

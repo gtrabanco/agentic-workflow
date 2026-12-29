@@ -206,9 +206,10 @@ reports; a printed verdict whose mark is still "for next turn" is not finished.
   printed without the pasted self-check output is a contract defect, and every
   consumer reads a chat-only verdict as `missing-receipt-snapshot` — it does not
   exist to the sensor.
-- **A gate rejection is typed**, from a closed set of five: `dependency`, `status`,
-  `phase-lint`, `path-protection`, `stale-or-missing-receipt`. Each fixed gate
-  block carries its type and names what it read and where the turn goes:
+- **A gate rejection is typed**, from a closed set of eight: `dependency`,
+  `status`, `phase-lint`, `path-protection`, `stale-or-missing-receipt`,
+  `stale-unit-doc`, `coverage-under-floor`, `exemption-ungrounded`. Each fixed
+  gate block carries its type and names what it read and where the turn goes:
 
   ```text
   GATE REJECTION — <type>
@@ -230,6 +231,8 @@ reports; a printed verdict whose mark is still "for next turn" is not finished.
   path-protection | PREFLIGHT.md
   stale-or-missing-receipt | PRE_EXECUTION_GATE.md
   stale-unit-doc | PRE_EXECUTION_GATE.md
+  coverage-under-floor | ../../unit-lane/references/TESTS.md
+  exemption-ungrounded | ../../unit-lane/references/TESTS.md
   ```
 
   `execute-phase` appends that trace to the unit's `progress.md`, under

@@ -14,7 +14,7 @@ never inline.
 - The project's test runner command from Workflow conventions
 - The change's **test impact set** — the tests it can affect, derived before the
   first run (owner: `skills/execute-phase/references/TEST_IMPACT.md`; the
-  command is `runner test-impact --base <rev>`)
+  command is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact --base <rev>`)
 
 ## Fixed output contract
 
@@ -61,9 +61,19 @@ apply them at this step and audit them at review:
   reduction; a surface below its recorded baseline is a finding until a recorded
   decision re-records it. Coverage never licenses weakening or deleting an
   assertion.
+- **Coverage floor (`coverage-diet@1`)** — the second diet clamp: per-surface
+  line coverage over the real `src/` (generated `dist/` excluded from the
+  denominator), 80% floor and 90% ideal; a surface under the floor with no
+  grounded exemption refuses fail-closed, and an exemption with no ground
+  refuses too. The template page that declares the floor is
+  `template/docs/workflow/TEST_ECONOMY.md`; the exemption carrier is
+  `packages/<pkg>/coverage-exemptions.json` and its closed ground vocabulary is
+  `COVERAGE_EXEMPTION_GROUNDS` (owner: the schema package's published
+  vocabularies). The grammar block
+  below is the contract's fixed surface.
 - **Fail-closed selective gate** — a targeted run uses the impact set
-  (`runner test-impact --base <rev>`) and the committed route map
-  (`runner test-route --check <path>`); an unmatched path, refusal or unreadable
+  (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-impact --base <rev>`) and the committed route map
+  (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-route --check <path>`); an unmatched path, refusal or unreadable
   map runs the full gate, and an `empty` verdict skips only test-bearing steps
   while tree-state readers still run.
 - **Portability subset** — the preferred runtime keeps the full corpus; the
@@ -79,6 +89,25 @@ apply them at this step and audit them at review:
   and load subcommands lazily; suites keep the exact CLI-boundary assertions
   (exit code + stdout/stderr block) and the active seam lives in scratch until
   verified.
+
+The coverage floor's fixed grammar — the two fail-closed refusals it prints, and
+what each requires:
+
+```text
+coverage-diet@1
+kind | shape | what it orders
+floor | 80% lines per surface | a surface's measured line coverage over real `src/` (generated `dist/` excluded from the denominator) at or above 80%, with 90% the ideal; an under-floor surface with no grounded exemption refuses fail-closed and never exits 0
+exemption | ground-bearing | an exemption names the surface, the cited lines or class, and one ground from `COVERAGE_EXEMPTION_GROUNDS` (owner: `packages/agentic-workflow-schema/src/vocabularies.ts`) with the evidence that justifies it; a citation that does not resolve against the tree refuses — no coverage-coupon pass
+compose | two clamps on one receipt | one receipt carries the ratio verdict (the existing ladder) and the coverage verdict; pruning tests cannot break the floor and adding code cannot break the ratio ceiling
+
+GATE REJECTION — coverage-under-floor
+Reason: <the surface is under the 80% line floor with no grounded exemption>
+Return route: <add the missing tests, or lodge a grounded exemption in packages/<pkg>/coverage-exemptions.json>
+
+GATE REJECTION — exemption-ungrounded
+Reason: <the exemption cites no ground, or its citation does not resolve against the tree>
+Return route: <fix the citation or delete the exemption>
+```
 
 ## Forbidden
 
@@ -162,7 +191,7 @@ correlation with fault detection once suite size is controlled.
 One annotation line per suite, beside the suite and never in a central
 registry — a registry rots away from what it describes, and an orphaned suite
 keeps passing while nothing notices. Consumed by the project's obligation-tag
-gate (this repository's implementation: `runner test-obligation-tags`)
+gate (this repository's implementation: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-obligation-tags`)
 and by the audit's test-surplus sweep, which reads the tag as its dead-surface
 evidence.
 

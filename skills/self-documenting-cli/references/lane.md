@@ -4,7 +4,7 @@ A delivery unit has a state, and the lane's commands read that state instead of
 you inferring it. The single most useful habit: **ask the router what is next
 rather than deciding yourself.**
 
-**Flag spelling is not here.** It is `runner help <subcommand>`.
+**Flag spelling is not here.** It is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") help <subcommand>`.
 
 ## Ask the router first
 

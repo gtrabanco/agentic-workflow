@@ -37,7 +37,7 @@ function run(...args: string[]) {
 /** The subcommand list the crate README's scoped usage line declares. */
 function usageTokens() {
   const text = readFileSync(here("README.md"), "utf8");
-  const match = text.match(/usage: bunx @gtrabanco\/agentic-workflow@<pin> <([^>]+)>/u);
+  const match = text.match(/usage: bunx -y @gtrabanco\/agentic-workflow@.*? <([^>]+)>/u);
   assert.ok(match, "the crate README declares its scoped usage line");
   return match[1].split("|");
 }
@@ -214,7 +214,7 @@ test("every sensor refusal prefix maps to its subcommand's help, and one really 
 test("the no-command usage names the index door exactly once", () => {
   const result = run();
   assert.equal(result.status, 1, "the no-command exit stays 1");
-  assert.match(result.stderr, /^usage: bunx @gtrabanco\/agentic-workflow@<pin> </mu);
+  assert.match(result.stderr, /^usage: bunx -y @gtrabanco\/agentic-workflow@.*? </mu);
   assert.equal(pointerCount(result), 1, "exactly one help pointer line");
   assert.match(result.stderr, /agentic-workflow help` for the subcommand index/u);
 });

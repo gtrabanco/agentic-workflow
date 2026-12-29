@@ -50,6 +50,12 @@ const envRelayFor = (root: string): NodeJS.ProcessEnv => ({ ...envFor(root), PI_
 
 const run = (args: string[], root: string, env: NodeJS.ProcessEnv = envFor(root)) => spawnSync(process.execPath, [BIN, "flow", ...args], { cwd: REPO_ROOT, encoding: "utf8", env });
 
+/** stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+ *  run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+ *  `feedback: start/done …` to stderr, so an exact-stderr pin holds the
+ *  command's own bytes and never the host's clock (unit-route.test.ts precedent). */
+const plainStderr = (text: string): string => text.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+
 /** One field of the printed block: the first line whose prefix is `<name>: `. */
 const field = (stdout: string, name: string): string => {
   const match = new RegExp(`^${name}: (.*)$`, "mu").exec(stdout);
@@ -466,7 +472,7 @@ test("a roadmap-referenced issue with no unit folder hands the router's lane com
   try {
     const result = run(["752"], root);
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stderr, "", "a bootstrap decision is not a refusal");
+    assert.equal(plainStderr(result.stderr), "", "a bootstrap decision is not a refusal");
     assert.equal(approval(result.stdout), null, "the plan stop is a post-plan rule — a bootstrap prints no approval block");
     assert.equal(field(result.stdout, "unit"), "752");
     assert.equal(field(result.stdout, "planned"), "no", "there is no unit doc yet — nothing is planned");
@@ -520,7 +526,7 @@ test("an issue number tracked in the fix index but with no unit folder hands the
   try {
     const result = run(["503"], root);
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(result.stderr, "", "the fix-index bridge is not a refusal either");
+    assert.equal(plainStderr(result.stderr), "", "the fix-index bridge is not a refusal either");
     assert.equal(approval(result.stdout), null, "a bootstrap prints no approval block");
     assert.equal(field(result.stdout, "unit"), "503");
     assert.equal(field(result.stdout, "planned"), "no", "there is no unit doc yet — nothing is planned");

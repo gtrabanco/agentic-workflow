@@ -10,7 +10,7 @@ The mechanical facts — timestamp, branch, commit count and range, files touche
 — are computed for you:
 
 ```
-runner session-close render --summary "<what this session did>" \
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") session-close render --summary "<what this session did>" \
   --decisions "<key choices + why>" --next "<the concrete next step>"
 ```
 
@@ -25,7 +25,7 @@ It writes nothing. Apply its output where the project opted in.
   file):
 
   ```
-  runner journal write --kind narrative --summary "<summary>" \
+  bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal write --kind narrative --summary "<summary>" \
     --decisions "<choices + why>" --next "<next step>" [--session <id>]
   ```
 
@@ -62,7 +62,7 @@ to name: append a new one.
 Commit the entry and prove the tree is clean:
 
 ```
-runner session-close close
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") session-close close
 ```
 
 It refuses unless the entry was written the way the project opted in —

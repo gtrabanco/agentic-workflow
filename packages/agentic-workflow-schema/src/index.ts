@@ -4220,6 +4220,8 @@ export {
   SKILL_EXTRA_STATES,
   NODE_SANCTIONED_SCRIPTS,
   GATE_REJECTION_TYPES,
+  COVERAGE_EXEMPTION_GROUNDS,
+  COVERAGE_VERDICT_FIELDS,
   NEEDS_INPUT_ROUTES,
   SUBSTRATE_CLASSES,
 } from "./vocabularies.js";
@@ -4237,6 +4239,8 @@ export type {
   SkillExtraState,
   NodeSanctionedScript,
   GateRejectionType,
+  CoverageExemptionGround,
+  CoverageVerdictField,
   NeedsInputRoute,
   SubstrateClass,
 } from "./vocabularies.js";

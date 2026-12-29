@@ -136,7 +136,7 @@ Smallest action: re-point the row at the runner invocation (the S6 substitution 
 (same four). `scripts/ceremony.mjs`, `scripts/unit-route.mjs`, `scripts/needs-input.mjs`
 and `scripts/diff-guard.mjs` all exist at `43e8c1f9` and are deleted at head;
 `template/` is untouched by the diff. Smallest action: re-point the template lines
-at `bunx @gtrabanco/agentic-workflow@<pin> <subcommand>` (the S6 form) or name
+at `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>` (the S6 form) or name
 `RUNNER.md`.
 
 **B10 — sibling surface: the shipped crate's own usage blocks cite deleted scripts.**

@@ -542,7 +542,7 @@ test("unit-lineage: a stale legacy receipt on a doc without lane-era surface sta
 
 test("audit-pr gate 1 routes through the machine surface and retracts the phantom digest (F9)", () => {
   const gates = read("skills/audit-pr/references/02_CLOSURE_AND_SCOPE_GATES.md");
-  assert.match(gates, /runner unit-lineage/, "gate 1 must name its machine surface");
+  assert.match(gates, /bunx -y @gtrabanco\/agentic-workflow@[^\n]* unit-lineage/, "gate 1 must name its machine surface");
   assert.match(gates, /LINEAGE OK/, "the fixed verdict vocabulary the gate reads must be named");
   assert.ok(!/digest of the triage block/.test(gates), "F9: the paragraph claiming a triage digest is retracted");
   assert.match(gates, /pre-execution-snapshot verify --stage/, "the legacy verify recipe stays named (F1-fold regression pin)");
@@ -686,8 +686,8 @@ test("--unit and --branch are mutually exclusive — both is a usage refusal", (
 
 test("audit-pr's gate keeps the close default — it passes no --stage", () => {
   const gates = read("skills/audit-pr/references/02_CLOSURE_AND_SCOPE_GATES.md");
-  assert.match(gates, /runner unit-lineage/, "gate 1 still names its machine surface");
-  assert.ok(!/runner unit-lineage[^\n]*--stage/.test(gates), "the merge gate reads the close stage by leaving --stage off");
+  assert.match(gates, /bunx -y @gtrabanco\/agentic-workflow@[^\n]* unit-lineage/, "gate 1 still names its machine surface");
+  assert.ok(!/unit-lineage[^\n]*--stage/.test(gates), "the merge gate reads the close stage by leaving --stage off");
 });
 
 // The pi package's `planLedger` guard imports this module (issue #842 S4), so

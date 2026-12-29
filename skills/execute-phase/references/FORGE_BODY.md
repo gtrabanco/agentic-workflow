@@ -15,7 +15,7 @@ examples use `gh`; translate if the project declares another forge).
 > `gh pr create --body-file <path>`, `gh issue comment <n> --body-file <path>`
 > (or the declared forge's equivalent). Short one-liners with no Markdown (e.g.
 > a bare `Closes #<n>`) may stay inline. **Verify after creating:**
-> `runner forge-read issue <n>` / `runner forge-read pr <n>` must show
+> `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read issue <n>` / `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") forge-read pr <n>` must show
 > backticks rendering — a literal `` \` `` in the output means redo it with
 > `--body-file`.
 

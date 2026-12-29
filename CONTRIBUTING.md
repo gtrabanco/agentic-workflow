@@ -53,17 +53,13 @@ here is a setup problem, not a test failure:
 
 ```sh
 bun install --frozen-lockfile
-runner setup-env --check
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '"/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") setup-env --check
 ```
 
-`runner` is the project's one invocation route — it is resolved for you inside
-an authoring pi session (the tool mapping, `RUNNER.md` §runner-mapping@1; not
-a shell executable). From a checkout that has not installed the released
-package, the same entry point is
-`bun packages/agentic-workflow/bin/agentic-workflow.ts <subcommand>`; from a
-plain shell outside an agent session the same check is
-`bunx -y @gtrabanco/agentic-workflow@latest setup-env --check`. The contract is
-owned by
+That pinned invocation is the project's one route to the CLI; from a checkout
+that has not installed the released package, the same entry point is
+`bun packages/agentic-workflow/bin/agentic-workflow.ts <subcommand>`. The
+contract is owned by
 [`skills/runner-contract/references/RUNNER.md`](skills/runner-contract/references/RUNNER.md).
 
 Then run the gate once, before you change anything, so you know what green looks

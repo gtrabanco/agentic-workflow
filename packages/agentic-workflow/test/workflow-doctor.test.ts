@@ -802,7 +802,7 @@ test("the rubric covers every marker kind and the skill cites the five ops", () 
 
   const skill = readFileSync(path.join(ROOT, "skills", "agentic-workflow-doctor", "SKILL.md"), "utf8");
   for (const op of ["mine", "battery", "bundle", "route", "publish"]) {
-    assert.ok(skill.includes(`runner workflow-doctor ${op}`), `the skill cites \`runner workflow-doctor ${op}\``);
+    assert.match(skill, new RegExp(`bunx -y @gtrabanco\/agentic-workflow@[^\n]* workflow-doctor ${op}`, "u"), `the skill cites the pinned \`workflow-doctor ${op}\` invocation`);
   }
   const pointer = readFileSync(path.join(ROOT, "skills", "aw-doctor", "SKILL.md"), "utf8");
   assert.ok(pointer.includes("agentic-workflow-doctor/SKILL.md"), "the alias names its owner");

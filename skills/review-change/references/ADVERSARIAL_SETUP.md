@@ -149,7 +149,7 @@ spawn. An agent with one family runs N same-family reviewers and says so.
 arbitration and the conductor runs one command over it and the reviewed diff:
 
 ```text
-runner adversarial-verdict --record <record.json> --diff <diff.patch>
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") adversarial-verdict --record <record.json> --diff <diff.patch>
 ```
 
 It prints the persist set — `| id | claim | verdict | evidence | stability |

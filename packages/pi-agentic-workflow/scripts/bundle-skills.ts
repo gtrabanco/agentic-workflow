@@ -69,20 +69,20 @@ export const RUNNER_MAPPING_MARKER = "runner-mapping@1";
  * block is a contract change, not a wording tweak: it rides
  * in every packaged skill that cites a runner command.
  */
-export const RUNNER_MAPPING_ESTIMATE_MAX = 194;
+export const RUNNER_MAPPING_ESTIMATE_MAX = 178;
 
 /** Where the mapping's owner lives inside a skills tree. */
 const RUNNER_MAPPING_OWNER = join("runner-contract", "references", "RUNNER.md");
 
 /**
- * A `runner <subcommand>` citation: a backticked span carrying the symbolic form
- * (the subcommand is a name or a `<placeholder>`), or a line whose first word is
- * `runner` inside a fenced block. Prose that mentions a runner ("a narrower
- * runner later") is not a citation, and neither is the `runner-set@1` table,
- * whose rows start with a launcher. The closing backtick is optional because a
- * skill may open a long span and close it lines later.
+ * A pinned invocation citation: a backticked span carrying
+ * `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <subcommand>` (the pin is `<pin>` or an
+ * exact version), or a fenced line starting with it. Prose that mentions the
+ * package ("a narrower runner later") is not a citation, and neither is the
+ * `runner-set@1` table. The closing backtick is optional because a skill may
+ * open a long span and close it lines later.
  */
-const RUNNER_CITATION = /`runner (?:<[a-z][a-z0-9-]*>|[a-z][a-z0-9-]*)(?: [^`\n]*)?`?|^runner [a-z<]/mu;
+const RUNNER_CITATION = /`bunx -y @gtrabanco\/agentic-workflow@[^`]*`?|^bunx -y @gtrabanco\/agentic-workflow@[^\n]*/mu;
 
 
 /**

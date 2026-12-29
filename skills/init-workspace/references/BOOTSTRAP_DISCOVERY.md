@@ -3,7 +3,7 @@
 1. **Preflight.** Confirm the target dir and the discovery findings. If scaffold
    files already exist, get an explicit decision before overwriting.
    The tool facts are one reading, not a per-tool interview:
-   `runner doctor --json` — each row carries its
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doctor --json` — each row carries its
    evidence and its move, and a `residual` row is a decision this route never
    makes for the operator.
 2. **Fetch the template.** `npx degit gtrabanco/agentic-workflow/template <dir>`
@@ -30,7 +30,7 @@
        checked in code by the dispatcher). Expensive to undo ⇒ unanswered is **not** a default: an
        identity question without a concrete answer halts the run through the
        same fail-closed flow §Consent uses (scratch unit folder +
-       `runner needs-input <unit-dir>`, paste the `open-questions@1`
+       `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") needs-input <unit-dir>`, paste the `open-questions@1`
        block verbatim, stop).
      - **Domain layer — open-with-defaults, cheap to undo as dated
        assumptions:** tests policy and the project's gate commands; dependency
@@ -52,7 +52,7 @@
        adapts and names the two answers that change a workflow behaviour.
        Run it as a checklist, never as a questionnaire:
        - **Read before asking.**
-         `runner charter state --guide AGENTS.md`
+         `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") charter state --guide AGENTS.md`
          reports every charter slot as `filled` or `placeholder`; a filled slot
          is the team's own rule — never re-asked, never overwritten.
        - **Ask only earned rows.** A row is asked when its `applies-when`
@@ -80,7 +80,7 @@
         GitHub) with the declared project kind and the criteria catalogue as
         query terms — read-only, nothing fetched into the project;
      2. **screen before any consent is asked**:
-        `runner skills discover --candidates <manifest> --root <dir>` prints the
+        `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills discover --candidates <manifest> --root <dir>` prints the
         `skill-discovery@1` envelope — the nine `skill-lint` checks plus
         provenance (source, author, version, license). An excluded candidate is
         reported with the finding that excluded it, and is never offered;
@@ -92,9 +92,9 @@
      4. **install** only on that yes — `npx skills add <source>` is the text the
         envelope prints, run by the human or the consented agent — then register
         it, so the guide carries its source, pin, install date and axis:
-        `runner skills register --guide AGENTS.md --name <n> --source <s>
+        `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills register --guide AGENTS.md --name <n> --source <s>
         --pin <p> --axis <a>`.
-     The commands are `runner skills`; the crate README's `skills`
+     The commands are `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills`; the crate README's `skills`
      section owns the flags and both grammars. Declining every candidate leaves
      the tree byte-identical.
    - **Project** — name + one-line purpose.
@@ -214,7 +214,7 @@
      falls back to markdown **and reports the degradation**. Never scaffold the
      website itself.
      - **A new project** gets the format's output from its first unit: the
-       declared slot is what `runner docs-generate` renders.
+       declared slot is what `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate` renders.
      - **An existing project** is offered the block **additively and with
        explicit consent**: the offer names the block, the four targets and the
        generator, and a refusal writes nothing and leaves the tree as it was —

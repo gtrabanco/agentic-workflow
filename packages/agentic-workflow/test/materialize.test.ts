@@ -62,7 +62,12 @@ const GUIDE_REL = "template/AGENTS.md";
 const read = (rel: string): string => readFileSync(path.join(REPO, rel), "utf8");
 const run = (...args: string[]): { status: number | null; stdout: string; stderr: string } => {
   const result = spawnSync(process.execPath, [BIN, ...args], { encoding: "utf8" });
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  // stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+  // run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+  // `feedback: start/done …` to stderr, so the exact-stderr pins hold the
+  // command's own bytes and never the host's clock (unit-route.test.ts precedent).
+  const clean = (text: string): string => text.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+  return { status: result.status, stdout: result.stdout, stderr: clean(result.stderr) };
 };
 
 /** One scratch tree per case, removed by the case that made it. */

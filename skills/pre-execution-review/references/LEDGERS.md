@@ -93,7 +93,7 @@ task | implementation-owner | validator | required-evidence | status
 | `authority-source` | the SPEC/acceptance/criterion or ledger row that *requires* it — never the implementation |
 | `phase` / `task` | exactly one phase and one task; a row needing two phases means the phase cut is wrong |
 | `implementation-owner` | the skill/role that performs it (usually `execute-phase`) |
-| `validator` | the command or check that proves it, copied from the acceptance artifact (`ACCEPTANCE.md` for legacy (pre-feature 61) units; `sed -n '/^## Acceptance criteria/,/^## /p' <unit>/SPEC.md \| git hash-object --stdin` for post-feature 61) or the phase's done-when. When it is a backticked reader command or one of the committed report validators (`runner promise-coherence` names the class), state the outcome it must produce — `` … matches <N> `` or `` … exits <N> `` — because the gate re-runs it at the head and `verified` is only truthful while it reproduces. A validator with no stated outcome is a claim nobody can check; a validator the gate declines to execute is disclosed as a skip naming why, never counted as checked |
+| `validator` | the command or check that proves it, copied from the acceptance artifact (`ACCEPTANCE.md` for legacy (pre-feature 61) units; `sed -n '/^## Acceptance criteria/,/^## /p' <unit>/SPEC.md \| git hash-object --stdin` for post-feature 61) or the phase's done-when. When it is a backticked reader command or one of the committed report validators (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence` names the class), state the outcome it must produce — `` … matches <N> `` or `` … exits <N> `` — because the gate re-runs it at the head and `verified` is only truthful while it reproduces. A validator with no stated outcome is a claim nobody can check; a validator the gate declines to execute is disclosed as a skip naming why, never counted as checked |
 | `required-evidence` | what must be recorded where (test name, receipt line, ledger row) |
 | `status` | `planned \| in-progress \| verified \| n/a \| deferred` |
 
@@ -105,7 +105,7 @@ Status lifecycle and its hard edges:
 - `verified` requires the named validator to have run and its evidence to be
   recorded where `required-evidence` says. An assertion of intent is not a
   status change. A count or exit code in the validator cell is re-run by
-  `runner promise-coherence`; when the command stops producing it, the row
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") promise-coherence`; when the command stops producing it, the row
   is stale even while it still reads `verified`.
 - `n/a` needs evidence in the row (a `path:line`, ledger row, or cited contract)
   and may never contradict the SPEC's scope section. `n/a` without evidence is
@@ -116,11 +116,11 @@ Status lifecycle and its hard edges:
 - One behaviour appearing twice is a defect: merge the rows in a replan, do not
   silently drop one.
 - **Where the rule runs.** The verdict is one reader —
-  `runner unit-lineage` — invoked at three
+  `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-lineage` — invoked at three
   moments, never re-implemented: at plan close
-  (`runner unit-doc <slug> validate`, the `plan` stage), at push (the
+  (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-doc <slug> validate`, the `plan` stage), at push (the
   `unit-lineage` step of `local-gate`, the `plan` stage, over the branch's unit)
-  and at the merge gate (`runner unit-lineage --unit <slug>`, the `close`
+  and at the merge gate (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-lineage --unit <slug>`, the `close`
   stage, which `audit-pr` runs). `plan` accepts a `planned` row; `close` accepts
   only `verified` or an evidenced `n/a`.
 
@@ -166,7 +166,7 @@ The one-owner rule, stated once so every skill and template can cite it here:
 declared mechanical annotator, which may append only the token its own row
 names.** Nobody else writes a row — not a reviewer, not a later phase, not a
 script. So `fold-findings` flips only the `folded:` flag per the map's `fold-findings:folded-flag` owner entry,
-and `runner ledger-provenance` appends only the marker it really emits:
+and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") ledger-provenance` appends only the marker it really emits:
 its `· fold <sha>` (or `· ticked <sha>` on a row that scores 1) plus the
 `· REOPENED — provenance unproven` note when a tick has no matching
 annotation — never a `yes` of its own.
@@ -262,7 +262,7 @@ it a row of its own in the unit's `review-findings.md` ledger, under
 `review-change:review-mark`. [POLICY.md](POLICY.md) §8 owns *when* an act marks;
 this owns the shape. A **migrated** unit writes the same mark as a `## Log` `R` line —
 `- **R<n>** — <date>, review at HEAD <40-hex> · verdict <verdict> · cycle <n> · gate
-exit <code>` — and `runner workflow-status` reads either carrier, never both:
+exit <code>` — and `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") workflow-status` reads either carrier, never both:
 
 ```text
 review-mark@1
@@ -355,14 +355,14 @@ what condition, is this block's whole content.
 gate-producer@1
 field | rule
 owner | the step that runs a verification gate — `execute-phase` (the step gate), `fold-findings` (the group's gate), `unit-lane` (the close-out receipt stage), `review-change` (the review's own run), `triage-issue` (the `one-shot` inline route, which runs the gate with no lane step beside it)
-command | `runner gate-receipt run` — the gate is executed by the producer, never beside it, so a step pays one gate run and not two
+command | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run` — the gate is executed by the producer, never beside it, so a step pays one gate run and not two
 mark-slot | `manifest <sha>` carries the receipt's `manifest.digest`, so the mark names the bytes the receipt signed rather than a run nobody can re-derive
 ordering | the producer is the step's **last signed-byte write**: it runs after the step's final document edit and before the commit that closes the step, because one later signed write (`docs/**`, `skills/**`, `scripts/**`, `template/**`, `packages/**/*`) makes the receipt stale
 precondition | the project's gate is a script that writes a `local-gate-result@1` document when given `--json <path>` — this repository's local gate is; the project declares that script where its commands live (`AGENTS.md` §Commands in the scaffold)
 absent | with no such script, run the project's declared gate command directly and record the mark without a manifest slot, naming the absence — a receipt whose per-check rows cannot be produced is `degraded` by contract, so it is never fabricated
 ```
 
-A consumer reads the receipt (`runner gate-receipt verify`), never the mark, and
+A consumer reads the receipt (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt verify`), never the mark, and
 never re-runs the gate: a `missing`, `stale` or `invalid` receipt means the
 producer's own step has to run again. The enumeration above is every route that
 runs a gate, the lane steps and the `one-shot` route alike: a consumer is

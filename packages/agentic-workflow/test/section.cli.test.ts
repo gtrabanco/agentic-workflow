@@ -56,6 +56,12 @@ function run(args: string[], stdin?: string) {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+/** stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+ *  run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+ *  `feedback: start/done …` to stderr, so an exact-stderr pin holds the
+ *  command's own bytes and never the host's clock (unit-route.test.ts precedent). */
+const plainStderr = (text: string): string => text.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+
 describe("section CLI (S5)", () => {
   it("locates a section and prints the crate receipt block", () => {
     const file = fixture(DOC);
@@ -64,7 +70,7 @@ describe("section CLI (S5)", () => {
     assert.match(result.stdout, new RegExp(`^EDIT section\\.locate — .*fixture-\\d+\\.md\\n`));
     assert.match(result.stdout, /^Schema: section-splice@1 · Receipt: pass$/m);
     assert.match(result.stdout, /^Range: section · offsets \d+-\d+ · bytes \d+-\d+ · lines \d+-\d+$/m);
-    assert.equal(result.stderr, "");
+    assert.equal(plainStderr(result.stderr), "");
   });
 
   it("emits exactly one JSON document with --json, matching the library range", () => {
@@ -122,7 +128,7 @@ describe("section CLI failures (S10)", () => {
     const file = fixture(DOC);
     const result = run(["section", "locate", "--file", file, "--selector", '"Nope"']);
     assert.equal(result.status, 2);
-    assert.match(result.stderr, /^SECTION REFUSAL — NO_MATCH — /);
+    assert.match(plainStderr(result.stderr), /^SECTION REFUSAL — NO_MATCH — /);
     assert.equal(result.stdout, "");
   });
 
@@ -134,7 +140,7 @@ describe("section CLI failures (S10)", () => {
     assert.equal(receipt.ok, false);
     assert.equal(receipt.code, "AMBIGUOUS_MATCH");
     assert.equal(receipt.matches, 2);
-    assert.match(result.stderr, /^SECTION REFUSAL — AMBIGUOUS_MATCH — /);
+    assert.match(plainStderr(result.stderr), /^SECTION REFUSAL — AMBIGUOUS_MATCH — /);
     assert.equal(fs.readFileSync(file, "utf8"), ["## A", "", "one", "", "## A", "", "two", ""].join("\n"), "a refusal writes nothing");
   });
 
@@ -144,7 +150,7 @@ describe("section CLI failures (S10)", () => {
       const result = run(["section", "locate", "--file", file, "--selector", selector]);
       assert.equal(result.status, 1, `selector ${selector}`);
       assert.equal(result.stdout, "");
-      assert.match(result.stderr, /^section: /);
+      assert.match(plainStderr(result.stderr), /^section: /);
     }
   });
 
@@ -164,14 +170,14 @@ describe("section CLI failures (S10)", () => {
     for (const args of cases) {
       const result = run(args);
       assert.equal(result.status, 1, `args ${JSON.stringify(args)}`);
-      assert.match(result.stderr, /^section: /, `args ${JSON.stringify(args)}`);
+      assert.match(plainStderr(result.stderr), /^section: /, `args ${JSON.stringify(args)}`);
     }
   });
 
   it("reports an unreadable file as a usage/IO error (exit 1)", () => {
     const result = run(["section", "locate", "--file", path.join(ROOT, "missing.md"), "--selector", '"A"']);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /^section: /);
+    assert.match(plainStderr(result.stderr), /^section: /);
   });
 });
 

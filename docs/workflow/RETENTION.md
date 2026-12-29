@@ -94,7 +94,7 @@ stamp half, so the report and the write path never disagree about *candidacy*.
 
 **Unversioned documents never become eligible by accident.** A unit written
 before the provenance stamp (`#462`) carries no `format:`; the documented path is
-a provenance re-stamp — `runner unit-doc <slug> provenance` writes the
+a provenance re-stamp — `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") unit-doc <slug> provenance` writes the
 stamp the carrier derives — and only then does the unit enter the matrix.
 
 **The config never invalidates a document.** `docRetention.mode` gates the trim
@@ -104,10 +104,10 @@ does not offer the trim, and it never makes a settled or a full document refuse.
 ## The commands
 
 ```
-runner doc archive --dry-run            # the full report, writes nothing
-runner doc archive --unit <id>          # settle one unit
-runner doc archive --all-eligible       # settle every unit past the window
-runner doc restore --unit <id>          # put the trail back
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc archive --dry-run            # the full report, writes nothing
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc archive --unit <id>          # settle one unit
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc archive --all-eligible       # settle every unit past the window
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc restore --unit <id>          # put the trail back
 ```
 
 - **`--dry-run` prints every row**: the candidates with the files it would trim,
@@ -185,7 +185,7 @@ two readers of it, never a second copy.
 | Surface | What it says |
 |---|---|
 | `workflow-status` | `detail.retention.pending_trim[]` — one row per candidate past the window, with the archive command it would run — and `detail.retention.out_of_scope[]` for the documents that can never be settled. The command reaches `next.continuation` only when the resolver has nothing actionable to recommend and `docRetention.mode` is `archive`. |
-| `product-audit` | the **Retention debt** dimension, whose producer is `runner retention-debt` (`retention-debt@1`, codes `pending-trim`, `unstamped-doc`, `unclassified-file`). |
+| `product-audit` | the **Retention debt** dimension, whose producer is `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") retention-debt` (`retention-debt@1`, codes `pending-trim`, `unstamped-doc`, `unclassified-file`). |
 | `unit-lane` close-out | reads `pending_trim[]` and offers the archive command when the project allows the trim step. |
 
 ```text

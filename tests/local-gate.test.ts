@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
+import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, coverageSurfaceDirs, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, runEconomyDiet, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
 import type { GateStep, StepOutput } from "../scripts/local-gate.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 
@@ -195,6 +195,7 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "docs-generated-projection",
     "corpus-delta-check",
     "unit-lineage",
+    "test-economy-diet",
     "skill-context-budgets",
     "journal-carrier-check",
     "log-immutability",
@@ -212,6 +213,113 @@ test("every former remote check survives as a step, and the ids are unique", () 
     "dependency-advisories",
     "site-doctor",
   ]);
+});
+
+test("the coverage clamp's measured surfaces derive from the workspace — every package with src and test, pi-nan included", () => {
+  // The obligation this case covers: the gate's coverage step measures every
+  // host surface (issue #1040 AC6) from the tree, never a hand-kept list.
+  const surfaces = coverageSurfaceDirs(ROOT);
+  const expected = [...workspacePackageDirs(ROOT).values()]
+    .filter((dir) => fs.existsSync(path.join(dir, "src")) && fs.existsSync(path.join(dir, "test")))
+    .map((dir) => path.relative(ROOT, dir).split(path.sep).join("/"))
+    .sort();
+  assert.deepEqual(surfaces, expected, "every workspace package with src and test is a measured surface");
+  assert.ok(surfaces.includes("packages/pi-nan-agentic-workflow"), "pi-nan is a host surface the clamp judges");
+});
+
+test("the test-economy-diet step judges the coverage clamp in the full gate and is skipped by the offline push subset", () => {
+  // The obligation this case covers: the coverage clamp runs on the tree the
+  // full gate judges (issue #1040 AC5, D8) and the pre-push offline subset
+  // (`--skip-network`) does not pay a full-tree coverage measurement; the step
+  // is tree-state (its input is the checkout) and never a test-gated step.
+  const step = STEPS.find((candidate) => candidate.id === "test-economy-diet");
+  assert.ok(step, "the test-economy-diet step exists in the table");
+  assert.equal(step.treeState, true, "its input is the checkout, so an empty impact verdict cannot stand it down");
+  assert.equal(step.tests, false, "it is not a test-bearing step — a suite skip must not stand the clamp down");
+  assert.equal(step.fullGateOnly, true, "the pre-push offline subset skips it — the coverage measurement rides the full gate");
+  assert.equal(typeof step.run, "function", "it composes its measurement and the `--check` call itself");
+  const offline = gate(["--dry-run", "--skip-network"]);
+  assert.equal(offline.status, 0, offline.stderr);
+  assert.ok(!plannedSteps(offline.stdout).includes("test-economy-diet"), "--skip-network drops the coverage step");
+  const full = gate(["--dry-run"]);
+  assert.equal(full.status, 0, full.stderr);
+  assert.ok(plannedSteps(full.stdout).includes("test-economy-diet"), "a full run plans it — the full gate is where it judges");
+});
+
+// The obligation this case covers: the full gate must not run the same 229
+// crate suites twice — `test-economy-diet` measures every host surface with
+// `bun test --coverage` (the same package suites `crate-suite-bun` runs) and
+// fails on a red suite, so `crate-suite-bun` stands down in the full gate while
+// the pre-push offline subset keeps it (issue #1040).
+test("a full gate stands crate-suite-bun down: test-economy-diet runs the same package suites with coverage", () => {
+  const full = gate(["--dry-run"]);
+  assert.equal(full.status, 0, full.stderr);
+  const planned = plannedSteps(full.stdout);
+  assert.ok(planned.includes("test-economy-diet"), "the coverage step runs in the full gate");
+  assert.ok(!planned.includes("crate-suite-bun"), "the duplicate crate suite pass is not planned beside it");
+  const offline = gate(["--dry-run", "--skip-network"]);
+  assert.equal(offline.status, 0, offline.stderr);
+  assert.ok(plannedSteps(offline.stdout).includes("crate-suite-bun"), "the pre-push offline subset keeps crate-suite-bun — test-economy-diet is fullGateOnly");
+  assert.ok(!plannedSteps(offline.stdout).includes("test-economy-diet"), "and stays off the coverage pass");
+  const only = gate(["--only", "crate-suite-bun", "--dry-run"]);
+  assert.equal(only.status, 0, only.stderr);
+  assert.ok(plannedSteps(only.stdout).includes("crate-suite-bun"), "an explicit --only crate-suite-bun still runs it");
+});
+
+test("a red suite fails the test-economy-diet step even when the coverage numbers are fine", () => {
+  // The obligation this case covers: because the full gate relies on the
+  // coverage pass for the crate suites, a failing test inside that run must
+  // fail the step — the numbers alone are never the verdict (issue #1040).
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "diet-red-"));
+  try {
+    fs.mkdirSync(path.join(root, "packages", "demo", "src"), { recursive: true });
+    fs.mkdirSync(path.join(root, "packages", "demo", "test"), { recursive: true });
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "diet-root", workspaces: ["packages/*"] }));
+    fs.writeFileSync(path.join(root, "packages", "demo", "package.json"), JSON.stringify({ name: "@x/demo", version: "0.0.1" }));
+    fs.writeFileSync(path.join(root, "packages", "demo", "src", "index.ts"), "export const add = (a: number, b: number) => a + b;\n");
+    fs.writeFileSync(
+      path.join(root, "packages", "demo", "test", "demo.test.ts"),
+      'import assert from "node:assert/strict";\nimport { test } from "node:test";\nimport { add } from "../src/index.ts";\ntest("red", () => { assert.equal(add(1, 1), 3); });\n',
+    );
+    const exit = runEconomyDiet({ root });
+    assert.notEqual(exit, 0, "a failing measured suite fails the step, never passes on the numbers alone");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("the coverage diet builds each surface before measuring: a stale dist fails no suite", () => {
+  // The obligation this case covers: the shipped package test scripts build
+  // `dist/` before their suites, and the diet runs the suites itself — without
+  // the build a surface whose tests import `dist/` measures yesterday's bytes
+  // and goes red for a stale artifact (pi-nan's `PROFILES` at 2026-12-29).
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "diet-build-"));
+  try {
+    const pkg = path.join(root, "packages", "demo");
+    fs.mkdirSync(path.join(pkg, "src"), { recursive: true });
+    fs.mkdirSync(path.join(pkg, "test"), { recursive: true });
+    fs.mkdirSync(path.join(pkg, "dist"), { recursive: true });
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "diet-root", workspaces: ["packages/*"] }));
+    fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "@x/demo", version: "0.0.1", scripts: { build: "bun build.ts" } }));
+    fs.writeFileSync(path.join(pkg, "src", "index.ts"), "export const add = (a: number, b: number) => a + b;\n");
+    fs.writeFileSync(path.join(pkg, "build.ts"), 'import fs from "node:fs";\nfs.mkdirSync("dist", { recursive: true });\nfs.writeFileSync("dist/value.js", "export const value = 42;\\n");\n');
+    fs.writeFileSync(path.join(pkg, "dist", "value.js"), "export const value = 0;\n");
+    fs.writeFileSync(
+      path.join(pkg, "test", "demo.test.ts"),
+      'import assert from "node:assert/strict";\nimport { test } from "node:test";\nimport { add } from "../src/index.ts";\nimport { value } from "../dist/value.js";\ntest("built", () => { assert.equal(add(1, 2), 3); assert.equal(value, 42); });\n',
+    );
+    const previous = process.env.AGENTIC_WORKFLOW_RUNNER;
+    process.env.AGENTIC_WORKFLOW_RUNNER = `${process.execPath} ${path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts")}`;
+    try {
+      const exit = runEconomyDiet({ root });
+      assert.equal(exit, 0, "the diet builds the surface before running its suites, so a stale dist is never the failure");
+    } finally {
+      if (previous === undefined) delete process.env.AGENTIC_WORKFLOW_RUNNER;
+      else process.env.AGENTIC_WORKFLOW_RUNNER = previous;
+    }
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
@@ -422,8 +530,11 @@ test("--dry-run plans every step when no filter is given", () => {
   assert.equal(result.status, 0, result.stderr);
   const planned = [...result.stdout.matchAll(/^plan: (\S+)/gm)].map((match) => match[1]);
   // A range-bound step has nothing to verify without a push range: the full run
-  // drops it rather than failing on an absent base (issue #514 S4).
-  assert.deepEqual(planned, STEPS.filter((step) => !step.pushBase).map((step) => step.id));
+  // drops it rather than failing on an absent base (issue #514 S4). A full gate
+  // also stands `crate-suite-bun` down: `test-economy-diet` runs the same
+  // package suites with coverage and fails on a red suite too (issue #1040), so
+  // the duplicate non-coverage pass is not planned beside it.
+  assert.deepEqual(planned, STEPS.filter((step) => !step.pushBase && step.id !== "crate-suite-bun").map((step) => step.id));
 });
 
 test("an unknown step id is a usage error that names the flag", () => {
@@ -750,6 +861,28 @@ test("a workspace dependency with no sibling is reported, never silently dropped
   assert.equal(specs.filter((entry) => entry.startsWith("@gtrabanco/not-a-sibling")).length, 0);
 });
 
+// Unit 1109's pi-core extraction moved the host-neutral core into a workspace
+// sibling listed in `devDependencies` (and `embed`): `src/` imports it directly
+// while the copied package.json pins its version, so the guard's install asks
+// the registry for an unpublished version and the whole full gate fails on
+// E404 (issue #1040 F6). A workspace-sibling devDependency links from its
+// folder like any runtime dependency.
+test("the guard links a workspace-sibling devDependency from the folder", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "packages/pi-agentic-workflow/package.json"), "utf8"));
+  const dirs = workspacePackageDirs(ROOT);
+  const { specs, missing } = piCompatInstalls(manifest, "1.1.0", dirs);
+  assert.deepEqual(missing, [], "a @gtrabanco devDependency with no workspace sibling is reported, never skipped");
+  assert.ok(dirs.has("@gtrabanco/pi-core"), "the manifest's own devDependency is a workspace sibling \u2014 the loop is not vacuous");
+  for (const name of Object.keys(manifest.devDependencies ?? {})) {
+    const dir = dirs.get(name);
+    if (dir) {
+      const entry = specs.find((e) => e.startsWith(`${name}@file:`));
+      assert.ok(entry, `${name} is installed from the folder, not from an unpublished registry version`);
+      assert.equal(entry, `${name}@file:${dir}`, "the spec names the workspace directory itself");
+    }
+  }
+});
+
 // Issue #260 added the first third-party runtime dependency (the pinned
 // pi-extensible-workflows substrate): it has no workspace sibling and its
 // published version is exactly what consumers install, so the guard installs
@@ -977,14 +1110,19 @@ test("940/S1: an empty impact verdict never skips the tree-state steps — they 
   }
 });
 
+/** The steps the pre-push offline subset (`--skip-network`) actually runs: the
+ *  registry-touching steps (`network`) and the full-gate-only steps
+ *  (`fullGateOnly`, the coverage clamp's measurement) both stand down. */
+const offlineIds = (): string[] => STEPS.filter((step) => !step.network && !step.fullGateOnly).map((step) => step.id);
+
 test("--push-base with a targeted verdict (or any non-empty answer) runs every step", () => {
-  const offlineIds = STEPS.filter((step) => !step.network).map((step) => step.id);
+  const offlineIdList = offlineIds();
   for (const verdict of ["targeted", "something-else"]) {
     const dir = impactSandbox(`process.stdout.write('verdict: ${verdict}\\n');\n`);
     try {
       const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
       assert.equal(result.status, 0, result.stderr);
-      assert.deepEqual(plannedSteps(result.stdout), offlineIds);
+      assert.deepEqual(plannedSteps(result.stdout), offlineIdList);
       assert.match(result.stdout, /test step/);
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
@@ -1131,7 +1269,7 @@ test("with --push-base and an unmatched executable path the targeted plan fails 
     fs.writeFileSync(path.join(dir, "packages", "agentic-workflow", "src", "unmapped.mjs"), "// changed\n");
     const result = gate(["--repo", dir, "--push-base", "HEAD", "--dry-run", "--skip-network"]);
     assert.equal(result.status, 0, result.stderr);
-    assert.deepEqual(plannedSteps(result.stdout), STEPS.filter((step) => !step.network).map((step) => step.id));
+    assert.deepEqual(plannedSteps(result.stdout), offlineIds());
     assert.match(result.stdout, /could not be proven empty/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
@@ -1165,7 +1303,7 @@ test("a refusing test-impact (non-zero exit) degrades to the full gate — never
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.fullGateOnly).map((step) => step.id),
     );
     assert.match(result.stdout, /could not be proven empty/, "the degrade says why the full gate ran");
   } finally {
@@ -1180,7 +1318,7 @@ test("a checkout with no crate entry at all degrades to the full gate", () => {
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.fullGateOnly).map((step) => step.id),
     );
     assert.match(result.stdout, /could not be proven empty/);
   } finally {
@@ -1195,7 +1333,7 @@ test("without --push-base no impact check runs and every offline step is planned
     assert.equal(result.status, 0, result.stderr);
     assert.deepEqual(
       plannedSteps(result.stdout),
-      STEPS.filter((step) => !step.network && !step.pushBase).map((step) => step.id),
+      STEPS.filter((step) => !step.network && !step.fullGateOnly && !step.pushBase).map((step) => step.id),
       "the optimization only exists when a base proves it; a range-bound step has no range here",
     );
   } finally {

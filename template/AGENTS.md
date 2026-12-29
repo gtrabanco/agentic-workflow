@@ -45,9 +45,9 @@ your domains.
 | Session journal / resuming work | `docs/LOGS.md` *(written by `/log-session` + the `.claude/` hooks + headless CI runs through the journal action)* |
 | Project identity, deployment, license & policies | the **Project charter** section (below) — written by `/init-workspace`, read before any design or plan |
 | Acceptance criteria & review passes per surface | `docs/workflow/VERIFICATION_CRITERIA.md` *(the project's criteria catalogue; extended only with a recorded decision)* |
-| Test economy, gate wall and runtime matrix | `docs/workflow/TEST_ECONOMY.md` *(the project's declared wall, fail-closed selective gate, runtime portability subset, audited concurrency, coverage baseline/clamp and type-check step)* |
+| Test economy, gate wall and runtime matrix | `docs/workflow/TEST_ECONOMY.md` *(the project's declared wall, fail-closed selective gate, runtime portability subset, audited concurrency, coverage baseline/clamp and the coverage floor, type-check step)* |
 | User-facing flows, and what demonstrates each one | `docs/workflow/FEATURE_MAP.md` *(seeded at bootstrap, maintained by the lane's docs step)* |
-| Declared boundaries and how each is enforced | `docs/workflow/BOUNDARY_ENFORCEMENT.md` *(written by `runner materialize apply`, never by hand)* |
+| Declared boundaries and how each is enforced | `docs/workflow/BOUNDARY_ENFORCEMENT.md` *(written by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") materialize apply`, never by hand)* |
 | Cross-session memory | Engram, the workflow's memory substrate *(ask-first: provisioned by `/init-workspace` on a non-pi host, or by the pi package's `memory.engram` consent; the save/recall protocol is `unit-lane`'s `references/MEMORY.md`)* |
 | Frozen repository knowledge | `docs/workflow/REPOSITORY_STATE.md` *(written by discovery/resolution; consumed by workflow roles)* |
 | Architectural constraints | `docs/architecture/ARCHITECTURAL_INVARIANTS.md` *(optional; explicit rules that architectural changes must preserve)* |
@@ -166,11 +166,10 @@ and never invent acceptance criteria silently.
 ## Docs site *(optional)*
 
 Delete this section when the project does not manage a documentation website.
-Fill the slots in place; nothing here is commented out, so a copy of this file
-stays readable as it was written.
+Fill the slots in place; nothing here is commented out.
 
-The `format` slot is the project's declared output format, and it is what the
-documentation generator renders — never a hand-written page:
+The `format` slot is the project's declared output format — the generator
+renders it, never a hand-written page:
 
 ```
 - format: starlight        # one of: markdown | md | mdx | starlight | docusaurus | html | latex | tex
@@ -181,17 +180,15 @@ documentation generator renders — never a hand-written page:
                            # TypeDoc, tree-sitter, LSP…); or `none`
 ```
 
-`runner docs-generate` writes the projection into
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate` writes the projection into
 `<content-dir>/generated/` (`docs/generated/` without a content dir), and
-`runner docs-generate --check` is the drift receipt a verification
-gate can call. A project that declares no format gets markdown **and a
-reported degradation**; the generator never guesses a format silently.
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") docs-generate --check` is the drift receipt a gate
+can call. A project that declares no format gets markdown **and a
+reported degradation**; the generator never guesses a format.
 
-The same command also syncs `docs/ROADMAP.md`'s two tables: a feature folder
-without a row gains one, a unit doc's optional `roadmap_summary:` key overrides
-its row's summary cell, and every other hand-written cell passes through byte
-for byte — the table's status and summary cells stay owner-written, so the unit
-doc is where a summary gets corrected, never the row.
+The same command syncs `docs/ROADMAP.md`'s two tables: a feature folder without
+a row gains one, a unit doc's `roadmap_summary:` overrides its row's summary
+cell, every other hand-written cell passes through byte for byte.
 
 ---
 
@@ -227,7 +224,7 @@ Fill in your project's real commands. The agentic workflow refers to the
 ```
 
 **Gate receipt.** The workflow's lane does not call the gate bare: it runs it
-through `runner gate-receipt run`, so the run that goes green is also the
+through `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") gate-receipt run`, so the run that goes green is also the
 machine evidence a review and the merge gate read. That needs a gate **script**
 that writes the handshake document, so declare it here — or declare that you
 have none, which is a recorded absence and never a silent one:
@@ -242,8 +239,8 @@ repository's is `scripts/local-gate.ts`). The rule the lane applies, and its
 six fields, are owned by `skills/pre-execution-review/references/LEDGERS.md`
 §The producer.
 
-**Gate integrity floor.** Two properties a green receipt must actually have, or
-it is not a receipt:
+**Gate integrity floor.** Two properties a green receipt must have, or it is
+not a receipt:
 
 - **No masking of truncation.** A gate step may not pass while executing a
   fraction of its suite. A test runner invoked with a flag that tolerates an
@@ -268,11 +265,9 @@ test count guard | <how the gate reports the count it ran> | <the step that fail
 ```
 
 **Bypassing the gate.** `--no-verify` (or any hook skip) is sanctioned only as
-"run the gate yourself, then commit". That rule is incomplete unless it names
-what the hook runs **beyond** the gate — a pre-commit hook routinely also runs a
-formatter, a lint-staged pass, or an indexer, and none of those is a gate step.
-Name every such step here, so a bypass that skips it is a decision instead of a
-review finding:
+"run the gate yourself, then commit". Name what the hook runs **beyond** the
+gate (formatter, lint-staged, indexer), so a bypass that skips it is a decision
+instead of a review finding:
 
 ```text
 hook step | in the gate? | what a bypass silently skips
@@ -369,7 +364,7 @@ imports `packages/*/src` code lives beside the module it judges; the
 `scripts/*.test.mjs` tree keeps the gate machinery and the documented
 CLI-integration suites (the dated structural/gate-scripts exception: gate
 scripts keep their sibling-suite rule under `scripts/`, neither law amended).
-The per-unit test-LOC ladder is measured by `runner test-budget`.
+The per-unit test-LOC ladder is measured by `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") test-budget`.
 
 **Test economy and gate wall.** The project's test-economy contract lives in
 `docs/workflow/TEST_ECONOMY.md`: fill its declaration block before a unit
@@ -377,8 +372,10 @@ optimizes or widens the gate. It owns the fail-closed selective gate (an
 unmatched, refused or unreadable route runs the full gate; an empty impact
 verdict skips only test-bearing steps), the declared runtime portability subset
 (full corpus on the preferred runtime, declared subset on the fallback), audited
-concurrency, coverage baseline/clamp, the stderr wall report and the dedicated
-type-check step. An in-process CLI seam's stdout capture is scoped to its own
+concurrency, coverage baseline/clamp, the coverage floor (80% lines per surface
+/ 90% ideal, fail-closed, ground-bearing exemptions), the stderr wall report and
+the dedicated type-check step. An in-process CLI seam's stdout capture is
+scoped to its own
 async context: a foreign write inside the seam's window is never captured —
 the same bytes a spawned run answers. The workflow's
 test-integrity rules (no weakened, deleted or
@@ -473,37 +470,25 @@ optional:
   bullet and write a **manual log** — the scaffold never hard-wires one platform's
   directory, and a project without hooks is a supported project.
 
-**Context hygiene rule:** end of a catalog step → `/log-session` then a NEW
-conversation, never compact — compaction re-reads the whole transcript with
-the current session model, right when the context is most expensive to
-re-read; a fresh conversation is ~free because the unit SPEC.md's Evidence
-and Progress log sections plus the session log already are the persistent
-memory. Compact only mid-step, for unpersisted state you can't afford to
-lose, and prefer committing WIP + updating the unit's Progress log instead.
+**Context hygiene rule:** at a catalog step end run `/log-session` then a NEW
+conversation, never compact — compaction re-reads the whole transcript with the
+current model while the unit doc plus session log already are the memory.
 Details: `docs/workflow/FEATURE_WORKFLOW.md` → *Context hygiene & cost*.
 
-**Optional fragment carrier (opt-in, off by default):**
-concurrent journal appends are the log's recurring merge conflict; the
-fragment carrier removes it by construction. With `.agentic-workflow/journal/`
-present, every writer produces one fragment file per entry and a
-merge-to-main step (`runner journal aggregate`, forge-free) is the
+**Optional fragment carrier (opt-in, off by default):** concurrent journal
+appends are the log's recurring merge conflict; the carrier removes it. With
+`.agentic-workflow/journal/` present, every writer produces one fragment per
+entry and a merge-to-main step (`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") journal aggregate`, forge-free) is the
 only writer of `docs/LOGS.md`. The naming grammar has one owner —
 `journal-fragment-grammar@1` in `@gtrabanco/agentic-workflow`'s README; never
 hand-roll it. Install is consent-gated via `/init-workspace`; without the
-directory, direct append is the behaviour. Full contract:
-`.agentic-workflow/journal.md`.
+directory, append directly. Contract: `.agentic-workflow/journal.md`.
 
-**The two memory surfaces are a recorded split, not a duplication.**
-`docs/LOGS.md` (this section) is the journal that **travels with git** — written
-for people, read by anyone who clones the repo. Engram holds the **local,
-unit-keyed recall**: the lane saves each unit's goal, numbered acceptance
-criteria, Evidence outcomes and discoveries under `unit/<NN-slug>/doc` at its
-boundaries, so a fresh session recalls them without re-reading the docs.
-Neither mirrors the other. Engram is required substrate but never a hard
-dependency: the probe verdict, or a missed save, is recorded in the unit doc and
-work continues. Two ceilings to respect — its recall is **keyword-bound** (a
-miss is not evidence that nothing was saved), and the committed docs stay
-authoritative over any memory record.
+**The two memory surfaces are a split, not a duplication.**
+`docs/LOGS.md` (this section) travels with git — written for people. Engram
+holds the local, unit-keyed recall under `unit/<NN-slug>/doc`. Neither mirrors the other; Engram is never a hard dependency (a missed save is
+recorded and work continues), its recall is keyword-bound, and the committed
+docs stay authoritative.
 
 ---
 
@@ -551,9 +536,9 @@ never a dependency: `review-change` and `product-audit` run one **in addition**
 to the pack, and nothing is installed without an explicit yes. Every installed
 extra is registered in the block below with where it came from, the version it
 is pinned to, when it was installed and the review axis it covers —
-`runner skills register --guide AGENTS.md --name <n> --source <s>
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills register --guide AGENTS.md --name <n> --source <s>
 --pin <p> --axis <a>` appends the row, and
-`runner skills inventory --guide AGENTS.md` reports a row that has
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skills inventory --guide AGENTS.md` reports a row that has
 gone unpinned, stale or incomplete, so an extra that rots surfaces as an audit
 finding instead of quietly staying installed.
 

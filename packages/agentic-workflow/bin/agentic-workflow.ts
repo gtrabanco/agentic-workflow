@@ -886,7 +886,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
      */
     function printUsageLine() {
       console.error(
-        `usage: bunx @gtrabanco/agentic-workflow@<pin> <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
+        `usage: bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "\${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") <${composedHelpNames().join("|")}> [--debug|--profile] ...\n` +
           "       (bin: agentic-workflow · pin: the `runner-contract` skill's references/RUNNER.md · the scope-less `npx agentic-workflow` is a 0.0.0 placeholder, never this package)",
       );
       console.error(helpPointer());

@@ -95,7 +95,7 @@ file before the guard could run (issue #894).
 ls .agentic-workflow/hooks/git-identity-check.sh
 # it is a shim: the decision and the profile rule live in the universal CLI, so the
 # host needs `agentic-workflow` on PATH or `AGENTIC_WORKFLOW_BIN` pointing at it
-runner git-identity-check --help
+bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") git-identity-check --help
 
 # write the gate beside this checkout's hooks — asked of git, which answers with
 # the MAIN checkout's directory from a linked worktree

@@ -36,7 +36,7 @@ evidence and stability-checked per `ADVERSARIAL_SETUP.md`; the survivors are
 fused here (dedupe, `Reviewers n/N`, threshold ≥1); the diff-only reflector then
 answers `keep | drop` per synthesized row; and the whole pass's record
 (`adversarial-verdict@1`) is checked by
-`runner adversarial-verdict --record <record.json> --diff <diff.patch>`
+`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") adversarial-verdict --record <record.json> --diff <diff.patch>`
 before anything is persisted. A `kill` or a reflector `drop` is therefore a
 **recorded verdict with its evidence and its reason** — reported in the same
 report, never a silent removal — and the forbidden list above still binds every
