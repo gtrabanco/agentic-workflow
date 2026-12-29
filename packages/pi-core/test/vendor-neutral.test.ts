@@ -59,6 +59,21 @@ test("AC1: the main package's README contains no nan provider id", () => {
   assert.deepEqual(hits, [], `nan provider literals remain in README:\n  ${hits.join("\n  ")}`);
 });
 
+test("AC6: the decision-profile materialization seam names no vendor either (qdiv0 byte-scan)", () => {
+  // Unit 1138 AC6: the seam is provider-neutral — the donation data stays in
+  // the companion, so no `qdiv0` byte may enter pi-core's src.
+  const offenders: string[] = [];
+  for (const file of walk(join(PKG_ROOT, "src"))) {
+    const rel = relative(PKG_ROOT, file);
+    const text = readFileSync(file, "utf8");
+    for (const match of text.matchAll(/qdiv0/giu)) {
+      const line = text.slice(0, match.index).split("\n").length;
+      offenders.push(`${rel}:${line}`);
+    }
+  }
+  assert.deepEqual(offenders, [], `qdiv0 vendor literals remain in src:\n  ${offenders.join("\n  ")}`);
+});
+
 test("AC4: skills/log-session/SKILL.md names no provider or model id", () => {
   const skill = readFileSync(join(REPO_ROOT, "skills", "log-session", "SKILL.md"), "utf8");
   const hits = [];

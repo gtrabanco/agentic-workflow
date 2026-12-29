@@ -95,6 +95,11 @@
       "import": "./src/config.ts",
       "require": "./src/config.ts"
     },
+    "./config/decision-materialization": {
+      "types": "./dist/config/decision-materialization.d.ts",
+      "import": "./src/config/decision-materialization.ts",
+      "require": "./src/config/decision-materialization.ts"
+    },
     "./config/decision-profiles": {
       "types": "./dist/config/decision-profiles.d.ts",
       "import": "./src/config/decision-profiles.ts",
