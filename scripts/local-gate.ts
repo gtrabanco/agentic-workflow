@@ -328,7 +328,7 @@ export function mergeCoverageRuns(runs: readonly { text: string; cwd: string }[]
  * pre-push budget is 480s total (owner decision, 2026-12-27). A missing
  * measurement is never a silent pass: an unreadable run refuses by name.
  */
-function runEconomyDiet({ root }: { root: string }): number {
+export function runEconomyDiet({ root }: { root: string }): number {
   const runs: { text: string; cwd: string }[] = [];
   const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-diet-"));
   try {
@@ -345,8 +345,11 @@ function runEconomyDiet({ root }: { root: string }): number {
         encoding: "utf8",
         env: stepEnv(),
       });
-      if (measured.error || measured.status === null) {
-        process.stderr.write(`local-gate: test-economy-diet could not measure ${rel} (bun test exit ${measured.status ?? "?"})\n`);
+      if (measured.error || measured.status === null || measured.status !== 0) {
+        // A red suite fails the step: the full gate relies on this pass for the
+        // crate suites (crate-suite-bun stands down), so the numbers alone are
+        // never the verdict.
+        process.stderr.write(`local-gate: test-economy-diet measured ${rel} red (bun test exit ${measured.status ?? "?"}) — a failing suite fails the step\n`);
         return measured.status ?? 1;
       }
       const lcov = path.join(coverageDir, "lcov.info");
@@ -1777,6 +1780,16 @@ async function main(argv: string[]): Promise<number> {
   if (options.installHook) return installHook(options);
 
   let selected = selectSteps(options).filter((step) => !(step.pushBase === true && !options.pushBase));
+
+  // A full gate runs `test-economy-diet`, which measures every host surface with
+  // `bun test --coverage` — the same package suites `crate-suite-bun` runs, and
+  // fails on a red suite too (issue #1040). The duplicate non-coverage pass
+  // stands down in the full gate; the pre-push offline subset (`--skip-network`)
+  // keeps `crate-suite-bun` because `test-economy-diet` is fullGateOnly there,
+  // and an explicit `--only crate-suite-bun` still runs it.
+  if (!options.skipNetwork && options.only === null) {
+    selected = selected.filter((step) => step.id !== "crate-suite-bun");
+  }
 
   // The impact gate (unit 100): a proven-empty push range skips the test
   // steps; every other answer — targeted, a refusal, an unresolvable runner —
