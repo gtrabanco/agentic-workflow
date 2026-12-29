@@ -309,9 +309,36 @@ export function checkSiteFreshness(root) {
   }
   if (!manifest || typeof manifest.stable !== "string") {
     findings.push({ check: "site-freshness", file: posix([...SITE, "versions.json"].join("/")), line: 1, what: "versions.json declares no stable tag" });
+  } else if (typeof manifest.stable === "string" && manifest.stable.startsWith("v")) {
+    // The release train rotates this manifest (scripts/release.ts rotateSiteVersions),
+    // so a stable entry that lags behind the highest stable v-tag is a dropped
+    // rotation, not a choice: the site would announce the previous version as
+    // stable. A canary-style ref (a branch name) or a git-less tree cannot be
+    // compared, so both stay outside the check's reach.
+    const tags = gitTags(root, /^v\d+\.\d+\.\d+$/);
+    if (tags.length > 0 && !tags.includes(manifest.stable)) {
+      const highest = tags.sort(semverCompare).at(-1);
+      if (semverCompare(manifest.stable, highest) < 0) {
+        findings.push({ check: "site-freshness", file: posix([...SITE, "versions.json"].join("/")), line: 1, what: `versions.json declares stable "${manifest.stable}" but v-tag ${highest} exists — the release train's rotation did not reach this tree` });
+      }
+    }
   }
   return findings;
 }
+
+/** Stable v-tags known to the checkout's git, or [] outside a git tree. */
+const gitTags = (root, pattern) => {
+  const result = spawnSync("git", ["-C", root, "tag", "-l", "v*"], { encoding: "utf8" });
+  if (result.status !== 0 || /not a git repository/i.test(result.stderr ?? "")) return [];
+  return String(result.stdout || "").split("\n").map((tag) => tag.trim()).filter((tag) => pattern.test(tag));
+};
+
+/** Ascending semver order for dotted numeric versions. */
+const semverCompare = (a, b) => {
+  const pa = a.replace(/^v/, "").split(".").map(Number);
+  const pb = b.replace(/^v/, "").split(".").map(Number);
+  return (pa[0] - pb[0]) || (pa[1] - pb[1]) || (pa[2] - pb[2]);
+};
 
 /* ------------------------------------------------------------------ runner-commands */
 

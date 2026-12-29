@@ -390,6 +390,44 @@ function rebindProjectionManifest(root: string): number {
   return rebound;
 }
 
+/** The docs site's version manifest: the stable tag, the canary ref and the
+ *  archive tags (owner: `apps/site/README.md` § Versions).
+ *
+ *  A stable cut rotates it as part of the release train: `stable` moves to the
+ *  tag being cut and the previous stable becomes an archive entry. Doing it
+ *  here — inside the release commit the cut's pull request carries — means the
+ *  tag pushed at the end of the cut is self-consistent: `site-deploy` checks
+ *  that tag out and builds a site whose manifest already names it as stable,
+ *  with no hand edit and no second commit. The canary cut never rotates (a
+ *  prerelease is not a stable announcement). A repo that ships no docs site is
+ *  a clean zero; a re-run that finds the manifest already aligned writes
+ *  nothing (idempotent, like every other stamp step).
+ *
+ *  Returns "rotated" when the manifest changed, "aligned" when it already
+ *  named the cut version with the previous stable archived, and "absent" when
+ *  the repo has no site manifest.
+ */
+const SITE_VERSIONS_FILE = path.join("apps", "site", "versions.json");
+
+function rotateSiteVersions(root: string, version: string): "rotated" | "aligned" | "absent" {
+  const siteVersionsPath = path.join(root, SITE_VERSIONS_FILE);
+  if (!fs.existsSync(siteVersionsPath)) return "absent";
+  const manifest = JSON.parse(fs.readFileSync(siteVersionsPath, "utf8")) as { stable?: unknown; canary?: unknown; archive?: unknown };
+  if (typeof manifest.stable !== "string" || !Array.isArray(manifest.archive)) {
+    throw new Error(`${SITE_VERSIONS_FILE} must declare a string "stable" and an "archive" array — refusing to rotate a shape this release does not recognize`);
+  }
+  const tag = `v${version}`;
+  const previous = manifest.stable;
+  if (previous === tag) return "aligned"; // re-dispatch after a partial failure: already aligned
+  const archive = manifest.archive
+    .map((entry) => (typeof entry === "string" ? entry : null))
+    .filter((entry): entry is string => entry !== null && entry !== tag);
+  if (previous !== "" && !archive.includes(previous)) archive.push(previous);
+  const next = { ...manifest, stable: tag, archive };
+  fs.writeFileSync(siteVersionsPath, `${JSON.stringify(next, null, 2)}\n`);
+  return "rotated";
+}
+
 /** Highest stable v-tag, or null when the repo has none / is not a repo. */
 function lastStableTag(root: string): string | null {
   const tags = stableTags(root);
@@ -925,6 +963,16 @@ function main(): void {
       // rule hash-binds — re-derive the binding now, before the release commit.
       const reboundStable = rebindProjectionManifest(root);
       console.log(`projection: ${reboundStable > 0 ? `rebound ${reboundStable} contentHash(es) in ${PROJECTION_MANIFEST_FILE}` : "nothing to rebind"} — the stamp never leaves a rule bound to bytes it did not write (issue #723)`);
+      // The docs site's version manifest rotates with the train: stable names
+      // the tag being cut, the previous stable joins the archive. Part of the
+      // release commit, so the tag pushed at the end of the cut builds a site
+      // whose manifest already names it (site-deploy checks out the tag).
+      const siteRotation = rotateSiteVersions(root, version);
+      console.log(siteRotation === "absent"
+        ? "docs site: no versions.json — no rotation"
+        : siteRotation === "aligned"
+          ? `docs site: versions.json already names v${version} as stable (no diff)`
+          : `docs site: versions.json rotated — stable: v${version}, previous stable archived`);
       // Consume the intent that was just applied — the changesets-tool
       // behavior this format adopted. Without the deletion the files ride
       // into the next cut, whose bump level and notes then re-apply stale

@@ -38,14 +38,14 @@ agentic-workflow setup-env --check
 ```
 
 ```bash
-# Outside an agent host — resolve the CLI from npm at a dist-tag
+# Outside an agent host — resolve the CLI at the version this docs tree documents
 bunx -y @gtrabanco/agentic-workflow@latest setup-env --check
 ```
 
-The tag follows the docs version you are reading: this **stable** tree serves
-the published release, so the examples pin `@latest`. On the **canary** tree
-(`/docs/next/`) the same commands pin `@canary`, the pre-release line the
-newest services ship on first.
+The tag follows the docs version you are reading: the stable tree pins the
+published release's version, an archived tree its own tag, and the **canary**
+tree (`/docs/next/`) pins `@canary`, the pre-release line the newest services
+ship on first.
 
 The check reports which of the preferred tools are present (bun before node,
 `rg` before `grep`) and whether the deterministic runner resolves. A missing

@@ -27,7 +27,14 @@ build per version and assembles `dist/` — the landing at `/`, the stable tree 
 
 `versions.json` is the committed manifest — the stable tag (latest published
 release), the canary ref (`main`) and the archive tags (frozen snapshots,
-rebuilt only on explicit re-render). The path grammar, the manifest reader and
+rebuilt only on explicit re-render). The stable cut rotates it **as part of
+the release train** (`scripts/release.ts` `apply`): `stable` moves to the tag
+being cut, the previous stable becomes an archive entry, and the rotation
+rides the release commit — so the tag this build checks out carries the
+manifest that already names it, and a hand edit is never part of the flow.
+`site-doctor` refuses a manifest whose stable entry lags behind the highest
+v-tag (a dropped rotation is a finding, not a silent staleness). The path
+grammar, the manifest reader and
 the selector entries are owned by one module (`src/lib/versions.mjs`):
 
 | Version | Path | Surface |
