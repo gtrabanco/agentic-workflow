@@ -10,7 +10,7 @@ gate run leaves behind. An evidence row is a line in the unit doc's `## Log`
 ## The lifecycle
 
 ```mermaid
-flowchart LR
+flowchart TD
   C[change] --> G[gate run]
   G -->|exit 0| R[pass receipt]
   G -->|exit != 0| F[GATE REJECTION]
@@ -37,9 +37,9 @@ repaired by the code it judges).
 
 | Receipt | Produced by | Consumed by |
 |---|---|---|
-| Gate receipt | `runner` gate run | the evidence row |
+| Gate receipt | `agentic-workflow gate-receipt run` | the evidence row |
 | Evidence row | the phase's `E` line | the unit doc's `## Log` |
-| Review receipt | `runner review-receipt verify` | the merge gate |
+| Review receipt | `agentic-workflow review-receipt verify` | the merge gate |
 
 The local gate runs every check in one inventory: `bun scripts/local-gate.ts`.
 A green run is the same command CI runs, byte for byte.

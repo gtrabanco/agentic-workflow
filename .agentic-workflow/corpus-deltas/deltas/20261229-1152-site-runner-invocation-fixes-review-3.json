@@ -1,0 +1,10 @@
+{
+  "after": "c45de9ca131d9f54b2867847ec59e677fbeceac5",
+  "before": "4bf25a3919df5372946a94b37644d6795774a6c2",
+  "contract": "corpus-delta@1",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "event": "review",
+  "rationale": "The receipt re-issued at the pushed head (4bf25a391) landed as the R3 Log line in docs/fix/1152-site-runner-invocation-fixes/SPEC.md (reviewMarks +1, findings 0). The link commit is the delta files own after cell.",
+  "rowDigests": [],
+  "unit": "1152-site-runner-invocation-fixes"
+}

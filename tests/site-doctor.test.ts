@@ -277,6 +277,61 @@ test("site-freshness: a tracked derived page is refused (a committed build input
   });
 });
 
+/* ------------------------------------------------------------------ runner-commands */
+
+test("runner-commands: a page citing the symbolic `runner` as a literal command is refused", () => {
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    // A literal `runner <service>` command the reader would copy and a shell
+    // cannot run — the defect the check exists for.
+    "apps/site/src/content/docs/guides/install.md": [
+      "---",
+      "title: Install and first run",
+      "---",
+      "",
+      "```bash",
+      "runner setup-env --check",
+      "```",
+      "",
+    ].join("\n"),
+  };
+  withTree(files, (root) => {
+    const result = runGate(["--root", root, "--check", "runner-commands"]);
+    assert.equal(result.status, 1, "a symbolic runner command a shell cannot run is a defect");
+    assert.match(result.stdout, /guides\/install/, "the page is named");
+    assert.match(result.stdout, /:\d+/, "the finding names the line");
+    assert.match(result.stdout, /runner/, "the finding names the symbolic command");
+  });
+});
+
+test("runner-commands: the real invocation form passes and the in-pi mention stays allowed", () => {
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    "apps/site/src/content/docs/guides/install.md": [
+      "---",
+      "title: Install and first run",
+      "---",
+      "",
+      "```bash",
+      "bunx -y @gtrabanco/agentic-workflow@latest setup-env --check",
+      "```",
+      "",
+      "Inside pi, `runner setup-env --check` maps to the agentic_workflow_run tool.",
+      "",
+    ].join("\n"),
+  };
+  withTree(files, (root) => {
+    const result = runGate(["--root", root, "--check", "runner-commands"]);
+    assert.equal(result.status, 0, `the launcher form plus an in-pi mention is clean: ${result.stdout}`);
+  });
+});
+
 /* ------------------------------------------------------------------ containment (S14) */
 
 test("containment: new narrative install/walkthrough prose outside apps/site/ is refused by name and line (AC13)", () => {

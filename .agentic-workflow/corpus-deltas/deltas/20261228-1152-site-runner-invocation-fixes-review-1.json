@@ -1,0 +1,13 @@
+{
+  "after": "706fecdd56f1a1b16c6a81b5d665463fee779550",
+  "before": "8b1e1aaea6fdbafe9490dcb5a78fa43f0696e97c",
+  "contract": "corpus-delta@1",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "event": "review",
+  "rationale": "The local-minimal close recorded the unit's R1: the REVIEW-PASS receipt emitted and posted at PR #1155's head (8b1e1aaea6fdbafe9490dcb5a78fa43f0696e97c, contract v1, 0 open findings) landed as the `## Log` R1 line in docs/fix/1152-site-runner-invocation-fixes/SPEC.md (reviewMarks +1); the `## Findings` table stays untouched (findings 0). The link commit that lands the R1 line is 706fecdd itself.",
+  "rowDigests": [],
+  "unit": "1152-site-runner-invocation-fixes"
+}

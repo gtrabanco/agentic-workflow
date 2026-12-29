@@ -30,13 +30,30 @@ Nothing is written outside your host's skill directory.
 
 ## 2. Verify the toolchain
 
+Where you run the check from decides the command:
+
 ```bash
-runner setup-env --check
+# Inside pi — the agent resolves the workflow's runner for you
+agentic-workflow setup-env --check
 ```
+
+```bash
+# Outside an agent host — resolve the CLI from npm at a dist-tag
+bunx -y @gtrabanco/agentic-workflow@latest setup-env --check
+```
+
+The tag follows the docs version you are reading: this **stable** tree serves
+the published release, so the examples pin `@latest`. On the **canary** tree
+(`/docs/next/`) the same commands pin `@canary`, the pre-release line the
+newest services ship on first.
 
 The check reports which of the preferred tools are present (bun before node,
 `rg` before `grep`) and whether the deterministic runner resolves. A missing
 tool that the check names is a documented fallback, never a guessing game.
+
+> Inside a pi session, `runner <subcommand>` is the workflow's own tool
+> mapping (`agentic_workflow_run`) rather than a shell command — the mapping's
+> owner is the `runner-contract` skill's `RUNNER.md` (§runner-mapping@1).
 
 ## 3. Start your first unit
 

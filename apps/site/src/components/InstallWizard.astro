@@ -7,7 +7,7 @@
 
 <div class="aw-wizard" data-aw-wizard>
   <fieldset class="aw-wizard-hosts">
-    <legend>I am using…</legend>
+    <legend>Where do you run the workflow?</legend>
     <label><input type="radio" name="aw-host" value="pi" checked /> Pi</label>
     <label><input type="radio" name="aw-host" value="skills" /> Another skills-CLI host</label>
     <label><input type="radio" name="aw-host" value="manual" /> I will copy the files myself</label>
@@ -21,7 +21,8 @@
     </li>
     <li>
       <p class="aw-wizard-label">Verify the toolchain</p>
-      <pre><code>runner setup-env --check</code></pre>
+      <pre><code data-aw-verify>agentic-workflow setup-env --check</code></pre>
+      <p class="aw-wizard-hint" data-aw-verify-hint>Run it from your agent session — pi resolves the workflow's runner for you.</p>
     </li>
     <li>
       <p class="aw-wizard-label">Start your first unit</p>
@@ -32,21 +33,42 @@
 </div>
 
 <script>
+  // The install command is per-host; the verify command is per-channel: inside
+  // pi the agent runs it through the workflow's own runner, outside pi the
+  // shell resolves the package bag from npm at the published tagged line.
+  // Codes the commands carry:
+  //   {pi}   — the pi package install (this host picks it automatically)
+  //   {bag}  — the npm package the workflow's CLI ships in
   const commands = {
     pi: "pi install npm:@gtrabanco/pi-agentic-workflow",
     skills: "npx skills add gtrabanco/agentic-workflow",
     manual: "npx degit gtrabanco/agentic-workflow/template my-project",
   };
+  const verify = {
+    pi: "agentic-workflow setup-env --check",
+    skills: "bunx -y @gtrabanco/agentic-workflow@latest setup-env --check",
+    manual: "bunx -y @gtrabanco/agentic-workflow@latest setup-env --check",
+  };
+  const hints = {
+    pi: "Inside pi the agent resolves the workflow's runner for you — run it from your agent session, not a bare shell.",
+    skills: "Outside an agent host, resolve the CLI bag with bunx at the published stable tag (@latest); a canary tag carries newer services.",
+    manual: "The scaffold's tools resolve the CLI the same way: bunx at a dist-tag, e.g. @latest for the stable line.",
+  };
 
   const root = document.querySelector("[data-aw-wizard]");
   if (root) {
     const out = root.querySelector("[data-aw-install]");
+    const verifyOut = root.querySelector("[data-aw-verify]");
+    const verifyHint = root.querySelector("[data-aw-verify-hint]");
     const copy = root.querySelector("[data-aw-copy]");
     const radios = root.querySelectorAll("input[name='aw-host']");
 
     const render = () => {
       const picked = root.querySelector("input[name='aw-host']:checked");
-      if (out && picked) out.textContent = commands[picked.value] ?? commands.pi;
+      const key = picked ? picked.value : "pi";
+      if (out) out.textContent = commands[key] ?? commands.pi;
+      if (verifyOut) verifyOut.textContent = verify[key] ?? verify.pi;
+      if (verifyHint) verifyHint.textContent = hints[key] ?? hints.pi;
     };
 
     radios.forEach((radio) => radio.addEventListener("change", render));

@@ -10,7 +10,7 @@ collects those intents at cut time and moves the packages together.
 ## The train
 
 ```mermaid
-flowchart LR
+flowchart TD
   C[change with a .changeset intent] --> R[release cut]
   R --> V[version-parity gate]
   V --> P[publish]
@@ -20,9 +20,12 @@ flowchart LR
 
 ## The version-parity law
 
-The skills and the packages carry one train version. `runner
+The skills and the packages carry one train version. `agentic-workflow
 version-parity-gate --content` refuses a tree where a package row is missing or
-a shipped version disagrees, so a cut cannot leave a stale parity behind.
+a shipped version disagrees, so a cut cannot leave a stale parity behind. The
+service ships on the canary line first: `bunx -y
+@gtrabanco/agentic-workflow@canary version-parity-gate --content` from a
+shell, `@latest` once the stable release carries it.
 
 ## What a release cut does
 
