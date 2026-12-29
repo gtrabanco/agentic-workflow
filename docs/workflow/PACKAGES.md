@@ -10,10 +10,12 @@ Fourteen members: six source packages and eight optional platform binary package
 Issue #1124 added the sixth source package — the **optional QDivZero companion
 preset** `@gtrabanco/pi-qdiv0-agentic-workflow` (the `qdiv0` provider profile,
 the model ladder, the capability record and the Clef 2 decision donation as
-data, registering into the pi package's provider-preset seam at load time).
+data, registering into the pi package's provider-preset seam at load time and
+applied to the decision env channel so `signal run` resolves it).
 Unit 1109 added the fifth — the **host-neutral core**
 `@gtrabanco/pi-core` (routing, conductor, guards, config, stateflow, telemetry,
-the `capabilities@1` manifest and the donation seams), which
+the `capabilities@1` manifest, the donation seams and their env-channel
+materialization), which
 `@gtrabanco/pi-agentic-workflow` now adapts over rather than carrying. Issue #388
 added the fourth — the **optional NaN.builders companion preset**
 `@gtrabanco/pi-nan-agentic-workflow` (the `nan` provider

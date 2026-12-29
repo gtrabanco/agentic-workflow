@@ -876,3 +876,115 @@ test("#444: a second concurrent ask never spins — the serial tail is a real ch
   assert.equal(raced, "settled", "three concurrent asks settle");
   assert.equal(peak, 1, "at most one request in flight");
 });
+
+// ── 10. the decision-profile donation's env fallback (unit 1138, P2) ──────────
+
+/** The declared env trio the companion's apply step writes (pi-core D2). */
+const DONATED_ENV = {
+  AGENTIC_WORKFLOW_SIGNAL_BASE_URL: "https://donated.example.test/v1",
+  AGENTIC_WORKFLOW_SIGNAL_MODEL: "donated-decision-1",
+  AGENTIC_WORKFLOW_SIGNAL_API_KEY: "donated-key",
+};
+
+test("#1138: a donated env trio resolves the provider when operator config is absent", () => {
+  const section = resolveDecisionProvider({ provider: null }, DONATED_ENV);
+  assert.equal(section.configured, true, "the env trio is the fallback when no provider block is configured");
+  assert.ok(section.configured && section.provider.base_url === DONATED_ENV.AGENTIC_WORKFLOW_SIGNAL_BASE_URL);
+  assert.ok(section.configured && section.provider.model === DONATED_ENV.AGENTIC_WORKFLOW_SIGNAL_MODEL);
+  assert.ok(section.configured && section.provider.auth_env_var === "AGENTIC_WORKFLOW_SIGNAL_API_KEY");
+});
+
+test("#1138: operator config outranks the donated env trio (never the fallback)", () => {
+  const section = resolveDecisionProvider({ provider: PROVIDER }, DONATED_ENV);
+  assert.equal(section.configured, true);
+  assert.ok(section.configured && section.provider.base_url === PROVIDER.base_url, "the operator block wins");
+  assert.ok(section.configured && section.provider.model === PROVIDER.model);
+});
+
+test("#1138: the donation's env fallback withholds when the credential is empty or the trio is incomplete", () => {
+  for (const [label, env] of [
+    ["empty credential", { ...DONATED_ENV, AGENTIC_WORKFLOW_SIGNAL_API_KEY: "" }],
+    ["absent credential", { ...DONATED_ENV, AGENTIC_WORKFLOW_SIGNAL_API_KEY: undefined }],
+    ["no base url", { AGENTIC_WORKFLOW_SIGNAL_MODEL: DONATED_ENV.AGENTIC_WORKFLOW_SIGNAL_MODEL, AGENTIC_WORKFLOW_SIGNAL_API_KEY: "k" }],
+    ["no model", { AGENTIC_WORKFLOW_SIGNAL_BASE_URL: DONATED_ENV.AGENTIC_WORKFLOW_SIGNAL_BASE_URL, AGENTIC_WORKFLOW_SIGNAL_API_KEY: "k" }],
+  ] as Array<[string, Record<string, string | undefined>]>) {
+    const section = resolveDecisionProvider({ provider: null }, env);
+    assert.equal(section.configured, false, `fail-closed: ${label}`);
+  }
+});
+
+test("#1138: a donated env trio that fails the provider formula is refused, never resolved", () => {
+  const section = resolveDecisionProvider({ provider: null }, {
+    ...DONATED_ENV,
+    AGENTIC_WORKFLOW_SIGNAL_BASE_URL: "ftp://not-https.example.test/v1",
+  });
+  assert.equal(section.configured, false, "a bad donated endpoint resolves to no provider");
+});
+
+test("#1138: no operator provider and no donated env still answers unconfigured (AC1 — identical to today)", () => {
+  const section = resolveDecisionProvider({ provider: null }, {});
+  assert.equal(section.configured, false);
+  assert.equal(section.reason, "no provider configured");
+});
+
+test("#1138: signal run resolves the donated provider when operator config is absent and the credential is present", async () => {
+  const { root } = fixture(templateDoc(), { config: { consumers: { "triage-issue": "shadow" } } });
+  try {
+    const { fetchImpl, calls } = stubFetch(() => jsonResponse(answerDoc()));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    const statePath = path.join(root, "state.json");
+    fs.writeFileSync(statePath, JSON.stringify({ issue: 1138 }));
+    let out = "";
+    const originalWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string) => {
+      out += chunk;
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      await signalMain(["run", "--template", "triage-route", "--state", statePath, "--json", "--root", root], {
+        client,
+        env: DONATED_ENV,
+      });
+    } finally {
+      process.stdout.write = originalWrite;
+    }
+    const result = JSON.parse(out);
+    assert.notEqual(result.degradation?.cause, UNCONFIGURED, "the donation resolves the provider");
+    assert.equal(result.provenance.endpoint, "https://donated.example.test", "the donated endpoint (normalized to protocol+host) is the resolved one");
+    assert.equal(result.provenance.model, "donated-decision-1");
+    assert.equal(calls.length, 1, "the donated endpoint was called once");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("#1138: the donation path never flips a consumer switch to on (AC5 — switches keep their off default)", async () => {
+  const { root } = fixture();
+  try {
+    const { fetchImpl, calls } = stubFetch(() => jsonResponse(answerDoc()));
+    const client = new SystemOneClient({ fetch: fetchImpl });
+    const statePath = path.join(root, "state.json");
+    fs.writeFileSync(statePath, JSON.stringify({ issue: 1138 }));
+    let out = "";
+    const originalWrite = process.stdout.write.bind(process.stdout);
+    process.stdout.write = ((chunk: string) => {
+      out += chunk;
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      await signalMain(["run", "--template", "triage-route", "--state", statePath, "--json", "--root", root], {
+        client,
+        env: DONATED_ENV,
+      });
+    } finally {
+      process.stdout.write = originalWrite;
+    }
+    const result = JSON.parse(out);
+    assert.equal(calls.length, 0, "the off consumer never calls the endpoint");
+    assert.equal(result.degradation?.cause, UNCONFIGURED, "the consumer switch stays off — nothing is enforced");
+    assert.match(result.degradation.detail, /consumer "triage-issue" is off/u);
+    assert.equal(result.mode, "on", "the flagged mode is untouched by the donation");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

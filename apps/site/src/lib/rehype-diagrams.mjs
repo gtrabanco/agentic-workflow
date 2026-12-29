@@ -14,11 +14,14 @@ import rehypeMermaid from "@beoe/rehype-mermaid";
 
 /** @returns {(tree: import('hast').Root) => Promise<void>} */
 export default function rehypeDiagrams() {
-  // `@beoe/rehype-mermaid` returns the transformer itself, not an attacher.
-  const mermaid = rehypeMermaid({ strategy: "inline-svg" });
+  // `@beoe/rehype-mermaid` applies its defaults inside the exported hook, so
+  // calling it with options already returns the transformer itself. Running
+  // that transformer without the vfile makes its internals crash on
+  // `file.fail` (the code-hook catch), so it receives the tree AND the vfile.
+  const mermaidTransformer = rehypeMermaid({ strategy: "inline-svg" });
 
-  return async (tree) => {
-    await mermaid(tree);
+  return async (tree, file) => {
+    await mermaidTransformer(tree, file);
     labelDiagrams(tree);
   };
 }

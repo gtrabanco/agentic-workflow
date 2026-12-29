@@ -43,8 +43,8 @@ run before pushing is byte-for-byte the command CI runs.
 
 | Receipt | Produced by | Consumed by |
 |---|---|---|
-| Gate receipt | `runner` gate run | the evidence row |
+| Gate receipt | `agentic-workflow gate-receipt run` | the evidence row |
 | Evidence row | the phase's `E` line | the unit doc's `## Log` |
-| Review receipt | `runner review-receipt verify` | the merge gate |
+| Review receipt | `agentic-workflow review-receipt verify` | the merge gate |
 
 See [Gate and receipt lifecycle](/reference/gate-lifecycle/) for the diagram.

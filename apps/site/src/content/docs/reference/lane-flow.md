@@ -42,5 +42,7 @@ flowchart TB
 | `/draft` | plan, then always stop for the owner's approval |
 | `/flow` | drive the unit to done, stopping at the seams the lane declares |
 
-The machine surface behind both is `runner unit-route`, which prints the step
+The machine surface behind both is `agentic-workflow unit-route` (resolved, per
+version, as `bunx -y @gtrabanco/agentic-workflow@latest unit-route` from a
+shell), which prints the step
 list a unit needs from its own observable facts.

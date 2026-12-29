@@ -42,9 +42,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHECKS = Object.freeze(["site-links", "site-coverage", "site-freshness", "containment"]);
+const CHECKS = Object.freeze(["site-links", "site-coverage", "site-freshness", "runner-commands", "containment"]);
 
-const USAGE = `usage: site-doctor [--root <dir>] [--check <site-links|site-coverage|site-freshness|containment>] [--json]
+const USAGE = `usage: site-doctor [--root <dir>] [--check <site-links|site-coverage|site-freshness|runner-commands|containment>] [--json]
 
   --root <dir>   the tree to judge (default: this repository)
   --check <name> run one check instead of all
@@ -236,12 +236,17 @@ const sidebarSlugs = (root) => {
   return slugs;
 };
 
-/** The shipped content pages: `.md`/`.mdx` under the docs tree, minus derived inputs. */
+/** The shipped content pages: `.md`/`.mdx` under the docs tree, minus derived inputs.
+ *  A locale-tree page (`es/<slug>`) resolves through the same sidebar row as its
+ *  root twin (Starlight's `locales` config carries the tree; the row's slug
+ *  names the root id both locales render), so the slug a row must own is the
+ *  locale prefix stripped. */
 const shippedPages = (root) => {
   const base = AT(root, ...CONTENT);
   if (!isDir(root, ...CONTENT)) return [];
   return walkFiles(base, { suffixes: [".md", ".mdx"] })
     .map((file) => posix(path.relative(base, file)).replace(/\.(?:md|mdx)$/, ""))
+    .map((slug) => slug.replace(/^es\//, ""))
     .filter((slug) => !DERIVED_PAGES.includes(slug))
     .sort();
 };
@@ -304,6 +309,110 @@ export function checkSiteFreshness(root) {
   }
   if (!manifest || typeof manifest.stable !== "string") {
     findings.push({ check: "site-freshness", file: posix([...SITE, "versions.json"].join("/")), line: 1, what: "versions.json declares no stable tag" });
+  }
+  return findings;
+}
+
+/* ------------------------------------------------------------------ runner-commands */
+
+/**
+ * The service names a site page may cite after `runner` — the closed set the
+ * pages actually teach, so a typo cannot slip a second vocabulary in here. The
+ * symbolic `runner <service>` form is real, but only **inside pi** (the
+ * `agentic_workflow_run` tool mapping, owner:
+ * `skills/runner-contract/references/RUNNER.md` §runner-mapping@1); a shell has
+ * no `runner` executable, so a page that prints it as a command sends the
+ * reader into `runner: command not found`.
+ */
+const RUNNER_SERVICES = [
+  "setup-env",
+  "doctor",
+  "workflow-status",
+  "elicitation",
+  "unit-doc",
+  "unit-route",
+  "gate-receipt",
+  "review-receipt",
+  "version-parity-gate",
+  "flow",
+  "unit-lane",
+  "batch-scheduler",
+  "test-impact",
+  "skill-context",
+  "docs-generate",
+  "roadmap",
+  "journal",
+  "relay",
+  "dimension-regression",
+  "ceremony",
+].sort().join("|");
+
+/** The literal command form: fence-start, an inline code span, or a `$` prompt,
+ *  then `runner <known service>` — the copyable shape a reader would paste. */
+const RUNNER_COMMAND_FENCE_RE = new RegExp(`(?:~{3,}|\`\`\`)[^\\n]*\\n(?:\\s*\\$\\s*)?runner\\s+(?:${RUNNER_SERVICES})\\b`, "m");
+/** An inline-code mention (`\`runner setup-env --check\``), the prose form the
+ *  guides use in tables. */
+const RUNNER_INLINE_RE = new RegExp(`\`runner\\s+(?:${RUNNER_SERVICES})\\b[^\`]*\``);
+/** The in-fence command line: a whole line that starts with the symbolic form
+ *  (the fence state machine has already established the line sits in a fence). */
+const RUNNER_LINE_RE = new RegExp(`^\\s*(?:\\$\\s+)?runner\\s+(?:${RUNNER_SERVICES})\\b`);
+/** The sanctioned in-pi mapping mention: the line names the tool, pi, or the
+ *  mapping's owner, so a citation is not mistaken for a command. */
+const IN_PI_CONTEXT_RE = /(?:agentic_workflow_run|inside\s+pi|in\s+pi|in-pi|runner-mapping|the\s+pi\s+package|tool\s+mapping|maps\s+to)/i;
+
+/** Whether a line sits inside a fenced code block (the recipe cards a walkthrough
+ *  is made of). Fenced-only keeps a prose mention out of the command class.
+ *  (Shared with the containment check's scanner of the same name.) */
+const fencedRunnerLines = (lines) => {
+  const inside = new Set();
+  let inFence = false;
+  for (const [index, line] of lines.entries()) {
+    if (/^\s*(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      inside.add(index);
+      continue;
+    }
+    if (inFence) inside.add(index);
+  }
+  return inside;
+};
+
+/** runner-commands: a page teaching the symbolic `runner <service>` as a shell
+ *  command is refused by file:line, with the in-pi mapping mention the one
+ *  sanctioned citation. The scan reads committed site prose (markdown content
+ *  plus the layout islands), not the built HTML — the defect is in the source
+ *  a page is generated from. */
+export function checkRunnerCommands(root) {
+  const findings = [];
+  const base = AT(root, ...CONTENT);
+  // A derived build input (emitted from the catalogs per build, gitignored) is
+  // rendered corpus, not a page this gate can edit — the catalogs' own releases
+  // name the runner alongside the services. Only committed prose is judged.
+  const files = walkFiles(base, { suffixes: [".md", ".mdx"] }).filter((file) => {
+    const rel = posix(path.relative(AT(root, ...CONTENT), file)).replace(/\.(?:md|mdx)$/, "");
+    return !DERIVED_PAGES.includes(rel) && !DERIVED_PAGES.includes(`${rel}.md`);
+  });
+  const wizard = AT(root, ...SITE, "src", "components", "InstallWizard.astro");
+  if (fs.existsSync(wizard)) files.push(wizard);
+  for (const file of files.sort()) {
+    const text = fs.readFileSync(file, "utf8");
+    const lines = text.split("\n");
+    const fenced = fencedRunnerLines(lines);
+    for (const [index, line] of lines.entries()) {
+      const inFence = fenced.has(index) && !/^\s*(```|~~~)/.test(line);
+      const hitsCommand = inFence ? RUNNER_LINE_RE.test(line) : RUNNER_INLINE_RE.test(line);
+      if (!hitsCommand) continue;
+      // The mention is sanctioned when its own context names the mapping — the
+      // line itself or its immediately preceding line.
+      const context = `${line}\n${lines[index - 1] ?? ""}`;
+      if (IN_PI_CONTEXT_RE.test(context)) continue;
+      findings.push({
+        check: "runner-commands",
+        file: posix(path.relative(root, file)),
+        line: index + 1,
+        what: `symbolic "runner …" printed as a shell command (a shell has no runner executable — outside pi the launcher is bunx/npx/pnpm at a dist-tag; owner: skills/runner-contract/references/RUNNER.md)`,
+      });
+    }
   }
   return findings;
 }
@@ -429,6 +538,7 @@ export function audit(root = ROOT) {
     ...checkSiteLinks(root),
     ...checkSiteCoverage(root),
     ...checkSiteFreshness(root),
+    ...checkRunnerCommands(root),
     ...checkContainment(root),
   ];
   const byFile = (left, right) => `${left.file}:${left.line}${left.check}`.localeCompare(`${right.file}:${right.line}${right.check}`);

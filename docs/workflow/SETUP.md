@@ -103,6 +103,13 @@ runner setup-env           # arms it: writes .pi/vehicle.env (gitignored)
 runner setup-env --check   # verifies it, read-only: the row names the observed source
 ```
 
+The `runner <subcommand>` form is the **in-pi tool mapping**
+(`RUNNER.md` §runner-mapping@1 — a pi session's agent calls it through the
+workflow's own tool, and any plain shell reading this page resolves the same
+services as `bunx -y @gtrabanco/agentic-workflow@<tag> <subcommand>` instead;
+`runner` is not a shell executable). The arming described below is the
+authoring checkout's own concern, done inside pi or at the checkout's bin.
+
 `runner setup-env` writes the override pointing at this checkout's
 `packages/agentic-workflow/bin/agentic-workflow.ts` launched with `bun` (the
 crate is bun-only, unit 1011). The file is local and per-checkout by construction — its value

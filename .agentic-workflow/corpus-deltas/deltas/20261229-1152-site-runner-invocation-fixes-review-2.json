@@ -1,0 +1,13 @@
+{
+  "after": "b03a4cd49165e682d2f42748fa2fa5000b41c515",
+  "before": "dab57d9bae7cdc2b31d5a94afb683cee8e64f619",
+  "contract": "corpus-delta@1",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "event": "review",
+  "rationale": "The settle follow-up re-posted the REVIEW-PASS receipt at the pushed head (dab57d9ba) with the settle and disclosure in scope; the unit doc gained its R2 ## Log line (reviewMarks +1, findings 0). The link commit is b03a4cd49 itself.",
+  "rowDigests": [],
+  "unit": "1152-site-runner-invocation-fixes"
+}
