@@ -304,6 +304,7 @@ V | V<n> | a finding's verification
 - **P15** — push complete — full offline gate PASS (18 steps); the full-gate pi-compat-guard leg stays disclosed (E404, base-reproduced); PR #1155 head 4bf25a391
 - **P16** — R3 receipt current at pushed head 4bf25a391 (posted); PR #1155 ready for the owner's verdict / audit-pr
 - **P17** — pushed to 96b72360 with delta 3 + receipt refreshed at head; PR #1155 current; awaiting the owner's verdict
+- **P18** — CLOSED at 73696348 — oracle 5/5 verified, all the evidence attached (path vs invocation vs transport); the receipt is current at the PR head; awaiting the owner's verdict which decides publish or discard
 
 ## Next
 
