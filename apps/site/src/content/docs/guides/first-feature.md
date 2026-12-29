@@ -18,9 +18,9 @@ through the lane from request to merged PR.
 
 Every surface column is the workflow CLI's subcommand (`agentic-workflow <service>
 [ops]`); inside pi the agent runs the same through the workflow's own runner
-tool mapping, outside a host resolve the CLI from npm at a dist-tag —
-`bunx -y @gtrabanco/agentic-workflow@latest <service> …` on this stable tree,
-`@canary` on the canary one.
+tool mapping, outside a host resolve the CLI from npm at the tag this docs
+tree documents — `bunx -y @gtrabanco/agentic-workflow@latest <service> …`
+(`@canary` on `/docs/next/`).
 
 ## 1. Ask for the unit
 | Step | Where it lands | Machine surface |

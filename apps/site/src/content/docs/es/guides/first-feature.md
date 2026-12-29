@@ -19,9 +19,8 @@ feature o un fix por el carril desde la petición hasta el PR mezclado.
 Cada celda de superficie es el subcomando de la CLI del flujo
 (`agentic-workflow <servicio> [ops]`); dentro de pi el agente ejecuta lo mismo
 a través del mapeo de tool del propio flujo; fuera de un host resuelve la CLI
-desde npm con un dist-tag — `bunx -y
-@gtrabanco/agentic-workflow@latest <servicio> …` en este árbol estable,
-`@canary` en el canary.
+desde npm con el tag que documenta este árbol — `bunx -y
+@gtrabanco/agentic-workflow@latest <servicio> …` (`@canary` en `/docs/next/`).
 
 ## 1. Pedir la unidad
 

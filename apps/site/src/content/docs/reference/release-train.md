@@ -23,9 +23,10 @@ flowchart TD
 The skills and the packages carry one train version. `agentic-workflow
 version-parity-gate --content` refuses a tree where a package row is missing or
 a shipped version disagrees, so a cut cannot leave a stale parity behind. The
-service ships on the canary line first: `bunx -y
-@gtrabanco/agentic-workflow@canary version-parity-gate --content` from a
-shell, `@latest` once the stable release carries it.
+service ships on the canary line first, and the command below pins the version
+this docs tree documents: `bunx -y
+@gtrabanco/agentic-workflow@latest version-parity-gate --content` from a
+shell.
 
 ## What a release cut does
 

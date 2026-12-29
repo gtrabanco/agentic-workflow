@@ -39,14 +39,14 @@ agentic-workflow setup-env --check
 ```
 
 ```bash
-# Fuera de un host de agente — resuelve la CLI desde npm con un dist-tag
+# Fuera de un host de agente — resuelve la CLI a la versión que documenta este árbol
 bunx -y @gtrabanco/agentic-workflow@latest setup-env --check
 ```
 
-El tag sigue la versión de los docs que estás leyendo: este árbol **estable**
-sirve la release publicada, así que los ejemplos fijan `@latest`. En el árbol
-**canary** (`/docs/next/`) los mismos comandos fijan `@canary`, la línea
-pre-release donde los servicios nuevos llegan primero.
+El tag sigue la versión de los docs que estás leyendo: el árbol estable fija la
+versión de la release publicada, un árbol archivado su propio tag, y el árbol
+**canary** (`/docs/next/`) fija `@canary`, la línea pre-release donde los
+servicios nuevos llegan primero.
 
 El chequeo informa qué herramientas preferidas están presentes (bun antes que
 node, `rg` antes que `grep`) y si el runner determinista resuelve. Una

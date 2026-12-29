@@ -88,6 +88,20 @@ export function currentVersion() {
 }
 
 /**
+ * The tag a command example pins for the docs tree being built: the stable
+ * release's version on `/docs/`, the tag itself on an archived `/docs/<tag>/`,
+ * and `canary` on `/docs/next/` (the version this tree documents is the one a
+ * reader should run).
+ * @param {string} [version] — `stable`, `canary`, or an archived tag
+ * @returns {string} the npm dist-tag or exact version without its leading `v`
+ */
+export function launcherPin(version = currentVersion()) {
+  if (version === "canary") return "canary";
+  if (version === "stable") return readVersions().stable.replace(/^v/, "");
+  return String(version).replace(/^v/, "");
+}
+
+/**
  * The base path a build is emitted under, e.g. `/docs/next` for canary or
  * `/docs` for stable. Trailing slash stripped for Astro's `base` option.
  * @param {string} version

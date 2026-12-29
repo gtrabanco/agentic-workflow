@@ -3,6 +3,7 @@ import starlight from "@astrojs/starlight";
 import starlightThemeRapide from "starlight-theme-rapide";
 import rehypeBaseLinks from "./src/lib/rehype-base-links.mjs";
 import rehypeDiagrams from "./src/lib/rehype-diagrams.mjs";
+import rehypeLauncherPin from "./src/lib/rehype-launcher-pin.mjs";
 import { buildBase, currentVersion } from "./src/lib/versions.mjs";
 
 const SITE = "https://agwo.party";
@@ -27,7 +28,7 @@ export default defineConfig({
   markdown: {
     // Diagram sources live beside the pages as Mermaid code fences (S2) and are
     // compiled at build time into inline SVG; no external editor artifact.
-    rehypePlugins: [rehypeDiagrams, rehypeBaseLinks],
+    rehypePlugins: [rehypeDiagrams, rehypeBaseLinks, rehypeLauncherPin],
   },
   integrations: [
     starlight({

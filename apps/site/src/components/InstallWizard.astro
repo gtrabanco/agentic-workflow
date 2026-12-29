@@ -3,9 +3,14 @@
 // "what do I run?" for the host the reader is actually using. It ships the
 // package install command and the first-run command; nothing is fetched or
 // tracked, and no state leaves the page.
+import { launcherPin } from "../lib/versions.mjs";
+
+// The verify command pins the version this docs tree documents (the page is
+// built once per version), never a floating dist-tag.
+const launcherVersion = launcherPin();
 ---
 
-<div class="aw-wizard" data-aw-wizard>
+<div class="aw-wizard" data-aw-wizard data-aw-pin={launcherVersion}>
   <fieldset class="aw-wizard-hosts">
     <legend>Where do you run the workflow?</legend>
     <label><input type="radio" name="aw-host" value="pi" checked /> Pi</label>
@@ -44,18 +49,18 @@
     skills: "npx skills add gtrabanco/agentic-workflow",
     manual: "npx degit gtrabanco/agentic-workflow/template my-project",
   };
+  const root = document.querySelector("[data-aw-wizard]");
+  const pin = root?.dataset?.awPin ?? "latest";
   const verify = {
     pi: "agentic-workflow setup-env --check",
-    skills: "bunx -y @gtrabanco/agentic-workflow@latest setup-env --check",
-    manual: "bunx -y @gtrabanco/agentic-workflow@latest setup-env --check",
+    skills: `bunx -y @gtrabanco/agentic-workflow@${pin} setup-env --check`,
+    manual: `bunx -y @gtrabanco/agentic-workflow@${pin} setup-env --check`,
   };
   const hints = {
     pi: "Inside pi the agent resolves the workflow's runner for you — run it from your agent session, not a bare shell.",
-    skills: "Outside an agent host, resolve the CLI bag with bunx at the published stable tag (@latest); a canary tag carries newer services.",
-    manual: "The scaffold's tools resolve the CLI the same way: bunx at a dist-tag, e.g. @latest for the stable line.",
+    skills: "Outside an agent host, resolve the CLI bag with bunx at the version this docs tree documents; the canary tree pins @canary.",
+    manual: "The scaffold's tools resolve the CLI the same way: bunx at the version this docs tree documents.",
   };
-
-  const root = document.querySelector("[data-aw-wizard]");
   if (root) {
     const out = root.querySelector("[data-aw-install]");
     const verifyOut = root.querySelector("[data-aw-verify]");
