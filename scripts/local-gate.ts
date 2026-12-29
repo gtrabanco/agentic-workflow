@@ -328,6 +328,19 @@ export function mergeCoverageRuns(runs: readonly { text: string; cwd: string }[]
  * pre-push budget is 480s total (owner decision, 2026-12-27). A missing
  * measurement is never a silent pass: an unreadable run refuses by name.
  */
+/** Does the surface's own manifest declare a `build` script? A surface that
+ *  does ships suites importing `dist/`, so the measurement must run it first. */
+function surfaceDeclaresBuild(dir: string): boolean {
+  const manifest = path.join(dir, "package.json");
+  if (!fs.existsSync(manifest)) return false;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(manifest, "utf8")) as { scripts?: Record<string, unknown> };
+    return typeof parsed.scripts?.build === "string" && parsed.scripts.build.trim() !== "";
+  } catch {
+    return false;
+  }
+}
+
 export function runEconomyDiet({ root }: { root: string }): number {
   const runs: { text: string; cwd: string }[] = [];
   const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-diet-"));
@@ -339,6 +352,21 @@ export function runEconomyDiet({ root }: { root: string }): number {
       // checkout: a gate step that leaves an untracked `coverage/` behind has
       // dirtied the tree it judged.
       const coverageDir = path.join(scratchDir, rel.replaceAll("/", "-"));
+      // The shipped packages' suites import `dist/` and their own `test` script
+      // builds it first; the diet runs `bun test` directly, so it builds the
+      // surface itself or measures yesterday's bytes.
+      if (surfaceDeclaresBuild(dir)) {
+        process.stdout.write(`test-economy-diet: building ${rel} (bun run build)\n`);
+        const built = spawnSync(BUN, ["run", "build"], { cwd: dir, encoding: "utf8", env: stepEnv() });
+        if (built.error || built.status !== 0) {
+          process.stderr.write(`local-gate: test-economy-diet could not build ${rel} (bun run build exit ${built.status ?? "?"}) — the measurement cannot judge an unbuilt surface\n`);
+          const detail = `${built.stdout ?? ""}${built.stderr ?? ""}`.trim();
+          if (detail !== "") {
+            for (const line of detail.split("\n").slice(-30)) process.stderr.write(`test-economy-diet: ${line}\n`);
+          }
+          return built.status ?? 1;
+        }
+      }
       process.stdout.write(`test-economy-diet: measuring ${rel} (bun test --coverage --coverage-reporter=lcov --parallel=${defaultJobs()} test/)\n`);
       const measured = spawnSync(BUN, ["test", "--coverage", "--coverage-reporter=lcov", "--coverage-dir", coverageDir, "--parallel", String(defaultJobs()), "--timeout=30000", "test/"], {
         cwd: dir,
