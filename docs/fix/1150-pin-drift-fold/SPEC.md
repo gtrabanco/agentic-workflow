@@ -530,11 +530,29 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   untrimmed body → recomputed `da54990b…`, `scaffold-contract authoring`
   `acceptance.state: match`, verdict `SCAFFOLD OK`; `unit-doc 1150-pin-drift-fold
   validate` · `ok: true`.
+- **E10** — 2026-12-29, the release intent written at
+  `.changeset/1150-pin-drift-fold.md` (commit `fcd304f4f`) declaring the four
+  consuming packages `patch` (crate, schema, NaN preset, qdiv0 preset) with
+  per-window materiality records; `bun scripts/lint-changeset.ts
+  .changeset/1150-pin-drift-fold.md` · exit 0 · `ok 1150-pin-drift-fold.md`;
+  `bun scripts/version-parity-gate.ts --content --base origin/main` · exit 0 ·
+  `VERDICT: PASS` — every triggered package answers `changeset-intent`
+  (O5, O7).
+- **E11** — 2026-12-29, the qdiv0 window's record: tarball diff
+  `pi-qdiv0-unlimited` 1.11.4 → 1.12.0 · exit 0 · the model-facts table gains
+  two catalog-only unlimited models (`unlimited:qwen/qwen4-35b-hermes`,
+  `unlimited:qwen/qwen4-35b-opencode`), the runtime restructures (new
+  `src/catalog-entry.ts` + `src/qdiv0-catalog.ts`, SDK-update helpers dropped)
+  — none of the 15 routed cells moves, so `bun run check:model-facts` in
+  `packages/pi-qdiv0-agentic-workflow` · exit 0 · `derive-model-facts:
+  immaterial` (O11); `bun run test` in that package · exit 0 · `77 pass`
+  (O11).
 
 ## Next
 
-P3 — ship the release intent with the windows' materiality records, the NaN +
-qdiv0 declarations.
+P4 — verify the reproducers, both gate halves, the capability records'
+immateriality, the O9 and provenance-pin companions, and the per-package
+differentials.
 
 ## References
 
