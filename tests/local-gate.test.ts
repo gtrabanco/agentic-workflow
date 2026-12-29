@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, coverageSurfaceDirs, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
+import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, coverageSurfaceDirs, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, runEconomyDiet, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
 import type { GateStep, StepOutput } from "../scripts/local-gate.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 
@@ -245,6 +245,48 @@ test("the test-economy-diet step judges the coverage clamp in the full gate and 
   assert.ok(plannedSteps(full.stdout).includes("test-economy-diet"), "a full run plans it — the full gate is where it judges");
 });
 
+// The obligation this case covers: the full gate must not run the same 229
+// crate suites twice — `test-economy-diet` measures every host surface with
+// `bun test --coverage` (the same package suites `crate-suite-bun` runs) and
+// fails on a red suite, so `crate-suite-bun` stands down in the full gate while
+// the pre-push offline subset keeps it (issue #1040).
+test("a full gate stands crate-suite-bun down: test-economy-diet runs the same package suites with coverage", () => {
+  const full = gate(["--dry-run"]);
+  assert.equal(full.status, 0, full.stderr);
+  const planned = plannedSteps(full.stdout);
+  assert.ok(planned.includes("test-economy-diet"), "the coverage step runs in the full gate");
+  assert.ok(!planned.includes("crate-suite-bun"), "the duplicate crate suite pass is not planned beside it");
+  const offline = gate(["--dry-run", "--skip-network"]);
+  assert.equal(offline.status, 0, offline.stderr);
+  assert.ok(plannedSteps(offline.stdout).includes("crate-suite-bun"), "the pre-push offline subset keeps crate-suite-bun — test-economy-diet is fullGateOnly");
+  assert.ok(!plannedSteps(offline.stdout).includes("test-economy-diet"), "and stays off the coverage pass");
+  const only = gate(["--only", "crate-suite-bun", "--dry-run"]);
+  assert.equal(only.status, 0, only.stderr);
+  assert.ok(plannedSteps(only.stdout).includes("crate-suite-bun"), "an explicit --only crate-suite-bun still runs it");
+});
+
+test("a red suite fails the test-economy-diet step even when the coverage numbers are fine", () => {
+  // The obligation this case covers: because the full gate relies on the
+  // coverage pass for the crate suites, a failing test inside that run must
+  // fail the step — the numbers alone are never the verdict (issue #1040).
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "diet-red-"));
+  try {
+    fs.mkdirSync(path.join(root, "packages", "demo", "src"), { recursive: true });
+    fs.mkdirSync(path.join(root, "packages", "demo", "test"), { recursive: true });
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "diet-root", workspaces: ["packages/*"] }));
+    fs.writeFileSync(path.join(root, "packages", "demo", "package.json"), JSON.stringify({ name: "@x/demo", version: "0.0.1" }));
+    fs.writeFileSync(path.join(root, "packages", "demo", "src", "index.ts"), "export const add = (a: number, b: number) => a + b;\n");
+    fs.writeFileSync(
+      path.join(root, "packages", "demo", "test", "demo.test.ts"),
+      'import assert from "node:assert/strict";\nimport { test } from "node:test";\nimport { add } from "../src/index.ts";\ntest("red", () => { assert.equal(add(1, 1), 3); });\n',
+    );
+    const exit = runEconomyDiet({ root });
+    assert.notEqual(exit, 0, "a failing measured suite fails the step, never passes on the numbers alone");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
   const [step] = composeRunnerSteps(STEPS.filter((candidate) => candidate.id === "unit-lineage"));
   assert.ok(step, "the push-time lineage step exists (issue #842 AC4)");
@@ -453,8 +495,11 @@ test("--dry-run plans every step when no filter is given", () => {
   assert.equal(result.status, 0, result.stderr);
   const planned = [...result.stdout.matchAll(/^plan: (\S+)/gm)].map((match) => match[1]);
   // A range-bound step has nothing to verify without a push range: the full run
-  // drops it rather than failing on an absent base (issue #514 S4).
-  assert.deepEqual(planned, STEPS.filter((step) => !step.pushBase).map((step) => step.id));
+  // drops it rather than failing on an absent base (issue #514 S4). A full gate
+  // also stands `crate-suite-bun` down: `test-economy-diet` runs the same
+  // package suites with coverage and fails on a red suite too (issue #1040), so
+  // the duplicate non-coverage pass is not planned beside it.
+  assert.deepEqual(planned, STEPS.filter((step) => !step.pushBase && step.id !== "crate-suite-bun").map((step) => step.id));
 });
 
 test("an unknown step id is a usage error that names the flag", () => {
