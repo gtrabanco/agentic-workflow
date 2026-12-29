@@ -1,7 +1,7 @@
 ---
 type: fix
 scope: small
-ac-hash: 82bf09ec2bbebc2a59fc7fa92f476f1f316e74912f6370884b57ccea7b314e66
+ac-hash: da54990baca2f0b4a8a06200151d3f3281fcf28e04ca88a9cbaa7a318f2354e2
 # roadmap_summary written at P1 through the fixrow writer
 ---
 
@@ -156,7 +156,7 @@ the design step's ask above resolves the two gaps this section depends on.)
 2. **S2 — the ajv pin matches the registry.** `rg -c '"ajv": "8.21.0"' packages/agentic-workflow-schema/package.json` matches 1.
 3. **S4 — the provider pin matches the registry.** `rg -c '"@gtrabanco/pi-nan-provider": "1.11.0"' packages/pi-nan-agentic-workflow/package.json` matches 1.
 4. **S12 — the qdiv0 provider pin matches the registry.** `rg -c '"pi-qdiv0-unlimited": "1.12.0"' packages/pi-qdiv0-agentic-workflow/package.json` matches 1.
-5. **S3, S5, S6, S13 — the host peer resolution moves to 1.12.0 inside the floor's range, manifests untouched.** `rg -c 'pi-coding-agent@1\.12\.0' bun.lock` matches ≥3, and `git diff origin/main -- packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json packages/pi-qdiv0-agentic-workflow/package.json` leaves every `@earendil-works/pi-coding-agent` peer line unchanged.
+5. **S3, S5, S6, S13 — the host peer resolution moves to 1.12.0 inside the floor's range, manifests untouched.** `rg -c 'pi-coding-agent@1\.12\.0' bun.lock` matches ≥1 with `rg -c 'pi-coding-agent@1\.10\.0' bun.lock` matching 0 (the lock carries one host package entry — a peer resolves through bun auto-install, as every prior host refresh shows), `rg -c '"@earendil-works/pi-coding-agent": ">=1\.1\.0"' bun.lock` matches 3 (the three peer-declaring importer entries keep the floor), and `git diff origin/main -- packages/pi-agentic-workflow/package.json packages/pi-nan-agentic-workflow/package.json packages/pi-qdiv0-agentic-workflow/package.json` leaves every `@earendil-works/pi-coding-agent` peer line unchanged.
 6. **S10, S12 — the workspace stays installable frozen.** `bun install --frozen-lockfile` at the root exits 0.
 7. **S7, S12 — the release intent satisfies the version-parity content half.** `bun scripts/lint-changeset.ts .changeset/1150-pin-drift-fold.md` exits 0 and `bun scripts/version-parity-gate.ts --content --base origin/main` exits 0.
 8. **S9 — every window's materiality is recorded in the release intent.** The changeset names, per dependency, what the window changed and why the consuming surface does not reach it (S13's host window: lock-only resolution, no code adoption — #1119 keeps it).
@@ -491,12 +491,50 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   (`Receipt: pass`, `1128ac40`), `docs-generate` re-emitted the projection and
   `docs-generate --check` · exit 0 · `verdict: PASS`; triage ran and its block
   pasted verbatim.
+- **E6** — 2026-12-29, the lock-shape fixture (`mktemp -d` mirror of the pin
+  commit): the four manifests moved, then `bun install --lockfile-only` and
+  `bun update @earendil-works/pi-coding-agent` → the crafted `bun.lock` accepted
+  by `bun install --frozen-lockfile` · exit 0 · `611 packages installed`; the
+  fixture `bun scripts/pin-watch.ts --check` · exit 0 · `pins checked: 37`,
+  no `drift:` line, `VERDICT: PASS (degraded)` (the `@gtrabanco/pi-core`
+  registry-degraded notice only).
+- **E7** — 2026-12-29, the four exact pins moved and the lock refreshed: `rg -c`
+  `'"typebox": "1.4.13"'` · 1; `'"ajv": "8.21.0"'` · 1;
+  `'"@gtrabanco/pi-nan-provider": "1.11.0"'` · 1;
+  `'"pi-qdiv0-unlimited": "1.12.0"'` · 1; `bun install --frozen-lockfile` at the
+  root · exit 0 · `611 packages installed` (O1–O4, O11).
+- **E8** — 2026-12-29, the host peer refresh (D1): `rg -c
+  'pi-coding-agent@1\.12\.0' bun.lock` · 1; `rg -c 'pi-coding-agent@1\.10\.0'
+  bun.lock` · 0 (none); `rg -c '"@earendil-works/pi-coding-agent": ">=1\.1\.0"'
+  bun.lock` · 3 (the three peer-declaring importer entries keep the floor);
+  `git diff origin/main -- packages/pi-agentic-workflow/package.json
+  packages/pi-nan-agentic-workflow/package.json
+  packages/pi-qdiv0-agentic-workflow/package.json` leaves 0 `pi-coding-agent`
+  lines moved (only the two devDep pins moved — O4).
+- **E9** — 2026-12-29, `bun scripts/pin-watch.ts --check` at the pin commit ·
+  exit 0 · `pins checked: 37`, no `drift:` line, `VERDICT: PASS (degraded)` —
+  all seven lines green (O9); `bun scripts/version-parity-gate.ts --pins` · exit
+  0 · `exact pins checked: 4`, `VERDICT: PASS` (O5, the half that is red at the
+  cut — E2).
+- **P2a (plan repair)** — 2026-12-29, AC5's `rg -c 'pi-coding-agent@1\.12\.0'
+  bun.lock` ≥3 literal was born unsatisfiable at the cut: a bun lock carries
+  one package entry per resolved host (every prior host refresh — `98963a86f`
+  1.7.0→1.8.0 — shows the same single-entry shape; a peer entering through bun
+  auto-install, per `scripts/pin-watch.ts:27-36`). Repaired per the design
+  step's ownership (DESIGN.md §Fixed output contract: an AC change after the
+  freeze is a plan repair): AC5 now states the checkable reality — ≥1 host
+  entry at 1.12.0, 0 at 1.10.0, the three peer-declaring importer entries at
+  `>=1.1.0`, the peer lines byte-unchanged. Same repair re-derived the
+  `ac-hash:` frontmatter line: the pin carried `82bf09ec…` (a trimmed-body
+  digest), while the runner's own `section-hash` op hashes `sectionText`'s
+  untrimmed body → recomputed `da54990b…`, `scaffold-contract authoring`
+  `acceptance.state: match`, verdict `SCAFFOLD OK`; `unit-doc 1150-pin-drift-fold
+  validate` · `ok: true`.
 
 ## Next
 
-P1 — run the pre-execution normalizers (unit-doc validate + phase-lint),
-compute the ac-hash, register the roadmap row, then run triage and paste its
-block.
+P3 — ship the release intent with the windows' materiality records, the NaN +
+qdiv0 declarations.
 
 ## References
 
