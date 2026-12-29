@@ -10,15 +10,21 @@
 > This README stays development-facing: what the repository holds and how to
 > work on it. The machine-dense workflow reference stays in [`docs/workflow/`](docs/workflow/README.md).
 
-A reusable set of **agent skills** that run a disciplined, doc-driven workflow
-for building software with agents — from idea/issue to a reviewed, classified,
-merge-ready change. The skills are **project-adaptive**: they discover and obey
-each repository's own guide, architecture, roadmap and style docs at runtime, so
-the same workflow works on any stack.
+agentic-workflow is **the verification and audit layer for agent-written code**:
+the model does the work; agentic-workflow verifies, seals and audits it —
+scaling ceremony to the executing model's capability: floor-complete for
+qwen4-35b-class executors and gate-enforced contract compliance for frontier
+models (which comply through machine gates, not prose).
 
-They are plain Markdown (`SKILL.md` files), so they work with **any agent** that
-reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
-[70+ others](https://skills.sh) — installed with the
+It ships as a stack-agnostic set of **agent skills** — plain Markdown
+(`SKILL.md` files) that turn a requirement into a plan, an implementation and a
+reviewed, classified, merge-ready change — over a documentation scaffold and a
+deterministic runner. The skills are **project-adaptive**: they discover and
+obey each repository's own guide, architecture, roadmap and style docs at
+runtime, so the same verification layer works on any stack.
+
+The skills work with **any agent** that reads them — Claude Code, Cursor, Codex,
+OpenCode, Cline, and [70+ others](https://skills.sh) — installed with the
 [`skills`](https://github.com/vercel-labs/skills) CLI (see
 [Install](#install)).
 > The examples in `docs/` are generic and illustrative; the skills
@@ -27,7 +33,11 @@ reads skills — Claude Code, Cursor, Codex, OpenCode, Cline, and
 > The model-agnostic install (`npx skills add gtrabanco/agentic-workflow`)
 > carries no skill `model:`/`effort:` frontmatter — every skill simply
 > **inherits whatever model and effort your agent session is already using**.
-> The goal: using this workflow should never lock you into one vendor's model lineup — you pick the model, the skills just run the discipline.
+> A target project's charter can declare its capability class in
+> `ceremony-profile@1`, which scales the ceremony to that class (an unknown
+> class keeps the full ceremony, fail-closed). The goal: using this workflow
+> should never lock you into one vendor's model lineup — you pick the model, the
+> skills run the verification layer.
 
 ## What's inside
 
@@ -52,6 +62,13 @@ docs/features/_TEMPLATE  feature SPEC template
 docs/fix/                fix SPEC template (the active-fixes index lives in docs/ROADMAP.md)
 .github/                 issue + PR templates the workflow expects
 ```
+
+The **verification layer** is the product. The model writes the change; the
+runner crate's deterministic gates and receipts, the schema package's machine
+contracts, the independent review pack (`review-change` → `audit-pr`) and the
+capability-keyed `ceremony-profile@1` check, seal and audit what it wrote — the
+ceremony a project pays is keyed to the executing model's declared capability
+class.
 
 The runner crate ships the **`doc` retrieval index** (feature 65, hardened by
 issue #443): one gitignored SQLite store under `.agentic-workflow/index/` that
@@ -334,7 +351,10 @@ Every rule above costs something — tokens, turns, or a wait — so each one ca
 the evidence that earned it. The measurements and their verdict tables live in
 [`docs/research/`](docs/research/): the
 [2026-11-12 input-quality & editing sweep](docs/research/2026-11-12-input-quality-and-editing/)
-holds the per-paper verdicts, composed stack included, and
+holds the per-paper verdicts, composed stack included, the
+[2026-12-15 model-capability fixture](docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md)
+and its [run log](docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md)
+hold the capability evidence, and
 [`ATTRIBUTION.md`](docs/research/ATTRIBUTION.md) records what each source was
 taken for. This table is the map from a shipped decision to its source — the
 sweep stays the evidence carrier, so a claim stated here without a row there does
@@ -342,6 +362,10 @@ not exist.
 
 | Shipped decision | What the evidence measured | Where it landed |
 | --- | --- | --- |
+| **The model does the work; the harness verifies, seals and audits it** | The 2026-12-15 model-capability fixture measured the split across tiers: 3/3 cheap-to-mid models completed the committed fixtures with full contract compliance (fixed criteria, exact allowlists, byte-exact blocks), while one frontier model broke three or more prose-only constraints (skipped prerequisites, ignored reference allowlist, non-verbatim blocks, failed trap), and a frontier executor run cost 2.91M input tokens with zero cache hits against ~174k for the same flow under an economy rule ([experiment](docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md), [run log](docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md)); fixing the model and varying 35 sequential harness releases raised tokens per task by over 70% with no resolve-rate gain (arXiv [2607.03691](https://arxiv.org/abs/2607.03691)); the harness is the layer between model and action, made explicit as an everything-is-a-plugin runtime ([deepseek-harness](https://github.com/deepseek-ai/deepseek-harness), `Model + Harness = Agent`) | the deterministic runner gates and receipts, `review-change`'s independent review, and `audit-pr`'s SHA-bound `MERGE-READY` receipt |
+| **Ceremony is keyed to the executing model's capability, never one fixed gauge** | Prose-only constraints hold for the floor and slip for the frontier, while machine gates held both extremes in the 2026-12-15 fixture ([experiment](docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md)); repository context files carrying overviews cost over 20% extra inference with no general success gain while instructions are followed (arXiv [2602.11988](https://arxiv.org/abs/2602.11988)) | `ceremony-profile@1`'s role×capability matrix — `model-capability`, `executor-capability` and `reviewer-capability` over the closed `floor` / `mid` / `frontier` vocabulary with role floors `executor: floor` and `reviewer: mid` (an unknown class keeps full ceremony, fail-closed); `init-workspace`'s `CAP-01` interview slot; `profileFallback.onCreditLimit` (`fall-to-next` default, `stop` configurable) so a 402 credit limit falls to the next profile instead of killing the run |
+| **Prose-only constraints that the floor obeys and the frontier breaks become machine gates** | The litmus test from the 2026-12-15 fixture: a constraint is a gate candidate when the floor model passes it unaided and a frontier model violates it; wherever a machine gate existed both extremes were held ([experiment](docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md), [run log](docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md)); harness evolution adds tokens without resolve-rate gains (arXiv [2607.03691](https://arxiv.org/abs/2607.03691)) | the prose→machine gates landed by #1002: `needs-input`'s prerequisite preflight with typed `prerequisite-missing`, the `ceremony delta emit` prior-audit mapping skeleton, the `product-audit` reference allowlist under `skill-context --routes`, and `unit-lineage plan`'s `print-drift` verifier — over `GOLDEN_FIXTURE.md`'s floor+frontier protocol and its run-log rows |
+| **Independent verification is the retained value** | A 2026 spec-driven-development benchmark over 50 production tickets measured merged code drifting from its spec on 2.4%–12.5% of merged tickets depending on the tool, while specs cut blind-review defects to 0.46 per merged ticket versus 0.86 for a no-spec control; Qodo's coverage notes each tool's post-build check runs inside the same agent session that wrote the code (measured drift; the cause was not tested) ([Uvik Software SDD Benchmark 2026](https://uvik.net/blog/spec-driven-development-benchmark/), [Qodo](https://hub.qodo.ai/post/spec-driven-development-tools)) | `review-change`'s mandatory context-clean end review and `audit-pr`'s SHA-bound `MERGE-READY` receipt — a separate reader of the change, with the merge decision staying human |
 | **Ceremony proportional to risk, never to size** | A methodology's ceremony is a function of a unit's risk and size rather than one fixed gauge — the tiering argument of Cockburn's *Crystal* and Parnas's "fake it" — and no ceremony reduction ships without its measured delta | `skills/execute-phase/references/risk-tiers.md`, the classifier `packages/agentic-workflow/src/runner/risk-tiers.mjs`, and the [`TIER_COST.md`](docs/workflow/TIER_COST.md) ledger that pays for each tier's cost |
 | **Never review a change with the writer's own model family** | Cross-family critics catch correlated blind spots (arXiv [2604.19049](https://arxiv.org/abs/2604.19049)), and same-model elicitation measured **negative** strict pass@1 while a cross-family pipeline measured +6.3 points (arXiv [2610.22382](https://arxiv.org/abs/2610.22382)) | `review-change`'s `--adversarial N` family-diversity preference |
 | **A unit doc is referenced, never paraphrased** | Paraphrased hand-offs failed 13/26 measured attempts while a spec passed by reference was accepted first round (gentle-shell#1718), and long-horizon agents degrade when a local revision becomes a global rewrite (arXiv [2609.36789](https://arxiv.org/abs/2609.36789)) | the `spec-by-reference` unit docs and their templates |
