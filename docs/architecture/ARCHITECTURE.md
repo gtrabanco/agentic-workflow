@@ -21,6 +21,7 @@ reverses.
 | `packages/pi-agentic-workflow` | the Pi classic adapter: the extension entry, the pi-tui settings picker, the subagent wiring, the session-title factory, the prompt/skill bundle | `@gtrabanco/pi-core`, `@earendil-works/pi-coding-agent`, `@earendil-works/pi-tui` | (any host it declares as a peer) |
 | `packages/agentic-workflow-schema` | the versioned machine contracts, the closed vocabularies, the JSON Schema projections (incl. `capabilities@1`) | — (dependency-free) | the core, the adapters |
 | `packages/agentic-workflow` | the runner crate (the compiled CLI binary, the deterministic gates and sensors) | the schema package | the core, the adapters |
+| `apps/site` | the documentation website at agwo.party (Astro + Starlight): a shipped *application* surface, not a package | the repo's doc sources, catalogs and `docs/assets/logo.svg` read at build time | `packages/*`'s runtime code — it reads the catalogs as data, never imports a package |
 
 ## Dependency rules (invariants)
 
@@ -34,6 +35,9 @@ The rules that must never be violated:
   the host matrix are its consumers (`docs/workflow/HOSTS.md`);
 - a `template/` carrier never cites this repository's project-domain state
   (`AI-002`).
+- the `./apps/` namespace is separate from `./packages/`: an app (`apps/site`) is
+  a shipped surface, not a library — it reads the repo's sources as build inputs
+  and never becomes a package or a dependency of one.
 
 For long-lived constraints that apply beyond dependency direction, use the
 optional companion `ARCHITECTURAL_INVARIANTS.md`. It records one checkable rule,

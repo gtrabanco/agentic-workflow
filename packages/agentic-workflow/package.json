@@ -192,7 +192,7 @@
   "dependencies": {
     "@gtrabanco/agentic-workflow-schema": "5.0.3",
     "mdast-util-from-markdown": "2.1.0",
-    "typebox": "1.4.10"
+    "typebox": "1.4.13"
   },
   "optionalDependencies": {
     "@gtrabanco/agentic-workflow-darwin-arm64": "5.0.3",

@@ -12,7 +12,8 @@
     "update:tools:plan": "bun scripts/update-dev-tools.ts --plan"
   },
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "overrides": {
     "undici": "8.12.4"

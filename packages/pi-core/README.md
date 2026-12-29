@@ -1,5 +1,9 @@
 # @gtrabanco/pi-core
 
+> The reader-facing documentation — install guides, journey walkthroughs,
+> reference and release notes — lives on the site: [agwo.party](https://agwo.party).
+> This README stays development-facing: the package surface and how to work on it.
+
 The host-neutral core of the agentic-workflow Pi integration: routing, the
 conductor, the guards, config, state flow, telemetry, and the `capabilities@1`
 manifest every host adapter composes.
@@ -11,7 +15,7 @@ manifest every host adapter composes.
 | `routing` | `@gtrabanco/pi-core/routing` | the model catalogue, dispatch and the relay dispatch seam |
 | `conductor` | `@gtrabanco/pi-core/conductor` | the session loop: decide, invoke, journal, resume, close out |
 | `guards` | `@gtrabanco/pi-core/guards` | the tool-choice, plan-ledger, relay-complete and git-identity guards |
-| `config` | `@gtrabanco/pi-core/config` | the unified config: load, merge, defaults, presets, the donation profiles |
+| `config` | `@gtrabanco/pi-core/config` | the unified config: load, merge, defaults, presets, the donation profiles and their env-channel materialization |
 | `stateflow` | `@gtrabanco/pi-core/stateflow` | the state-flow lifecycle over an injected backend seam |
 | `telemetry` | `@gtrabanco/pi-core/session-telemetry` | the session telemetry sample/sink contract |
 | `runner-bin` | `@gtrabanco/pi-core/runner-bin` | the resolved `agentic-workflow` runner binary |

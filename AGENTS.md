@@ -24,6 +24,7 @@ stack, framework, or architecture pattern.
 skills/                  the workflow skills (one SKILL.md each) — the installable source
 template/                the exportable documentation scaffold (generic, copyable)
 packages/                twelve companion npm packages (bun-managed islands — docs/workflow/PACKAGES.md)
+apps/site/               the docs website at agwo.party — an app (apps/site/README.md)
 scripts/                 the deterministic gates and generators, each with its sibling *.test.mjs
 docs/workflow/           the tutorial: feature flow, issue flow, skill reference, replication
 docs/ROADMAP.md          the single Features+Fixes index — the worklist
@@ -127,10 +128,10 @@ and `bun scripts/inviolable-rules.ts` refuses a row whose owner or state does no
 resolve:
 
 - `materialized: <gate-id|path>` — a gate of the [gate inventory](docs/workflow/GATE_INVENTORY.md), or the suite that pins it.
-- `soft-by-design: <reason>` — prose because no offline check can decide it, with the reason recorded.
+- `soft-by-design: <reason>` — prose because no offline check can decide it.
 - `materializable: #<issue>` — the carrier is a filed unit, and the row names it.
 
-A genuinely new law is its own unit; this section structures the laws that exist.
+A new law is its own unit; this section structures the laws that exist.
 
 ```text
 inviolable-rules@1
@@ -359,9 +360,8 @@ is `docs/generated/**`'s driver, armed by `bunx -y @gtrabanco/agentic-workflow@$
 --install`. Either way the gate's `docs-generated-projection` step runs
 `docs-generate --check` on every push — offline and not test-gated, because a
 prose-only push is exactly the push that stales the projection.
-The remote
-gate is manual only — `gh workflow run root-suite.yml --ref <branch>` — for a
-branch you cannot run locally.
+The remote gate is manual only — `gh workflow run root-suite.yml --ref <branch>` —
+for a branch you cannot run locally.
 
 **Runtime convention — bun runs scripts and tests; the runner is a compiled
 bun-only binary.** `AGENTIC_WORKFLOW_RUNTIME=bun|node` wins everywhere it is set.
@@ -817,6 +817,7 @@ flow-approval | docs/workflow/LIFECYCLE.md | block:flow-approval@1 | n/a | no
 flow-session-modes | docs/workflow/LIFECYCLE.md | block:flow-session-modes@1 | n/a | no
 extension-contract-states | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:EXTENSION_STATES | extension-state | no
 extension-contract | packages/agentic-workflow/README.md | block:extension-contract@1 | n/a | no
+site-doctor-vocabulary | apps/site/README.md | block:site-doctor@1 | n/a | no
 ```
 
 ### Rendered facts (prose that restates a machine value)

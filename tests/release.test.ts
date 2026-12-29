@@ -146,6 +146,61 @@ test("the highest bump across accumulated changesets wins", () => {
 });
 
 // FF-2: the #156 reproducer — the stable ref (tag + branch) is planned.
+test("stable apply rotates versions.json — stable moves to the tag and the previous stable becomes archive", () => {
+  // obligation: the docs site's stable/archive rotation is part of the release
+  // train, never a hand edit after it (the site always announces the released
+  // version as stable).
+  const root = fixture({ changesets: { "site.md": ["pi:patch"] }, git: true });
+  fs.mkdirSync(path.join(root, "apps", "site"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "apps/site/versions.json"),
+    '{ "stable": "v0.9.0", "canary": "main", "archive": ["v0.8.0"] }\n',
+  );
+  const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "apps/site/versions.json"), "utf8"));
+  assert.equal(manifest.stable, "v1.0.1", "stable names the tag being cut (1.0.0 base + patch)");
+  assert.ok(manifest.archive.includes("v0.9.0"), "the previous stable joins the archive");
+  assert.ok(manifest.archive.includes("v0.8.0"), "the existing archive is preserved");
+  assert.equal(manifest.canary, "main", "the canary ref is untouched");
+});
+
+test("stable apply is a no-op for versions.json when the repo ships no docs site", () => {
+  const root = fixture({ changesets: { "plain.md": ["pi:patch"] } });
+  const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.ok(!fs.existsSync(path.join(root, "apps/site/versions.json")), "no manifest is invented");
+});
+
+test("stable apply keeps versions.json aligned when stable already names the cut version", () => {
+  // obligation: a re-dispatch after a partial failure re-runs apply; the
+  // rotation must be idempotent instead of duplicating the archive entry.
+  const root = fixture({ changesets: { "again.md": ["pi:patch"] }, git: true });
+  fs.mkdirSync(path.join(root, "apps", "site"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "apps/site/versions.json"),
+    '{ "stable": "v1.0.1", "canary": "main", "archive": [] }\n',
+  );
+  const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "stable", "--date", "2026-10-28"]);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "apps/site/versions.json"), "utf8"));
+  assert.equal(manifest.stable, "v1.0.1");
+  assert.deepEqual(manifest.archive, []);
+});
+
+test("canary apply never touches versions.json", () => {
+  const root = fixture({ changesets: { "canary.md": ["pi:patch"] }, git: true });
+  fs.mkdirSync(path.join(root, "apps", "site"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "apps/site/versions.json"),
+    '{ "stable": "v0.9.0", "canary": "main", "archive": [] }\n',
+  );
+  const result = run(["apply", "--root", root, "--base", "1.0.0", "--channel", "canary", "--date", "2026-10-28"]);
+  assert.equal(result.status, 0, result.stdout || result.stderr);
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "apps/site/versions.json"), "utf8"));
+  assert.equal(manifest.stable, "v0.9.0", "the canary cut is not a stable rotation");
+});
+
 test("stable release plans the vX.Y.Z tag and stable branch push", () => {
   const root = fixture();
   const result = run(["plan", "--root", root, "--base", "1.0.0", "--channel", "stable"]);

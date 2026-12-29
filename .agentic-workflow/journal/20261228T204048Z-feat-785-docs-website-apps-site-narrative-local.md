@@ -1,0 +1,6 @@
+## 2026-12-28T20:40:48Z — feat/785-docs-website-apps-site — narrative
+- **Commits:** 33 (`74ac205a…36ed3a63`)
+- **Files:** 77 files
+- **Summary:** Relay leg 6 of 802-docs-website-apps-site (P7 release settle): pushed the branch, opened PR #1151 (Closes #785), settled roadmap row 802 to done via the crate writer, regenerated the docs projection, and repaired the one real CI defect the first push surfaced (versions.json named a local-only tag v5.0.3; the catalog reader handed an object to JSON.parse). CI site-deploy re-run is green at the fixed head (build exit 0, site-gate PASS); the Cloudflare deploy/preview steps skip because no secret is bound.
+- **Decisions:** Stable must name a tag the forge publishes: git ls-remote origin carries only v1.0.0, v4.10.0 and v5.0.0 (no v5.0.3 tag, no GitHub release, no npm 5.0.3) — versions.json stable v5.0.0 + archive v4.10.0. The catalog reader now refuses an unresolvable ref by name (readRef/jsonAt, listAt guarded) rather than letting readAt's null fallback hand an object to JSON.parse. AC1's public-URL half stays unobserved (no Cloudflare secret bound; agwo.party still 302-redirects to the repo).
+- **Next:** Relay leg 7: the fresh-context final review over the whole result at the PR head (attempt 1 of at most 3), then Complete and stop.

@@ -139,6 +139,7 @@ file | tier | depth | evidence
 .github/workflows/pin-watch.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/publish.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/root-suite.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
+.github/workflows/site-deploy.yml | 2-rarely | full | read end-to-end (unit 802, S3/S11/AC1/AC12): the three publish paths (push main → canary, push tag → stable + archive, pull_request → preview URL posted), the `bunx playwright install --with-deps` build precondition, `bun scripts/site-doctor.mjs` refusal, `wrangler deploy --assets apps/site/dist` behind the CI-only secrets with the named no-credential skip
 AGENTS.md | 1-on-demand | full | read end-to-end this session
 README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/CAPABILITIES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -176,6 +177,7 @@ docs/pre-spec/2026-12-18-748-progressive-loading-second-pass.md | 2-rarely | ful
 docs/pre-spec/2026-12-12-905-pi-host-delta-skill.md | 2-rarely | full | read end-to-end this session (issue #905's own pre-spec, written at its route cut)
 docs/pre-spec/2026-11-30-review-on-slices.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 753's own pre-spec, read during its P7 sweep)
 docs/pre-spec/2026-12-22-1002-prose-contracts-machine-gates.md | 2-rarely | full | read end-to-end (unit 1002's own pre-spec: the pre-spec@1 header, the five checklist rows, the tree receipts); the reading-coverage gate named it unrowed at the unit's P5 gate repair
+docs/pre-spec/2026-12-28-fix-1149-canary-platform-binaries.md | 2-rarely | full | read end-to-end (unit 1149's own pre-spec, written and checked at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P7 gate run — same repair as the rows above
 docs/pre-spec/2026-12-15-840-test-economy-ladder.md | 2-rarely | full | read end-to-end this session (unit 840's own pre-spec; the reading-coverage gate named it unrowed at the unit's P4 gate repair)
 docs/pre-spec/2026-11-30-757-flow-bootstrap-from-issue.md | 2-rarely | full | read end-to-end this session (unit 757's own pre-spec; the reading-coverage gate named it unrowed at the unit's P5 gate repair)
 docs/pre-spec/2026-12-03-746-materialization-gap-sensor.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns (unit 746's own pre-spec, read at its unit-lane cut; the reading-coverage gate named it unrowed at the unit's P6 repair batch)
@@ -209,6 +211,7 @@ docs/pre-spec/2026-12-21-1102-pin-drift-fold.md | 2-rarely | full | read end-to-
 docs/pre-spec/2026-12-22-1042-bun-150-migration-d9.md | 2-rarely | full | read end-to-end this session (unit 1042's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
 docs/pre-spec/2026-12-23-444-decision-substrate.md | 2-rarely | full | read end-to-end this session (unit 444's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P8 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-25-1109-pi-core-extract.md | 2-rarely | full | read end-to-end this session (unit 1109's own pre-spec, whose pre-spec@1 block, checklist rows and no-question note the SPEC's `## Specs` and `decisions.md` carry); the reading-coverage gate named it unrowed at the unit's P9 gate run — same repair as the rows above
+docs/pre-spec/2026-12-28-1138-decision-profile-consumer.md | 2-rarely | full | read end-to-end this session (unit 1138's own pre-spec: the pre-spec@1 block, the six field rows and their receipts and the ladder rows); the reading-coverage gate named it unrowed at the unit's P4 gate run — same repair as the rows above
 docs/research/2026-11-12-input-quality-and-editing/README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-12-input-quality-and-editing/papers-sweep.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/research/2026-11-13-tool-doctor-inventory.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -509,6 +512,8 @@ docs/pre-spec/2026-12-26-fix-1037-guard-relay-packet-writes.md | 2-rarely | full
 docs/pre-spec/2026-12-27-fix-1132-retention-eligibility-predicate.md | 2-rarely | full | read end-to-end this session (unit 1132's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P4 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-27-1040-test-diet-coverage-floor.md | 2-rarely | full | read end-to-end this session (unit 1040's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P13 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-27-1124-qdiv0-preset-package.md | 2-rarely | full | read end-to-end this session (unit 1124's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, 0 questions); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
+docs/pre-spec/2026-12-28-802-docs-website-apps-site.md | 2-rarely | full | read end-to-end this session (unit 802's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the rows above
+docs/pre-spec/2026-12-28-1150-pin-drift-fold.md | 2-rarely | full | read end-to-end this session (unit 1150's own pre-spec, written at its unit-lane cut: the pre-spec@1 block, the six checklist rows and receipts, and the two design-tier questions Q1/Q2 the owner answered D1/D2); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:

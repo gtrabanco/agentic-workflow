@@ -9,9 +9,9 @@
 // instead of staging a decision client that cannot run.
 //
 // The switches default to `shadow`, never `on`: the signal is never authority
-// (#444), and nothing here activates a consumer. The pi-core consumer that
-// reads the registry is issue #1138 (the donation's delivery condition); this
-// package's half is the registration itself.
+// (#444), and nothing here activates a consumer. This package's half is the
+// registration itself; unit 1138's materialization pair applies it to the env
+// channel so `signal run` resolves it when operator config is absent.
 
 import { registerDecisionProfile } from "@gtrabanco/pi-core/config/decision-profiles";
 import type { DecisionProfile } from "@gtrabanco/pi-core/config/decision-profiles";
