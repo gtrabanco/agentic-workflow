@@ -410,9 +410,9 @@ function rebindProjectionManifest(root: string): number {
 const SITE_VERSIONS_FILE = path.join("apps", "site", "versions.json");
 
 function rotateSiteVersions(root: string, version: string): "rotated" | "aligned" | "absent" {
-  const file = path.join(root, SITE_VERSIONS_FILE);
-  if (!fs.existsSync(file)) return "absent";
-  const manifest = JSON.parse(fs.readFileSync(file, "utf8")) as { stable?: unknown; canary?: unknown; archive?: unknown };
+  const siteVersionsPath = path.join(root, SITE_VERSIONS_FILE);
+  if (!fs.existsSync(siteVersionsPath)) return "absent";
+  const manifest = JSON.parse(fs.readFileSync(siteVersionsPath, "utf8")) as { stable?: unknown; canary?: unknown; archive?: unknown };
   if (typeof manifest.stable !== "string" || !Array.isArray(manifest.archive)) {
     throw new Error(`${SITE_VERSIONS_FILE} must declare a string "stable" and an "archive" array — refusing to rotate a shape this release does not recognize`);
   }
@@ -424,7 +424,7 @@ function rotateSiteVersions(root: string, version: string): "rotated" | "aligned
     .filter((entry): entry is string => entry !== null && entry !== tag);
   if (previous !== "" && !archive.includes(previous)) archive.push(previous);
   const next = { ...manifest, stable: tag, archive };
-  fs.writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`);
+  fs.writeFileSync(siteVersionsPath, `${JSON.stringify(next, null, 2)}\n`);
   return "rotated";
 }
 
