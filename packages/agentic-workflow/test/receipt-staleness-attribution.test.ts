@@ -43,7 +43,13 @@ import type { AttributedPath } from "../src/review-receipt/attribution.ts";
 const CRATE_CLI = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const CRATE_COMMAND = "review-receipt";
 
-const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8" }).trim();
+// Fixed commit dates: the walk attributes a path to the first commit `git log`
+// lists for it (newest first). With wall-clock seconds racing the fixture's two
+// sides, a second boundary could flip the log order and attribute the conflict
+// path to main's fix commit instead of the branch's — a load flake. One frozen
+// timestamp makes the order a function of the graph alone.
+const FIXTURE_DATE = "2026-01-01T00:00:00Z";
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", ...args], { cwd, encoding: "utf8", env: { ...process.env, GIT_AUTHOR_DATE: FIXTURE_DATE, GIT_COMMITTER_DATE: FIXTURE_DATE } }).trim();
 
 const write = (root: string, files: Record<string, string>): void => {
   for (const [rel, text] of Object.entries(files)) {

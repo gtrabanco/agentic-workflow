@@ -56,6 +56,12 @@ function run(args: string[], stdin?: string) {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+/** stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+ *  run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+ *  `feedback: start/done …` to stderr, so an exact-stderr pin holds the
+ *  command's own bytes and never the host's clock (unit-route.test.ts precedent). */
+const plainStderr = (text: string): string => text.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+
 describe("section CLI (S5)", () => {
   it("locates a section and prints the crate receipt block", () => {
     const file = fixture(DOC);
@@ -64,7 +70,7 @@ describe("section CLI (S5)", () => {
     assert.match(result.stdout, new RegExp(`^EDIT section\\.locate — .*fixture-\\d+\\.md\\n`));
     assert.match(result.stdout, /^Schema: section-splice@1 · Receipt: pass$/m);
     assert.match(result.stdout, /^Range: section · offsets \d+-\d+ · bytes \d+-\d+ · lines \d+-\d+$/m);
-    assert.equal(result.stderr, "");
+    assert.equal(plainStderr(result.stderr), "");
   });
 
   it("emits exactly one JSON document with --json, matching the library range", () => {

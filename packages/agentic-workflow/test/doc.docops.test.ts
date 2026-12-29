@@ -94,7 +94,12 @@ const docop = (parsed: DocArgs): DocopArgs => parsed as DocopArgs;
 
 function run(args: string[], { stdin, cwd = ROOT }: RunOptions = {}): { status: number | null; stdout: string; stderr: string } {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", input: stdin, cwd });
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  // stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+  // run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+  // `feedback: start/done …` to stderr, so the exact-stderr pins below hold the
+  // command's own bytes and never the host's clock (unit-route.test.ts precedent).
+  const stderr = result.stderr.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+  return { status: result.status, stdout: result.stdout, stderr };
 }
 
 describe("doc positional grammar (S2)", () => {

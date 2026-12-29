@@ -169,7 +169,12 @@ const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
 /** Run the CLI with `args`, feeding `stdin` when given. */
 function cli(args: string[], stdin?: string) {
   const result = spawnSync(process.execPath, [CLI, ...args], { encoding: "utf8", input: stdin });
-  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  // stderr minus the feedback channel's wall-clock lines (IR12): once a spawned
+  // run passes FEEDBACK_START_AFTER_MS (250 ms) the channel legitimately writes
+  // `feedback: start/done …` to stderr, so the exact-stderr pins hold the
+  // command's own bytes and never the host's clock (unit-route.test.ts precedent).
+  const clean = (text: string): string => text.split("\n").filter((line) => !/^feedback: /.test(line)).join("\n");
+  return { status: result.status, stdout: result.stdout, stderr: clean(result.stderr) };
 }
 
 test("LOF-12 `log render` prints the JSON receipt and exits 0", () => {
