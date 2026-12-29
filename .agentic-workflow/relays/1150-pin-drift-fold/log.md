@@ -130,3 +130,42 @@ Commit: `8d79db8bd` (unit doc: E12–E15 + the Next pointer to P5).
 No next slice named (relay: handoff leaves slice selection to leg 4). Remaining
 phases: P5 (docs/state, PR `Closes #1150`), coherence review.
 - 2026-12-29 — Leg 4 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 4 — P5 and the close-out ladder (done 2026-12-29)
+
+Leg 4 ran the last phase and the close-out ladder. Commits `a5975db3b` (unit doc
+E16 + `## Next` reading `complete`), `d5b140bfc` (the reading-coverage ledger
+row the pre-spec owes), `a1292d2d7`, `9a58cee02`, `1679ebcd1` (the two
+`origin/main` integrations and both projection re-emissions), `1fffc9fef` +
+`1407d6ac5` (packet).
+
+- **Two `origin/main` integrations** (23875eba5, de8b5f058), both resolving the
+  single emitter-owned `docs/generated/units.md` conflict by re-running
+  `runner docs-generate`, never by hand. No force push.
+- **The reading-coverage ledger row**
+  (`docs/fix/646-docs-skills-reconciliation/second-read.md`): the gate named
+  `docs/pre-spec/2026-12-28-1150-pin-drift-fold.md` unrowed; the row was added —
+  the same repair every prior unit's pre-spec row records, no assertion
+  weakened (`tests/reading-coverage.test.ts` 6 pass).
+- **The full local gate** at the head `a5975db3b`: **PASS — 22 step(s) in
+  791s**. The gate needs gitignored build output on a fresh worktree:
+  `apps/site/dist` for `site-doctor`, the crate's emitted CLI + compiled binary
+  for `bench-aot`; the first runs failed on those two by absence, not by this
+  unit's change.
+- **Pushed** the branch (twice; the push hook's offline gate passed each time)
+  and opened **PR #1160** `Closes #1150` with this unit doc as the verification
+  record.
+- **The review receipt** was emitted at each pushed head:
+  `runner review-receipt emit --pr 1160 --head
+  1679ebcd10134a264c899870b5e94a3d7b578294 --scope-base origin/main` (exit 0)
+  and then at `a5975db3bafc398e02b9e8b7c0b7ee46f63bb88d` (exit 0 — `receipt
+  current at a5975db3bafc398e02b9e8b7c0b7ee46f63bb88d`). The baton records that
+  line and `runner relay check 1150-pin-drift-fold` answers `verdict: PASS`.
+- **The `State: Complete` flip**: written directly, `runner relay check
+  1150-pin-drift-fold` reads `state: Complete · legs: 4 → 5 · phase: P5 ·
+  dispatch: none — no pending leg · verdict: PASS` (fingerprint
+  `b7a2fe610d162e69`). The flip is the last operation: the completion is the
+  record's, and the checker's own PASS is its rubric.
+
+No next slice — the finish line is met and the relay ends.
+
