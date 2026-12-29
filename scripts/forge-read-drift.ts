@@ -210,7 +210,7 @@ export function scanForgeReadDrift(input: ForgeReadDriftModel = {}): { findings:
           code: "raw-content-read",
           file,
           line: read.line,
-          detail: `${read.command} — a content-bearing forge read; order \`runner ${SANCTIONED} ${read.target} <n>${read.comments ? " --comments" : ""}\` instead (S3)`,
+          detail: `${read.command} — a content-bearing forge read; order the pinned \`${SANCTIONED} ${read.target} <n>${read.comments ? " --comments" : ""}\` invocation instead (S3)`,
         });
       } else if (read.kind === "elided") {
         findings.push({
@@ -227,10 +227,14 @@ export function scanForgeReadDrift(input: ForgeReadDriftModel = {}): { findings:
         code: "transport-leak",
         file,
         line: lineAt(text, offset),
-        detail: "`gh api` names the transport in prose; the transport lives in the crate and the skill cites `runner` (S2, AC6)",
+        detail: "`gh api` names the transport in prose; the transport lives in the crate and the skill cites the pinned forge-read invocation (S2, AC6)",
       });
     }
-    if (file.startsWith("skills/") && new RegExp(`runner\\s+${SANCTIONED}\\b`, "u").test(text)) citations += 1;
+    const pinnedCitation = new RegExp(
+      `(?:bunx|npx(?:\\s+--yes)?|pnpm\\s+dlx)(?:\\s+-y)?\\s+@gtrabanco/agentic-workflow@[^\\n]*?\\b${SANCTIONED}\\b`,
+      "u",
+    );
+    if (file.startsWith("skills/") && pinnedCitation.test(text)) citations += 1;
   }
 
   if (citations === 0) {
@@ -238,7 +242,7 @@ export function scanForgeReadDrift(input: ForgeReadDriftModel = {}): { findings:
       code: "sanctioned-citation-missing",
       file: "skills",
       line: null,
-      detail: `no shipped skill orders \`runner ${SANCTIONED}\`, so the ban has no replacement and the workflow it serves has no route (S3)`,
+      detail: `no shipped skill orders the pinned \`${SANCTIONED}\` invocation, so the ban has no replacement and the workflow it serves has no route (S3)`,
     });
   }
 
