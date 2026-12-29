@@ -77,3 +77,9 @@ residual-promise@1
 surface | consumer | date | owner
 docs/ROADMAP.md § Features row 1040 | release settle (P14 via runner roadmap rowUpsert) | 2026-12-27 | unit:1040-test-diet-coverage-floor
 ```
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/run-root-suite.test.ts,scripts/test-timeout-allowlist.json,packages/agentic-workflow/test/doc.structure.test.ts | P14 | 2026-12-29 | execute-phase | Owner order (this turn): restore the doc.structure row's measured bounds to 90s test / 360s suite (the 300s/480s widening of c0a498112 is reverted — an optimization, not a larger wall) and move the S15 pin beside it. The S15 pin must follow the manifest row it reads (the 4ac8556e4 precedent); the heading-parity case is optimized instead of re-widened (worker pool, F8's root cause).
+```

@@ -436,7 +436,10 @@ test("S15: the load-marginal crate suite carries its declared suite bound in the
   // while the box's ambient load roughly doubled the suite's own spawn cost.
   // The per-suite bound is the fix and rides the box with its measured
   // record; the per-test budget stays declared too, since the same load
-  // inflates the CLI spawns toward the 10s default.
+  // inflates the CLI spawns toward the 10s default. 2026-12-29 (issue #1040
+  // F8's root cause): the owner reverted the 300s/480s widening of c0a498112 —
+  // an optimization, not a larger wall — so the pin stays at the row's own
+  // measured bound; the S11 heading-parity case is optimized where it costs.
   const file = "packages/agentic-workflow/test/doc.structure.test.ts";
   const allowlist = readAllowlist();
   const entry = allowlist.get(file);

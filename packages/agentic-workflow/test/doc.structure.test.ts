@@ -10,23 +10,24 @@
  */
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, describe, it } from "node:test";
+import { Worker } from "node:worker_threads";
 
 import { UNIT_DOC_TYPES, buildDocIndex, collectDocIndex } from "../src/doc/structure.ts";
 import { validateDocIndex } from "../src/doc/structure-schema.ts";
 import { canonicalJson, corpusFiles } from "../src/doc/manifest.ts";
 import { leadingFrontmatterEnd, parseFrontmatter } from "../src/doc/chunks.ts";
-import { scanChunks } from "../src/doc/chunks.ts";
-import { sectionsWithIds } from "../src/doc/docops.ts";
+import { compareDocParity } from "./doc-parity.worker.ts";
+import type { ParityRow } from "./doc-parity.worker.ts";
 import { parseUnitDocPhases } from "../src/runner/unit-doc-phases.ts";
 
 const CLI = new URL("../bin/agentic-workflow.ts", import.meta.url).pathname;
+const PARITY_WORKER = new URL("./doc-parity.worker.ts", import.meta.url);
 
 const DIRS = new Set<string>();
 function scratch(name: string): string {
@@ -283,32 +284,52 @@ describe("owner parity (S11)", () => {
     content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
   }));
 
-  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 300000 }, () => {
+  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 90000 }, async () => {
     const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
+    // Per-file worker slices: the sweep is pure CPU on the same two parsers for
+    // every file and deterministic per file, so the slice rows aggregate in any
+    // order. A runtime that cannot start a worker sweeps in this thread — same
+    // rows (compareDocParity is the parent's fallback path too), slower wall.
+    const workers = Math.max(2, Math.min(6, os.cpus().length));
+    const perSlice = Math.ceil(corpus.length / workers);
+    const slices = Array.from({ length: workers }, (_, i) => corpus.slice(i * perSlice, (i + 1) * perSlice)).filter((s) => s.length > 0);
+    const runSlice = (files: typeof corpus): Promise<ParityRow[]> =>
+      new Promise((resolve, reject) => {
+        let worker: Worker;
+        try {
+          worker = new Worker(PARITY_WORKER, { workerData: { files } });
+        } catch {
+          resolve(files.map(compareDocParity));
+          return;
+        }
+        const settle = (finish: (value: ParityRow[]) => void, rows: ParityRow[]) => {
+          void Promise.resolve(worker.terminate()).then(() => finish(rows), () => finish(rows));
+        };
+        worker.once("message", (message) => {
+          if (message !== null && typeof message === "object" && message.error !== undefined) {
+            settle(reject, []);
+            return;
+          }
+          settle(resolve, message.rows);
+        });
+        worker.once("error", () => settle(reject, []));
+      });
+    let rows: ParityRow[];
+    try {
+      rows = (await Promise.all(slices.map(runSlice))).flat();
+    } catch {
+      rows = corpus.map(compareDocParity);
+    }
     const drifted = [];
     const artifacts = [];
     const swallowed = [];
     let paired = 0;
-    for (const { relative, content } of corpus) {
-      const sections = sectionsWithIds(content, relative);
-      const chunks = scanChunks(content, relative).chunks.filter((chunk) => chunk.section !== null);
-      const sectionLines = new Set(sections.map((section) => section.lines[0]));
-      const byLine = new Map(chunks.map((chunk) => [chunk.lines[0], chunk.id]));
-      // Both directions: a chunk heading the tree does not have, and a section
-      // the chunker never produced. One scanner means neither can happen.
-      for (const chunk of chunks) {
-        if (!sectionLines.has(chunk.lines[0])) artifacts.push(`${relative}:${chunk.lines[0]}`);
-      }
-      for (const section of sections) {
-        const chunkId = byLine.get(section.lines[0]);
-        if (chunkId === undefined) {
-          swallowed.push(`${relative}:${section.lines[0]}`);
-          continue;
-        }
-        paired += 1;
-        if (chunkId !== section.id) drifted.push(`${relative}:${section.lines[0]} chunk=${chunkId} index=${section.id}`);
-      }
+    for (const row of rows) {
+      paired += row.paired;
+      drifted.push(...row.drifted);
+      artifacts.push(...row.artifacts);
+      swallowed.push(...row.swallowed);
     }
     assert.ok(paired > 8000, `the corpus shrank: ${paired} paired sections`);
     assert.deepEqual(drifted.slice(0, 5), [], `${drifted.length} section id(s) drift from the chunker's`);
