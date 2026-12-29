@@ -198,8 +198,10 @@ carries its observing command.
   normalizer-inventory rows, gate legs and red-first suites. Own unit.
 - **D8** — `bun link` documentation. Deferral recorded in the issue; revisit on
   owner request.
-- **D3/D4** — AOT/compiled-CLI distribution. Deferred with measured evidence
-  (issue finding 4).
+- **D3/D4** — AOT/compiled-CLI distribution. Superseded by `decisions.md` D12
+  (owner clarification 2026-12-22): the published CLI is the AOT platform
+  binary via optional platform packages with the JS launcher fallback; the
+  original defer with measured evidence (issue finding 4) stands as history.
 - **D10** — TypeScript 7.1.x re-pin. Moot when D9 lands (nothing left to bump);
   the issue's own conditional.
 - **#1045's JS→TS conversion** — the native-API ledger rides that unit, not this

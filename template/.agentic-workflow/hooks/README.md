@@ -28,12 +28,21 @@ a skill or a CI job spawns.
 | `secret-scan.sh` | `bun`, else `node` | the push-range secret scan (its own runner; see below) |
 
 The resolution is ordered: `AGENTIC_WORKFLOW_BIN` when the caller set it, else
-`command -v agentic-workflow` — one line in every shim except `index-sync.sh`,
-which adds the machine-local pin between those two steps (see below). A project that installs
-the scaffold gets the CLI from `npx`/`bunx` or a global install; a source checkout
-points the variable at `packages/agentic-workflow/bin/agentic-workflow.ts`, which
-is what the hook suites do. `jq` is no longer required by any hook: the payload rule
-and every forge document are parsed in JavaScript.
+`command -v agentic-workflow` — the common shim line. A value of
+`AGENTIC_WORKFLOW_BIN` carrying spaces is tokenized, so a package-runner
+override such as `bunx -y @gtrabanco/agentic-workflow@<pin>` works too.
+`index-sync.sh` adds the machine-local pin between those two steps (see below).
+`git-identity-check.sh` additionally resolves the checkout-local bin
+(`packages/agentic-workflow/bin/agentic-workflow.ts`) before PATH and, when
+neither override, local bin nor PATH entry exists, falls back to the pinned
+package runner: `bunx -y`, `npx -y`, then `pnpm dlx`. The pin is read at runtime
+from the installed package manifest or the machine-local pin — never a version
+literal in this template. Total absence keeps the fail-closed refusal. A
+project that installs the scaffold gets the CLI from `npx`/`bunx` or a global
+install; a source checkout points the override at
+`packages/agentic-workflow/bin/agentic-workflow.ts`, which is what the hook
+suites do. `jq` is no longer required by any hook: the payload rule and every
+forge document are parsed in JavaScript.
 
 `index-sync.sh` is the one shim that must also run where the crate is **not** on
 `PATH` — a host that runs the workflow through `bunx` (issue #718). It adds one

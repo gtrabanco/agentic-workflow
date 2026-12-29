@@ -1,12 +1,20 @@
 #!/usr/bin/env bash
-# The identity guard's pre-commit shim (issue #514; unit 554).
+# The identity guard's pre-commit shim (issue #514; unit 554; issue #1116).
 #
 # Layer 2's decision lives in the agentic-workflow CLI —
-# `src/guard/git-identity.mjs`, one implementation behind the
+# `src/guard/git-identity.ts`, one implementation behind the
 # `git-identity-check` subcommand, sharing its profile rule with the pi guard and
-# with `scripts/push-identity-check.mjs`. This file resolves that entry point,
+# with `scripts/push-identity-check.ts`. This file resolves that entry point,
 # execs it and forwards the exit code; it reads and prints, and it never repairs,
 # rewrites or retries.
+#
+# Resolution order (issue #1116): AGENTIC_WORKFLOW_BIN (tokenized, so a spaced
+# `bunx -y @gtrabanco/agentic-workflow@<pin>` works as the override), the
+# checkout-local bin (`packages/agentic-workflow/bin/agentic-workflow.ts`, dev),
+# `agentic-workflow` on PATH, then the pinned package runner (`bunx -y`,
+# `npx -y`, `pnpm dlx`). The pin is read at runtime from the installed package
+# manifest or the machine-local pin file, never a version literal in the
+# template. Total absence stays fail-closed.
 #
 # The guard is fail-closed: a host where the CLI is not installed cannot verify
 # the identity, so the commit is refused and the message names the missing entry
@@ -28,11 +36,108 @@
 
 set -u
 
-bin="${AGENTIC_WORKFLOW_BIN:-$(command -v agentic-workflow 2>/dev/null || true)}"
+# The package-runner pin: the same installed package manifest the docs' pin
+# formula names, then the machine-local pin or a checkout manifest. Printed as
+# one version or empty; never a hardcoded version literal.
+resolve_package_pin() {
+  local candidate version token
+  local script_dir
+  script_dir=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+  for candidate in \
+    "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json" \
+    "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/agentic-workflow/package.json" \
+    "${top:-}/node_modules/@gtrabanco/agentic-workflow/package.json" \
+    "${top:-}/packages/agentic-workflow/package.json" \
+    "${script_dir}/../../../packages/agentic-workflow/package.json"
+  do
+    [ -n "$candidate" ] && [ -f "$candidate" ] || continue
+    version=$(awk -F'"' '/"version"/{print $4; exit}' "$candidate" 2>/dev/null || true)
+    case "$version" in
+      [0-9]*) printf '%s\n' "$version"; return 0 ;;
+    esac
+  done
 
-if [ -z "${bin}" ]; then
-  printf 'agentic-workflow git identity: the agentic-workflow CLI is not installed, so the identity cannot be verified and the commit is refused; install @gtrabanco/agentic-workflow or set AGENTIC_WORKFLOW_BIN\n' >&2
-  exit 1
+  if [ -n "${top:-}" ] && [ -f "${top}/.agentic-workflow/hooks/runner.local" ]; then
+    while IFS= read -r token || [ -n "$token" ]; do
+      case "$token" in
+        @gtrabanco/agentic-workflow@*)
+          printf '%s\n' "${token#@gtrabanco/agentic-workflow@}"
+          return 0
+          ;;
+      esac
+    done < "${top}/.agentic-workflow/hooks/runner.local"
+  fi
+
+  for candidate in \
+    "${top:-}/skills/runner-contract/references/RUNNER.md" \
+    "${top:-}/.claude/skills/runner-contract/references/RUNNER.md" \
+    "${script_dir}/../../../skills/runner-contract/references/RUNNER.md" \
+    "${top:-}/template/docs/fix/_TEMPLATE/SPEC.md" \
+    "${script_dir}/../../../template/docs/fix/_TEMPLATE/SPEC.md"
+  do
+    [ -n "$candidate" ] && [ -f "$candidate" ] || continue
+    version=$(awk '
+      /@gtrabanco\/agentic-workflow@[0-9]/ {
+        split($0, a, "@gtrabanco/agentic-workflow@");
+        split(a[2], b, /[^0-9A-Za-z.-]/);
+        print b[1];
+        exit;
+      }
+      /written_by: agentic-workflow@[0-9]/ {
+        split($0, c, "agentic-workflow@");
+        print c[2];
+        exit;
+      }
+    ' "$candidate" 2>/dev/null || true)
+    case "$version" in
+      [0-9]*) printf '%s\n' "$version"; return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# A spaced override is a command plus its arguments (the issue's reproduction
+# sets AGENTIC_WORKFLOW_BIN="bunx -y @gtrabanco/agentic-workflow"). A single
+# token keeps the historical `exec "$bin"` path below.
+if [ -n "${AGENTIC_WORKFLOW_BIN:-}" ]; then
+  read -r -a override_argv <<< "${AGENTIC_WORKFLOW_BIN}"
+  if [ "${#override_argv[@]}" -gt 1 ]; then
+    exec "${override_argv[@]}" git-identity-check "$@"
+  fi
 fi
 
-exec "$bin" git-identity-check "$@"
+top=$(git rev-parse --show-toplevel 2>/dev/null || true)
+
+if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -n "$top" ]; then
+  for candidate in \
+    "$top/packages/agentic-workflow/bin/agentic-workflow.ts" \
+    "$top/packages/agentic-workflow/dist/bin/agentic-workflow.js"
+  do
+    if [ -x "$candidate" ]; then
+      exec "$candidate" git-identity-check "$@"
+    fi
+  done
+fi
+
+bin="${AGENTIC_WORKFLOW_BIN:-$(command -v agentic-workflow 2>/dev/null || true)}"
+
+if [ -n "${bin}" ]; then
+  exec "$bin" git-identity-check "$@"
+fi
+
+pin=$(resolve_package_pin || true)
+if [ -n "$pin" ]; then
+  package="@gtrabanco/agentic-workflow@${pin}"
+  if command -v bunx >/dev/null 2>&1; then
+    exec bunx -y "$package" git-identity-check "$@"
+  fi
+  if command -v npx >/dev/null 2>&1; then
+    exec npx -y "$package" git-identity-check "$@"
+  fi
+  if command -v pnpm >/dev/null 2>&1; then
+    exec pnpm dlx "$package" git-identity-check "$@"
+  fi
+fi
+
+printf 'agentic-workflow git identity: the agentic-workflow CLI is not installed, so the identity cannot be verified and the commit is refused; install @gtrabanco/agentic-workflow or set AGENTIC_WORKFLOW_BIN\n' >&2
+exit 1
