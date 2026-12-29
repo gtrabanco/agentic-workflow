@@ -271,6 +271,7 @@ V | V<n> | a finding's verification
 - **P3** — P6 evidence — rebuild exit 0 (37p/tree, pagefind 74); stable tree serves bunx @latest and no symbolic runner (rg dist empty); release page carries the real Unknown-service refusal; canary tree carries @canary version-parity-gate; es pages serve Spanish H1s; site-doctor PASS 0 findings; suite 17/17
 - **P4** — viewBox post-build: first-feature 201x902 (was 1819x70) · release 228x486 (was 1067x70) · gate-lifecycle 540x614 (was 1358x209) · release-train 276x614 (was 1396x94) — all inside the 720px column at native font size (OB-4)
 - **P5** — release half — changeset intent .changeset/bitter-donkeys-teach.md (@gtrabanco/agentic-workflow patch); lint-changeset ok
+- **P6** — IR4 split landed — fd6aaa783 suite alone (red observed over the base), d7b4f1ebf implementation observed green (17/17, site-doctor PASS); red-first verdict PASS 0 findings
 
 ## Next
 
