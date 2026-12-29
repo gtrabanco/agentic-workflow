@@ -37,7 +37,7 @@
  */
 
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -274,6 +274,53 @@ test("site-freshness: a tracked derived page is refused (a committed build input
     assert.equal(result.status, 1, "a committed derived page is refused");
     assert.match(result.stdout, /whats-new/, "the derived page is named");
     assert.match(result.stdout, /derived|gitignored|build input/i, "the finding names the derived-page class");
+  });
+});
+
+test("site-freshness: a manifest whose stable tag predates the highest v-tag is a silent staleness refusal", () => {
+  // obligation: after the release train started rotating versions.json, a
+  // manifest left behind by a forgotten rotation announces the previous
+  // version as stable — the check makes that drift audible instead of silent.
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    "apps/site/versions.json": '{ "stable": "v1.0.0", "canary": "main", "archive": [] }',
+  };
+  withTree(files, (root) => {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], { cwd: root });
+    execFileSync("git", ["tag", "v1.2.0"], { cwd: root });
+    const result = runGate(["--root", root, "--check", "site-freshness"]);
+    assert.equal(result.status, 1, "stable v1.0.0 with v1.2.0 tagged is a freshness finding");
+    assert.match(result.stdout, /versions\.json/, "the finding names the manifest");
+    assert.match(result.stdout, /v1\.2\.0/, "the finding names the tag the manifest lags behind");
+  });
+});
+
+test("site-freshness: a manifest aligned with the highest v-tag passes, and a tree without tags or git is not a finding", () => {
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    "apps/site/versions.json": '{ "stable": "v1.2.0", "canary": "main", "archive": [] }',
+  };
+  withTree(files, (root) => {
+    execFileSync("git", ["init", "-q"], { cwd: root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "add", "-A"], { cwd: root });
+    execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"], { cwd: root });
+    execFileSync("git", ["tag", "v1.0.0"], { cwd: root });
+    execFileSync("git", ["tag", "v1.2.0"], { cwd: root });
+    const aligned = runGate(["--root", root, "--check", "site-freshness"]);
+    assert.equal(aligned.status, 0, aligned.stdout);
+    // No git at all: the check cannot read tags, so it stays silent (the
+    // fixtures above already used the file-presence fallback).
+    fs.rmSync(path.join(root, ".git"), { recursive: true, force: true });
+    const noGit = runGate(["--root", root, "--check", "site-freshness"]);
+    assert.equal(noGit.status, 0, noGit.stdout);
   });
 });
 
