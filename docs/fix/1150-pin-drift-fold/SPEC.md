@@ -602,11 +602,28 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   `targeted`, 18 suites) was run through the same root gate and is covered by
   E14/E15 plus `bun test tests/pin-watch.test.ts
   tests/workspace-lock-policy.test.ts` · exit 0 · `71 pass`.
+- **E16 (P5 — docs, state and the landing PR)** — 2026-12-29, the projection
+  re-emitted through its emitter (`docs-generate` · `1 written · 2 unchanged`,
+  `docs-generate --check` PASS); the reading-coverage ledger row this unit's
+  pre-spec owes (`docs/fix/646-docs-skills-reconciliation/second-read.md`,
+  same repair the 1138/1102 rows record — `tests/reading-coverage.test.ts` ·
+  6 pass); the branch integrated `origin/main` twice and both times the
+  emitter-owned `docs/generated/units.md` conflict was resolved by re-running
+  the emitter, never by hand; the full local gate at the head · exit 0 ·
+  `local-gate: PASS — 22 step(s)`; the site built (`bun run --cwd apps/site
+  build`) and the crate's emitted CLI plus compiled binary present
+  (`bun run --cwd packages/agentic-workflow build`, `build:compile`), so
+  `site-doctor` and `bench-aot` answer green; the branch pushed and PR #1160
+  opened (`Closes #1150`, this unit doc as the verification record);
+  `runner review-receipt emit --pr 1160 --head 1679ebcd10134a264c899870b5e94a3d7b578294
+  --scope-base origin/main` · exit 0 · `receipt current at
+  1679ebcd10134a264c899870b5e94a3d7b578294`; `runner relay check
+  1150-pin-drift-fold` · exit 0 · `verdict: PASS`.
 
 ## Next
 
-P5 — docs and state: projections through their emitter, session-log fragment
-through `journal write`, then the single PR carrying `Closes #1150`.
+complete — P1–P5 done, the PR carries the verification record, the review
+receipt is current at the head.
 
 ## References
 
