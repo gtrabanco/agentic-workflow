@@ -215,6 +215,38 @@ test("F-646-12 a corpus that cannot be resolved refuses closed instead of passin
   }
 });
 
+test("F-646-13 a `re:` phrase matches a pattern: a restated pin is refused while the computed launcher formula is accepted", () => {
+  const corpus = `# Restatement corpus\n\n\`\`\`text\n${CORPUS_MARKER}\n# claim-scope: skills/**\nrule | owner | phrase | scope | allow | claim\nrunner-pin | skills/runner-contract/references/RUNNER.md | re:@gtrabanco/agentic-workflow@[0-9] | docs/**,skills/** | - | -\n\`\`\`\n`;
+  const repo = toyRepo({
+    "skills/runner-contract/references/RUNNER.md": "# Runner contract\n\nThe pin lives here.\n",
+    [CORPUS_FILE]: corpus,
+    "docs/workflow/RESTATED.md": "Run `bunx -y @gtrabanco/agentic-workflow@5.1.0 workflow-status`.\n",
+    "docs/workflow/COMPUTED.md": "Run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' package.json) workflow-status`.\n",
+  });
+  try {
+    const result = sweep(repo);
+    assert.deepEqual(
+      result.findings.map((finding) => [finding.code, finding.file]),
+      [["unowned-restatement", "docs/workflow/RESTATED.md"]],
+    );
+    assert.equal(result.verdict, "FAIL");
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
+test("F-646-14 a `re:` phrase that does not compile refuses the corpus closed", () => {
+  const corpus = `# Restatement corpus\n\n\`\`\`text\n${CORPUS_MARKER}\n# claim-scope: skills/**\nrule | owner | phrase | scope | allow | claim\nbroken | AGENTS.md | re:[ | docs/** | - | -\n\`\`\`\n`;
+  const repo = toyRepo({ "AGENTS.md": OWNER, [CORPUS_FILE]: corpus, "docs/x.md": "anything\n" });
+  try {
+    const result = sweep(repo);
+    assert.equal(result.verdict, "REFUSED");
+    assert.ok(result.findings.some((finding) => finding.code === "malformed-corpus" && finding.rule === "broken"));
+  } finally {
+    fs.rmSync(repo, { recursive: true, force: true });
+  }
+});
+
 test("the closed finding set is published and the sweep is deterministic", () => {
   assert.deepEqual([...FINDING_CODES], [
     "unowned-restatement",
