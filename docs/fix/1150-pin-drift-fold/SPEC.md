@@ -547,12 +547,66 @@ No OPEN row at the cut: nothing has been persisted by `review-change` or
   `packages/pi-qdiv0-agentic-workflow` · exit 0 · `derive-model-facts:
   immaterial` (O11); `bun run test` in that package · exit 0 · `77 pass`
   (O11).
+- **E12** — 2026-12-29, P4 reproducers and gate halves re-run: `bun install
+  --frozen-lockfile` at the root · exit 0 · `Checked 638 installs across 747
+  packages (no changes)` (AC6); `bun scripts/pin-watch.ts --check` · exit 0 ·
+  `pins checked: 37`, no `drift:` line, `VERDICT: PASS (degraded)` — the
+  `@gtrabanco/pi-core` registry E404 notice only (O9, AC11); `bun
+  scripts/version-parity-gate.ts --pins` · exit 0 · `exact pins checked: 4`,
+  `VERDICT: PASS` (O5, AC1); `bun scripts/lint-changeset.ts
+  .changeset/1150-pin-drift-fold.md` · exit 0 · `ok` (AC7); `bun
+  scripts/version-parity-gate.ts --content --base 27826f00e` · exit 0 ·
+  `VERDICT: PASS` — every triggered package answers `changeset-intent` (AC7);
+  `git diff --name-only 27826f00e...HEAD` names only the declared manifests,
+  `bun.lock`, the release intent, this unit's docs, the pre-spec, the two
+  journal fragments and `docs/generated/units.md` (AC11).
+- **E13** — 2026-12-29, the capability records and their companions: `bun run
+  check:model-facts` in `packages/pi-nan-agentic-workflow` · exit 0 ·
+  `derive-model-facts: immaterial — src/model-capabilities.generated.ts matches
+  @gtrabanco/pi-nan-provider@1.11.0` (O6, AC9); `git diff --exit-code` on that
+  artifact · exit 0 · silent (AC9); `rg -c '1\.10\.9'
+  packages/pi-nan-agentic-workflow/test
+  packages/pi-nan-agentic-workflow/src/pi-nan-provider.d.ts` · 0 hits (O8,
+  AC9); `bun run check:model-facts` in
+  `packages/pi-qdiv0-agentic-workflow` · exit 0 · `derive-model-facts:
+  immaterial` (O11, AC10).
+- **E14 (P4 differentials)** — 2026-12-29, the per-package suites at the moved
+  pins: `bun run test` in `packages/agentic-workflow-schema` · exit 0 ·
+  `1287 pass / 0 fail` (70 files, ajv 8.21.0 — AC6 differential); `bun run
+  test` in `packages/pi-agentic-workflow` · exit 0 · `1054 pass / 0 fail` (81
+  files) + `RUNNER-SUBCOMMANDS — pass: 87 names`; `bun run test` in
+  `packages/pi-nan-agentic-workflow` · exit 0 · `139 pass / 0 fail` (11 files)
+  + `immaterial`; `bun run test` in `packages/pi-qdiv0-agentic-workflow` ·
+  exit 0 · `77 pass / 0 fail` (7 files) + `immaterial`; `bun run typecheck` in
+  `packages/agentic-workflow` · exit 0 · `No type errors in 452 files`; `bun
+  test packages/agentic-workflow/test/embed-transport.test.ts` · exit 0 ·
+  `12 pass` (O8's companion case); `bun test
+  packages/agentic-workflow/test/model-facts.test.ts` · exit 0 · `25 pass`;
+  `bun test packages/pi-qdiv0-agentic-workflow/test/catalog-parity.test.ts` ·
+  exit 0 · `7 pass`; `bun test
+  packages/pi-qdiv0-agentic-workflow/test/model-facts.test.ts` · exit 0 · `10
+  pass`.
+- **E15 (crate suite differential)** — 2026-12-29, `bun run test` in
+  `packages/agentic-workflow` (213 suites) · exit 0 · every suite PASS on
+  `typebox@1.4.13`; one pre-existing timing flake surfaced under full-pool
+  load and was retried green by the root gate's own solo retry —
+  `doc.docops.test.ts` (the S11 option-grammar case compares exact `stderr`
+  bytes, and the 250ms feedback `start`/`done` lines leak onto it when the
+  box is loaded) — plus one `TEST TIMEOUT` solo retry
+  (`review-due-ban.test.ts`) and one suite-bound solo retry
+  (`doc.structure.test.ts`). Every case green standalone (3 standalone runs of
+  `doc.docops.test.ts` · exit 0 · 37 pass), the crate `src/` untouched by this
+  unit (`git diff --name-only 27826f00e -- packages/agentic-workflow/src` →
+  none), and none of them is the unit's deliverable — recorded, not a
+  blocker. The derived set from `runner test-impact --base 27826f00e` (verdict
+  `targeted`, 18 suites) was run through the same root gate and is covered by
+  E14/E15 plus `bun test tests/pin-watch.test.ts
+  tests/workspace-lock-policy.test.ts` · exit 0 · `71 pass`.
 
 ## Next
 
-P4 — verify the reproducers, both gate halves, the capability records'
-immateriality, the O9 and provenance-pin companions, and the per-package
-differentials.
+P5 — docs and state: projections through their emitter, session-log fragment
+through `journal write`, then the single PR carrying `Closes #1150`.
 
 ## References
 
