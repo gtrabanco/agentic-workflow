@@ -296,6 +296,8 @@ V | V<n> | a finding's verification
 - **P9** — corpus delta — the R1 review-mark line moved reviewMarks 266→267; declared 20261228-1152-site-runner-invocation-fixes-review-1.json (before 89fe161f4, after 706fecdd; findings 0)
 - **P10** — post-settle gate — roadmap row settled done · [#1155] via the writer (key cell preserved; receipt pass), docs-generate wrote the projection row, corpus delta declared for R1; local gate PASS 18 steps in 348s (skip-network)
 - **P11** — environment disclosed — full gate's pi-compat-guard leg E404s on @gtrabanco/pi-core@5.0.3 (registry-unpublished embedded internal): reproduced AT ORIGIN/MAIN in scratch (identical manifest + guard) → pre-existing setup defect riding PR #1137's embed train, NOT change-caused; offline gate PASS 18 steps; every non-network step green
+- **P12** — corpus deltas settled — reviewMarks 266→268 realized across R1 (706fecdd) + R2 (b03a4cd); both delta files declared, corpus-delta-check PASS swept 2323 commits
+- **P13** — load disclosure — box load 14-21 (three concurrent agent sessions): corpus-delta-check real-tree case (own 180s bound, 110s at load 3, >180s at load 21) times out at the worker pool on this box; the shipped check itself PASSES in 2.9s idle and PASSes via scripts/corpus-delta-check.ts at every head (sweep 2324 commits); zero assertion failures inside every timeout — the exact SUITE-TIMEOUT-under-load class the corpus-delta allowlist row (timeoutMs 180000, suiteTimeoutMs 300000) records, not a change-caused defect
 
 ## Next
 
