@@ -286,6 +286,7 @@ V | V<n> | a finding's verification
 - **R1** — 2026-12-28, HEAD `8b1e1aaea6fdbafe9490dcb5a78fa43f0696e97c` · REVIEW-PASS · cycle 1 · `review-receipt emit --pr 1155` posted at the PR head (contract v1, scope apps/site + gate + suite + es, axes coverage recorded on the receipt, 0 open findings).
 - **R2** — 2026-12-29, `HEAD dab57d9bae7cdc2b31d5a94afb683cee8e64f619` · REVIEW-PASS · cycle 1 (post-settle re-post with the settle + delta + disclosure in scope) · `review-receipt emit --pr 1155` current at the head (contract v1) — the receipt comment at the PR names this SHA.
 - **R3** — 2026-12-29, `HEAD 4bf25a3919df5372946a94b37644d6795774a6c2` · REVIEW-PASS · cycle 1 (refresh at the pushed head; scope adds the rehype vfile fix, the settle and both corpus deltas) · `review-receipt emit --pr 1155` current at the PR head (contract v1).
+- **R4** — 2026-12-29, `HEAD 96b72360e36534c31e57c74f5a5cd18ce45c4452` · REVIEW-PASS · cycle 1 (final refresh; scope adds delta 3 and this row) · `review-receipt emit --pr 1155` current at the PR head (contract v1). The push that carries this row used the offline-gate PASS (18 steps) with the full-gate E404 disclosed (Known); the local-gates own escape hatch was not needed — the hook verified the same PASS offline gate.
 - **P1** — P1 — RED observed: the two new runner-commands cases refuse (the gate answers unknown check id) before the script change; every pre-existing case's assertion untouched
 - **P2** — P3+P4+P5 — pages rewritten per version (wizard channel step, install/who-for/first-feature/receipts/gate-lifecycle/release/release-train/lane-flow), four LR fences to TB, seven es pages written; site-doctor runner-commands 0 findings; suite 17/17 green
 - **P3** — P6 evidence — rebuild exit 0 (37p/tree, pagefind 74); stable tree serves bunx @latest and no symbolic runner (rg dist empty); release page carries the real Unknown-service refusal; canary tree carries @canary version-parity-gate; es pages serve Spanish H1s; site-doctor PASS 0 findings; suite 17/17
@@ -302,6 +303,7 @@ V | V<n> | a finding's verification
 - **P14** — plugin vfile fix (87deff4dd) — a fresh build from the committed tree crashed before any page rendered (`Cannot read properties of undefined (reading 'fail')` in @beoe/rehype-code-hook's promise catch, three diagram-carrying pages refused): the site's own rehype wrapper invoked the @beoe/rehype-mermaid transformer without the vfile. `bun run --cwd apps/site build` exit 0 (37 pages/tree, pagefind 74, both trees assembled) and `bun test tests/site-doctor.test.ts` 17/17, `site-doctor` verdict PASS, 0 findings after the fix — build-blocking, change-caused, repaired in-unit
 - **P15** — push complete — full offline gate PASS (18 steps); the full-gate pi-compat-guard leg stays disclosed (E404, base-reproduced); PR #1155 head 4bf25a391
 - **P16** — R3 receipt current at pushed head 4bf25a391 (posted); PR #1155 ready for the owner's verdict / audit-pr
+- **P17** — pushed to 96b72360 with delta 3 + receipt refreshed at head; PR #1155 current; awaiting the owner's verdict
 
 ## Next
 
