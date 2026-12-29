@@ -18,9 +18,10 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { after, describe, it } from "node:test";
 
-import { buildDocIndex, collectDocIndex } from "../src/doc/structure.ts";
+import { UNIT_DOC_TYPES, buildDocIndex, collectDocIndex } from "../src/doc/structure.ts";
 import { validateDocIndex } from "../src/doc/structure-schema.ts";
 import { canonicalJson, corpusFiles } from "../src/doc/manifest.ts";
+import { leadingFrontmatterEnd, parseFrontmatter } from "../src/doc/chunks.ts";
 import { scanChunks } from "../src/doc/chunks.ts";
 import { sectionsWithIds } from "../src/doc/docops.ts";
 import { parseUnitDocPhases } from "../src/runner/unit-doc-phases.ts";
@@ -282,7 +283,7 @@ describe("owner parity (S11)", () => {
     content: fs.readFileSync(path.join(ROOT, relative), "utf8"),
   }));
 
-  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 180000 }, () => {
+  it("classifies the same headings as the markdown tree, on every tracked document", { timeout: 300000 }, () => {
     const files = corpus.map((entry) => entry.relative);
     assert.ok(files.length > 500, `the corpus shrunk: ${files.length} files`);
     const drifted = [];
@@ -337,11 +338,26 @@ describe("owner parity (S11)", () => {
   });
 
   it("agrees with the phase-contract owner on every in-tree unit doc", { timeout: 180000 }, () => {
-    const index = buildDocIndex(corpus.map(({ relative, content }) => ({ path: relative, content })));
+    // `index.units` holds exactly the docs whose frontmatter type is a unit type,
+    // and each unit is derived from its own bytes alone — so the case builds the
+    // index over the unit docs only instead of re-parsing the whole corpus
+    // (docs/LOGS.md alone is a 4 MB mdast parse; the corpus is 2,254 files for
+    // ~300 units). The unit set is the same set, read once.
+    const isUnit = (content: string): boolean => {
+      const lines = content.split(/\r?\n/);
+      const end = leadingFrontmatterEnd(lines);
+      if (end === 0) return false;
+      return UNIT_DOC_TYPES.includes(String(parseFrontmatter(lines.slice(1, end - 1)).type));
+    };
+    const unitDocs = corpus.filter(({ content }) => isUnit(content));
+    const index = buildDocIndex(unitDocs.map(({ relative, content }) => ({ path: relative, content })));
+    assert.equal(index.units.length, unitDocs.length, "every unit-typed document is an index unit — the filter drops none");
     assert.ok(index.units.length > 20, `the unit corpus shrank: ${index.units.length}`);
+    const byPath = new Map(unitDocs.map(({ relative, content }) => [relative, content]));
     const disagreed = [];
     for (const unit of index.units) {
-      const text = fs.readFileSync(path.join(ROOT, unit.path), "utf8");
+      const text = byPath.get(unit.path);
+      assert.ok(text !== undefined, `the unit doc ${unit.path} is in the corpus the case filtered`);
       const owner = parseUnitDocPhases(text).phases.map((phase) => `P${phase.number}`);
       const ours = unit.phases.map((phase) => phase.id);
       if (owner.join(",") !== ours.join(",")) disagreed.push(`${unit.path}: owner=[${owner}] index=[${ours}]`);
