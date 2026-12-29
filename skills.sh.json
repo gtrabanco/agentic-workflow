@@ -4,14 +4,14 @@
   "groupings": [
     {
       "title": "Unit lane",
-      "description": "One adaptive lane per unit: triage decides the steps, guards and evidence keep it honest.",
+      "description": "One adaptive lane per unit: the model does the work; triage, machine gates and evidence verify and seal it.",
       "skills": [
         "unit-lane"
       ]
     },
     {
       "title": "Setup and state",
-      "description": "Bootstrap a repository and keep evidence-backed workflow state visible.",
+      "description": "Bootstrap a repository and keep capability-keyed workflow state visible through evidence-backed receipts.",
       "skills": [
         "init-workspace",
         "discover-repository-state",
@@ -22,14 +22,14 @@
     },
     {
       "title": "Design and plan",
-      "description": "Close product requirements and turn them into executable feature or fix phases.",
+      "description": "Close product requirements and turn them into executable feature or fix phases the harness can verify.",
       "skills": [
         "pre-execution-review"
       ]
     },
     {
       "title": "Execute",
-      "description": "Implement one phase and fold frozen findings without widening scope.",
+      "description": "Implement one phase and fold frozen findings without widening scope — the model writes, the gates check.",
       "skills": [
         "execute-phase",
         "fold-findings"
@@ -37,7 +37,7 @@
     },
     {
       "title": "Review and audit",
-      "description": "Review a frozen design or a change, gate a PR, audit documentation, or inspect product health.",
+      "description": "Verify and audit agent-written work: independent review passes, receipt gates, docs drift and product health.",
       "skills": [
         "review-change",
         "audit-pr",
@@ -49,7 +49,7 @@
     },
     {
       "title": "Internal review pack",
-      "description": "Axis-specific reviewers composed by review-change and product-audit.",
+      "description": "Axis-specific verification passes composed by review-change and product-audit.",
       "skills": [
         "review-a11y",
         "review-brand",
@@ -65,7 +65,7 @@
     },
     {
       "title": "Decide",
-      "description": "Verify and classify tracked work before changing the roadmap or code.",
+      "description": "Verify and classify tracked work against the code before changing the roadmap or code.",
       "skills": [
         "triage-issue",
         "issue-fold"

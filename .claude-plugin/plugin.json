@@ -1,6 +1,6 @@
 {
   "name": "agentic-workflow",
-  "description": "Stack-agnostic agent skills for a disciplined, doc-driven feature/issue workflow: design, plan, execute by phases, review, audit, and ship — with a full internal review pack and merge gates.",
+  "description": "Stack-agnostic agent skills — the verification and audit layer for agent-written code: capability-keyed ceremony, with the model doing the work while the harness verifies, seals and audits it.",
   "version": "1.0.0",
   "author": {
     "name": "Gabriel Trabanco",
