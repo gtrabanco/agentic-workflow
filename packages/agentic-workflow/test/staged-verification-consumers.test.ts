@@ -26,21 +26,21 @@ const OWNER = /staged-verification|staged verification/u;
 test("review-verify: names the full verification receipt as consumed evidence with the owner cited", () => {
   const text = read("skills/review-verify/SKILL.md");
   assert.match(text, OWNER, "the skill names the family");
-  assert.match(text, /runner staged-verification verify/u, "cites the verify op as the source");
+  assert.match(text, /bunx @gtrabanco\/agentic-workflow@<pin> staged-verification verify/u, "cites the verify op as the source");
   assert.match(text, /full receipt/u, "names the current full receipt beside the gate receipt");
 });
 
 test("audit-pr: accepts a current full receipt as AC-demonstration evidence, owner cited", () => {
   const text = read("skills/audit-pr/SKILL.md");
   assert.match(text, OWNER);
-  assert.match(text, /runner staged-verification verify/u);
+  assert.match(text, /bunx @gtrabanco\/agentic-workflow@<pin> staged-verification verify/u);
   assert.match(text, /demonstration/iu);
 });
 
 test("execute-phase: records the fast receipt beside the GATE-RAN mark, owner cited", () => {
   const text = read("skills/execute-phase/SKILL.md");
   assert.match(text, OWNER);
-  assert.match(text, /runner staged-verification run --stage fast/u);
+  assert.match(text, /bunx @gtrabanco\/agentic-workflow@<pin> staged-verification run --stage fast/u);
   assert.match(text, /GATE-RAN/u);
 });
 

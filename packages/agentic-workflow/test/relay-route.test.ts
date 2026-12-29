@@ -122,7 +122,7 @@ test("pi-web present: the bootstrap relay-next names the close-out final duty be
   assert.match(next, /unit doc as verification record/, "the unit doc is the verification record");
   assert.match(next, /\/review-change/, "the receipt is posted through /review-change");
   assert.match(next, /Review: receipt current at <40-hex>\[ · pr <url>\]/, "the baton records the current receipt");
-  assert.match(next, /runner relay check 20-relay-unit/, "the leg runs the packet check");
+  assert.match(next, /bunx @gtrabanco\/agentic-workflow@<pin> relay check 20-relay-unit/, "the leg runs the packet check");
   assert.match(next, /before writing `State: Complete`/, "the finish line precedes State: Complete");
 });
 
@@ -136,7 +136,7 @@ test("pi-web present: the draft relay-next also names the close-out final duty (
   assert.match(next, /unit doc as verification record/);
   assert.match(next, /\/review-change/);
   assert.match(next, /Review: receipt current at <40-hex>\[ · pr <url>\]/);
-  assert.match(next, /runner relay check 22-packet-draft-unit/);
+  assert.match(next, /bunx @gtrabanco\/agentic-workflow@<pin> relay check 22-packet-draft-unit/);
   assert.match(next, /before writing `State: Complete`/);
 });
 
@@ -459,7 +459,7 @@ test("RELAY.md §Receipt boundary publishes the final duty and the Complete-tran
   assert.match(relayDoc, /Closes #N/, "the close-out final duty names the PR close line");
   assert.match(relayDoc, /unit doc as verification record/, "the unit doc is the verification record");
   assert.match(relayDoc, /Review: receipt current at <40-hex>\[ · pr <url>\]/, "the baton records the current receipt");
-  assert.match(relayDoc, /runner relay check <unit>/, "the leg runs the packet check to PASS");
+  assert.match(relayDoc, /bunx @gtrabanco\/agentic-workflow@<pin> relay check <unit>/, "the leg runs the packet check to PASS");
   assert.match(relayDoc, /State: Complete/, "the finish line precedes State: Complete");
   assert.match(relayDoc, /Complete transition/i, "the contract names the transition gate");
   const bootstrap = sectionBody(relayDoc, "Bootstrap");

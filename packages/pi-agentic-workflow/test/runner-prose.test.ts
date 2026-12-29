@@ -28,7 +28,9 @@ import { join, relative, resolve } from "node:path";
 
 const PKG_DIR = resolve(import.meta.dirname, "..");
 const BUNDLE = join(PKG_DIR, "skills");
-const INVOCATION = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow/u;
+/** A launcher citation for the crate — except the pinned placeholder invocation
+ *  the standalone skills now cite and their bundle reproduces. */
+const INVOCATION = /(?:bunx|npx(?:\s+--yes)?|pnpm\s+dlx)\s+@gtrabanco\/agentic-workflow(?!@<pin>)/u;
 
 /** Every file below `dir`, as absolute paths, skipping the named directories. */
 function walk(dir: string, skip: Set<string> = new Set()): string[] {
@@ -54,7 +56,7 @@ const offenders = (files: string[]): string[] =>
     })
     .map((file: string) => relative(PKG_DIR, file));
 
-test("the packaged skills carry no runner invocation", () => {
+test("the packaged skills carry no launcher beyond the pinned placeholder invocation", () => {
   // The bundle is staged by `bun run bundle:skills` before this suite runs; its
   // absence would make the claim vacuous, so that is a failure.
   assert.ok(statSync(BUNDLE).isDirectory(), "the staged skill bundle exists");
@@ -95,7 +97,7 @@ test("the minimal-mode prompt templates are the one invocation-citing surface, b
 test("the projected contract keeps the pi route and drops the invocation", () => {
   const runner = readFileSync(join(BUNDLE, "runner-contract", "references", "RUNNER.md"), "utf8");
   assert.match(runner, /^## In a pi session$/mu, "the pi route stays in the packaged contract");
-  assert.match(runner, /^runner <subcommand> \[args\.\.\.\]$/mu, "the symbolic citation pi sessions resolve stays");
+  assert.match(runner, /^bunx @gtrabanco\/agentic-workflow@<pin> <subcommand> \[args\.\.\.\]$/mu, "the pinned invitation pi sessions resolve stays");
   assert.match(runner, /Enforced by `runner resolve`/u, "the invocation section is pointerised, not paraphrased");
   assert.doesNotMatch(runner, /runner-set@1/u, "the closed-set table is the standalone tree's, not the bundle's");
 });

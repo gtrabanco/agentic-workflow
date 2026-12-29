@@ -110,7 +110,7 @@ test("audit-pr fetches the PR head with comments and treats every SHA mismatch a
   // sanctioned reads: the head from the metadata read, the comments from the
   // guarded read. Both halves are still required — dropping either fails here.
   assert.match(auditSkill, /--json[^\n]*headRefOid/);
-  assert.match(auditSkill, /runner forge-read pr <N> --comments/);
+  assert.match(auditSkill, /bunx @gtrabanco\/agentic-workflow@<pin> forge-read pr <N> --comments/);
   assert.doesNotMatch(auditSkill, /--json[^\n]*headRefOid[^\n]*comments/);
   assert.match(auditProcess, /headRefOid.*current head SHA|current head SHA.*headRefOid/s);
   assert.doesNotMatch(auditSkill, /If \*\*empty\*\*.*receipt is still valid/s);

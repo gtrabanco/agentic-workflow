@@ -3,7 +3,7 @@
  *
  * The detection already exists: `checkPacket` refuses a `Complete` baton with
  * no current review receipt (issue #680). It used to run only when a person
- * ran `runner relay check` after the fact, so a relay could record
+ * ran `bunx @gtrabanco/agentic-workflow@<pin> relay check` after the fact, so a relay could record
  * `State: Complete` with no PR and no receipt while nothing in the execution
  * path noticed. This module is the one owner of the gate the transition itself
  * calls: it reads the proposed `status.md` bytes, runs the same packet check

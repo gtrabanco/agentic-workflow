@@ -79,7 +79,7 @@ test("the block states that the per-tier values are the catalog's, never a secon
 test("the block names the one reader, through the runner contract", () => {
   // justifies: contract — a topology a model decides by feel is the defect the
   // declaration exists to remove.
-  assert.match(SKILL, /runner ceremony review topology/u, "the reader is named by its shipped invocation");
+  assert.match(SKILL, /bunx @gtrabanco\/agentic-workflow@<pin> ceremony review topology/u, "the reader is named by its shipped invocation");
   assert.match(SKILL, /RUNNER\.md/u, "the launcher is cited to its owner, never spelled twice");
 });
 

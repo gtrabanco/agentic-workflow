@@ -474,7 +474,7 @@ test("--json emits the machine view with the same decisions", async () => {
 
 test("the review pack names the carrier, not a self-report", () => {
   const skill = fs.readFileSync(path.join(ROOT, "skills/review-security/SKILL.md"), "utf8");
-  assert.match(skill, /runner dependency-advisory-pass/u, "the checklist names the runnable pass");
+  assert.match(skill, /bunx @gtrabanco\/agentic-workflow@<pin> dependency-advisory-pass/u, "the checklist names the runnable pass");
   assert.match(skill, /adds or\s+updates/u, "the scope rule limits findings to the dependencies the change touches");
   assert.match(skill, /report-only/u, "the materiality rule is stated where the pass is invoked");
   assert.ok(!/bun\.lock|packages\/\*/u.test(skill), "the skill stays stack-agnostic: no lockfile or workspace layout");
