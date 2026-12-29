@@ -1,0 +1,466 @@
+---
+type: fix
+scope: standard
+ac-hash: 6417b823779db9db30cb516e981521350573ac5b2b4cc52f023af89382f9064e
+---
+
+# fix/1003-readme-reposition
+
+> Reposition the project's public identity from "a disciplined, doc-driven
+> feature/issue workflow" to what the evidence now supports it actually is:
+> **the verification and audit layer that scales ceremony to the executing
+> model's capability** — the model does the work; agentic-workflow verifies,
+> seals and audits it. Applied through the owner's local-minimal route
+> (`aw-apply`); the owner is the external verifier.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"deepseek-v4-flash","version":"deepseek-v4-flash"},"reasoning_effort":"high"}
+```
+
+```text
+retention-declaration@1
+path | disposition
+TASKS.md | trimmable · legacy carrier
+PLAN.md | trimmable
+progress.md | trimmable · legacy carrier
+ACCEPTANCE.md | trimmable · legacy carrier
+testing.md | trimmable
+CHECKLIST.md | trimmable
+BRIEF.md | trimmable
+pr-body.md | trimmable
+external-verify.md | trimmable
+review-findings.md | trimmable
+planning-findings.md | trimmable
+SPEC.md | kept
+decisions.md | kept
+known-issues.md | kept
+planning-obligations.md | kept
+planning-evidence.md | kept
+architecture-notes.md | kept
+sources.md | kept
+research.md | kept
+```
+
+## Issue
+
+`#1003` — tracked issue in the project's forge (`documentation`, `enhancement`,
+`postponed` at cut; the owner's order un-postpones it under `D1`; both hard
+blockers `#1002` and `#812` are CLOSED). The PR must close it via `Closes #1003`.
+The owner ordered the change inline through the local-minimal workflow
+(`aw-apply`); no full-lane review machinery runs on this change and the owner is
+the external verifier.
+
+## Specs
+
+**S1 — apply the issue.**
+> Apply to this repository: issue #1003
+
+**S2 — the issue title.**
+> docs(readme): reposition the project — capability-tiered verification harness, not workflow-of-development
+
+**S3 — the repositioning claim.**
+> ## What
+>
+> Reposition the project's public identity from "a disciplined doc-driven feature/issue workflow" to what the evidence now supports it actually is: **the verification and audit layer that scales ceremony to the executing model's capability** — the model does the work; agentic-workflow verifies, seals and audits it.
+
+**S4 — the selling claim.**
+> The selling claim (only shippable once its blockers land — see blocked-by): ceremony is **keyed by model capability** — floor-complete for qwen4-35b-class executors, gate-enforced contract compliance for frontier models (which comply through machine gates, not prose).
+
+**S5 — the evidence-base rule.**
+> ## Evidence base (committed sources only — README evidence-rationale policy per #527)
+
+**S6 — the fixture-experiment evidence.**
+> - The 2026-12-15 model-capability fixture experiment: 3/3 cheap-to-mid models full contract compliance (all fixed criteria, allowlists, byte-exact blocks) vs 1 frontier model with 3+ violations (skipped prerequisites, ignored reference allowlist, non-verbatim blocks, failed trap) + the cost asymmetry (2.9M input tokens, zero cache hits on one frontier executor run vs ~174k with an economy rule on the same flow). Matrix: the evidence comment on #1002.
+
+**S7 — arXiv 2602.11988 evidence.**
+> - arXiv 2602.11988 (AGENTbench): repository context files should carry only minimal requirements; overviews cost >20% with no success gain.
+
+**S8 — arXiv 2607.03691 evidence.**
+> - arXiv 2607.03691: scaffolds that grow in prose add tokens without resolve-rate gains.
+
+**S9 — DeepSeek's thesis evidence.**
+> - DeepSeek's own "Model + Harness = Agent" thesis: the verification layer between model and action is the declared gap.
+
+**S10 — the spec-driven benchmark evidence.**
+> - The spec-driven benchmark (Qodo 2026): spec verification inside the generating session misses 2.4–12.5% post-merge drift — independent verification is the retained value.
+
+**S11 — the surfaces.**
+> ## Surfaces
+>
+> - `README.md` — What's inside + the Why-it-works-this-way evidence section (extend, keep #527's committed-sources-only rule)
+> - `docs/workflow/REPLICATE.md` — the pitch target projects read
+> - `skills.sh.json` + `.claude-plugin/` marketplace taglines — same claim, short form
+
+**S12 — the dependencies.**
+> ## Dependencies
+>
+> - #1002 (prose-to-machine gates, slice A) — hard blocker: the repositioning claim "gate-enforced contract compliance" needs the gates to exist
+> - #812 (ceremony re-measure fold; proposed slice 8: capability-keyed ceremony profiles) — hard blocker: the claim "keyed by model capability" needs the profile mechanism to exist
+
+**S13 — the non-goals.**
+> ## Non-goals
+>
+> - No claim about ceremony reduction before #812's capability-keyed slice and the prose-to-machine gates exist — never sell the bear's skin before hunting it (the blocked-bys below are load-bearing).
+> - No model-name marketing beyond the fixture-recorded floor reference (qwen4-35b-class); no benchmark figures beyond what the run-log rows carry.
+
+## Impact
+
+The change repositions the project's public identity across the surfaces that
+project it, and touches no runtime behaviour: no skill, runner module, schema
+contract or test file changes. Consumers of the affected surfaces:
+
+- `README.md` — the public front door; its intro identity line, `## What's inside`
+  and the `## Why it works this way` decision→evidence table are read by anyone
+  evaluating the project (and the `#527` committed-citation rule binds every row
+  added there).
+- `docs/workflow/REPLICATE.md` — the pitch a target project reads when
+  replicating the workflow; its counted install sentences are pinned by the
+  guide's `rendered-facts@1` block.
+- `skills.sh.json` and `.claude-plugin/plugin.json` / `marketplace.json` — the
+  short-form taglines the skills CLI and plugin marketplaces surface; their
+  skill lists and alphabetical order are pinned by the pre-execution-quality
+  suite and the skills.sh schema.
+- `docs/research/ATTRIBUTION.md` — the provenance ledger the README cites; the
+  newly cited external sources must be committed here so every README evidence
+  row resolves in a committed file (`S5`).
+- `docs/ROADMAP.md` and `docs/generated/units.md` — the index row (through the
+  `roadmap fixrow` writer) and the generated projection (through the emitter).
+- `.agentic-workflow/journal/` — one session fragment through the journal
+  writer (the carrier is present).
+
+## Surfaces
+
+- `README.md`
+- `docs/workflow/REPLICATE.md`
+- `skills.sh.json`
+- `.claude-plugin/plugin.json`
+- `.claude-plugin/marketplace.json`
+- `docs/research/ATTRIBUTION.md`
+- `docs/fix/1003-readme-reposition/`
+- `docs/ROADMAP.md`
+- `docs/generated/units.md`
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| public README reader (`README.md`) | the repositioned identity line, `## What's inside` verification-layer paragraph and extended `## Why it works this way` evidence table | delivered in P2 |
+| target project replicator (`docs/workflow/REPLICATE.md`) | the verification-layer pitch, preserving the pinned install counts | delivered in P3 |
+| skills CLI / plugin marketplaces (`skills.sh.json`, `.claude-plugin/*.json`) | the same claim in short-form descriptions; skill lists untouched | delivered in P3 |
+| README evidence rows → provenance ledger (`docs/research/ATTRIBUTION.md`) | evidence-only rows for 2607.03691, DeepSeek Harness and the Uvik/Qodo spec-driven benchmark, plus the existing 2602.11988 row | delivered in P3 |
+| roadmap readers (`docs/ROADMAP.md`, `docs/generated/units.md`) | the `## Fixes` row through `roadmap fixrow`, the projection re-rendered by `docs-generate` | delivered in P4 |
+| session journal (`.agentic-workflow/journal/`) | one narrative fragment through `journal write` | delivered in P4 |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| a11y | `n/a` — no UI surface | n/a |
+| security-by-default | `n/a` — no code, credential or input surface changes; tagline strings only | n/a |
+| error states | `n/a` — no runtime path changes | n/a |
+| observability | `n/a` — no runtime path changes; the unit's evidence is the ledger and log below | n/a |
+| i18n-and-copy | every committed artifact is English-only (IR9), checked by the `docs-language` gate | covered by the offline gate |
+
+## Retirements
+
+Strictly additive at the surface level — no script, schema token, skill, gate
+or contract is retired. The prose the repositioning **supersedes** is replaced
+in place in the same change (documentation currency, IR6):
+the README intro's "disciplined, doc-driven workflow" identity sentence and the
+old plugin/marketplace descriptions are rewritten to the new claim rather than
+kept beside it. Computed added-surface inventory is read at P4 with
+`bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 residual-classify
+--inventory --base origin/main` (E line); no new surface enters without its
+named consumer.
+
+## Non-goals
+
+- No claim about ceremony reduction before #812's capability-keyed slice and
+  the prose-to-machine gates exist (both are now CLOSED and cited as shipped,
+  never assumed).
+- No model-name marketing beyond the fixture-recorded floor reference
+  (`qwen4-35b-class`); no benchmark figure beyond what the committed run-log /
+  experiment rows carry (Qodo/Uvik figures are committed in the new
+  `ATTRIBUTION.md` rows with their measured scope).
+- No change to skills logic, runner code, schema contracts, vocabularies or
+  test files; no new gate, script or fixture.
+- No new capability claim in `README.md`'s edited sections that names a
+  mechanism the tree does not ship.
+- No push, PR or forge closure in this local route — the owner is the external
+  verifier and owns the merge and PR steps.
+
+## Risk tier
+
+Computed by the closed ceremony CLI over this change's planned path set, copied
+verbatim, never chosen (`E2`):
+
+- **Tier** — `standard` · **Task Size** — `understood: true`,
+  `contained_risk: "contained"`, `resumable_from_diff: true`,
+  `ceremony: "unit-doc"`, `verification: "gates"` · **signals** — `[]`
+- **Reason** — `3 path(s) carry executable content: .claude-plugin/marketplace.json, .claude-plugin/plugin.json, skills.sh.json` (`reason_kind: executable-content`)
+- **Named high-risk item** — none — not a high-tier unit
+
+`standard` disqualifies the `one-shot` route and keeps the unit-doc ceremony;
+the JSON manifests are classified as executable content even though only their
+description strings change (`D2`).
+
+## Future
+
+`none` — nothing is deferred. The repositioning itself landed its two hard
+blockers before this unit (recorded `D1`), and the remaining work is the
+external verify step (`/aw-review`), not deferred unit work.
+
+## Future cost
+
+- Any new row in `README.md`'s `## Why it works this way` table must resolve in
+  a committed `docs/research/` file or `docs/research/ATTRIBUTION.md` row
+  (`#527`'s committed-sources-only rule); this change adds no exception and the
+  new evidence-only rows extend the rule rather than weakening it.
+- The short-form marketplace taglines and the `skills.sh.json` grouping
+  descriptions carry the same claim as the README — a later repositioning
+  updates all of them together, never one in isolation.
+
+## Applicable tests
+
+`test-impact` answers `verdict: empty` over `--base origin/main` (changed paths
+are prose and JSON descriptions, `executable: 0`; recorded `E24`), so no test is
+invented and no suite is weakened. The deterministic checks run instead:
+`tests/pre-execution-quality.test.ts` (manifest invariants),
+`packages/agentic-workflow-schema/test/normative-drift.test.ts` (pinned rendered
+counts), `docs-generate --check`, `unit-doc validate`, `phase-lint`,
+`verify`, and the offline root gate.
+
+## Known pre-existing issues
+
+- `setup-env --check` may report workspace-provisioning misses in a fresh
+  worktree (schema-dist, dogfooding vehicle, serena overlay);
+  `does-not-affect` this unit — no runtime code or gate path is touched.
+- Concurrent-session load can slow root-gate suites; `does-not-affect` the
+  docs check — each touched suite and the offline gate are run and reported
+  with their observed results, never assumed green.
+- The `capability-tiered` roadmap row recorded by an earlier triage pass exists
+  on another branch, not at this base (`HEAD` carries no `#1003` row);
+  `does-not-affect` the unit — this unit registers its `## Fixes` row through
+  the writer and records that state.
+
+## Tasks
+
+- P1 — Cut the unit doc with the verbatim S1..S13, the frozen planning-evidence
+  and obligations ledgers, the frozen acceptance criteria and computed risk tier
+  (validator: `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 unit-doc validate docs/fix/1003-readme-reposition/SPEC.md` exits 0)
+  (Implements: S1, S5, S11, S12)
+  - Relevant files: docs/fix/1003-readme-reposition/SPEC.md
+- P2 — Reposition `README.md`: the identity intro and `## What's inside`
+  verification-layer paragraph, and the extended `## Why it works this way`
+  evidence table (capability-keyed ceremony, prose→machine gates, independent
+  verification) citing committed sources only; append the evidence-only
+  `ATTRIBUTION.md` rows for the newly cited external sources
+  (validator: `rg -q 'the verification and audit layer' README.md` exits 0)
+  (Implements: S3, S4, S5, S6, S7, S8, S9, S10, S11, S13)
+  - Relevant files: README.md, docs/research/ATTRIBUTION.md
+- P3 — Reposition `docs/workflow/REPLICATE.md` (the pitch target projects read,
+  preserving every pinned count sentence) and the short-form taglines in
+  `skills.sh.json`, `.claude-plugin/plugin.json` and
+  `.claude-plugin/marketplace.json`, leaving skill lists and sorting untouched
+  (validator: `rg -q 'the verification and audit layer' docs/workflow/REPLICATE.md` exits 0)
+  (Implements: S11, S13)
+  - Relevant files: docs/workflow/REPLICATE.md, skills.sh.json, .claude-plugin/plugin.json, .claude-plugin/marketplace.json
+- P4 — State and verification: register the `## Fixes` row through `roadmap
+  fixrow`, regenerate the projection through `docs-generate`, record the
+  evidence and close every obligation, write the session journal fragment through
+  `journal write`, and run the targeted suites plus the offline root gate
+  (validator: `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 docs-generate --check` exits 0)
+  (Implements: S1, S2, S11, S12, S13)
+  - Relevant files: docs/fix/1003-readme-reposition/SPEC.md, docs/ROADMAP.md, docs/generated/units.md, .agentic-workflow/journal/
+
+### Planning evidence
+
+| id | authority-kind | claim | source | freshness | affected-decision-or-obligation |
+|---|---|---|---|---|---|
+| PE-001 | measured-probe | The §0 state is "continue": branch `fix/1003-readme-reposition` sits at `cc589a432` = `origin/main` (0 ahead, 0 behind), clean tree; `docs/fix/1003-*` does not exist; no `EXTERNAL VERIFY` block or review verdict exists; issue #1003 is `OPEN` carrying `documentation`, `enhancement`, `postponed` | `git rev-list --left-right --count origin/main...HEAD`, `git status --porcelain`, `ls docs/fix`, `gh issue view 1003 --json labels,state` (this session, E1) | run 2026-12-29 at `cc589a432` | S1; D1 |
+| PE-002 | committed-source | Both hard blockers are CLOSED: #812 closed (slice 8 capability-keyed ceremony profiles landed 2026-12-17 at `6091eabc3`, PR #1031 merge `433c9ad1f`) and #1002 closed (prose→machine gates landed 2026-12-22, PR #1113 merge `5c6d8fea7`); the forge's native `blockedBy` graph shows both `CLOSED` | `gh api graphql ... issue(1003) blockedBy` (this session, E1); `git log --oneline --all --grep='812'`/`'1002'`; schema/runner files read below | run 2026-12-29 at `cc589a432` | S1, S2, S12; D1; O8, O9 |
+| PE-003 | committed-source | The capability-keyed profile mechanism ships: `MODEL_CAPABILITIES` = `floor \| mid \| frontier`, `MODEL_CAPABILITY_ROLE_FLOORS` = `{ executor: "floor", reviewer: "mid" }` in the schema package, the `ceremony-profile@1` keys `model-capability`, `executor-capability`, `reviewer-capability` documented in the schema README, the role×capability matrix in the crate router, the `CAP-01` interview slot in `ENGINEERING_INTERVIEW.md`, and `profileFallback.onCreditLimit` (`fall-to-next` default, `stop` configurable) in pi-core | `packages/agentic-workflow-schema/src/ceremony-profile.ts:91-106`, `packages/agentic-workflow-schema/README.md:1106-1134`, `packages/agentic-workflow/src/runner/unit-route.ts:950-1005`, `skills/init-workspace/references/ENGINEERING_INTERVIEW.md:126`, `packages/pi-core/src/config/types.ts:215-259` | read 2026-12-29 at `cc589a432` | S4, S12; O4, O8 |
+| PE-004 | committed-source | The prose→machine gates ship: `PREREQUISITE_MISSING = "prerequisite-missing"` in the needs-input sensor, `ceremony delta` exposes the `emit` op, `print-drift` verification in `unit-lineage`, and the `product-audit` route in the budgets manifest under `skill-context --routes` | `packages/agentic-workflow/src/runner/sensors/needs-input.ts:173`, `packages/agentic-workflow/src/runner/ceremony/delta.ts:90,164`, `packages/agentic-workflow/src/unit-lineage/index.ts:503-541`, `docs/workflow/SKILL_CONTEXT_BUDGETS.json:539`; `bunx ... skill-context --routes` this session (E9) | read 2026-12-29 at `cc589a432` | S2, S12; O9 |
+| PE-005 | committed-source | The 2026-12-15 model-capability fixture experiment is committed: three cheap-to-mid models full compliance vs one frontier model with 3+ violations; frontier executor cost 2.91M input tokens with zero cache hits vs ~174k economy-rule flow; the run-log rows carry the experiment (12 rows) | `docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md` (`## Session 1`, `### Findings`), `docs/research/2026-12-15-model-capability-fixture/RUN_LOG.md` | read 2026-12-29 at `cc589a432` | S6, S13; O5, O6 |
+| PE-006 | known-fetched | arXiv 2607.03691 ("Don't Blame the Large Language Model: How Agent Harness Evolution Shapes Coding Agent Quality") is not in the repository's committed sources; fetched abstract + HTML this session: fixing the model and varying 35 sequential Qwen Code CLI releases, token consumption rose from ~391K to ~668K per task (over 70%) with no corresponding resolve-rate improvement | `https://arxiv.org/abs/2607.03691`, `https://arxiv.org/html/2607.03691v2` (fetched 2026-12-29); `rg 2607.03691 docs/research` → no match before the change | fetched 2026-12-29 | S8; O6, O7 |
+| PE-007 | known-fetched | The spec-driven benchmark is Uvik Software SDD Benchmark 2026 (Q4 2026, 50 production Python tickets): spec drift 2.4%–12.5% of merged tickets depending on tool, review defects 0.46 (spec arms) vs 0.86 (no-spec control) per merged ticket; Qodo's coverage adds that each tool's post-build check runs inside the same agent session (measured drift, cause not tested) | `https://uvik.net/blog/spec-driven-development-benchmark/` (Table 1 / Results; fetched 2026-12-29), `https://hub.qodo.ai/post/spec-driven-development-tools` (fetched 2026-12-29) | fetched 2026-12-29 | S10; O6, O7 |
+| PE-008 | known-fetched | DeepSeek Harness is an open-source (MIT) harness from DeepSeek AI built on an everything-is-a-plugin architecture (plugins for tools, skills, sessions, sandboxes, loops); the officially fetched pages state the plugin-based harness layer but do not print the equation "Model + Harness = Agent" verbatim — the formula is the issue's framing, recorded as such in ATTRIBUTION and README | `https://github.com/deepseek-ai/deepseek-harness` and `https://www.deepseek.com/en/harness/` (fetched 2026-12-29) | fetched 2026-12-29 | S9; O6, O7 |
+| PE-009 | committed-source | arXiv 2602.11988 ("Evaluating AGENTS.md: Are Repository-Level Context Files Helpful for Coding Agents?") is already committed in `ATTRIBUTION.md` and cited in README; its abstract confirms context files do not generally improve task success while increasing inference cost by over 20%, instructions well followed, repository overviews not helpful | `docs/research/ATTRIBUTION.md` row 2026-11-07; `README.md` `## Why it works this way` row 6; `https://arxiv.org/abs/2602.11988` (fetched 2026-12-29) | read 2026-12-29 | S7; O6 |
+| PE-010 | committed-source | The README/REPLICATE count sentences are pinned by the guide's `rendered-facts@1` block (e.g. `40 source skills`, `17 user-facing`, `14 companion npm packages`, `The 33 installable skills`); edits must leave those exact patterns intact and the drift suite recomputes them | `AGENTS.md` `rendered-facts@1` block; `packages/agentic-workflow-schema/test/normative-drift.test.ts` | read 2026-12-29 at `cc589a432` | S11; O10, O17 |
+| PE-011 | committed-source | Manifest invariants: `.claude-plugin/plugin.json` `skills` must stay alphabetically sorted, `skills.sh.json` groupings must list the installed skills, and `tests/pre-execution-quality.test.ts` reads both; their descriptions are free text (schema `maxLength: 500`) | `tests/pre-execution-quality.test.ts:48-60,495,505,822`, `skills.sh.json`, `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json`, skills.sh schema | read 2026-12-29 at `cc589a432` | S11; O10–O13, O17 |
+| PE-012 | measured-probe | The change is `standard`, not `passive`: `ceremony tier classify --paths <planned set>` returns `tier: "standard"`, `reason_kind: "executable-content"`, escalating `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `skills.sh.json`, `signals: []`; `test-impact --base origin/main` answers `verdict: empty` (`executable: 0`) | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 ceremony tier classify --paths ...` (E2); `test-impact --base origin/main` (this session; re-run E24) | run 2026-12-29 at `cc589a432` | Risk tier; D2; O14 |
+| PE-013 | committed-source | `docs-generate` never appends fix rows and preserves hand rows; it appends only missing feature rows and applies `roadmap_summary:` overrides; the `## Fixes` row must be written through `roadmap fixrow` with `--expect`, and the projection re-rendered by `docs-generate` | `packages/agentic-workflow/src/docs-generate/index.ts:527-600`; `packages/agentic-workflow/README.md` `roadmap` row; `docs/ROADMAP.md` `## Fixes` | read 2026-12-29 at `cc589a432` | O15, O16 |
+| PE-014 | committed-source | The journal carrier directory `.agentic-workflow/journal/` exists and session entries are fragments written through `journal write` (aggregate is the only writer of `docs/LOGS.md`); direct hand edits are refused | `.agentic-workflow/journal/` listing; `docs/LOGS.md` header fragment rule | read 2026-12-29 at `cc589a432` | O18; D4 |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| O1 | S3, S11 | The README's public identity carries the repositioning claim: the verification-and-audit-layer sentence replaces the old "disciplined, doc-driven workflow" self-description | P2 | P2 | direct application (this session) | `rg -q 'the verification and audit layer' README.md` exits 0 | E line in `## Log` (E3) | planned |
+| O2 | S3 | The superseded identity phrase is deleted from README rather than kept beside the new claim (documentation currency, IR6) | P2 | P2 | direct application (this session) | `rg -q 'disciplined, doc-driven workflow' README.md` exits 1 | E line in `## Log` (E4) | planned |
+| O3 | S4, S11 | The selling claim is stated with the fixture-recorded floor reference and the gate-enforced frontier compliance phrase | P2 | P2 | direct application (this session) | `rg -q 'gate-enforced contract compliance' README.md` exits 0 | E line in `## Log` (E5) | planned |
+| O4 | S4, S13 | Only the fixture-recorded floor reference (qwen4-35b-class) is used as a model reference in the new evidence text; no model-name marketing | P2 | P2 | direct application (this session) | `rg -q 'qwen4-35b-class' README.md` exits 0 | E line in `## Log` (E6) | planned |
+| O5 | S4, S12 | The capability-keyed mechanism is documented as shipped: `ceremony-profile@1`'s `model-capability` / `executor-capability` / `reviewer-capability` keys, the `executor: floor` / `reviewer: mid` role floors, fail-closed unknown-class full ceremony, and `profileFallback.onCreditLimit` (`fall-to-next` default) | P2 | P2 | direct application (this session) | `rg -q 'ceremony-profile@1' README.md` exits 0 | E lines listing all five token checks (E7, E8) | planned |
+| O6 | S5, S6, S7, S8, S9, S10 | Every newly cited source resolves in a committed file: the README cites the committed fixture experiment and run-log paths plus the new external sources, and each new external source has an `evidence only` row in `docs/research/ATTRIBUTION.md` (2607.03691, DeepSeek Harness, Uvik SDD Benchmark 2026 / Qodo coverage); 2602.11988 remains cited | P2 | P2 | direct application (this session) | `rg -q '2026-12-15-model-capability-fixture' README.md` exits 0 | E lines: README citation sweep and ATTRIBUTION sweep (E9–E15) | planned |
+| O7 | S5 | The committed-citation rule is honoured in the provenance ledger: the three new external sources get dated `evidence only` rows in `docs/research/ATTRIBUTION.md`, each naming what was measured and where (and the issue's `Model + Harness = Agent` framing is recorded with the source caveat); no adaptation is claimed | P3 | P3 | direct application (this session) | `rg -q '2607\.03691' docs/research/ATTRIBUTION.md` exits 0 | E line with all three ATTRIBUTION rows (E13–E15) | planned |
+| O8 | S13 | No unshipped mechanism is described as shipped: the README's capability/key paragraph names only mechanisms present in the tree (schema vocabulary/role floors and pi-core `onCreditLimit` read at `PE-003`) | P2 | P2 | direct application (this session) | `rg -q 'MODEL_CAPABILITY_ROLE_FLOORS' packages/agentic-workflow-schema/src/ceremony-profile.ts` exits 0 | E line with the code readback (E10) | planned |
+| O9 | S12 | The prose-to-machine gates the claim rests on exist: `PREREQUISITE_MISSING` in the needs-input sensor, `ceremony delta emit`, `product-audit` route under `skill-context --routes`, `print-drift` in `unit-lineage` | P2 | P2 | direct application (this session) | `rg -q 'PREREQUISITE_MISSING' packages/agentic-workflow/src/runner/sensors/needs-input.ts` exits 0 | E line with the four gate readbacks (E11) | planned |
+| O10 | S11 | `docs/workflow/REPLICATE.md` carries the repositioned pitch (the pitch target projects read) while every pinned install-count sentence stays byte-identical | P3 | P3 | direct application (this session) | `rg -q 'the verification and audit layer' docs/workflow/REPLICATE.md` exits 0 | E line plus the normative-drift suite result (E18, E27) | planned |
+| O11 | S11 | `.claude-plugin/plugin.json`'s description states the same claim in short form; its `skills` list and sorted order are untouched | P3 | P3 | direct application (this session) | `rg -q 'the verification and audit layer' .claude-plugin/plugin.json` exits 0 | E line plus the pre-execution-quality suite result (E19, E26) | planned |
+| O12 | S11 | `.claude-plugin/marketplace.json` carries the same claim in its top-level and plugin descriptions; no plugin metadata else changes | P3 | P3 | direct application (this session) | `rg -q 'the verification and audit layer' .claude-plugin/marketplace.json` exits 0 | E line (E20) | planned |
+| O13 | S11 | `skills.sh.json` grouping descriptions carry the same claim in short form; `$schema`, `notGrouped` and every skill membership stay untouched and the file remains schema-valid | P3 | P3 | direct application (this session) | `rg -q 'Verify and audit' skills.sh.json` exits 0 | E line plus the pre-execution-quality suite result (E21, E26) | planned |
+| O14 | S1, S5 | No test is invented and no suite is weakened for a prose change: `test-impact --base origin/main` answers `verdict: empty` (`executable: 0`) and no `scripts`/`tests` file moves | P4 | P4 | direct application (this session) | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 test-impact --base origin/main` exits 0 | E line with the verdict and empty diff (E24) | planned |
+| O15 | S1 | The unit registers its index row through the writer: `roadmap fixrow` creates/updates the `## Fixes` row for issue #1003 with the CAS expectation and no hand edit | P4 | P4 | direct application (this session) | `rg -q 'readme-reposition' docs/ROADMAP.md` exits 0 | E line with the `fixRowUpsert` receipt (E23) | planned |
+| O16 | S1 | The generated projection is re-rendered by the emitter, never hand-written, and is current at head | P4 | P4 | direct application (this session) | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 docs-generate --check` exits 0 | E line plus gate `G` line (E25) | planned |
+| O17 | S1, S11 | No regression on the surfaces that read the touched files: manifest invariants and the Rendered-facts count recomputation pass, and the unit doc validates and phase-lints | P4 | P4 | direct application (this session) | `bun test tests/pre-execution-quality.test.ts` exits 0 | E line plus G lines (E26, E27, G1–G3) | planned |
+| O18 | S12 | The blockers' closure and the owner's order are recorded as the un-postpone authority and the stale forge label is removed: D1 carries both CLOSED blockers and the owner request; #1003 no longer carries `postponed` | P4 | P4 | direct application (this session) | `gh issue view 1003 --json labels --jq '[.labels[].name]'` exits 0 | E line with the label readback and D1 line (E1, E30) | planned |
+| O19 | S1, S11 | The session state ships through its writers: one journal fragment through `journal write` (the carrier is present), no hand edit of `docs/LOGS.md` | P4 | P4 | direct application (this session) | `rg -q '1003-readme-reposition' .agentic-workflow/journal` exits 0 | E line with the `journal write` receipt (E31) | planned |
+| O20 | S1, S11 | The whole unit passes its final verification at head: `phase-lint` PASS, `verify` ok, `docs-generate --check` PASS, `roadmap-settle` PASS, `promise-coherence` reports the closed ledger, and the offline root gate exits 0 | P4 | P4 | direct application (this session) | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 phase-lint docs/fix/1003-readme-reposition/SPEC.md` exits 0 | G lines in `## Log` (G1–G4) | planned |
+
+## Acceptance criteria
+
+- **AC1 (S1)** — the issue lands as one committed change whose ledgers were cut
+  before the first surface edit: `git log --oneline origin/main..HEAD` names the
+  unit-doc commit before the README commit, and `phase-lint` prints `PASS` (G1).
+- **AC2 (S2, S12)** — both hard blockers are evidenced CLOSED (#1002 at
+  `5c6d8fea7`, #812 at `6091eabc3`) and the shipped mechanisms the claim names
+  exist in the tree: `rg -q 'MODEL_CAPABILITY_ROLE_FLOORS'
+  packages/agentic-workflow-schema/src/ceremony-profile.ts` exits 0 and
+  `rg -q 'PREREQUISITE_MISSING'
+  packages/agentic-workflow/src/runner/sensors/needs-input.ts` exits 0 (E1,
+  E10, E11).
+- **AC3 (S3)** — README's identity is repositioned: `rg -q 'the verification and
+  audit layer' README.md` exits 0 and `rg -q 'disciplined, doc-driven workflow'
+  README.md` exits 1 (E3, E4).
+- **AC4 (S4, S13)** — the selling claim is present with only the
+  fixture-recorded floor reference: `rg -q 'gate-enforced contract compliance'
+  README.md` exits 0 and `rg -q 'qwen4-35b-class' README.md` exits 0; the
+  capability mechanism documented (`ceremony-profile@1`, `executor-capability`,
+  `profileFallback.onCreditLimit`) matches shipped code (E5–E10).
+- **AC5 (S5)** — every new README evidence claim resolves in a committed file:
+  the fixture experiment/run-log paths are cited, and `docs/research/ATTRIBUTION.md`
+  gains evidence-only rows for 2607.03691, DeepSeek Harness and the Uvik/Qodo
+  benchmark; 2602.11988 remains cited (E9–E15).
+- **AC6 (S6)** — the fixture experiment row cites the committed experiment and
+  run-log files and uses only their recorded figures:
+  `rg -q '2026-12-15-model-capability-fixture' README.md` exits 0 and
+  `rg -q '2\.91M input tokens'
+  docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md` exits 0
+  (E9, E29).
+- **AC7 (S7)** — arXiv 2602.11988 remains cited in README with the context-files
+  evidence (E12).
+- **AC8 (S8)** — arXiv 2607.03691 is cited in README and carries a committed
+  ATTRIBUTION row: `rg -q '2607\.03691' README.md` exits 0 and
+  `rg -q '2607\.03691' docs/research/ATTRIBUTION.md` exits 0 (E9, E13).
+- **AC9 (S9)** — DeepSeek Harness is cited in README and carries a committed
+  ATTRIBUTION row (with the equation-source caveat):
+  `rg -q 'deepseek-harness' README.md` exits 0 and
+  `rg -q 'deepseek-harness' docs/research/ATTRIBUTION.md` exits 0 (E9, E14).
+- **AC10 (S10)** — the spec-driven benchmark evidence is cited in README and
+  carries a committed ATTRIBUTION row: `rg -q '2\.4%–12\.5%' README.md` exits 0
+  and `rg -q 'uvik' docs/research/ATTRIBUTION.md` exits 0 (E9, E15).
+- **AC11 (S11)** — every named surface is updated: README (`What's inside` +
+  `Why it works this way`), `docs/workflow/REPLICATE.md`, `skills.sh.json` and
+  `.claude-plugin/` taglines; the pinned count sentences and manifest skill
+  lists stay intact, and both `tests/pre-execution-quality.test.ts` and
+  `packages/agentic-workflow-schema/test/normative-drift.test.ts` exit 0
+  (E16–E21, E26, E27).
+- **AC12 (S12)** — the blocker state and the un-postpone are recorded and the
+  stale forge label is gone: `D1` names both CLOSED blockers and the owner
+  order, and `gh issue view 1003 --json labels` no longer lists `postponed`
+  (E1, E30, E23).
+- **AC13 (S13)** — nothing outside the declared surfaces moves and no
+  out-of-scope claim enters: `git diff --name-only origin/main...HEAD` lists
+  only the declared surfaces and unit/state carriers, no skill/runner/schema/test
+  file is touched, and the new text adds no model reference beyond
+  `qwen4-35b-class` and no figure beyond committed rows (E6, E24, E32, P lines).
+
+## Triaged steps
+
+n/a — no `## Triaged steps` block: this unit runs the owner's local-minimal
+workflow (`aw-apply`), which freezes the planning ledgers above in place of the
+lane's plan step and never runs this repository's own review machinery on its
+own surgery. The deterministic gates still run.
+
+## Findings
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+- **L1** — 2026-12-29, the issue, verbatim (source: `gh issue view 1003 --json body`):
+  ````
+  ## What
+
+  Reposition the project's public identity from "a disciplined doc-driven feature/issue workflow" to what the evidence now supports it actually is: **the verification and audit layer that scales ceremony to the executing model's capability** — the model does the work; agentic-workflow verifies, seals and audits it.
+
+  The selling claim (only shippable once its blockers land — see blocked-by): ceremony is **keyed by model capability** — floor-complete for qwen4-35b-class executors, gate-enforced contract compliance for frontier models (which comply through machine gates, not prose).
+
+  ## Evidence base (committed sources only — README evidence-rationale policy per #527)
+
+  - The 2026-12-15 model-capability fixture experiment: 3/3 cheap-to-mid models full contract compliance (all fixed criteria, allowlists, byte-exact blocks) vs 1 frontier model with 3+ violations (skipped prerequisites, ignored reference allowlist, non-verbatim blocks, failed trap) + the cost asymmetry (2.9M input tokens, zero cache hits on one frontier executor run vs ~174k with an economy rule on the same flow). Matrix: the evidence comment on #1002.
+  - arXiv 2602.11988 (AGENTbench): repository context files should carry only minimal requirements; overviews cost >20% with no success gain.
+  - arXiv 2607.03691: scaffolds that grow in prose add tokens without resolve-rate gains.
+  - DeepSeek's own "Model + Harness = Agent" thesis: the verification layer between model and action is the declared gap.
+  - The spec-driven benchmark (Qodo 2026): spec verification inside the generating session misses 2.4–12.5% post-merge drift — independent verification is the retained value.
+
+  ## Surfaces
+
+  - `README.md` — What's inside + the Why-it-works-this-way evidence section (extend, keep #527's committed-sources-only rule)
+  - `docs/workflow/REPLICATE.md` — the pitch target projects read
+  - `skills.sh.json` + `.claude-plugin/` marketplace taglines — same claim, short form
+
+  ## Dependencies
+
+  - #1002 (prose-to-machine gates, slice A) — hard blocker: the repositioning claim "gate-enforced contract compliance" needs the gates to exist
+  - #812 (ceremony re-measure fold; proposed slice 8: capability-keyed ceremony profiles) — hard blocker: the claim "keyed by model capability" needs the profile mechanism to exist
+
+  ## Non-goals
+
+  - No claim about ceremony reduction before #812's capability-keyed slice and the prose-to-machine gates exist — never sell the bear's skin before hunting it (the blocked-bys below are load-bearing).
+  - No model-name marketing beyond the fixture-recorded floor reference (qwen4-35b-class); no benchmark figures beyond what the run-log rows carry.
+  ````
+- **L2** — 2026-12-29, the requester's order, verbatim: "Apply to this repository: issue #1003"
+- **D1** — 2026-12-29, §0 resolution before any action: **continue** — branch `fix/1003-readme-reposition` sits at `cc589a432` = `origin/main` (0 ahead, 0 behind), clean tree; no `docs/fix/1003-readme-reposition/` unit dir exists; no `EXTERNAL VERIFY` block exists; issue #1003 is `OPEN`. Because the owner's order applies an issue still carrying `postponed`, the same line records the **un-postpone authority**: the owner ordered the issue applied now, and both hard blockers the postpone waited for are CLOSED (#1002 at `5c6d8fea7`, #812 slice 8 at `6091eabc3` — see E1/PE-002). Route: **`local-minimal`** — the computed tier is `standard` (E2), which disqualifies `one-shot`; the issue is a bounded docs repositioning with no pending design decision, so `unit-lane` is not needed and the local-minimal arm runs inline with the owner as external verifier. Authority: §0/§Routing/§4 of the local workflow; PE-001, PE-002, PE-012.
+- **D2** — 2026-12-29, the computed `standard` tier and the unit-doc ceremony coexist despite the prose-heavy change: the classifier names `.claude-plugin/marketplace.json`, `.claude-plugin/plugin.json`, `skills.sh.json` as executable-content paths, so the fail-closed verdict is `standard`; nothing here creates a `docs/passive/` record, and the unit-doc ceremony (ledgers + AC + gates) is the carrier. Authority: §5; PE-012; `## Risk tier`.
+- **E1** — 2026-12-29, the base state (§0 probe): `git rev-list --left-right --count origin/main...HEAD` → `0	0` at `cc589a432`; `git status --porcelain` → clean; `ls docs/fix | rg 1003` → no output; `gh issue view 1003 --json labels,state` → `OPEN`, `["documentation","enhancement","postponed"]`; native `blockedBy` graph → both `#812` and `#1002` `CLOSED`; `git log --oneline --all --grep='812'` names `433c9ad1f feat(812): review-system fold (#1031)` and `6091eabc3` slice 10; `git log --oneline --all --grep='1002'` names `5c6d8fea7 fix(1002): materialize prose-only contract constraints into machine gates (#1113)`.
+- **E2** — 2026-12-29, the risk verdict, copied into `## Risk tier`: `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 ceremony tier classify --paths "README.md,docs/workflow/REPLICATE.md,skills.sh.json,.claude-plugin/plugin.json,.claude-plugin/marketplace.json,docs/research/ATTRIBUTION.md,docs/fix/1003-readme-reposition/SPEC.md,docs/ROADMAP.md,docs/generated/units.md"` · exit 0 · `contract: risk-tier-verdict@1`, `tier: standard`, `reason_kind: executable-content`, `reason: "3 path(s) carry executable content: .claude-plugin/marketplace.json, .claude-plugin/plugin.json, skills.sh.json"`, `task_size: {understood: true, contained_risk: "contained", resumable_from_diff: true, ceremony: "unit-doc", verification: "gates"}`, `signals: []`.
+
+## Next
+
+The owner is the external verifier: run `/aw-review` on this unit dir
+(`docs/fix/1003-readme-reposition/SPEC.md`) against the branch diff, then review
+the three surface commits (`README.md` + `ATTRIBUTION.md`; `REPLICATE.md` +
+manifests; state/evidence). No merge, push or PR runs in this local route — the
+owner opens the PR carrying `Closes #1003` after the verdict.
+
+## References
+
+- Issue [#1003](https://github.com/gtrabanco/agentic-workflow/issues/1003) — the repositioning request (closes via `Closes #1003`).
+- Blockers (CLOSED): [#1002](https://github.com/gtrabanco/agentic-workflow/issues/1002) (PR #1113) and [#812](https://github.com/gtrabanco/agentic-workflow/issues/812) (PR #1031, slice 8 capability-keyed ceremony profiles).
+- Evidence carriers: [`docs/research/2026-12-15-model-capability-fixture/EXPERIMENT.md`](../../research/2026-12-15-model-capability-fixture/EXPERIMENT.md), [`RUN_LOG.md`](../../research/2026-12-15-model-capability-fixture/RUN_LOG.md), [`docs/research/ATTRIBUTION.md`](../../research/ATTRIBUTION.md), and `#527`'s committed-sources-only rule in `README.md`.
+- Shipped surfaces named: `packages/agentic-workflow-schema/src/ceremony-profile.ts` (`MODEL_CAPABILITIES`, `MODEL_CAPABILITY_ROLE_FLOORS`), `packages/agentic-workflow-schema/README.md` (`ceremony-profile@1`), `packages/pi-core/src/config/types.ts` (`profileFallback.onCreditLimit`), `skills/init-workspace/references/ENGINEERING_INTERVIEW.md` (`CAP-01`), `packages/agentic-workflow/src/runner/sensors/needs-input.ts` (`prerequisite-missing`), `packages/agentic-workflow/src/runner/ceremony/delta.ts` (`emit`), `packages/agentic-workflow/src/unit-lineage/index.ts` (`print-drift`), `docs/workflow/SKILL_CONTEXT_BUDGETS.json` (`product-audit` route).
+
+## Branch
+
+`fix/1003-readme-reposition`
+
+## Depends on
+
+`#1002` (CLOSED — PR #1113) and `#812` (CLOSED — PR #1031). Empty of open fixes.
+
+## Regression scope
+
+| Scenario | Verification |
+|---|---|
+| README/REPLICATE pinned count sentences still recompute equal | `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` exits 0 (E27) |
+| Manifest skill lists and `plugin.json` alphabetical order stay valid | `bun test tests/pre-execution-quality.test.ts` exits 0 (E26) |
+| Generated projection stays current and only the new unit row appears | `docs-generate --check` exits 0 and base-copy differential (E25, E28) |
+| The unit doc validates and lints under its own grammar | `unit-doc validate` / `phase-lint` / `verify` exit 0 (G1–G3) |
+| No runtime/package/skill/test source is touched | `git diff --name-only origin/main...HEAD` lists only declared surfaces (E32) |
