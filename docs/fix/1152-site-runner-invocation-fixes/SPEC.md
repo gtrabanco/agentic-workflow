@@ -123,7 +123,7 @@ closes it via `Closes #1152` in the body.
 
 ## Retirements
 
-`rg -n "\brunner (setup-env|elicitation|unit-route|unit-doc|review-receipt|gate-receipt|version-parity-gate)" apps/site/src/content apps/site/src/components` resolves to **only the one named in-pi mapping mention** (guides/install.md, citing `RUNNER.md` §runner-mapping@1) after the change — the symbolic command-as-shell-command form leaves the site pages entirely. Nothing else retires; no surface loses its consumer.
+`rg -n "\brunner (setup-env\|elicitation\|unit-route\|unit-doc\|review-receipt\|gate-receipt\|version-parity-gate)" apps/site/src/content apps/site/src/components` resolves to **only the one named in-pi mapping mention** (guides/install.md, citing `RUNNER.md` §runner-mapping@1) after the change — the symbolic command-as-shell-command form leaves the site pages entirely. Nothing else retires; no surface loses its consumer.
 
 ## Non-goals
 
@@ -192,7 +192,7 @@ created | tests/site-doctor.test.ts rows (two added cases) | The new check's red
 - P2 — Implement the check: `runner-commands` in `scripts/site-doctor.mjs` — scan the committed site prose (markdown + the wizard island) for the literal `runner <service>` command form inside fenced blocks and inline code, refuse naming file, line and the offending text; the in-pi mapping mention and the `bunx …` launcher form pass (validator: `bun test tests/site-doctor.test.ts` exits 0 with the two new cases green and the shipped-tree case green)
   (Implements: S1)
   - Relevant files: scripts/site-doctor.mjs, tests/site-doctor.test.ts
-- P3 — Rewrite the pages' command surfaces per version: InstallWizard's verify step becomes a channel step (Pi inside Pi / launcher outside) so no tag is named on the landing; install.md, who-is-this-for.md, receipts-and-gates.md, gate-lifecycle.md, first-feature.md, lane-flow.md re-taught at the `…@latest` form; release.md and release-train.md teach `version-parity-gate` with `@canary` and quote the real `@latest` refusal text — the two surfaces the owner's canary-or-latest rule cuts on (validator: `rg -n "\brunner (setup-env|elicitation|unit-route|unit-doc|review-receipt|gate-receipt|version-parity-gate)" apps/site/src/content apps/site/src/components` finds only the one in-pi mention; `bun run --cwd apps/site build` exits 0)
+- P3 — Rewrite the pages' command surfaces per version: InstallWizard's verify step becomes a channel step (Pi inside Pi / launcher outside) so no tag is named on the landing; install.md, who-is-this-for.md, receipts-and-gates.md, gate-lifecycle.md, first-feature.md, lane-flow.md re-taught at the `…@latest` form; release.md and release-train.md teach `version-parity-gate` with `@canary` and quote the real `@latest` refusal text — the two surfaces the owner's canary-or-latest rule cuts on (validator: `rg -n "\brunner (setup-env\|elicitation\|unit-route\|unit-doc\|review-receipt\|gate-receipt\|version-parity-gate)" apps/site/src/content apps/site/src/components` finds only the one in-pi mention; `bun run --cwd apps/site build` exits 0)
   (Implements: S1)
   - Relevant files: apps/site/src/components/InstallWizard.astro, apps/site/src/content/docs/guides/install.md, apps/site/src/content/docs/guides/first-feature.md, apps/site/src/content/docs/guides/release.md, apps/site/src/content/docs/guides/receipts-and-gates.md, apps/site/src/content/docs/reference/gate-lifecycle.md, apps/site/src/content/docs/reference/release-train.md, apps/site/src/content/docs/reference/lane-flow.md, apps/site/src/content/docs/start/who-is-this-for.md
 - P4 — Re-shape the wide diagrams: the four `flowchart LR` fences that measure 1067–1820px wide move to `TB` (first-feature, gate-lifecycle, release, release-train); `architecture.md` (TB, 1023×680) and `lane-flow.md` (TB, 183×798) already fit and stay (validator: the built figures' viewBox widths sit inside the content column for the four changed pages)
@@ -215,11 +215,15 @@ The ledger lives in the unit folder's `planning-obligations.md` (M unit).
 
 ## Triaged steps
 
-> TRIAGE — 1152 (fix)
-> Steps: plan, implement, tests, evidence, review, docs
-> Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-> Skipped: research: trivial scope, design: trivial scope, release: not a feature
-> Budget: strong
+> Pasted from `runner unit-route --triage 1152` (the lineage parser reads the fenced block below; the relay addendum is packet state, never pasted).
+
+```text
+TRIAGE — 1152-site-runner-invocation-fixes (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+```
 
 ## Findings
 
@@ -272,6 +276,7 @@ V | V<n> | a finding's verification
 - **P4** — viewBox post-build: first-feature 201x902 (was 1819x70) · release 228x486 (was 1067x70) · gate-lifecycle 540x614 (was 1358x209) · release-train 276x614 (was 1396x94) — all inside the 720px column at native font size (OB-4)
 - **P5** — release half — changeset intent .changeset/bitter-donkeys-teach.md (@gtrabanco/agentic-workflow patch); lint-changeset ok
 - **P6** — IR4 split landed — fd6aaa783 suite alone (red observed over the base), d7b4f1ebf implementation observed green (17/17, site-doctor PASS); red-first verdict PASS 0 findings
+- **P7** — close-out — triage block pasted verbatim (print-drift clean), 5 obligations flipped verified on foreground-run validators (rg sweep empty of symbolic commands, suite 17/17, es H1 spot-checks, viewBox table, refusal quote in built release page), LINEAGE OK obligations closed (5); local gate PASS 18 steps in 371s (skip-network), root gate 88/88
 
 ## Next
 
