@@ -1,0 +1,119 @@
+---
+// The install-wizard island: a vanilla, no-framework step picker that answers
+// "what do I run?" for the host the reader is actually using. It ships the
+// package install command and the first-run command; nothing is fetched or
+// tracked, and no state leaves the page.
+---
+
+<div class="aw-wizard" data-aw-wizard>
+  <fieldset class="aw-wizard-hosts">
+    <legend>I am using…</legend>
+    <label><input type="radio" name="aw-host" value="pi" checked /> Pi</label>
+    <label><input type="radio" name="aw-host" value="skills" /> Another skills-CLI host</label>
+    <label><input type="radio" name="aw-host" value="manual" /> I will copy the files myself</label>
+  </fieldset>
+
+  <ol class="aw-wizard-steps">
+    <li>
+      <p class="aw-wizard-label">Install the package</p>
+      <pre><code data-aw-install>pi install npm:@gtrabanco/pi-agentic-workflow</code></pre>
+      <button type="button" data-aw-copy>Copy</button>
+    </li>
+    <li>
+      <p class="aw-wizard-label">Verify the toolchain</p>
+      <pre><code>runner setup-env --check</code></pre>
+    </li>
+    <li>
+      <p class="aw-wizard-label">Start your first unit</p>
+      <pre><code>/unit-lane</code></pre>
+      <p class="aw-wizard-hint">Then point it at an issue or a one-line idea.</p>
+    </li>
+  </ol>
+</div>
+
+<script>
+  const commands = {
+    pi: "pi install npm:@gtrabanco/pi-agentic-workflow",
+    skills: "npx skills add gtrabanco/agentic-workflow",
+    manual: "npx degit gtrabanco/agentic-workflow/template my-project",
+  };
+
+  const root = document.querySelector("[data-aw-wizard]");
+  if (root) {
+    const out = root.querySelector("[data-aw-install]");
+    const copy = root.querySelector("[data-aw-copy]");
+    const radios = root.querySelectorAll("input[name='aw-host']");
+
+    const render = () => {
+      const picked = root.querySelector("input[name='aw-host']:checked");
+      if (out && picked) out.textContent = commands[picked.value] ?? commands.pi;
+    };
+
+    radios.forEach((radio) => radio.addEventListener("change", render));
+    if (copy) {
+      copy.addEventListener("click", async () => {
+        if (!out) return;
+        try {
+          await navigator.clipboard.writeText(out.textContent ?? "");
+          copy.textContent = "Copied";
+        } catch {
+          copy.textContent = "Copy failed";
+        }
+        setTimeout(() => {
+          copy.textContent = "Copy";
+        }, 1600);
+      });
+    }
+    render();
+  }
+</script>
+
+<style>
+  .aw-wizard {
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.75rem;
+    padding: 1rem 1.25rem;
+    margin-block: 1.25rem;
+  }
+
+  .aw-wizard-hosts {
+    border: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    padding: 0;
+    margin-block: 0 0.75rem;
+  }
+
+  .aw-wizard-hosts legend {
+    font-weight: 600;
+    margin-block-end: 0.5rem;
+  }
+
+  .aw-wizard-steps {
+    display: grid;
+    gap: 1rem;
+    list-style: decimal-leading-zero;
+    padding-inline-start: 1.5rem;
+    margin: 0;
+  }
+
+  .aw-wizard-label {
+    font-weight: 600;
+    margin-block: 0 0.25rem;
+  }
+
+  .aw-wizard-hint {
+    font-size: var(--sl-text-sm);
+    color: var(--sl-color-gray-3);
+  }
+
+  [data-aw-copy] {
+    cursor: pointer;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    background: var(--sl-color-gray-6);
+    color: var(--sl-color-white);
+    padding: 0.25rem 0.6rem;
+  }
+</style>

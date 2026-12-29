@@ -1,0 +1,7 @@
+# Charter — 802 docs-website-apps-site (issue #785)
+
+Goal: execute the triaged phases of [docs/features/802-docs-website-apps-site/SPEC.md](../../../docs/features/802-docs-website-apps-site/SPEC.md) to its acceptance criteria (AC1–AC13, hashed at triage: e3ec2f07d64ce3d62dcc015caf30b7e38fec5436976b033ed53096ba0c4e270c — the unit doc's `## Acceptance criteria` section is the finish line and its only copy).
+
+Scope boundaries are the unit doc's `## Non-goals` (referenced, never restated). The plan lives only in the unit doc's `## Tasks`; evidence lives only in its `## Log` and `## Findings`. Branch: `feat/785-docs-website-apps-site` (never main). Every phase: gate → commit → evidence row → progress line, per the executor's contract.
+
+Owner decisions binding the legs (recorded, never re-derived): theme **Starlight Rapide** (fallback stock Starlight + palette on a proven wall) · **en source + es translation**, missing es page falls back to en with a notice · path-based versioned grammar (`/docs/` stable, `/docs/next/` canary, `/docs/<tag>/` pinned, `latest` alias) · **Pagefind** search · docs-first landing + hero + install-wizard island · **Cloudflare Web Analytics only** · `editUrl` on (GitHub main) · logo/favicon reuse of `docs/assets/logo.svg` · Cloudflare Workers static assets at **agwo.party**, per-push canary, per-tag stable + archive · PR preview URLs · **Q1 = relay legs** (owner, 2026-12-28) · **Q2 = frozen snapshots** for historical tags, rebuilt only on explicit re-render (owner, 2026-12-28).

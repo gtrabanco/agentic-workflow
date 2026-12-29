@@ -1,5 +1,9 @@
 # @gtrabanco/pi-qdiv0-agentic-workflow
 
+> The reader-facing documentation — install guides, journey walkthroughs,
+> reference and release notes — lives on the site: [agwo.party](https://agwo.party).
+> This README stays development-facing: the package surface and how to work on it.
+
 > The optional QDivZero preset for [`@gtrabanco/pi-agentic-workflow`](../pi-agentic-workflow/) —
 > the provider profile, its two cost-posture ladders, and the tier-routing
 > policy over the shared AI-Credits pool, in one small independently versioned

@@ -1,0 +1,21 @@
+// Cloudflare Workers static-assets config for the documentation site
+// (unit 802, S3). `wrangler deploy --assets apps/site/dist` from the
+// site-deploy workflow uploads the assembled versioner output to agwo.party:
+// the landing at /, stable at /docs/, canary at /docs/next/ and one archive
+// tree per tag (frozen snapshots, Q2). Credentials are CI secrets only
+// (CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID) — never committed, never
+// echoed (IR13).
+{
+  "name": "agwo-party-docs",
+  "compatibility_date": "2026-12-01",
+  "routes": [
+    { "pattern": "agwo.party", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "apps/site/dist",
+    // SPA-soft: the 404 page the versioner emits is the fallback, and
+    // `_redirects` carries the `latest` alias (`/latest/*` → `/docs/`).
+    "not_found_handling": "404-page",
+    "run_worker_first": false
+  }
+}

@@ -1,0 +1,118 @@
+---
+/**
+ * The "what's new" bell (S9, AC10): a vanilla island whose last-visit state
+ * lives in `localStorage` only — no accounts, no server, no tracking, no PII.
+ *
+ * On first sight the bell offers the what's-new page; after the reader opens
+ * it, the visit is stamped locally and the bell stays quiet until the corpus
+ * changes. The island reads nothing but its own localStorage key. The stamp is
+ * the build-time corpus fingerprint (`corpusStamp`), so a new changeset rings
+ * the bell again without any server round trip.
+ */
+import { corpusStamp } from "../lib/whats-new.mjs";
+import { currentVersion, readVersions } from "../lib/versions.mjs";
+
+// The bell rings for the corpus the reader's version was built from: a tag's
+// own changesets for stable/archive, the working tree for canary and landing.
+const version = currentVersion();
+const { stable } = readVersions();
+const ref = version === "stable" ? stable : version === "canary" ? null : version;
+const stamp = corpusStamp(undefined, ref);
+---
+
+<aw-whats-new-bell class="aw-whats-new-bell" data-page="/whats-new/" data-stamp={stamp}>
+  <a
+    class="aw-bell-link"
+    href="/whats-new/"
+    aria-label="What's new"
+    data-bell-link
+    data-stamp={stamp}
+  >
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+      <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+    </svg>
+    <span class="aw-bell-dot" data-bell-dot hidden></span>
+  </a>
+</aw-whats-new-bell>
+
+<script>
+  const STORE_KEY = "aw:whats-new:last-visit";
+
+  class WhatsNewBell extends HTMLElement {
+    connectedCallback() {
+      const dot = this.querySelector("[data-bell-dot]");
+      const link = this.querySelector("[data-bell-link]");
+      if (!dot || !link) return;
+      const visit = this.readVisit();
+      const stamp = this.stamp();
+      const unseen = visit === null || visit !== stamp;
+      dot.hidden = !unseen;
+      link.addEventListener("click", () => {
+        // Mark seen only when the reader actually opens the page.
+        try {
+          localStorage.setItem(STORE_KEY, stamp);
+        } catch {
+          // Private mode or a blocked store: the bell simply stays quiet.
+        }
+        dot.hidden = true;
+      });
+    }
+
+    readVisit() {
+      try {
+        return localStorage.getItem(STORE_KEY);
+      } catch {
+        return null;
+      }
+    }
+
+    stamp() {
+      // The corpus fingerprint is the page's own build stamp, not a clock:
+      // a visit is compared against the content the page was built from.
+      return this.dataset.stamp ?? "v1";
+    }
+  }
+
+  if (!customElements.get("aw-whats-new-bell"))
+    customElements.define("aw-whats-new-bell", WhatsNewBell);
+</script>
+
+<style>
+  .aw-whats-new-bell {
+    display: inline-flex;
+    align-items: center;
+  }
+  .aw-bell-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    color: var(--sl-color-gray-2);
+  }
+  .aw-bell-link:hover {
+    color: var(--sl-color-white);
+  }
+  .aw-bell-dot {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sl-color-accent);
+  }
+  .aw-bell-dot[hidden] {
+    display: none;
+  }
+</style>
