@@ -3,7 +3,7 @@
 State: Complete
 Legs: 4 → 5
 Phase: P5
-Location: branch `fix/1150-pin-drift-fold` @ 50d4f78bb (PR
+Location: branch `fix/1150-pin-drift-fold` @ b6004ff5a (PR
 [#1160](https://github.com/gtrabanco/agentic-workflow/pull/1160))
 Progress: P1–P4 done (unit doc cut + normalizers + roadmap row + triage block ·
 four exact pins moved and the lock refreshed onto the host peer 1.12.0 with the
@@ -16,8 +16,12 @@ pre-spec owes, the full local gate green at the head, the branch pushed, PR
 #1160 opened with `Closes #1150` and this unit doc as the verification record,
 the review receipt emitted at the head.
 Evidence: `docs/fix/1150-pin-drift-fold/SPEC.md` `## Log` (E0–E16, P1a–P1b, P2a)
-Gaps: none — the finish line's acceptance criteria are all evidenced; this leg's
-close-out ladder is complete except the `State: Complete` flip.
+Gaps: none — the finish line's acceptance criteria are all evidenced and the
+close-out ladder is complete.
+Review note: the receipt is scoped to the reviewed head 50d4f78bb; the closed
+head b6004ff5a is the baton's own non-affecting bookkeeping commit (the relays/
+class, `judgeReceipt`'s non-affecting rule) after it. `relay check` PASS,
+`relay closeout` PASS (`→ Next: /audit-pr https://github.com/gtrabanco/agentic-workflow/pull/1160`).
 Checks: `bun install --frozen-lockfile` exit 0 (`Checked 638 installs across 747
 packages (no changes)`) · `pin-watch --check` exit 0, no `drift:` line, `VERDICT:
 PASS (degraded)` (pi-core registry E404 only) · `version-parity-gate --pins`
