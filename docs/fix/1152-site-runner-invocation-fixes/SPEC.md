@@ -284,6 +284,7 @@ V | V<n> | a finding's verification
 - **E7** — 2026-12-28, viewBox post-build (figures in dist/docs/next/): first-feature 201×902 · release 228×486 · gate-lifecycle 540×614 · release-train 276×614 (was 1819/1067/1358/1396 wide); Starlight content column 45rem=720px → all inside at native font size. OB-4 verified.
 - **E8** — 2026-12-28, `rg -n 'runner (setup-env|elicitation|unit-route|unit-doc|review-receipt|gate-receipt|version-parity-gate)' apps/site/src/content apps/site/src/components` · exit 1 (no match) — the only survivor is install.md's named in-pi mention (line 54, mapping citation). OB-1 verified; the built /es/ H1 spot-checks (Introducción, Instalar y primera ejecución, Primera feature o fix) and the built release page's `Unknown service:` quote verify OB-3/OB-5.
 - **R1** — 2026-12-28, HEAD `8b1e1aaea6fdbafe9490dcb5a78fa43f0696e97c` · REVIEW-PASS · cycle 1 · `review-receipt emit --pr 1155` posted at the PR head (contract v1, scope apps/site + gate + suite + es, axes coverage recorded on the receipt, 0 open findings).
+- **R2** — 2026-12-29, `HEAD dab57d9bae7cdc2b31d5a94afb683cee8e64f619` · REVIEW-PASS · cycle 1 (post-settle re-post with the settle + delta + disclosure in scope) · `review-receipt emit --pr 1155` current at the head (contract v1) — the receipt comment at the PR names this SHA.
 - **P1** — P1 — RED observed: the two new runner-commands cases refuse (the gate answers unknown check id) before the script change; every pre-existing case's assertion untouched
 - **P2** — P3+P4+P5 — pages rewritten per version (wizard channel step, install/who-for/first-feature/receipts/gate-lifecycle/release/release-train/lane-flow), four LR fences to TB, seven es pages written; site-doctor runner-commands 0 findings; suite 17/17 green
 - **P3** — P6 evidence — rebuild exit 0 (37p/tree, pagefind 74); stable tree serves bunx @latest and no symbolic runner (rg dist empty); release page carries the real Unknown-service refusal; canary tree carries @canary version-parity-gate; es pages serve Spanish H1s; site-doctor PASS 0 findings; suite 17/17
@@ -298,7 +299,7 @@ V | V<n> | a finding's verification
 
 ## Next
 
-P6 closed: all evidence rows recorded (E1–E8), the REVIEW-PASS receipt is current at the PR head (`8b1e1aae`, posted as the SHA-bound comment on [#1155](https://github.com/gtrabanco/agentic-workflow/pull/1155)), and the merge gate's next step is `audit-pr` on the open PR. The owner's verdict closes the unit.
+P6 closed: all evidence rows recorded (E1–E8), the REVIEW-PASS receipt is current at the PR head (`dab57d9b`, posted as the SHA-bound comment on [#1155](https://github.com/gtrabanco/agentic-workflow/pull/1155)), and the merge gate's next step is `audit-pr` on the open PR. The owner's verdict closes the unit.
 
 ## References
 
