@@ -240,3 +240,163 @@ test("a checkout with no guard refuses the commit and names the missing path", (
   assert.match(result.stderr, /git identity:/u);
   assert.match(result.stderr, /git-identity-check\.sh/u);
 });
+
+const TOOL_NAMES = ["bash", "sh", "git", "awk", "dirname", "sed", "env", "cat"];
+
+function executableOnPath(name: string): string {
+  for (const dir of String(process.env.PATH ?? "").split(path.delimiter)) {
+    const candidate = path.join(dir, name);
+    try {
+      if (fs.statSync(candidate).isFile()) return candidate;
+    } catch {
+      // keep looking
+    }
+  }
+  throw new Error(`missing tool on PATH: ${name}`);
+}
+
+function writeExecutable(file: string, body: string): void {
+  fs.writeFileSync(file, body);
+  fs.chmodSync(file, 0o755);
+}
+
+function shellQuote(value: string): string {
+  return `'${value.replace(/'/gu, "'\\''")}'`;
+}
+
+/** A PATH directory with the fixed tool symlinks and the caller's stubs. */
+function toolPath(dir: string, stubs: Record<string, string> = {}): string {
+  fs.mkdirSync(dir, { recursive: true });
+  for (const name of TOOL_NAMES) {
+    if (name in stubs) continue;
+    fs.symlinkSync(executableOnPath(name), path.join(dir, name));
+  }
+  for (const [name, body] of Object.entries(stubs)) writeExecutable(path.join(dir, name), body);
+  return dir;
+}
+
+/** A PATH stub that records its own name plus argv and exits 0. */
+function recordingStub(name: string, record: string): string {
+  return `#!/bin/sh\n{ printf '%s\\n' ${shellQuote(name)}; printf '%s\\n' "$@"; } > ${shellQuote(record)}\n`;
+}
+
+function writePiManifest(home: string, version: string): void {
+  const file = path.join(home, "npm", "node_modules", "@gtrabanco", "pi-agentic-workflow", "package.json");
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, `${JSON.stringify({ version }, null, 2)}\n`);
+}
+
+function runShim(repo: RepoFixture, args: string[], extraEnv: Record<string, string> = {}) {
+  return spawnSync("/bin/bash", [path.join(repo.root, ".agentic-workflow", "hooks", "git-identity-check.sh"), ...args], {
+    cwd: repo.root,
+    encoding: "utf8",
+    env: env({ HOME: repo.home, PI_CODING_AGENT_DIR: repo.home, AGENTIC_WORKFLOW_BIN: "", ...extraEnv }),
+  });
+}
+
+test("the shim tokenizes a spaced AGENTIC_WORKFLOW_BIN", (t) => {
+  // justifies: contract — the issue's reproduction passes `bunx -y …` as one
+  // AGENTIC_WORKFLOW_BIN value; the shim must tokenize it rather than exec a
+  // filename containing spaces.
+  const repo = fixture(t);
+  const record = path.join(repo.base, "spaced.argv");
+  const stub = path.join(repo.base, "transport");
+  writeExecutable(stub, recordingStub("transport", record));
+
+  const result = runShim(repo, ["--root", repo.root], { AGENTIC_WORKFLOW_BIN: `${stub} --flag` });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readFileSync(record, "utf8").trim().split("\n"), ["transport", "--flag", "git-identity-check", "--root", repo.root]);
+});
+
+test("the shim prefers the checkout-local bin over PATH", (t) => {
+  // justifies: contract — the documented resolution order is env var,
+  // checkout-local bin, PATH, then the package runners; a source checkout's
+  // bin must win over a global install.
+  const repo = fixture(t);
+  const localRecord = path.join(repo.base, "local.argv");
+  const pathRecord = path.join(repo.base, "path.argv");
+  const local = path.join(repo.root, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
+  fs.mkdirSync(path.dirname(local), { recursive: true });
+  writeExecutable(local, recordingStub("local", localRecord));
+  const pathDir = toolPath(path.join(repo.base, "bin-local"), {
+    "agentic-workflow": recordingStub("path", pathRecord),
+    bunx: recordingStub("bunx", pathRecord),
+  });
+
+  const result = runShim(repo, ["--root", repo.root], { PATH: pathDir });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readFileSync(localRecord, "utf8").trim().split("\n"), ["local", "git-identity-check", "--root", repo.root]);
+  assert.equal(fs.existsSync(pathRecord), false, "the PATH entry was not reached");
+});
+
+test("the shim falls through bunx, npx and pnpm dlx at the installed package pin", (t) => {
+  // justifies: contract — with no env override, no checkout-local bin and no
+  // global CLI, the shim resolves the pinned package through bunx, then npx,
+  // then pnpm dlx (the issue's package-runner order).
+  const repo = fixture(t);
+  writePiManifest(repo.home, "9.8.7");
+  const cases: Array<{ tools: string[]; expected: string[] }> = [
+    { tools: ["bunx", "npx", "pnpm"], expected: ["bunx", "-y", "@gtrabanco/agentic-workflow@9.8.7", "git-identity-check", "--help"] },
+    { tools: ["npx", "pnpm"], expected: ["npx", "-y", "@gtrabanco/agentic-workflow@9.8.7", "git-identity-check", "--help"] },
+    { tools: ["pnpm"], expected: ["pnpm", "dlx", "@gtrabanco/agentic-workflow@9.8.7", "git-identity-check", "--help"] },
+  ];
+  for (const row of cases) {
+    const dir = fs.mkdtempSync(path.join(repo.base, "pkg-"));
+    const record = path.join(dir, "argv");
+    const stubs: Record<string, string> = {};
+    for (const tool of row.tools) stubs[tool] = recordingStub(tool, record);
+    const pathDir = toolPath(path.join(dir, "path"), stubs);
+
+    const result = runShim(repo, ["--help"], { PATH: pathDir });
+    assert.equal(result.status, 0, `${row.tools.join(",")}: ${result.stderr}`);
+    assert.deepEqual(fs.readFileSync(record, "utf8").trim().split("\n"), row.expected, row.tools.join(","));
+  }
+});
+
+test("the shim refuses a commit when no CLI transport resolves", (t) => {
+  // justifies: failure-path — total absence stays fail-closed with the same
+  // message; adding package runners must never turn absence into a pass.
+  const repo = fixture(t);
+  const pathDir = toolPath(path.join(repo.base, "bin-absent"));
+  const result = runShim(repo, ["--help"], { PATH: pathDir });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /agentic-workflow CLI is not installed/u);
+  assert.match(result.stderr, /set AGENTIC_WORKFLOW_BIN/u);
+});
+
+test("committing with only bunx available passes the identity guard", (t) => {
+  // justifies: contract — BUG-1's end-to-end claim: no global install and no
+  // env override, only bunx in PATH, and an approved identity commits.
+  const repo = fixture(t);
+  writePiManifest(repo.home, "9.8.7");
+  install(BODY, repo.root);
+  const record = path.join(repo.base, "bunx.argv");
+  const bunx = `#!/bin/sh\n{ printf '%s\\n' "$@"; } > ${shellQuote(record)}\nshift 2\nexec ${shellQuote(process.execPath)} ${shellQuote(CLI)} "$@"\n`;
+  const pathDir = toolPath(path.join(repo.base, "bin-commit"), { bunx });
+  fs.writeFileSync(path.join(repo.root, "work.txt"), "work\n");
+  git(repo.root, ["add", "work.txt"]);
+
+  const result = runGit(repo.root, ["commit", "-m", "test"], {
+    identity: APPROVED,
+    extraEnv: { HOME: repo.home, PI_CODING_AGENT_DIR: repo.home, AGENTIC_WORKFLOW_BIN: "", PATH: pathDir },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(fs.readFileSync(record, "utf8").trim().split("\n"), ["-y", "@gtrabanco/agentic-workflow@9.8.7", "git-identity-check"]);
+  assert.equal(git(repo.root, ["log", "-1", "--format=%s"]), "test");
+});
+
+test("the identity annex, mirror and hooks README state the package-runner resolution", () => {
+  // justifies: docs-only — the install wording the issue names as owner must
+  // state the checkout-local step and the package-runner fallbacks.
+  for (const [label, file] of [
+    ["annex", OWNER],
+    ["mirror", MIRROR],
+    ["hooks README", STORE_README],
+  ] as Array<[string, string]>) {
+    const text = fs.readFileSync(file, "utf8");
+    assert.match(text, /checkout-local bin/u, `${label} names the checkout-local bin`);
+    assert.match(text, /bunx -y/u, `${label} names bunx -y`);
+    assert.match(text, /npx -y/u, `${label} names npx -y`);
+    assert.match(text, /pnpm dlx/u, `${label} names pnpm dlx`);
+  }
+});
