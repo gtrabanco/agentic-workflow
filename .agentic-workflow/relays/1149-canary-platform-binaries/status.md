@@ -20,8 +20,9 @@ Progress:
   and the unit doc as verification record, receipt posted current at the PR head
   after the cycle-2 delta re-review of the 48-line ledger-only delta (AC blob
   unchanged, gate receipt at head 17 pass / 0 fail).
-Checks: `runner relay check` PASS · `runner review-receipt verify --pr 1154` exit 0
-(current at the PR head) · corpus-delta-check full sweep PASS · findings-corpus 18/18
+Checks: `runner relay check` PASS (final: fingerprint daac99852f9090aa) · `runner review-receipt verify --pr 1154` exit 0
+(current at the PR head; still current at the final tip via the non-affecting
+scope judge — relay packet commits are non-affecting by the closed class) · corpus-delta-check full sweep PASS · findings-corpus 18/18
 · corpus-delta-check.test 43/43 · gate receipt current at `f33e778b5` (degraded only
 on the declared skip-network subset, 0 failing checks).
 Review: receipt current at f2144d109afaf2bc062a30228c99f565136034be · pr https://github.com/gtrabanco/agentic-workflow/pull/1154
