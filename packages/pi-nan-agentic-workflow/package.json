@@ -53,7 +53,7 @@
   },
   "devDependencies": {
     "@gtrabanco/pi-core": "5.0.3",
-    "@gtrabanco/pi-nan-provider": "1.10.9",
+    "@gtrabanco/pi-nan-provider": "1.11.0",
     "@types/node": "26.6.12"
   },
   "embed": [
