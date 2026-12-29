@@ -350,6 +350,12 @@ export function runEconomyDiet({ root }: { root: string }): number {
         // crate suites (crate-suite-bun stands down), so the numbers alone are
         // never the verdict.
         process.stderr.write(`local-gate: test-economy-diet measured ${rel} red (bun test exit ${measured.status ?? "?"}) — a failing suite fails the step\n`);
+        // A red measurement must name the suite it failed on: the captured
+        // runner output is the only record of which case killed the step.
+        const detail = `${measured.stdout ?? ""}${measured.stderr ?? ""}`.trim();
+        if (detail !== "") {
+          for (const line of detail.split("\n").slice(-30)) process.stderr.write(`test-economy-diet: ${line}\n`);
+        }
         return measured.status ?? 1;
       }
       const lcov = path.join(coverageDir, "lcov.info");

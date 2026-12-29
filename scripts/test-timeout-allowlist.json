@@ -8,10 +8,10 @@
   },
   {
     "path": "tests/red-first.test.ts",
-    "timeoutMs": 120000,
-    "suiteTimeoutMs": 240000,
+    "timeoutMs": 240000,
+    "suiteTimeoutMs": 300000,
     "reason": "the shipped-history case walks the repository's full git history through the red-first gate — the cost is the walk itself, not waste; bun's own 5s default already failed this suite standalone before this unit (pre-existing, measured at f349d7b5), and the walk grows with every unit the repository lands — the 120s cover walks at up to ~4x the idle cost; the suite bound covers the walk plus the sibling cases under the same concurrency, since 60s+ of walk leaves the suite past the shared 120s default",
-    "measured": "29.2s the shipped-history walk standalone (34.4s suite) on 2026-11-17 at 1fcb5359 under a busy box, and >30s in a `--jobs auto` gate run the same day — the earlier ~12s reading is 2026-11-10 at 54 fewer landed units; 2026-11-26: the walk killed at its 60078ms (suite 63.2-63.5s) twice by external gate runs at load 8-19 with ≤6 concurrent agent gates (fix-729 external-verify G3/G4), zero assertion failures inside"
+    "measured": "29.2s the shipped-history walk standalone (34.4s suite) on 2026-11-17 at 1fcb5359 under a busy box, and >30s in a `--jobs auto` gate run the same day — the earlier ~12s reading is 2026-11-10 at 54 fewer landed units; 2026-11-26: the walk killed at its 60078ms (suite 63.2-63.5s) twice by external gate runs at load 8-19 with ≤6 concurrent agent gates (fix-729 external-verify G3/G4), zero assertion failures inside; 2026-12-29: a pool run at load 10-15 killed O4 at its 120 s bound (120117 ms, zero findings; the gate walk alone measures 78.2 s standalone at load ~10, user time 20 s — git-walk bound), so the per-test budget is raised to 240 s (~3x the measured read) and the suite bound to 300 s"
   },
   {
     "path": "tests/secret-scan.test.ts",
