@@ -287,6 +287,33 @@ test("a red suite fails the test-economy-diet step even when the coverage number
   }
 });
 
+test("the coverage diet builds each surface before measuring: a stale dist fails no suite", () => {
+  // The obligation this case covers: the shipped package test scripts build
+  // `dist/` before their suites, and the diet runs the suites itself — without
+  // the build a surface whose tests import `dist/` measures yesterday's bytes
+  // and goes red for a stale artifact (pi-nan's `PROFILES` at 2026-12-29).
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "diet-build-"));
+  try {
+    const pkg = path.join(root, "packages", "demo");
+    fs.mkdirSync(path.join(pkg, "src"), { recursive: true });
+    fs.mkdirSync(path.join(pkg, "test"), { recursive: true });
+    fs.mkdirSync(path.join(pkg, "dist"), { recursive: true });
+    fs.writeFileSync(path.join(root, "package.json"), JSON.stringify({ name: "diet-root", workspaces: ["packages/*"] }));
+    fs.writeFileSync(path.join(pkg, "package.json"), JSON.stringify({ name: "@x/demo", version: "0.0.1", scripts: { build: "bun build.ts" } }));
+    fs.writeFileSync(path.join(pkg, "src", "index.ts"), "export const add = (a: number, b: number) => a + b;\n");
+    fs.writeFileSync(path.join(pkg, "build.ts"), 'import fs from "node:fs";\nfs.mkdirSync("dist", { recursive: true });\nfs.writeFileSync("dist/value.js", "export const value = 42;\\n");\n');
+    fs.writeFileSync(path.join(pkg, "dist", "value.js"), "export const value = 0;\n");
+    fs.writeFileSync(
+      path.join(pkg, "test", "demo.test.ts"),
+      'import assert from "node:assert/strict";\nimport { test } from "node:test";\nimport { add } from "../src/index.ts";\nimport { value } from "../dist/value.js";\ntest("built", () => { assert.equal(add(1, 2), 3); assert.equal(value, 42); });\n',
+    );
+    const exit = runEconomyDiet({ root });
+    assert.equal(exit, 0, "the diet builds the surface before running its suites, so a stale dist is never the failure");
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("the unit-lineage step judges the branch's unit at the plan stage, offline and outside the test gate", () => {
   const [step] = composeRunnerSteps(STEPS.filter((candidate) => candidate.id === "unit-lineage"));
   assert.ok(step, "the push-time lineage step exists (issue #842 AC4)");
