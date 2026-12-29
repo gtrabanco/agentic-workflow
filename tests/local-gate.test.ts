@@ -307,8 +307,15 @@ test("the coverage diet builds each surface before measuring: a stale dist fails
       path.join(pkg, "test", "demo.test.ts"),
       'import assert from "node:assert/strict";\nimport { test } from "node:test";\nimport { add } from "../src/index.ts";\nimport { value } from "../dist/value.js";\ntest("built", () => { assert.equal(add(1, 2), 3); assert.equal(value, 42); });\n',
     );
-    const exit = runEconomyDiet({ root });
-    assert.equal(exit, 0, "the diet builds the surface before running its suites, so a stale dist is never the failure");
+    const previous = process.env.AGENTIC_WORKFLOW_RUNNER;
+    process.env.AGENTIC_WORKFLOW_RUNNER = `${process.execPath} ${path.join(ROOT, "packages", "agentic-workflow", "bin", "agentic-workflow.ts")}`;
+    try {
+      const exit = runEconomyDiet({ root });
+      assert.equal(exit, 0, "the diet builds the surface before running its suites, so a stale dist is never the failure");
+    } finally {
+      if (previous === undefined) delete process.env.AGENTIC_WORKFLOW_RUNNER;
+      else process.env.AGENTIC_WORKFLOW_RUNNER = previous;
+    }
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
