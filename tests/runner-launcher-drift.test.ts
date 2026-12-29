@@ -50,7 +50,7 @@ const RUNNER_CONTRACT_TEXT = [
   "A skill that runs a runner command states it with the pinned invocation:",
   "",
   "```text",
-  "bunx @gtrabanco/agentic-workflow@<pin> <subcommand> [args...]",
+  "bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' \"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json\") <subcommand> [args...]",
   "```",
   "",
   "A skill never spells the scope-less package name.",
@@ -99,7 +99,7 @@ test("L2 — one injected launcher fails the pin by name and by line", () => {
     [["bare-launcher", "skills/demo/SKILL.md", 6]],
   );
   assert.match(findings[0].detail, /agentic-workflow journal write/u, "the finding quotes the offending command");
-  assert.match(findings[0].detail, /bunx @gtrabanco\/agentic-workflow@<pin> <subcommand>/u, "and names the replacement");
+  assert.match(findings[0].detail, /bunx -y @gtrabanco\/agentic-workflow@.*? <subcommand>/u, "and names the replacement");
 });
 
 test("L3 — prose that names the product is not a command", () => {
@@ -113,7 +113,7 @@ test("L3 — prose that names the product is not a command", () => {
 });
 
 test("L4 — the ordered set is the CLI registry, never a second list", () => {
-  const scan = scanLauncherDrift(model("`bunx @gtrabanco/agentic-workflow@<pin> journal write` is the writer."));
+  const scan = scanLauncherDrift(model("`bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' \"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json\") journal write` is the writer."));
   assert.ok(scan.ordered.includes("unit-doc") && scan.ordered.includes("journal"), "the registry's own names");
   assert.deepEqual(scan.findings, [], "a pinned citation is what the contract asks for");
   const unknown = scanLauncherDrift(model("```sh\nagentic-workflow review the change\n```")).findings;
@@ -123,9 +123,9 @@ test("L4 — the ordered set is the CLI registry, never a second list", () => {
 test("L11 — the retired symbolic `runner <subcommand>` form fails the pin, and a launcher-prefixed `runner resolve` does not", () => {
   const symbolic = scanLauncherDrift(model("# demo\n\nRun `runner journal write` after the edit.")).findings;
   assert.deepEqual(symbolic.map((finding) => [finding.code, finding.line]), [["symbolic-launcher", 3]], "the retired word is a finding");
-  assert.match(symbolic[0].detail, /bunx @gtrabanco\/agentic-workflow@<pin> <subcommand>/u, "and it names the pinned invocation");
+  assert.match(symbolic[0].detail, /bunx -y @gtrabanco\/agentic-workflow@.*? <subcommand>/u, "and it names the pinned invocation");
 
-  const resolver = scanLauncherDrift(model("`bunx @gtrabanco/agentic-workflow@<pin> runner resolve journal write` answers the argv.")).findings;
+  const resolver = scanLauncherDrift(model("`bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' \"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json\") runner resolve journal write` answers the argv.")).findings;
   assert.deepEqual(resolver, [], "`runner resolve` after the pinned launcher is the CLI's own subcommand path, never the retired word");
 });
 
@@ -159,7 +159,7 @@ test("L7 — the pin reads the declared roots, and its own exclusions state a re
 test("L8 — a file outside the declared roots is not this pin's answer", () => {
   const files = new Map([
     ["docs/other/NOTES.md", "```sh\nagentic-workflow journal write\n```"],
-    ...model("`bunx @gtrabanco/agentic-workflow@<pin> journal write` is the writer."),
+    ...model("`bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' \"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json\") journal write` is the writer."),
   ]);
   assert.deepEqual(scanLauncherDrift({ files }).findings, [], "the roots are the declaration, not a guess");
 });
