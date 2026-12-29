@@ -26,6 +26,7 @@
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
@@ -689,4 +690,63 @@ test("the journal workflow prefers the JOURNAL_PR_TOKEN secret so its PR trigger
     "the PR create/merge step reads the optional secret and falls back to the default token",
   );
   assert.match(workflow, /recursion|GITHUB_TOKEN|journal-carrier/u, "the workflow states why the default token's PR gets no workflow runs");
+});
+
+/* ── fix 1149 P5 — the stable matrix job branches per payload mode ─────── */
+
+test("the stable matrix job carries the row's payload mode, so a js row never compiles a binary (AC5)", () => {
+  const block = jobBlock(read(PUBLISH), "release-binary");
+  assert.match(block, /MODE:\s*\$\{\{\s*matrix\.row\.mode\s*\}\}/u, "the row's mode reaches the job env from the one matrix owner");
+  const compile = block.slice(block.indexOf("- name: Compile the target through scripts/compile-surface.ts"), block.indexOf("- name: Derive the SHA-256 sidecar beside the asset"));
+  assert.match(compile, /if:\s*.*MODE\s*!=\s*'js'/u, "the compile step is skipped on a js row");
+  const smoke = block.slice(block.indexOf("- name: smoke the compiled binary before it can publish"), block.indexOf("- name: Upload the target binary and its .sha256 sidecar to the GitHub Release"));
+  assert.match(smoke, /if:\s*.*MODE\s*!=\s*'js'/u, "the binary smoke only runs when a binary was compiled");
+});
+
+test("a js stable row stages the JS payload at bin/cli.mjs, never a compiled binary, and keeps its npm package (AC2/AC5)", () => {
+  const block = jobBlock(read(PUBLISH), "release-binary");
+  const stage = block.slice(block.indexOf("- name: Stage the compiled binary into its npm platform package"), block.indexOf("- name: Skip when the platform package version is already published"));
+  assert.match(stage, /release-binary\.ts stage-js/u, "the js row stages its JS payload through the one release contract");
+  assert.match(stage, /if:\s*.*MODE\s*==\s*'js'/u, "the js staging route runs only on a js row");
+  assert.match(stage, /release-binary\.ts stage\s+--target/u, "the binary staging route stays for the binary rows");
+});
+
+test("a js stable row uploads its JS payload asset and sidecar like a binary row (D12)", () => {
+  const block = jobBlock(read(PUBLISH), "release-binary");
+  const sidecar = block.slice(block.indexOf("- name: Derive the SHA-256 sidecar beside the asset"), block.indexOf("- name: smoke the compiled binary before it can publish"));
+  assert.doesNotMatch(sidecar, /if:\s*.*MODE\s*!=\s*'js'/u, "the sidecar is derived for every row — js rows publish an asset too");
+  const asset = block.slice(block.indexOf("- name: Upload the target binary and its .sha256 sidecar to the GitHub Release"), block.indexOf("- name: Stage the compiled binary into its npm platform package"));
+  assert.doesNotMatch(asset, /MODE\s*!=\s*'js'/u, "the asset upload runs for every row — the js row uploads its payload instead of a binary");
+  const jsAsset = block.slice(block.indexOf("- name: Derive the SHA-256 sidecar beside the asset"), block.indexOf("- name: Skip when the platform package version is already published"));
+  assert.match(jsAsset, /release-out\/\$ASSET|\$ASSET/u, "the js payload is written to the same asset path the sidecar and upload read");
+});
+
+test("the stable matrix job bundles the JS payload as the release asset and stages that bundle (P5)", () => {
+  const block = jobBlock(read(PUBLISH), "release-binary");
+  const asset = block.slice(block.indexOf("- name: Stage the JS payload as the release asset on a js row"), block.indexOf("- name: Derive the SHA-256 sidecar beside the asset"));
+  assert.match(asset, /release-binary\.ts bundle-js --cli .* --outfile "release-out\/\$ASSET"/u, "the js asset is a self-contained bundle, not the no-bundle dist transpile");
+  assert.ok(asset.indexOf("bundle-js") !== -1, "the bundle command runs before the sidecar derives from the asset");
+  const stage = block.slice(block.indexOf("- name: Stage the JS payload into its npm platform package"), block.indexOf("- name: Skip when the platform package version is already published"));
+  assert.match(stage, /stage-js --target "\$TARGET" --cli "release-out\/\$ASSET"/u, "the npm payload is the asset's bundle");
+});
+
+test("the module CLI exposes `stage-js --target <t> --cli <path>` for a js row and refuses a binary row (P5)", async () => {
+  const { runCli } = await import("../scripts/release-binary.ts");
+  const dir = fs.mkdtempSync(path.join(tmpdir(), "release-js-cli-"));
+  try {
+    const pkgDir = path.join(dir, "packages", "agentic-workflow-linux-x64-musl");
+    fs.mkdirSync(pkgDir, { recursive: true });
+    fs.writeFileSync(path.join(pkgDir, "package.json"), JSON.stringify({ name: "@gtrabanco/agentic-workflow-linux-x64-musl", version: "1.0.0" }));
+    const cli = path.join(dir, "agentic-workflow-cli.js");
+    fs.writeFileSync(cli, "#!/usr/bin/env node\n");
+    const ok = runCli(["stage-js", "--target", "bun-linux-x64-musl", "--cli", cli, "--root", dir]);
+    assert.equal(ok.status, 0, `expected exit 0:\n${ok.stderr}`);
+    assert.equal(JSON.parse(ok.stdout).mode, "js");
+    assert.ok(fs.existsSync(path.join(pkgDir, "bin", "cli.mjs")), "the payload lands at bin/cli.mjs");
+    const refused = runCli(["stage-js", "--target", "bun-linux-x64", "--cli", cli, "--root", dir]);
+    assert.notEqual(refused.status, 0, "a binary row never stages a JS payload");
+    assert.match(refused.stderr, /mode|js|aot/u);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });

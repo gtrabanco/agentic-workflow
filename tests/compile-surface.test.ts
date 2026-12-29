@@ -37,6 +37,7 @@ import {
   hostTargetFor,
   readCompileMarker,
   supportsAot,
+  supportsAotCrossCompile,
   writeCompileMarker,
 } from "../scripts/compile-surface.ts";
 
@@ -132,11 +133,84 @@ test("compileArgv: aot:false is the recorded JIT fallback and supportsAot probes
   assert.equal(supportsAot(() => ({ status: 1, stdout: "", stderr: "no" })), false);
 });
 
+/* ------------------------------------ the aot-cross capability probe (1149) */
+
+test("supportsAotCrossCompile: a passing probe --aot --target <foreign> answers true, measured never assumed", () => {
+  const calls: Array<{ bin: string; args: string[] }> = [];
+  const ok = supportsAotCrossCompile({
+    target: "bun-windows-x64",
+    spawn: (bin, args) => {
+      calls.push({ bin, args });
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(ok, true, "a probe that compiled for a foreign target answers true");
+  assert.equal(calls.length, 1, "one spawn per probe — never a flag-help read");
+  const args = calls[0].args;
+  assert.ok(args.includes("--aot"), "the probe passes --aot");
+  assert.ok(args.includes("--target"), "the probe passes --target");
+  assert.equal(args[args.indexOf("--target") + 1], "bun-windows-x64", "the foreign target is the one asked for");
+  assert.ok(args.includes("--compile"), "the try is a --compile build");
+});
+
+test("supportsAotCrossCompile: a failing probe (bun refuses --aot with --target) answers false", () => {
+  const refused = supportsAotCrossCompile({
+    target: "bun-windows-x64",
+    spawn: () => ({ status: 1, stdout: "", stderr: "error: --aot can't cross-compile. It only builds for the platform it runs on\n" }),
+  });
+  assert.equal(refused, false, "a refusing toolchain reads false");
+  const errored = supportsAotCrossCompile({
+    target: "bun-linux-arm64-musl",
+    spawn: () => ({ status: null, error: Object.assign(new Error("spawn bun ENOENT"), { code: "ENOENT" }) }),
+  });
+  assert.equal(errored, false, "an absent toolchain reads false instead of throwing");
+});
+
+test("supportsAotCrossCompile: a host target is not a foreign probe -- the question is cross-compilation", () => {
+  let spawns = 0;
+  const answer = supportsAotCrossCompile({
+    target: HOST_TARGET as string,
+    spawn: () => {
+      spawns += 1;
+      return { status: 1, stdout: "", stderr: "refused\n" };
+    },
+  });
+  assert.equal(answer, false, "the host target runs natively -- the cross probe answers false, never a silent true");
+  assert.equal(spawns, 0, "no foreign probe spawns for the host target");
+});
+
+test("supportsAotCrossCompile: the probe compiles a tiny entry into a scratch file and leaves the tree alone", () => {
+  const seen: string[][] = [];
+  const answer = supportsAotCrossCompile({
+    target: "bun-darwin-arm64",
+    spawn: (_bin, args, options) => {
+      seen.push(args);
+      const scratch = options?.cwd as string | undefined;
+      if (scratch !== undefined) {
+        const entry = path.join(scratch, "probe.js");
+        assert.doesNotThrow(() => readFileSync(entry), "the scratch entry exists while the probe runs");
+        assert.ok(args.includes(entry), "the probe compiles the scratch entry, never the crate's entry");
+      }
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(answer, true);
+  assert.equal(seen.length, 1);
+});
+
 /* ------------------------------------------------------------ the aot axis */
 
 test("compileArgv aot: the host target compiles ahead of time -- --aot is in argv (#1046)", () => {
   const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: HOST_TARGET });
   assert.ok(argv.includes("--aot"), "the host build carries --aot (machine code, no startup parse)");
+});
+
+test("compileArgv aot: a passing AOT-cross probe flips a cross target to --aot --target (fix 1149 AC4)", () => {
+  const argv = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-windows-x64", aotCross: true });
+  assert.ok(argv.includes("--aot"), "a passing probe compiles --aot for the foreign target");
+  assert.equal(argv[argv.indexOf("--target") + 1], "bun-windows-x64", "the foreign target is still named");
+  const off = compileArgv({ entry: "bin/agentic-workflow.ts", outfile: "/tmp/out/bin", target: "bun-windows-x64", aotCross: false });
+  assert.ok(!off.includes("--aot"), "a failing/absent probe keeps the JIT cross-compile");
 });
 
 test("compileArgv aot: a cross-compile target drops --aot -- --aot cannot cross-compile (#1046)", () => {
@@ -344,4 +418,23 @@ test("ensureCompileBuild: a toolchain without --aot takes the recorded fallback 
   assert.equal(outcome.outcome, "built");
   assert.equal((outcome as { aot?: boolean }).aot, false, "the result reports the fallback, never a silent AOT claim");
   assert.ok(argvSeen[0] && !argvSeen[0].includes("--aot"), "the compile ran the JIT argv");
+});
+
+test("ensureCompileBuild: a foreign target compiles with --target, and only the probe's aotCross adds --aot (fix 1149 AC4)", () => {
+  const argvSeen: string[][] = [];
+  const fallback = ensureCompileBuild({
+    packageDir: CRATE_PACKAGE_DIR,
+    bunVersion: "1.5.0",
+    target: "bun-windows-x64",
+    outdir: mkdtempSync(path.join(tmpdir(), "compile-cross-")),
+    spawn: (bin, args) => {
+      if (args[0] === "build" && args[1] === "--help") return { status: 0, stdout: "      --aot\n", stderr: "" };
+      if (args.includes("--aot") && args.includes("--target")) return { status: 1, stdout: "", stderr: "error: --aot can't cross-compile\n" };
+      argvSeen.push(args);
+      return { status: 0, stdout: "", stderr: "" };
+    },
+  });
+  assert.equal(fallback.outcome, "built", `expected a built row: ${fallback.detail ?? ""}`);
+  assert.ok(argvSeen[0]?.includes("--target"), "the foreign compile names its --target");
+  assert.ok(argvSeen[0] && !argvSeen[0].includes("--aot"), "with no aot-cross capability the compile drops --aot");
 });

@@ -15,7 +15,8 @@
  */
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
@@ -103,17 +104,22 @@ export function devInstallGate(env: NodeJS.ProcessEnv | Record<string, string | 
  * falls back to the JIT argv (`aot: false`), recorded as the "si es posible"
  * clause. `aot: false` is also the shape a caller asserting the fallback passes.
  */
-export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile, aot = true, target = HOST_TARGET }: { entry?: string; outfile?: string; aot?: boolean; target?: string | null } = {}): string[] {
+export function compileArgv({ entry = "bin/agentic-workflow.ts", outfile, aot = true, target = HOST_TARGET, aotCross = false }: { entry?: string; outfile?: string; aot?: boolean; target?: string | null; aotCross?: boolean } = {}): string[] {
   if (!outfile) throw new Error("compileArgv needs an outfile");
   // #1046: `bun build --compile` alone is a JIT executable — it bundles the
   // JavaScript and the startup parses it (issue oven-sh/bun#51085: the unit
   // 1011 benchmark measured the JIT build, not an AOT one). The machine-code
   // build is `--aot`, and bun refuses to cross-compile it, so the argv carries
-  // --aot only when the target is this host; a cross-compile stays on the
-  // JIT bundle (the release matrix marks which rows compile where).
+  // --aot only when the target is this host — unless the measured AOT-cross
+  // probe (`aotCross`, fix 1149 AC4) says the toolchain can now export a `--aot
+  // --target` pair, in which case the same cross argv carries both. A failed
+  // probe keeps the JIT cross-compile.
   const argv: string[] = ["build", "--compile"];
   if (aot && target === HOST_TARGET) argv.push("--aot");
-  else if (target !== HOST_TARGET) argv.push("--target", String(target));
+  else if (target !== HOST_TARGET) {
+    if (aot && aotCross) argv.push("--aot");
+    argv.push("--target", String(target));
+  }
   argv.push("--trim");
   for (const asset of COMPILE_ASSETS) argv.push("--asset", asset);
   argv.push("--outfile", outfile, entry);
@@ -130,6 +136,41 @@ export function supportsAot(spawn: Spawn): boolean {
   const result = spawn("bun", ["build", "--help"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.error || result.status !== 0) return false;
   return /^\s*--aot\b/mu.test(String(result.stdout ?? ""));
+}
+
+/**
+ * Whether the toolchain can compile AOT for a FOREIGN target (fix 1149, D2).
+ *
+ * The question is a capability, never a version pin: the probe tries the real
+ * build (`bun build --compile --aot --target <foreign>` on a tiny entry in a
+ * scratch directory) through the injected spawn seam. A passing probe answers
+ * true — the day bun ships AOT cross-compilation the same rows flip to `aot`
+ * with no data edit. A refusing toolchain (today: "--aot can't cross-compile")
+ * or an absent one answers false, and the caller stages the `js` payload.
+ *
+ * The host target is not a cross-compile: `supportsAot` already answers that
+ * question natively, so this probe answers false without spawning.
+ */
+export function supportsAotCrossCompile({ target, spawn }: { target?: string | null; spawn: Spawn }): boolean {
+  if (target === null || target === undefined || target === HOST_TARGET) return false;
+  let scratch: string;
+  try {
+    scratch = mkdtempSync(path.join(tmpdir(), "aot-cross-probe-"));
+  } catch {
+    return false;
+  }
+  try {
+    const entry = path.join(scratch, "probe.js");
+    writeFileSync(entry, "console.log('probe');\n");
+    const result = spawn("bun", ["build", "--compile", "--aot", "--target", target, "--outfile", path.join(scratch, "probe-out"), entry], {
+      cwd: scratch,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    return !result.error && result.status === 0;
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 /** The crate's own manifest version — the version key the marker carries. */
@@ -298,8 +339,11 @@ export function ensureCompileBuild({
   const outfile = compileBinaryPath({ outdir, target });
   mkdirSync(outdir, { recursive: true });
   const aot = supportsAot(spawn);
+  // A foreign target takes the measured AOT-cross capability (fix 1149 AC4):
+  // the probe answers whether this toolchain can emit `--aot --target` at all.
+  const aotCross = target !== HOST_TARGET && aot && supportsAotCrossCompile({ target, spawn });
   const started = Date.now();
-  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.ts", outfile, aot }), {
+  const result = spawn("bun", compileArgv({ entry: "bin/agentic-workflow.ts", outfile, aot, target, aotCross }), {
     cwd: packageDir,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
