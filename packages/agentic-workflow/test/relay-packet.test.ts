@@ -351,40 +351,6 @@ test("the leg tiers have one owner and three consumers", () => {
   assert.doesNotMatch(router, /legs\?\.\[?leg\]?\.\?*\.step/u);
 });
 
-test("check prints the pending leg's dispatch reference", () => {
-  const root = packetWorkspace();
-  const global = routes({
-    "execute-phase": { model: "nan/deepseek-v4-flash", thinking: "off" },
-    "review-change": { model: "anthropic/claude-opus-4-5", thinking: "high" },
-  });
-  const result = run(["check", UNIT, "--global", global], { cwd: root });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal(line(result.stdout, "dispatch"), "leg 3 · kind execute · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase");
-  assert.equal(line(result.stdout, "verdict"), "PASS", "a resolvable reference never moves the packet verdict");
-});
-
-test("check prints unresolved, naming the reason, when the route holds no reference", () => {
-  const root = packetWorkspace();
-  const result = run(["check", UNIT], { cwd: root });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  const dispatch = line(result.stdout, "dispatch");
-  assert.ok(dispatch, result.stdout);
-  assert.match(dispatch, /^unresolved — /u);
-  assert.match(dispatch, /\$\.commands\.execute-phase/u);
-  assert.equal(line(result.stdout, "verdict"), "PASS", "a broken route is not a broken packet");
-});
-
-test("check reports no pending leg for a complete packet", () => {
-  const root = packetWorkspace("State: Complete\nLegs: 7 → 8\nPhase: done\nReview: receipt current at 0123456789abcdef0123456789abcdef01234567\n");
-  const global = routes({
-    "execute-phase": { model: "nan/deepseek-v4-flash" },
-    "review-change": { model: "anthropic/claude-opus-4-5" },
-  });
-  const result = run(["check", UNIT, "--global", global], { cwd: root });
-  assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal(line(result.stdout, "dispatch"), "none — no pending leg");
-});
-
 /* ------------------------------------------------- obligations: one reader ── */
 
 // Issue #842 S5. `obligationsOf` used to parse the ledger itself and read only

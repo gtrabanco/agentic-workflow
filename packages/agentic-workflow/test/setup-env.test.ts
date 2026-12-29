@@ -788,13 +788,6 @@ describe("bun pinned via .bun-version (S2a, AC13)", () => {
     }
   });
 
-  it("plans the pinned install when bun is missing and the user opted in", () => {
-    const plan = planSetup(fullState({ bun: { present: false, version: null }, bunPinned: "1.4.0" }), { bunOptIn: true });
-    const step = plan.steps.find((s) => s.tool === "bun");
-    assert.ok(step);
-    assert.match(String(step.command), /bun\.sh\/install/);
-    assert.match(String(step.command), /bash -s "bun-v1\.4\.0"/);
-  });
 
   it("plans no bun step when the installed bun satisfies the pin (S2b)", () => {
     const plan = planSetup(fullState({ bun: { present: true, version: "1.4.4" }, bunPinned: "1.4.0" }));

@@ -191,19 +191,6 @@ test("ledger-provenance in-process: a row the annotator re-opens with a REOPENED
   assert.match(text, /\| no \|/u, "the annotator re-opens the row to folded: no");
 });
 
-test("ledger-provenance in-process: a row the annotator re-opens with a REOPENED note is reported and rewritten", () => {
-  const r = repo();
-  r.write(LEDGER, HEADER + row("F1", "src/index.ts:1", "fold into current unit", "no"));
-  r.commit("planning artifacts frozen");
-  r.write(LEDGER, HEADER + row("F1", "src/index.ts:1", "fold into current unit", "yes"));
-  r.commit("docs(99): ledger bookkeeping");
-  const annotate = seam(["docs/review-findings.md", "--annotate"], r.root);
-  assert.match(annotate.stdout, /annotated 1 row\(s\)/u);
-  const text = fs.readFileSync(path.join(r.root, LEDGER), "utf8");
-  assert.match(text, /REOPENED — provenance unproven/u);
-  assert.match(text, /\| no \|/u, "the annotator re-opens the row to folded: no");
-});
-
 test("ledger-provenance in-process: --annotate writes the fold marker into the row that has a proven commit", () => {
   const r = repo();
   r.write(LEDGER, HEADER + row("F1", "src/index.ts:1", "fold into current unit", "no"));
