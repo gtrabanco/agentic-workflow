@@ -322,7 +322,7 @@ offline root gate run instead.
 | O17 | S1, S11 | No regression on the surfaces that read the touched files: manifest invariants and the Rendered-facts count recomputation pass, and the unit doc validates and phase-lints | P4 | P4 | direct application (this session) | `bun test tests/pre-execution-quality.test.ts` exits 0 | E line plus G lines (E26, E27, G1–G3) | verified |
 | O18 | S12 | The blockers' closure and the owner's order are recorded as the un-postpone authority and the stale forge label is removed: D1 carries both CLOSED blockers and the owner request; #1003 no longer carries `postponed` | P4 | P4 | direct application (this session) | `gh issue view 1003 --json labels --jq '[.labels[].name]'` exits 0 | E line with the label readback and D1 line (E1, E30) | verified |
 | O19 | S1, S11 | The session state ships through its writers: one journal fragment through `journal write` (the carrier is present), no hand edit of `docs/LOGS.md` | P4 | P4 | direct application (this session) | `rg -q '1003-readme-reposition' .agentic-workflow/journal` exits 0 | E line with the `journal write` receipt (E31) | verified |
-| O20 | S1, S11 | The whole unit passes its final verification at head: `phase-lint` PASS, `verify` ok, `docs-generate --check` PASS, `roadmap-settle` PASS, `promise-coherence` reports the closed ledger, and the offline root gate exits 0 | P4 | P4 | direct application (this session) | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 phase-lint docs/fix/1003-readme-reposition/SPEC.md` exits 0 | G lines in `## Log` (G1–G4) | verified |
+| O20 | S1, S11 | The whole unit passes its final verification at head: `phase-lint` PASS, `verify` ok, `docs-generate --check` PASS, `roadmap-settle` PASS, `promise-coherence` reports the closed ledger, and the offline root gate exits 0 | P4 | P4 | direct application (this session) | `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 phase-lint docs/fix/1003-readme-reposition/SPEC.md` exits 0 | G lines in `## Log` (G1–G4) | planned |
 
 ## Acceptance criteria
 
@@ -384,10 +384,18 @@ offline root gate run instead.
 
 ## Triaged steps
 
-n/a — no `## Triaged steps` block: this unit runs the owner's local-minimal
-workflow (`aw-apply`), which freezes the planning ledgers above in place of the
-lane's plan step and never runs this repository's own review machinery on its
-own surgery. The deterministic gates still run.
+> Verbatim from `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 unit-route --triage 1003-readme-reposition` — the machine block `unit-lineage` re-derives; the owner's local-minimal route (D1) overrides the relay prompt.
+
+```text
+TRIAGE — 1003-readme-reposition (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1003-readme-reposition
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1003-readme-reposition/ (charter → docs/fix/1003-readme-reposition/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1003-readme-reposition P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1003-readme-reposition/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1003-readme-reposition", leg: "1") as the final action · legs: 5 = 4 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1003-readme-reposition` to PASS before writing `State: Complete`
+```
 
 ## Findings
 
@@ -470,6 +478,7 @@ own surgery. The deterministic gates still run.
 - **G1** — 2026-12-29, HEAD a7444c9125943099604f32bd5d2ef4bed85a874d (working tree before commit P4): `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 phase-lint docs/fix/1003-readme-reposition/SPEC.md` · exit 0 · `P1–P4 Phase-lint: PASS (6/6)`, `verdict PASS`.
 - **G2** — 2026-12-29, HEAD a7444c9125943099604f32bd5d2ef4bed85a874d (working tree before commit P4): `bunx @gtrabanco/agentic-workflow@5.1.0-canary.20261227.2 verify docs/fix/1003-readme-reposition/SPEC.md` · exit 0 · `VERIFY PASS`, `ok: true`, `violations: []`.
 - **G3** — 2026-12-29, HEAD a7444c9125943099604f32bd5d2ef4bed85a874d (working tree before commit P4): `unit-doc 1003-readme-reposition validate docs/fix/1003-readme-reposition/SPEC.md` · exit 0 · `{"ok": true, "violations": []}`; `docs-generate --check` · exit 0 · `verdict: PASS`; `roadmap-settle` · exit 0 · `verdict: PASS`; `promise-coherence docs/fix/1003-readme-reposition/SPEC.md` · exit 0 · `verdict PASS · claims: 17 checked · 7 skipped` (the skips name their reason).
+- **D5** — 2026-12-29, gate repair disclosed at HEAD `55f8c7d74` (the offline `bun scripts/local-gate.ts --skip-network --jobs auto` run failed before any green): the root-suite failed at `tests/bench-aot.test.ts` because the emitted JS CLI (`packages/agentic-workflow/dist/bin/agentic-workflow-cli.js`) and compiled binary (`packages/agentic-workflow/dist-compile/agentic-workflow`) were absent — built with `bun run --cwd packages/agentic-workflow build` and `build:compile`, after which `bun test tests/bench-aot.test.ts` is `14 pass · 0 fail`; `unit-lineage` blocked because the unit doc carried no pasted `## Triaged steps` block — repaired by pasting the machine `unit-route --triage 1003-readme-reposition` block verbatim above. O20 is reopened to `planned` until the offline gate re-runs green at the clean commit; G1–G3 remain true pre-gate working-tree reader receipts (E3–E31 unaffected).
 
 ## Next
 
