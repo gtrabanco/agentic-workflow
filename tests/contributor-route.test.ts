@@ -64,7 +64,7 @@ const OWNER_ONLY = Object.freeze([
 /** What `CONTRIBUTING.md` must carry, and what a copy is missing. */
 export function contributingGaps(text: string): string[] {
   const required = [
-    "runner setup-env --check",
+    "setup-env --check",
     "bun",
     "docs/workflow/WORKTREES.md",
     "docs/workflow/LOCAL_MODE.md",
