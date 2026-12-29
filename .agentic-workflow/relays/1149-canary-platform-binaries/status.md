@@ -24,7 +24,7 @@ Checks: `runner relay check` PASS · `runner review-receipt verify --pr 1154` ex
 (current at the PR head) · corpus-delta-check full sweep PASS · findings-corpus 18/18
 · corpus-delta-check.test 43/43 · gate receipt current at `f33e778b5` (degraded only
 on the declared skip-network subset, 0 failing checks).
-Review: receipt current at f33e778b5c0bf81b3aa3f80d3b12f7150f840e2f · pr https://github.com/gtrabanco/agentic-workflow/pull/1154
+Review: receipt current at f2144d109afaf2bc062a30228c99f565136034be · pr https://github.com/gtrabanco/agentic-workflow/pull/1154
 Blockers: none.
 Left to the owner (not the relay): merge PR #1154; a `main` merge re-measures the
 corpus range from base `1e153dc` (expected low cost; re-freeze only if the threshold

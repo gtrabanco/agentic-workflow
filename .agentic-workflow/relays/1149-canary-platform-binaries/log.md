@@ -28,5 +28,8 @@
   (48-line ledger-only delta, width triggers none, AC blob unchanged, gate receipt at
   head 17 pass 0 fail) and the `review-change:pass` receipt is **current at
   f33e778b5** on PR #1154.
-- Review: receipt current at f33e778b5c0bf81b3aa3f80d3b12f7150f840e2f ·
-  pr https://github.com/gtrabanco/agentic-workflow/pull/1154
+- Review: receipt current at f2144d109afaf2bc062a30228c99f565136034be ·
+  pr https://github.com/gtrabanco/agentic-workflow/pull/1154 — after the packet commit
+  moved the branch tip, the first receipt (posted at f33e778b5) read stale; re-emitted
+  at the live PR head with the scope manifest the verifier itself re-derives (22
+  affecting rows over the merge-base), `review-receipt verify --pr 1154` exit 0.
