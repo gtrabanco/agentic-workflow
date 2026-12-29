@@ -3,7 +3,7 @@
 State: Complete
 Legs: 4 → 5
 Phase: P5
-Location: branch `fix/1150-pin-drift-fold` @ 186140926 (PR
+Location: branch `fix/1150-pin-drift-fold` @ e1ec63589 (PR
 [#1160](https://github.com/gtrabanco/agentic-workflow/pull/1160))
 Progress: P1–P4 done (unit doc cut + normalizers + roadmap row + triage block ·
 four exact pins moved and the lock refreshed onto the host peer 1.12.0 with the
@@ -36,7 +36,7 @@ step(s) in 791s` · `docs-generate --check` PASS · `unit-doc validate` ok:true 
 `phase-lint` PASS (`5d297827…`) · `roadmap-settle` `verdict: PASS` ·
 `review-receipt emit --pr 1160 --head a5975db3bafc398e02b9e8b7c0b7ee46f63bb88d
 --scope-base origin/main` exit 0
-Review: receipt current at 1861409261cfe58d971a65b170f7444b7ab9faed · pr https://github.com/gtrabanco/agentic-workflow/pull/1160
+Review: receipt current at e1ec6358921d4c908a5036e551e4c6a53e3ecfe1 · pr https://github.com/gtrabanco/agentic-workflow/pull/1160
 Blockers: none
 
 Notes for the successor:
