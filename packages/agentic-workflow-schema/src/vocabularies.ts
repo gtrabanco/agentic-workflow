@@ -283,6 +283,28 @@ export const TEST_OBLIGATION_KINDS = Object.freeze([
 ]);
 export type TestObligationKind = (typeof TEST_OBLIGATION_KINDS)[number];
 
+/** The estate standards `test-obligation-tags --estate` may fire (issue #1169
+ *  S6): the closed set the estate report's `evidence` cell carries. The first
+ *  three are the standards the merged #1040 estate published — `dead-surface`
+ *  (a declared protected path no longer exists ⇒ `delete`),
+ *  `obligation-duplicate` (identical protected surfaces AND identical obligation
+ *  set on at least two suites ⇒ one `keep` survivor and `merge` for the rest),
+ *  `cost-over-risk` (measured cost per obligation value at or above the declared
+ *  limit ⇒ fires, verdict stays `keep` and the row is a suspect). The fourth,
+ *  `happy-path-only`, fires when a suite protecting a live executable module
+ *  declares only `contract` obligations and its module carries a defined
+ *  failure surface (a refusal vocabulary, a non-zero exit, a refusal token) but
+ *  no `failure-path` case. Every standard is a measurement, never an
+ *  auto-deletion: a fired row is read and adjudicated (`adjudications.md`).
+ *  Sorted, closed, frozen — the one home every consumer imports (IR1). */
+export const ESTATE_STANDARDS = Object.freeze([
+  "dead-surface",
+  "obligation-duplicate",
+  "cost-over-risk",
+  "happy-path-only",
+]);
+export type EstateStandard = (typeof ESTATE_STANDARDS)[number];
+
 /** The routes a `prose-only` boundary may take in the materialization round
  *  (`materialization-outcome`, issue #564 S1/S5). `scaffold` — the project's own
  *  rule file lands in the target repository; `issue` — the item is filed on the

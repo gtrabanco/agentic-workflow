@@ -4222,6 +4222,7 @@ export {
   GATE_REJECTION_TYPES,
   COVERAGE_EXEMPTION_GROUNDS,
   COVERAGE_VERDICT_FIELDS,
+  ESTATE_STANDARDS,
   NEEDS_INPUT_ROUTES,
   SUBSTRATE_CLASSES,
 } from "./vocabularies.js";
@@ -4241,6 +4242,7 @@ export type {
   GateRejectionType,
   CoverageExemptionGround,
   CoverageVerdictField,
+  EstateStandard,
   NeedsInputRoute,
   SubstrateClass,
 } from "./vocabularies.js";
