@@ -94,3 +94,45 @@ Environment notes for every leg:
 - Commits: `b010dc5b8` → `53c422379` → `a5bffb354` → `ba30175b8` → `70656ce9b`.
 - Next: leg 3 = P3 (the shared in-process seam helper + the 14 suites' imports,
   zero case-count delta).
+
+## Leg 3 (P3 — the shared in-process seam helper)
+
+- What: `packages/agentic-workflow/test/seam-harness.ts` owns the swap/restore
+  contract once — `captureSeam` / `captureSeamSync` (swap both write streams +
+  the exit sentinel, reset `process.exitCode`, restore every boundary in a
+  `finally`, report `code`/`exit`/`exitCode`), `sink()` (the `run(argv, io)`
+  object form), `collect()` (the `(text) => void` callback form for
+  git-identity). Its sibling suite `seam-harness.test.ts` pins the contract (8
+  cases). 11 of the 14 `*-inprocess.test.ts` suites now import it and their
+  local swap blocks are deleted; every assertion and every case count is
+  unchanged (`rg -c 'test\('` before/after byte-identical, md5 `7a0de905f…`).
+- Red-first: `29a682533` (`bun test test/seam-harness.test.ts` 0 pass / 1 fail,
+  exit 1 — module missing) + `32b01e661` (7 pass / 1 fail against the committed
+  helper — the raw `exit`/`exitCode` signals); green `cedd55a0b` (7 pass / 0
+  fail), then `32b01e661` (8/0). Conversions `3f7eafed7` (6 suites) →
+  `1154495b6` (5 suites). Doc `dd53fcb62` = `E13`–`E17`, `G3`, `P3`.
+- Decisions: the helper reports both `code` (the resolved code every suite
+  asserts) and the raw `exit`/`exitCode` (a suite that must distinguish an
+  explicit `process.exit` from a returned status reads `exit`). `captureSeam`
+  treats a returned number as the code when no exit fired (delivery-conditions'
+  `main` returns its status), and `process.exitCode` as the signal when a call
+  set it (pre-execution-snapshot).
+- **AC2 deviation**: the AC's literal "all 14 suites import it" reads against
+  the corpus — only 11 carry a swap/restore contract. The 3 pure suites
+  (`ceremony-review-relay`, `residual-classify`, `unit-lineage`) have no
+  process boundary; importing the helper there would be dead code and covering
+  their `main` would add case lines, violating AC2's zero-case-count rule. The
+  AC2 validator (14-suite green run + identical count inventory) passes; noted
+  in the unit doc's `## Log` for a possible AC re-scope to "the 11 seam-carrying
+  suites".
+- Checks: all 14 `*-inprocess` suites green (counts unchanged) · crate
+  typecheck 471 files exit 0 · `red-first.ts` 0 findings ·
+  `structural-sibling-pins.test.ts` 8 pass · `test-obligation-tags.test.ts` 25
+  pass · `runner test-obligation-tags` 88 suites / 0 findings · `unit-doc
+  validate` ok · `phase-lint` PASS 6/6.
+- `test-budget --trend` delta (AC3): `packages/agentic-workflow` test LOC
+  `90852 → 90728` (−124, ratio 101.43% → 101.30%).
+- Commits: `29a682533` → `cedd55a0b` → `32b01e661` → `3f7eafed7` → `1154495b6`
+  → `dd53fcb62`.
+- Next: leg 4 = P4 (the estate standard's fire path — the `happy-path-only`
+  evidence in `estateRows` + the fixture suite + the report rows, red-first).
