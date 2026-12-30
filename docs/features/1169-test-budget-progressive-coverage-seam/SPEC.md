@@ -231,6 +231,7 @@ The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F1 | S6 · packages/agentic-workflow-schema/src/vocabularies.ts | self-supervising-diff | CRITICAL | blocking | source | decision-required |
 
 ## Log
 
