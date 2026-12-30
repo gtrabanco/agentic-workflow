@@ -254,6 +254,8 @@ token from the closed set in `log-kind@1` below.
 - **P2** — 2026-12-30 20:13, S1·F (P4) landed as a red-first pair: suite `c919323cd` (5 failing cases observed) → implementation `577a6db35` (all green); `review-receipt` topology marker + `REVIEW_TOPOLOGY_MARKERS` vocabulary + skill/doc prose; changeset `a32fd5c38`.
 - **E2** — 2026-12-30 20:13, `bun test packages/agentic-workflow/test/review-receipt.test.ts` · exit 0 · 40 pass / 0 fail (the red-first case set observed failing before the implementation: 5 fail at `c919323cd`).
 - **E3** — 2026-12-30 20:13, `bun test packages/agentic-workflow-schema/test/review-topology-marker.test.ts` · exit 0 · 2 pass / 0 fail (the vocabulary's one home confirmed).
+- **P3** — 2026-12-30 21:10, S1·A (P1) landed as a red-first pair: suite `ed91810b9` (observed failing on the missing module) → implementation `d774da552` (10/0); `review-finder/session-brief.ts` owns the gate (secret-env deny-list, network-shell refusal, `review-finder-brief@1` brief), registered as the `review-finder` subcommand and cited by the review process.
+- **E4** — 2026-12-30 21:10, `bun test packages/agentic-workflow/test/review-finder-brief.test.ts` · exit 0 · 10 pass / 0 fail (red at `ed91810b9` on the missing module).
 
 ## Next
 
