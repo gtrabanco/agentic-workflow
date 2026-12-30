@@ -20,7 +20,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, coverageSurfaceDirs, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, runEconomyDiet, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
+import { DEPS, DEFAULT_JOBS_CAP, GATE_RESULT_SCHEMA, OUTPUT_TAIL_BYTES, PRE_PUSH_BUDGET_SECONDS, STEPS, WALL_BUDGET_SECONDS, WALL_REPORT_TOP, composeRunnerSteps, computeSelection, coverageSurfaceDirs, gateResultDocument, hookBody, parseImpactSuites, parseImpactVerdict, parseSuiteCosts, peerFloor, piCompatInstalls, prepareRunnerSteps, dietScopeForPush, runEconomyDiet, scheduleSteps, stepEnv, wallReport, workspacePackageDirs } from "../scripts/local-gate.ts";
 import type { GateStep, StepOutput } from "../scripts/local-gate.ts";
 import { RUNNER_COMMANDS } from "../packages/agentic-workflow/src/runner/cli.ts";
 
@@ -1777,4 +1777,32 @@ test("a gate run announces each dispatched step on stderr with its duration, and
   assert.doesNotMatch(run.stdout, /local-gate: start/mu, "the start line never lands on stdout");
   assert.doesNotMatch(run.stdout, /local-gate: done/mu, "the done line never lands on stdout");
   assert.match(run.stdout, /\[1\/1\] version-parity-content/, "the dispatch banner stays on stdout");
+});
+
+/* ---------------------------------------- the coverage diet follows the diff */
+
+test("the diet's scope reader answers one-surface for a one-package push range and full-tree otherwise (S1, S2)", () => {
+  // The obligation this case covers: the gate step's measurement scope follows
+  // the push range's diff — one package surface measures that surface with the
+  // baseline citation, anything else answers the full-tree measurement.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "diet-scope-"));
+  try {
+    fs.mkdirSync(path.join(dir, "packages", "alpha", "src"), { recursive: true });
+    fs.mkdirSync(path.join(dir, "packages", "beta", "src"), { recursive: true });
+    fs.writeFileSync(path.join(dir, "packages", "alpha", "src", "a.ts"), "// base\n");
+    fs.writeFileSync(path.join(dir, "packages", "beta", "src", "b.ts"), "// base\n");
+    const git = (args: string[]) => spawnSync("git", [...FIXTURE_IDENTITY, ...args], { cwd: dir, encoding: "utf8" });
+    assert.equal(git(["init", "-q", "-b", "main"]).status, 0);
+    assert.equal(git(["add", "."]).status, 0);
+    assert.equal(git(["commit", "-q", "-m", "base"]).status, 0);
+    fs.writeFileSync(path.join(dir, "packages", "alpha", "src", "a.ts"), "// changed\n");
+    assert.equal(dietScopeForPush(dir, "HEAD").mode, "one-surface", "one package's diff measures that surface");
+    assert.deepEqual(dietScopeForPush(dir, "HEAD").measured, ["packages/alpha"]);
+    fs.writeFileSync(path.join(dir, "packages", "beta", "src", "b.ts"), "// changed too\n");
+    assert.equal(dietScopeForPush(dir, "HEAD").mode, "full-tree", "a two-surface diff falls back to the whole-tree measurement");
+    assert.equal(dietScopeForPush(dir, null).mode, "full-tree", "no push base answers the full-tree measurement");
+    assert.equal(dietScopeForPush(dir, "not-a-revision").mode, "full-tree", "a git refusal answers full-tree, fail-closed");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
