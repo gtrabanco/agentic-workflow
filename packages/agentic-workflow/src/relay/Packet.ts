@@ -32,8 +32,11 @@
  */
 
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
+
+import { normalizeRelayLeaseTtl } from "@gtrabanco/agentic-workflow-schema";
 
 import { createConfigApi } from "../config/api.ts";
 import { obligationsVerdict } from "../unit-lineage/index.ts";
@@ -52,6 +55,24 @@ export const BATON_STATES = Object.freeze(["Draft — awaiting approval", "Activ
 export const LEG_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$/u;
 /** The phase cursor: one phase label or `done` (the lane's own `P<n>` grammar). */
 export const PHASE_CURSOR = /^(?:P\d+|done)$/u;
+/**
+ * The dispatched span the dispatch seam appends behind the leg arrow (issue
+ * #1161, S1): `· dispatched (session <id> · transport <t>)`. It is the baton's
+ * answer to "is this leg already running, and who holds it?" — the value the
+ * bare `Legs: N → M` cursor lacked, so a polling conductor re-dispatched over a
+ * live leg (audit 2026-12-29 Fst-R1/Fst-R2).
+ */
+export const DISPATCH_SPAN_RE = / · dispatched \(session ([a-zA-Z0-9][a-zA-Z0-9._-]{0,63}) · transport ([a-z-]+)\)$/u;
+/** The leg cursor before the span: `none|leg` → `leg` (pi-web leg identities). */
+export const LEGS_CURSOR_RE = /^(none|[a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]*→[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})$/u;
+/**
+ * The checkout lease's claim row (issue #1161, S5): `Claims: <session> holds leg
+ * <leg> · claimed <YYYY-MM-DDTHH:MM:SSZ>`. One held claim per checkout — the
+ * baton's answer to "is another leg already holding this tree?" (audit
+ * 2026-12-29 Fst-R1/Fst-R2, Fst-S11). The row is optional: a packet with no
+ * claim reads `claim: none` (dual-shape), never a fault.
+ */
+export const CLAIM_ROW_RE = /^Claims:[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]+holds[ \t]+leg[ \t]+([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]+·[ \t]+claimed[ \t]+(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)[ \t]*$/mu;
 /** The five modes, in the order the usage strings list them. */
 export const RELAY_MODES = Object.freeze(["check", "budget", "tiers", "obligations", "closeout"]);
 /** Modes that read the packet; `tiers` reads only the catalog. */
@@ -101,6 +122,8 @@ export interface Baton {
   readonly stateCell: string;
   readonly lastLeg: string | null;
   readonly nextLeg: string | null;
+  readonly session: string | null;
+  readonly transport: string | null;
   readonly legsCell: string;
   readonly phase: string | null;
   readonly phaseCell: string;
@@ -108,6 +131,14 @@ export interface Baton {
   readonly reviewSha: string | null;
   readonly reviewPr: string | null;
   readonly reviewCell: string | null;
+  readonly claim: ClaimRow | null;
+}
+
+/** The checkout lease's claim row (issue #1161, S5): who holds this checkout. */
+export interface ClaimRow {
+  readonly session: string;
+  readonly leg: string;
+  readonly claimedAt: string;
 }
 
 /** The packet verdict's block: the printed lines and the exit code. */
@@ -193,7 +224,11 @@ export function batonOf(statusText: string | null | undefined): Baton {
   const stateCell = /^State:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
   const state = (BATON_STATES as readonly string[]).find((candidate) => stateCell === candidate || stateCell.startsWith(`${candidate};`)) ?? null;
   const legsCell = /^Legs:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
-  const legsMatch = /^(none|[a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]*→[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})$/u.exec(legsCell);
+  // Dual-shape (issue #1161, S1): the bare cursor and the dispatched span are
+  // both readable — a packet written before the span existed keeps passing, and
+  // a packet that carries the span reads its session and transport back.
+  const span = (DISPATCH_SPAN_RE.exec(legsCell) ?? null) as RegExpExecArray | null;
+  const legsMatch = LEGS_CURSOR_RE.exec(span === null ? legsCell : legsCell.slice(0, span.index));
   const phaseCell = /^Phase:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
   const review = reviewStateOf(text);
   return {
@@ -201,6 +236,8 @@ export function batonOf(statusText: string | null | undefined): Baton {
     stateCell,
     lastLeg: legsMatch ? legsMatch[1] : null,
     nextLeg: legsMatch ? legsMatch[2] : null,
+    session: span === null ? null : span[1],
+    transport: span === null ? null : span[2],
     legsCell,
     phase: PHASE_CURSOR.test(phaseCell) ? phaseCell : null,
     phaseCell,
@@ -208,7 +245,46 @@ export function batonOf(statusText: string | null | undefined): Baton {
     reviewSha: review.sha,
     reviewPr: review.pr,
     reviewCell: review.cell,
+    claim: claimRowOf(text),
   };
+}
+
+/** Read the `Claims:` row back (issue #1161, S5); `null` when absent or unreadable. */
+export function claimRowOf(statusText: string): ClaimRow | null {
+  const match = CLAIM_ROW_RE.exec(statusText);
+  if (match === null) return null;
+  if (Number.isNaN(Date.parse(match[3].replace(/Z$/u, "+00:00")))) return null;
+  return { session: match[1], leg: match[2], claimedAt: match[3] };
+}
+
+/**
+ * The reality probe (issue #1161, S1): the HEAD/origin the leg will build on,
+ * read once before any slice is selected — the gate the audit (Fst-R2) asked
+ * for after a leg re-executed a phase against a baton that lied. One line of
+ * the check block, never a verdict: the probe reports what the checkout says
+ * so the leg decides against reality instead of the baton's claim.
+ *
+ * Read-only and host-free: `git rev-parse` in the workspace, degrading to a
+ * named line (never a throw) when the workspace is not a checkout.
+ */
+export function realityLine(workspace: string): string {
+  const git = (args: string[]): string | null => {
+    try {
+      const result = spawnSync("git", args, { cwd: workspace, encoding: "utf8" });
+      if (result.error !== undefined || result.status !== 0) return null;
+      const out = String(result.stdout ?? "").trim();
+      return out === "" ? null : out;
+    } catch {
+      return null;
+    }
+  };
+  const head = git(["rev-parse", "HEAD"]);
+  if (head === null) return "not a git checkout — no HEAD to probe";
+  const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]) ?? "HEAD";
+  const origin = git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"]);
+  const ahead = git(["rev-list", "--count", origin === null ? "HEAD" : `@{upstream}..HEAD`]);
+  const relation = origin === null ? "no upstream" : `${origin}${ahead === null ? "" : ` ${ahead} ahead`}`;
+  return `HEAD ${head} · branch ${branch} · ${relation}`;
 }
 
 /* ------------------------------------------------------------------- review */
@@ -227,13 +303,37 @@ export const REVIEW_CURRENT_RE = /^receipt current at ([0-9a-f]{40})(?:[ \t]*·[
 export const REVIEW_STALE_RE = /^receipt stale at ([0-9a-f]{40})(?:[ \t]*·[ \t]*pr[ \t]+(\S+))?$/u;
 
 /**
+ * The `Review:` field's cell, normalized across the source wrap (issue #1161
+ * S4a): a receipt the writer wrapped onto a second physical line reads as one
+ * logical cell — a wrapped URL must never read as a trailing space that turns
+ * a legitimate `Complete` into a refusal. Only a continuation line (indented,
+ * or a bare wrapped URL after a trailing `· pr`) joins the field; the first
+ * blank line ends the field.
+ */
+function reviewCellOf(statusText: string): string | null {
+  const lines = statusText.split("\n");
+  const start = lines.findIndex((entry) => /^Review:[ \t]*/.test(entry));
+  if (start === -1) return null;
+  const first = /^Review:[ \t]*(.*?)[ \t]*$/.exec(lines[start]);
+  let cell = first?.[1] ?? "";
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const continuation = lines[index];
+    // A blank line or a new field line ends the field.
+    if (continuation.trim() === "") break;
+    if (!/^[ \t]+\S/u.test(continuation)) break;
+    cell = `${cell} ${continuation.trim()}`;
+  }
+  return cell;
+}
+
+/**
  * The three answers the boundary accepts: `current` (the receipt binds the
  * PR's head), `stale` (a receipt exists but names another head) and
  * `not-current` (a line that records no receipt — `pending`, `attempted <n> —
  * <result>`, or anything else). `absent` means the line is not there at all.
  */
 export function reviewStateOf(statusText: string | null | undefined): ReviewState {
-  const cell = /^Review:[ \t]*(.*?)[ \t]*$/m.exec(String(statusText ?? ""))?.[1] ?? null;
+  const cell = reviewCellOf(String(statusText ?? ""));
   if (cell === null || cell === "") return { state: "absent", sha: null, pr: null, cell };
   const current = REVIEW_CURRENT_RE.exec(cell);
   if (current !== null) return { state: "current", sha: current[1], pr: current[2] ?? null, cell };
@@ -453,7 +553,15 @@ export function checkPacket({
       faults.push(`status.md: state must be one of ${BATON_STATES.join(", ")} (got \`${baton.stateCell.slice(0, 40)}\`)`);
     }
     if (baton.nextLeg === null) {
-      faults.push("status.md: leg cursor must read `Legs: <leg> \u2192 <leg>` with a pi-web leg identity on each side");
+      // A cursor carrying the dispatch span but not its grammar is named by
+      // its own fault (issue #1161, S1): the span's shape is published in
+      // `skills/unit-lane/references/RELAY.md`, never a loose suffix.
+      const spanLike = baton.legsCell.includes("dispatched");
+      faults.push(
+        spanLike
+          ? "status.md: leg cursor dispatch span must read `\u00b7 dispatched (session <id> \u00b7 transport <t>)` behind the leg arrow"
+          : "status.md: leg cursor must read `Legs: <leg> \u2192 <leg>` with a pi-web leg identity on each side",
+      );
     }
     if (baton.phase === null) {
       faults.push("status.md: phase cursor must read `Phase: P<n>` (the phase this leg starts) or `Phase: done`");
@@ -463,6 +571,15 @@ export function checkPacket({
     // one that owes the close-out ladder, and this is its mechanical half.
     const receiptFault = receiptBoundaryFault(baton);
     if (receiptFault !== null) faults.push(receiptFault);
+    // The checkout lease's claim row (issue #1161, S5): an optional row, but a
+    // malformed one is refused by name — the shape is published in
+    // `skills/unit-lane/references/RELAY.md` `relay-status@1`.
+    const claimPresent = /^Claims:/mu.test(documents["status.md"]);
+    if (claimPresent && baton.claim === null) {
+      faults.push(
+        "status.md: claim row must read `Claims: <session> holds leg <leg> · claimed <YYYY-MM-DDTHH:MM:SSZ>` (the checkout lease published in relay-status@1)",
+      );
+    }
     const duplicated = firstMatch(documents["status.md"], EVIDENCE_IN_BATON);
     if (duplicated !== null) faults.push(`baton duplicates the unit doc's evidence: ${duplicated.label} at status.md:${duplicated.line}`);
   }
@@ -519,6 +636,9 @@ export function checkPacket({
     `legs: ${baton?.nextLeg ? `${baton.lastLeg} → ${baton.nextLeg}` : "-"}`,
     `phase: ${baton?.phase ?? "-"}`,
     `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText, preRead: sharedCatalog })}`,
+    `reality: ${realityLine(workspace)}`,
+    `claim: ${claimLine(baton)}`,
+    `lease: ${leaseLine(baton, leaseTtlOf(workspace))}`,
     ...advisories,
     ...(transport ?? []),
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
@@ -529,6 +649,17 @@ export function checkPacket({
 }
 
 /* -------------------------------------------------------------------- budget */
+
+/**
+ * The seeded handover ceilings the advisory falls back to when the workspace
+ * carries no budgets manifest (issue #1161 S4b): 5 of 9 audited consumers ship
+ * no `SKILL_CONTEXT_BUDGETS.json`, and the previous hard refusal (`exit 2`)
+ * left them with no budget answer at all. The seed is the value the manifest
+ * shipped before calibration, named in the advisory so a reader sees the
+ * default it graded against, never a silently picked number.
+ */
+export const SEEDED_LEG_HANDOVER_ESTIMATE_MAX = 1200;
+export const SEEDED_LEG_HANDOVER_LINES_MAX = 120;
 
 export function budgetPacket({
   workspace,
@@ -543,8 +674,23 @@ export function budgetPacket({
   budgetsPath: string;
   budgetsLabel: string;
 }): PacketBlock {
-  const manifest = readManifest(budgetsPath, "the budgets manifest") as { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null;
-  const ceiling = manifest?.relays?.legHandoverEstimateMax;
+  let manifest: { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null = null;
+  let manifestMissing = false;
+  try {
+    manifest = readManifest(budgetsPath, "the budgets manifest") as { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null;
+  } catch (error) {
+    // A missing manifest degrades to the advisory, never a hard refusal (S4b).
+    // A manifest that exists but does not parse keeps its typed refusal: a
+    // broken file is not the same as an absent one.
+    if (error instanceof RelayUsageError && / is missing: /u.test(error.message)) manifestMissing = true;
+    else throw error;
+  }
+  const advisory: string[] = [];
+  let ceiling = manifest?.relays?.legHandoverEstimateMax;
+  if (manifestMissing) {
+    ceiling = SEEDED_LEG_HANDOVER_ESTIMATE_MAX;
+    advisory.push(`advisory: manifest-missing — ${budgetsLabel} is absent; grading against the seeded default ceiling ${SEEDED_LEG_HANDOVER_ESTIMATE_MAX} est / ${SEEDED_LEG_HANDOVER_LINES_MAX} lines`);
+  }
   const ceilingNumber = Number.isFinite(ceiling) ? (ceiling as number) : NaN;
   if (!Number.isFinite(ceilingNumber)) {
     throw new RelayUsageError(`the budgets manifest declares no relays.legHandoverEstimateMax (${budgetsLabel})`);
@@ -563,7 +709,9 @@ export function budgetPacket({
   }
   const measured = Math.ceil(bytes / 4);
   if (measured > ceilingNumber) faults.push(`measured ${measured} est > ceiling ${ceilingNumber} est`);
-  const lineCeiling = manifest?.relays?.legHandoverLinesMax;
+  const lineCeiling = manifestMissing
+    ? SEEDED_LEG_HANDOVER_LINES_MAX
+    : manifest?.relays?.legHandoverLinesMax;
   if (lineCeiling !== undefined && Number.isFinite(lineCeiling) && lineTotal > lineCeiling) {
     faults.push(`measured ${lineTotal} lines > ceiling ${lineCeiling} lines`);
   }
@@ -574,6 +722,7 @@ export function budgetPacket({
     `lines: ${lineTotal}`,
     `ceiling: ${ceilingNumber} est`,
     `lines-ceiling: ${Number.isFinite(lineCeiling) ? lineCeiling : "n/a"}`,
+    ...advisory,
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
   ];
   if (faults.length > 0) lines.push("faults:", ...faults.map((fault) => `  - ${fault}`));
@@ -581,6 +730,47 @@ export function budgetPacket({
 }
 
 /* ---------------------------------------------------------------- transport */
+
+/**
+ * The configured `relay.leaseTtl` (issue #1161, S5) — the stale-lease TTL in
+ * seconds the checker grades a `Claims:` row against, read through the unified
+ * config the same way `transportOf` reads `relay.transport`. Absent or
+ * unreadable config degrades to the shipped default (900 s), never a throw.
+ */
+export function leaseTtlOf(workspace: string): number {
+  try {
+    const { value } = createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "leaseTtl"]) as { value?: unknown };
+    return normalizeRelayLeaseTtl(value);
+  } catch {
+    return normalizeRelayLeaseTtl(undefined);
+  }
+}
+
+/**
+ * The `claim:` line the check block prints (issue #1161, S5): the claim row
+ * read back — holder session, leg and instant — or `none` when no lease is
+ * held. The `lease:` line beside it grades that claim's age against the TTL.
+ */
+function claimLine(baton: Baton): string {
+  if (!baton.claim) return "none — no claim held";
+  return `${baton.claim.session} holds leg ${baton.claim.leg} · claimed ${baton.claim.claimedAt}`;
+}
+
+/**
+ * The `lease:` line the check block prints (issue #1161, S5): `none` when no
+ * claim is held, `live (<session> · <age>s of <ttl>s)` or `stale (<session> ·
+ * <age>s > <ttl>s)` when one is. A stale claim is advice — the lease is
+ * reclaimable, never a packet fault — so the line never moves the verdict.
+ */
+function leaseLine(baton: Baton, ttlSeconds: number, now: number = Date.now()): string {
+  if (!baton.claim) return "none — no claim held";
+  const claimedMs = Date.parse(baton.claim.claimedAt.replace(/Z$/u, "+00:00"));
+  const ageSeconds = Math.max(0, Math.floor((now - claimedMs) / 1000));
+  if (Number.isNaN(ageSeconds) || ageSeconds > ttlSeconds) {
+    return `stale (${baton.claim.session} · ${Number.isNaN(ageSeconds) ? "?" : ageSeconds}s > ${ttlSeconds}s) — reclaimable`;
+  }
+  return `live (${baton.claim.session} · ${ageSeconds}s of ${ttlSeconds}s)`;
+}
 
 /**
  * The configured `relay.transport` and the transport probe's answer (issue

@@ -82,7 +82,7 @@ doc's non-goals, referenced, not restated.
 # Baton — <slug>
 
 State: Active
-Legs: 1 → 2
+Legs: 1 → 2 · dispatched (session <id> · transport <t>)
 Phase: P2
 Location: branch `feat/<NN>-<slug>` @ <40-hex>
 Progress: <one line: what the last leg finished and left>
@@ -96,8 +96,29 @@ Blockers: none | <the human-dependent blocker>
 The state is one of `Draft — awaiting approval` (not dispatched), `Active`,
 `Complete`, `Needs help`. `Legs:` carries pi-web leg identities on both sides
 (`1 → 2`, `none → 1`); `Phase:` carries the `P<n>` this leg starts, or `done`.
-The baton **points**: it never carries an evidence table (`| AC |` row) or a
-plan or evidence heading — the checker refuses a duplicate.
+`Legs:` also carries the **dispatch span** the dispatch seam writes at dispatch
+time — `· dispatched (session <id> · transport <t>)` behind the arrow — the
+baton's answer to "is this leg already running, and who holds it?". The bare
+cursor stays valid (dual-shape reading), and a re-dispatch
+over a live span is a typed refusal unless the owner's `--force` override
+replaces it and records the decision. The baton **points**: it never carries an
+evidence table (`| AC |` row) or a plan or evidence heading — the checker
+refuses a duplicate.
+
+**Single-writer-per-checkout.** One checked-out tree has at most one holder
+leg at a time, and the dispatch span is that holder's claim: a second conductor
+pollling the packet sees `dispatched (session …)` and refuses instead of
+dispatching a duplicate leg (the audit's two-sessions-one-checkout defect,
+Fst-R1/Fst-R2). A claim older than the **stale-lease TTL** (`relay.leaseTtl` in
+the unified config, default `900` seconds) reads as abandoned and may be
+reclaimed — the claim's holder is then named in the reclaim's decision row.
+The lease is the baton's `Claims:` row (`Claims: <session> holds leg <leg> ·
+claimed <YYYY-MM-DDTHH:MM:SSZ>`, published in `relay-status@1` below): the
+checker prints its readback on `claim:` and its age against the TTL on `lease:`
+(`live` or `stale`), and refuses a malformed claim by name.
+Before any slice is selected the leg probes reality (`relay check`'s `reality:`
+line — HEAD, branch, upstream relation), so a baton that lies about the tree is
+caught before work starts.
 
 The machine reads the shape (`relay-status@1`):
 
@@ -105,10 +126,11 @@ The machine reads the shape (`relay-status@1`):
 relay-status@1
 line | shape | what it orders
 State | State: <Draft — awaiting approval; not dispatched | Active | Complete | Needs help> | pi-web relay-runner's closed state set; the head is the value
-Legs | Legs: <leg> → <leg> | the last completed leg and the next one; `none` before leg 1
+Legs | Legs: <leg> → <leg>[ · dispatched (session <id> · transport <t>)] | the last completed leg and the next one; `none` before leg 1; the optional dispatch span (issue #1161 S1) names the holder session and the transport the leg runs on — a packet without the span still reads (dual-shape)
 Phase | Phase: P<n> | done | the lane's phase cursor: this leg's phase, or the unit has none left
 Review | Review: receipt current at <40-hex>[ · pr <url>] | the receipt boundary's only input: `current` binds the PR head, `receipt stale at`/`pending`/`attempted <n> — <result>`/absent never does
 Evidence | Evidence: <path> · <section> | a pointer to the unit doc's evidence carrier, never a copy
+Claims | Claims: <session> holds leg <leg> · claimed <YYYY-MM-DDTHH:MM:SSZ> | the checkout lease (issue #1161 S5): the holder session and leg the claim binds, and the UTC instant it was taken; a claim older than the stale-lease TTL (`relay.leaseTtl`, default 900 s) reads as stale and may be reclaimed — the packet without a claim still reads (`none`)
 ```
 
 ### Log and decisions
@@ -299,7 +321,7 @@ relay-closeout@1
 # produced-by: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay closeout <unit>` (the same command the crate's own bin dispatches)
 # input: the packet's status.md — `State:` and `Review:`
 field | shape | what it orders
-receipt | current | stale | not-current | absent | the receipt's state, read from the `Review:` line; `stale` names another head, `not-current` records no receipt, `absent` means the line is missing
+receipt | current | stale | not-current | absent | the receipt's state, read from the `Review:` line; `stale` names another head, `not-current` records no receipt, `absent` means the line is missing; a `Review:` field wrapped onto an indented continuation line normalizes before the read, so the wrapped form reads as the same receipt
 precondition | a current review-change receipt at the PR head | none — the review receipt is missing or stale | none — the Review line records no PR url | what the merge gate rests on, stated before the gate is named
 next | → Next: /review-change <NN-slug> | → Next: /audit-pr <PR-url> | the one closing block: the receipt's owner while the gate's precondition is unmet (receipt not current, or its line records no PR url), the merge gate only once it is
 ```
@@ -308,7 +330,10 @@ Rules the block encodes:
 
 - A `Complete` baton **must** carry a current receipt or `relay check` refuses it
   (`status.md: a Complete verdict carries no current review receipt`). Silence is
-  never current: a missing `Review:` line is a fault, not a default.
+  never current: a missing `Review:` line is a fault, not a default. A receipt
+  whose line wrapped onto an indented continuation line is read as the same
+  receipt (the wrapped form the templates emit) — never the trailing-space
+  `not-current`.
 - `/audit-pr` is never printed before its precondition exists. The `→ Next:` line
   carries `/review-change` alone while the receipt is missing, stale or
   unrecorded, and `/audit-pr <PR-url>` only when the receipt verifies current —
@@ -540,6 +565,7 @@ so reading it costs nothing and decides nothing about consent.
 | the transport a leg dispatches on, and why | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
 | obligations closed before handoff | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
+| the handover ceiling is measured, not picked | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay budget <unit>` | `measured`/`ceilings` graded against the manifest's `relays.legHandoverEstimateMax` (calibrated from a measured handover corpus; `advisory: manifest-missing` graded against the seeded default when the manifest is absent) |
 | the lane's context stays inside its budgets | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context` | exit 0 |
 
 ## Forbidden

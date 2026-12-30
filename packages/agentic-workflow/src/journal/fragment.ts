@@ -29,7 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { renderEntry } from "../log/render.ts";
-import { errataLinks } from "./block.ts";
+import { errataLinks, placeholderSummaryRefusal, summaryPlaceholder } from "./block.ts";
 import { redactCredentials } from "../credential-shapes/index.ts";
 
 /** The fragment root, relative to the project root — the owner decision of 2026-11-05. */
@@ -386,6 +386,16 @@ export function writeFragment(options: WriteFragmentOptions): WriteFragmentResul
   const dir = path.join(root, options?.dir ?? JOURNAL_DIR);
   const identity = kind === "narrative" ? parseFragmentName(name) : null;
   if (kind === "narrative") checkedIdentity(content, identity);
+  // A narrative block whose Summary cell is a placeholder stub never ships
+  // (issue #1161, S2; audit Fst-S2): a supplied `--content` block carrying
+  // `Summary: x` is refused exactly like the field path refuses it. Runs after
+  // the structural checks so a broken heading keeps its own, earlier refusal.
+  if (kind === "narrative") {
+    const summary = /^- \*\*Summary:\*\* (.*)$/mu.exec(content)?.[1];
+    if (summary !== undefined && summaryPlaceholder(summary)) {
+      throw new FragmentError(placeholderSummaryRefusal(summary));
+    }
+  }
   const target = path.join(dir, name);
   // Exclusive create is the collision rule itself: a check-then-write lets a
   // racing second writer pass the check and overwrite the first entry. `wx`

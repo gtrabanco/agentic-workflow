@@ -466,6 +466,97 @@ export function sectionText(text: string, name: string): string | null {
   return start === null ? null : text.slice(start);
 }
 
+/**
+ * The template ledger sub-sections a unit doc places beside its criteria.
+ * They are sibling headings of the acceptance block's own level-3 scope, so a
+ * lawful insert of one must leave the `ac-hash` window's digest unchanged (the
+ * audit's defects: `### Obligations` / `### Planning evidence` sat inside the
+ * hashed `## Acceptance criteria` window and invalidated the freeze on insert).
+ * The one owner of this list, consumed by the `ac-hash` digest owner and the
+ * acceptance reader so both hash the same bytes.
+ */
+export const ACCEPTANCE_WINDOW_EXCLUDED_SUBHEADS = Object.freeze([
+  "Obligations",
+  "Planning evidence",
+  "Planning obligations",
+]);
+
+/**
+ * The acceptance section's bytes as the `ac-hash` window defines them: the
+ * `## Acceptance criteria` body up to the next level-2 heading, minus any
+ * excluded template-ledger sub-section (`### Obligations`, `### Planning
+ * evidence`, …) whose sub-tree begins inside it. Fence-aware: a `###` inside a
+ * fenced block never bounds anything. `null` when the section is absent.
+ *
+ * The window is defined by section boundaries, never by "the text after the
+ * heading" — that definition is what made a lawful sibling insert invalidate
+ * the frozen digest.
+ */
+export function acceptanceWindowText(text: string, name = "Acceptance criteria"): string | null {
+  const body = sectionText(text, name);
+  if (body === null) return null;
+  const excluded = new Set(ACCEPTANCE_WINDOW_EXCLUDED_SUBHEADS);
+  const spans: Array<[number, number]> = [];
+  const heading = /^(#{2,6})[ \t]+(.+?)[ \t]*$/;
+  const lines = body.split("\n");
+  const offsets: number[] = [];
+  let offset = 0;
+  for (const line of lines) {
+    offsets.push(offset);
+    offset += line.length + 1;
+  }
+  let fence: Fence | null = null;
+  for (let index = 0; index < lines.length; index += 1) {
+    const trimmed = lines[index].trim();
+    if (fence) {
+      if (closesFence(trimmed, fence)) fence = null;
+      continue;
+    }
+    const opened = openFence(trimmed);
+    if (opened) {
+      fence = opened;
+      continue;
+    }
+    const match = heading.exec(trimmed);
+    if (match === null || !excluded.has(match[2].trim())) continue;
+    const level = match[1].length;
+    let end = body.length;
+    let inner: Fence | null = null;
+    for (let next = index + 1; next < lines.length; next += 1) {
+      const candidate = lines[next].trim();
+      if (inner) {
+        if (closesFence(candidate, inner)) inner = null;
+        continue;
+      }
+      const innerOpen = openFence(candidate);
+      if (innerOpen) {
+        inner = innerOpen;
+        continue;
+      }
+      const nextHeading = /^(#{2,6})[ \t]+/.exec(candidate);
+      if (nextHeading && nextHeading[1].length <= level) {
+        end = offsets[next];
+        break;
+      }
+    }
+    spans.push([offsets[index], end]);
+  }
+  if (spans.length === 0) return body;
+  // Drop any span inside another so an overlapping nested exclusion is removed
+  // once, never sliced twice (which would corrupt the offsets).
+  const ordered = [...spans].sort((left, right) => left[0] - right[0]);
+  const disjoint: Array<[number, number]> = [];
+  for (const span of ordered) {
+    const last = disjoint[disjoint.length - 1];
+    if (last !== undefined && span[0] < last[1]) continue;
+    disjoint.push(span);
+  }
+  disjoint.sort((left, right) => right[0] - left[0]);
+  let sliced = body;
+  for (const [start, end] of disjoint) sliced = sliced.slice(0, start) + sliced.slice(end);
+  return sliced;
+}
+
 /* --------------------------------------------- any-level heading anchors */
 
 /**
