@@ -433,7 +433,7 @@ test("the obligation tag names every prose surface this suite pins (issue #722 F
 
 test("CONFIG.md documents relay.seam: four values, absent means relays, decided answers executed by code, and never a bypass", () => {
   const config = repoFile("docs/workflow/CONFIG.md");
-  assert.match(config, /^\| `relay` \| base \| `\{ "seam": "relays", "transport": "auto" \}` \|/m, "the row carries the shipped default with both keys");
+  assert.match(config, /^\| `relay` \| base \| `\{ "seam": "relays", "transport": "auto", "leaseTtl": 900 \}` \|/m, "the row carries the shipped default with all three keys (leaseTtl added by issue #1161 S5)");
   assert.match(config, /`relay\.seam`/);
   assert.match(config, /absent (?:key )?(?:means|=) `relays`/i, "the default moved to `relays` (issue #963 D5)");
   for (const value of ["ask", "inline", "relays", "never"]) {

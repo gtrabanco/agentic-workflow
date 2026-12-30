@@ -14,8 +14,9 @@ Q2 | 2026-12-28 | open-question | Version-archive build mode — the issue defer
 |---|---|
 | Q1 — execution route | **relay legs** — human-owner via pi-web ask form 60513429 (2026-12-28); packet at .agentic-workflow/relays/802-docs-website-apps-site, 8 legs = execution phases + coherence review; the final leg owns push + PR + `/review-change` receipt + `runner relay check` PASS; inline hand-offs discarded |
 | Q2 — version-archive build mode | **frozen snapshots** — human-owner via pi-web ask form 60513429 (2026-12-28); historical tags render as real static builds of that tag's docs at `/docs/<tag>/`, rebuilt only on explicit re-render; the versioner pins assets per tag-build; redirects-to-stable discarded (deep links must resolve to archived content) |
+| Post-merge CI reshape (owner 2026-12-30) | **one deploy on push to main** — human-owner via pi-web chat (2026-12-30, unit local-site-deploy-single-deploy): the PR preview route and the `tags: v*` trigger are superseded; site-deploy publishes through one route (push main / manual dispatch — no per-branch or per-tag deploys), stable + canary + archive in one `wrangler@4 deploy`; the PR route keeps build + site gate only; the deploy fires only when a site input changes (`paths` filter over apps/site/**, .claude-plugin/plugin.json, packages/*/package.json, skills/*/SKILL.md, .changeset/**, docs/workflow/TIER_COST.md, docs/workflow/MIGRATION.md). Supersedes this unit's PR-preview assumption (below) and the tag-trigger half of the Deploy row (above); the deploy surface itself (Workers static assets at agwo.party) is unchanged. Superseding unit: docs/fix/local-site-deploy-single-deploy/SPEC.md |
 
-Both rows' scope: `unit-only` — each binds this unit's route/behaviour alone; nothing is promoted to a cross-unit owner doc.
+All three rows' scope: `unit-only` — each binds this unit's route/behaviour alone; nothing is promoted to a cross-unit owner doc.
 
 ## Recorded owner answers (already decided — never re-asked)
 

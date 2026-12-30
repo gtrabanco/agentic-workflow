@@ -1,20 +1,35 @@
-# The documentation site deploy (unit 802, S3/S11, AC1/AC12).
+# The docs-site CI (unit 802, S3/S11, AC1/AC12; reshaped by
+# local-site-deploy-single-deploy).
 #
-# One workflow, three publish paths — all built by `bun run --cwd apps/site build`
-# (the versioner), then uploaded as Cloudflare Workers static assets at agwo.party:
+# One deploy route and one check route:
 #
-#   push to main   → the canary tree (from main) goes live at /docs/next/;
-#                    the stable tree stays the last release tag's build
-#   push of a tag  → that tag becomes the stable tree at /docs/ and joins the
-#                    version archive at /docs/<tag>/ (frozen snapshots, Q2)
-#   pull_request   → a preview URL for the PR's own build, posted to the PR
-#                    (a unit touching apps/site is reviewed on the rendered
-#                    page, never the MDX diff)
+#   pull_request (site inputs only)  → build + site gate ONLY — the rendered
+#                                      MDX is red before merge, nothing is
+#                                      published, nothing is posted
+#   push to main (site inputs only)  → build + site gate + THE deploy:
+#                                      one `wrangler deploy` uploads the whole
+#                                      assembled tree — stable at /docs/
+#                                      (aliased /latest/ → /docs/),
+#                                      canary main at /docs/next/, and one
+#                                      archive tree per tag (/docs/<tag>/,
+#                                      rebuilt from the tag's own bytes)
+#   workflow_dispatch                → the same as push to main (manual
+#                                      re-render)
+#
+# There is no per-branch deploy and no preview URL: the versioner assembles
+# all three trees every build, so one upload per push to main is the whole
+# publishing model. The `tags: v*` trigger was deleted (superseded by
+# local-site-deploy-single-deploy): a stable cut rotates `versions.json`
+# inside its release pull request, and that merge to main is what deploys.
+# The post-checkout tag fetch closes the merge-vs-tag race that design opens:
+# the deploy may start seconds before the cut's tag push lands, and the
+# versioner renders stable/archive from `git show <tag>`.
 #
 # Credentials come from repository secrets only (CLOUDFLARE_API_TOKEN +
-# CLOUDFLARE_ACCOUNT_ID) — never committed, never echoed (IR13). A push that
-# carries no secrets skips the upload with a named line instead of failing the
-# branch; the build itself still runs so the site gate stays armed.
+# CLOUDFLARE_ACCOUNT_ID) — never committed, never echoed (IR13). An event
+# that carries no secrets skips the upload with a named line instead of
+# failing the branch; the build itself still runs so the site gate stays
+# armed.
 #
 # The build's Mermaid step needs Playwright's Chromium and its Linux system
 # libraries: the `bunx playwright install --with-deps` step below is the
@@ -26,15 +41,24 @@ on:
   push:
     branches:
       - main
-    tags:
-      - "v*"
+    paths:
+      - "apps/site/**"
+      - ".claude-plugin/plugin.json"
+      - "packages/*/package.json"
+      - "skills/*/SKILL.md"
+      - ".changeset/**"
+      - "docs/workflow/TIER_COST.md"
+      - "docs/workflow/MIGRATION.md"
   pull_request:
     paths:
       - "apps/site/**"
-      - "docs/**"
-      - "packages/*/package.json"
       - ".claude-plugin/plugin.json"
+      - "packages/*/package.json"
       - "skills/*/SKILL.md"
+      - ".changeset/**"
+      - "docs/workflow/TIER_COST.md"
+      - "docs/workflow/MIGRATION.md"
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -49,13 +73,18 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-      pull-requests: write
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7.0.0
         with:
           fetch-depth: 0
+
+      # The site's versions.json names the stable tag the last cut rotated;
+      # the release PR merge fires this deploy seconds before the cut pushes
+      # the tag, so the versioner's `git show <tag>` needs a tag refresh.
+      - name: Fetch the tags (close the merge-vs-tag race)
+        run: git fetch origin --tags --force
 
       - name: Setup Node
         uses: actions/setup-node@v6.4.0
@@ -93,8 +122,8 @@ jobs:
       - name: Refuse a red site gate
         run: bun scripts/site-doctor.mjs
 
-      - name: Upload the deployable tree to Cloudflare (stable, canary, archive)
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+      - name: Deploy (push to main or manual dispatch; never a pull_request)
+        if: github.event_name != 'pull_request'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -103,27 +132,8 @@ jobs:
             echo "site-deploy: no Cloudflare credentials bound — skipping the upload; the build stays green" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
+          # One upload of the whole assembled tree: stable (/docs/, aliased
+          # /latest/ → /docs/), canary (/docs/next/) and the archive trees.
+          # wrangler's output streams unbuffered — a deploy failure names
+          # itself in the CI log (the swallowed-error defect this step retired).
           bunx wrangler@4 deploy --config wrangler.jsonc --assets apps/site/dist
-
-      - name: Preview deploy for a site-touching PR
-        if: github.event_name == 'pull_request'
-        id: preview
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: |
-          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "site-deploy: no Cloudflare credentials bound — preview skipped" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          out=$(bunx wrangler@4 deploy --config wrangler.jsonc --assets apps/site/dist --branch "${{ github.head_ref }}" 2>&1)
-          url=$(printf '%s\n' "$out" | grep -oE 'https://[a-zA-Z0-9.-]+\.workers\.dev' | tail -1 || true)
-          echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Post the preview URL to the PR
-        if: github.event_name == 'pull_request' && steps.preview.outputs.url != ''
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh pr comment "${{ github.event.pull_request.number }}" --repo "${{ github.repository }}" --body "Preview of this PR's docs site build: ${{ steps.preview.outputs.url }}"
