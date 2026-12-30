@@ -256,6 +256,8 @@ token from the closed set in `log-kind@1` below.
 - **E3** — 2026-12-30 20:13, `bun test packages/agentic-workflow-schema/test/review-topology-marker.test.ts` · exit 0 · 2 pass / 0 fail (the vocabulary's one home confirmed).
 - **P3** — 2026-12-30 21:10, S1·A (P1) landed as a red-first pair: suite `ed91810b9` (observed failing on the missing module) → implementation `d774da552` (10/0); `review-finder/session-brief.ts` owns the gate (secret-env deny-list, network-shell refusal, `review-finder-brief@1` brief), registered as the `review-finder` subcommand and cited by the review process.
 - **E4** — 2026-12-30 21:10, `bun test packages/agentic-workflow/test/review-finder-brief.test.ts` · exit 0 · 10 pass / 0 fail (red at `ed91810b9` on the missing module).
+- **P4** — 2026-12-30 21:55, S1·B (P2) landed as a red-first pair: suite `0fb87c81c` (observed failing on the missing module) → implementation `90ab60a6f` (9/0); `review-finder/run/index.ts` owns the recovery ladder (`running`/`reclaimed`/`re-dispatched`/`degraded-inline` — the silent-degrade fall-through retired), the `review-finder-run@1` receipt and the `review-finder recover` op; `review-finder/index.ts` dispatches `brief|recover`; the review process, runner contract and crate README cite the ladder.
+- **E5** — 2026-12-30 21:55, `bun test packages/agentic-workflow/test/review-finder-run.test.ts` · exit 0 · 9 pass / 0 fail (red at `0fb87c81c` on the missing module).
 
 ## Next
 
