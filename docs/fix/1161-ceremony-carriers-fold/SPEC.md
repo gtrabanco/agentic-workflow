@@ -458,7 +458,54 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E14** — 2026-12-30, `bun scripts/skill-lint.ts` exit 0 · `verdict: PASS` 0 findings (the three RELAY.md forge-citation leaks removed; the 1133 SL-09 warnings report-only); relay family 160 pass across 8 files; docs-generate + normative-drift + unit-doc-contract 35 pass; `docs-generate --check` PASS; `skill-context --documents` PASS; `skill-context` PASS (40 skills). Root `tests/` suite: two pre-existing failures reproduced without the P6 edits (`tests/bench-aot.test.ts` js-arm `--smoke --json` contract id, `tests/local-gate.test.ts` `--jobs auto` step) — environment/pre-existing, unrelated to the docs change; crate `typecheck` exit 0.
 - **E15** — 2026-12-30, P7 verification read at the head `16e7b4665`: the five slice suites green — `bun test` over `relay-cursor-dispatch` 10 · `journal-git-base` 9 · `session-close-idempotency` 12 · `readers-accepted-shapes` 14 · `relay-checkout-lease` 11 → 56 pass 0 fail, each of the issue's five acceptance repros (a)–(e) pinned green by name: (a) a second compose over a live cursor refused typed naming the holder, (b) orphan-`main` clone with no `--base` degrades to default-branch facts (no crash), (c) a repeat close on an already-closed session exits 0 with a `dedupe` field and writes no stub, (d) `staged-verification plan` on a spec-by-reference fix unit exits 0 and writes the plan, (e) `relay budget` on a manifest-less workspace prints the advisory against the seeded default; crate `typecheck` exit 0 (474 files); crate full suite 234 suites, the lone `index-document` duplicate-Fixes-row failure (issue 1156, pre-existing, reproduced on base E9/E11/E13) only; root `tests/` suite 88 suites, the lone `tests/bench-aot.test.ts` `bench-aot@2` contract-id failure reproduced identically on a clean `origin/main` worktree after `bun run build` (pre-existing, not this unit's regression) only; `docs-generate --check` PASS · `skill-lint` PASS (0 findings) · `phase-lint` PASS (7/7) · `roadmap-settle` PASS (0 violations) · `relay check` PASS; pi-package suite 1054 pass 0 fail.
 - **P7** — 2026-12-30, verification closed: the five acceptance repros (a)–(e) green at the head, crate `typecheck` exit 0, crate and root suites failing only on the pre-existing `index-document` (issue 1156) and `bench-aot` (js-arm contract id) defects reproduced on base; the obligations ledger closed to 25 `verified` + 2 evidenced `n/a` (`OB17` root suite exit 1 on the pre-existing `bench-aot` failure; `OB24` manual read-only relay-panel record not re-run — pi-relay metadata untouched), leaving only the three review-leg rows (`OB27`, `OB29`, `OB30`) for the coherence-review leg; `relay check` PASS.
-- **R1** — HEAD a6195c84b0fe, cycle 1, state open
+- **R1** — HEAD a6195c84b0fe, cycle 1, verdict: PASS · topology the `review-topology@1` receipt reads (`standard` → `fused-inline`, `review-verify` isolated); the durable-subagent route failed on 6/7 attempts with `AGENT_FAILED n.result` (harness envelope, 0 tool calls), review-code completed once, security/perf/verify degraded inline per `PORTABILITY.md` (sequential in-turn passes, each reduced to its table) — the degrade is recorded, never silent; 4 prose-only `cite` rows pass, 13 `rerun` rows consume the gate receipt whose lone red is the pre-existing `index-document` #1156 row (`differential-baseline` base exit 1 / head exit 1 → `PRE-EXISTING`, `report-only`, never a round); found: 3 verified low-grade receipt-honesty candidates (below the materiality floor — report-note, not persisted, deletions refuted), 3 refuted with counter-evidence, 0 fix-now rows; gate exit 1 at the reviewed head on that same pre-existing advisory.
+  - V1 — F-cand-1 `claimLease` drops `marked.override` on the stale-reclaim path (outer `override` stays `false` while the span was force-replaced — packages/agentic-workflow/src/relay/dispatch.ts:536-548, reproduced at HEAD) · reviewer review-verify (inline-degraded) · HEAD a6195c84b0fe · recheck: committed probe replay · confirmed (SUGGESTION · report-only · report-note — no row)
+  - V2 — F-cand-2 `readSessionFacts` swallows every non-zero `git diff` exit into the empty-files degrade (packages/agentic-workflow/src/journal/block.ts:245, `status !== 0 → touched: []` regardless of the cause) — live-reachable only for the exact `128 no-merge-base` case the suite pins; other exits route through the same branch silently · reviewer review-verify (inline-degraded) · HEAD a6195c84b0fe · recheck: `bun test packages/agentic-workflow/test/journal-git-base.test.ts` green + source read · confirmed (SUGGESTION · report-only · report-note — no row)
+  - V3 — F-cand-3 `fillerBookkeeping` re-declares the strip-and-test pattern `summaryPlaceholder` owns (`/^[_\-\s]+$/u` inline at packages/agentic-workflow/src/session-close/index.ts:210 vs `summaryPlaceholder` at journal/block.ts:136; probes `--`, `---`, `_`, `xxxx`, `= = =`, `? ?` — the two predicates agree on every probed input) — the duplication is real but the answers coincide today · reviewer review-code pass (fused session, verified inline) · HEAD a6195c84b0fe · recheck: 6-input probe agreeing both sides · confirmed (SUGGESTION · report-only · report-note — no row)
+  - V4 — F-cand-4 `fixTableColumns()` re-parses the roadmap per call in `fixIndexStatus`'s row loop · reviewer review-code pass · HEAD a6195c84b0fe · recheck: direct read of unit-route.ts:546-560 — `roadmapIndex()` memoizes per process (`indexCache`) and the call sits outside the row loop · **refuted** (the candidate cited a tree that does not exist here; at this head the memo and the hoist are in place)
+  - V5 — F-cand-5 same-holder `claimLease` no-op leaves a pending cursor untouched · reviewer review-code pass · HEAD a6195c84b0fe · recheck: source read at dispatch.ts:533-536 + the SPEC's S5 same-holder idempotence clause (the early-return IS the reviewed contract) · **refuted** (the cited `src/flow/relay/Packet.ts` path does not exist in this tree)
+  - V6 — F-cand-6 cross-suite refusal-prose coupling · reviewer review-code pass · HEAD a6195c84b0fe · recheck: both suites pin their own prose independently; no harmonized-contract coupling exists in this tree · **refuted** (cited SHAs `abc781f26`/`4b89d963` are not this branch's)
+
+## Next
+
+P1–P7 landed (legs 1–7): S1 relay cursor/refusal/reality probe, S2 journal git-base chain +
+header validity + commitlint-safe subjects, S3 session-close idempotency + stall
+cooperation, S4 readers accepting the emitted shapes + budget advisory + calibrated ceiling,
+S5 checkout lease claim row + stale-lease TTL, P6 docs carriers, P7 verification. The
+coherence-review leg remains: push the branch, open the PR with `Closes #1161` (the unit doc as
+verification record), run `/review-change` and post the receipt at the PR head, record
+`Review: receipt current at <40-hex>[ · pr <url>]`, close the three review-leg obligations
+(`OB27`, `OB29`, `OB30`) with the review R-rows, and run `runner relay check` to PASS before
+`State: Complete`.
+
+## References
+
+- Issue: https://github.com/gtrabanco/agentic-workflow/issues/1161 (milestone 5.1.0, tracker #1024)
+- Roadmap precedent: #1150 (pin-drift-fold) → merged PR #1160 — one branch, one PR, one commit per
+  slice.
+- Field audit: `docs/research/2026-12-29-ceremony-cross-project-audit/` (the evidence the
+  acceptance repros derive from).
+- The closed ceremony CLI: `docs/fix/338-closed-ceremony-cli/SPEC.md` (the `ceremony` vocabulary's
+  owner).
+
+## Branch
+
+`fix/1161-ceremony-carriers-fold`
+
+## Depends on
+
+Empty — no dependency outside this fold's internal slices (soft order S1 before S5 is handled by
+P1→P5's landing order inside this unit).
+
+## Regression scope
+
+| Scenario | Test/command that verifies it |
+|---|---|
+| pi package spawns the crate at its pinned version for every subcommand used by the lane | `packages/pi-agentic-workflow/test/skill-parity.test.ts` + `typecheck` |
+| relay packets dispatched on a pi-web session still reach their conductor's spawn | pi-web session-dispatch v1 smoke, in relay-check's existing transport block |
+| schema package's dist rebuild stays green for the root suites | `bun scripts/package-build.ts packages/agentic-workflow-schema` |
+| workflow-status envelope never crashes on a dirty tree mid-fold | `packages/agentic-workflow/test/workflow-status.test.ts` |
+| crates' existing suites (relay packet, journal write, session-close, staged-verification) pass unchanged | `node scripts/run-root-suite.ts` |
 
 ## Next
 
