@@ -84,6 +84,10 @@ function distFixture(extra: Record<string, string> = {}): Record<string, string>
 function siteFixture(): Record<string, string> {
   return {
     "apps/site/astro.config.mjs": [
+      'locales: {',
+      '  root: { label: "English", lang: "en" },',
+      '  es: { label: "Español" },',
+      '},',
       'sidebar: [',
       '  { label: "Guides", items: [',
       '    { label: "Install", slug: "guides/install" },',
