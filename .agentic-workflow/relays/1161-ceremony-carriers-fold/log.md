@@ -17,3 +17,13 @@
 - Checks: new suite 10 pass; relay + pi-package relay suites green (105 + 75 + 56 + 1054 pass); crate typecheck exit 0; root-suite over the crate's 229 suites — only the pre-existing `index-document` duplicate-Fixes-row (issue 1156) failure, reproduced on base.
 - Evidence rows E4/E5/P1 recorded in the unit doc's `## Log`; phase-lint PASS 7/7.
 - Handoff: leg 2 (execute, cheap tier), Phase P2.
+- 2026-12-30 — Leg 2 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 2 — 2026-12-30
+
+- Chose the P2 slice (S2 journal/session writer git-base chain + header validity + commitlint-safe subjects) against the finish line: `resolveBase` pinned `origin/main` first and crashed the whole write on an orphan-`main` / dev-rooted clone (audit Fst-S2), the bare-retry fallback shipped `Summary: x` stubs, and `session-close close`'s auto-subject failed the scaffold's own commitlint `subject-case` (audit Fmw-33).
+- Red-first suite `packages/agentic-workflow/test/journal-git-base.test.ts` landed at `b1744afc1` (9 cases, 5 observed red on the missing chain/refusal/subject seams).
+- Implementation at `1701470c3`: `resolveBase` chain reordered to upstream (`@{upstream}`) → default branch (remote HEAD, then main/master/trunk) → explicit `--base` (never `origin/main` first; an unresolvable explicit base still refused); `readSessionFacts` degrades to commit facts alone when `base...HEAD` has no merge base; `summaryPlaceholder`/`placeholderSummaryRefusal` refuse a placeholder `Summary` on the field path and on a supplied `--content` block (after the structural checks); `commitlintSubject` lowers the leading ASCII letter and drops a trailing full stop for the `docs(log):` splice. Two existing fixtures follow the S2 contract at `f34742c11` (the naming test's prose; the close subject's normalized spelling).
+- Checks: new suite 9 pass; journal family + session-close 216 pass across 7 files; `tests/log-immutability` + relay-cursor + staged-verification 53 pass; crate typecheck exit 0 (471 files); phase-lint PASS 7/7.
+- Evidence rows E6/E7/P2 recorded in the unit doc's `## Log`.
+- Handoff: leg 3 (execute, cheap tier), Phase P3.
