@@ -217,6 +217,25 @@ test-impact`) is computed at P4; the suites that carry the weight:
 - `packages/agentic-workflow` — the crate's own suite (the publish cut's
   gate; green after P2).
 
+- **D1** — 2026-12-30, triage authority (the in-session triage comment on
+  issue #1173): verdict `fix-now`, medium severity (no urgency label); the
+  route is unit + PR, not one-shot — the one-shot quote was **not-quoted**
+  (the row registry is a consumed surface; no explicit owner consent for a
+  one-shot existed), and the PR-order came from S2's own words.
+- **D2** — 2026-12-30, repository evidence (the ancestry walk, PE-003): the
+  **kept** row is the fuller self-linked form the direct-upstream registration
+  `d6f40f7b5` first put on main and `be72f8474` anticipated; the **removed**
+  row is the joined/union-form copy that only the PR-#1171 merge kept. The
+  keep-selection preserves one truth per fact: the row's own registration
+  lineage, not the merge artifact's byte.
+
+- The bun canary cross-compile debt (run 52587245738's "Target platform … is
+  not available for download") — **does not affect** this unit: main carries
+  `518cd2b10`'s stable-bun pin already; the cut's next dispatch runs stable.
+- The publish workflow's package-plan vs `pi-core` ordering (run 52012260602's
+  npm 404) — **does not affect** this unit (the gate phase this fix unblocks
+  precedes every publish arm; the ordering defect is a separate surface).
+
 ## Known pre-existing issues
 
 - The bun canary cross-compile debt (run 52587245738's "Target platform … is
@@ -225,6 +244,10 @@ test-impact`) is computed at P4; the suites that carry the weight:
 - The publish workflow's package-plan vs `pi-core` ordering (run 52012260602's
   npm 404) — **does not affect** this unit (the gate phase this fix unblocks
   precedes every publish arm; the ordering defect is a separate surface).
+- The `release-binary` `ProjectionError` residue of the 27/12 runs (the
+  `runner-mapping@1` block read through the cut's tree) — **does not affect**
+  this unit: the block reads present at every cut head checked; a re-reader
+  is the file's own module (`projection.ts`), not prose this unit moves.
 
 ## Tasks
 
@@ -339,11 +362,50 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
   (S1/S2 quote these same strings; L1 records them as the log's own verbatim
   copy — the issue #1173 body's symptom block, written by this same session,
   completes the request's context.)
+- **L2** — 2026-12-30, the invocation, verbatim: aw-apply inside a
+  pre-cut worktree (`.worktrees/fix-1156-duplicate-fixes-row` off
+  `origin/main` HEAD `c245a9dbf`, branch `fix/1173-duplicate-fixes-row-1156`),
+  the owner-ordered route (S2); no relay packet (the relay `ask` is answered
+  inline in ## Triaged steps).
+- **E1** — 2026-12-30, `rg -n '#1156' docs/ROADMAP.md` at the failing head ·
+  exit 0 · two rows (line 406 the joined/union form, line 475 the fuller
+  self-linked form) + `bun test packages/agentic-workflow/test/index-document.test.ts`
+  at the red commit · exit 1 · `duplicate Fixes rows (issue keys): 1156`
+  (the red-first observation, commit `1d020bfde`).
+- **E2** — 2026-12-30, `git diff origin/main --
+  packages/agentic-workflow/test/index-document.test.ts` · exit 0 · no output
+  (the test file is byte-identical before and after — O1).
+- **E3** — 2026-12-30, after the fix: the remaining row read once through
+  `rg -n '#1156'` (one line, 406, the fuller form restored through `roadmap
+  fixrow` CAS) and `bun test
+  packages/agentic-workflow/test/index-document.test.ts` · exit 0 ·
+  `11 pass / 0 fail` (O2, O3).
+- **E4** — 2026-12-30, `bun scripts/lint-changeset.ts
+  .changeset/1173-duplicate-fixes-row-1156.md` · exit 0 · `ok
+  1173-duplicate-fixes-row-1156.md` + `bun scripts/version-parity-gate.ts
+  --content --base origin/main` · exit 0 · `VERDICT: PASS` (O5, AC4).
+- **E5** — 2026-12-30, `bun run test` in `packages/agentic-workflow` · exit 0 ·
+  `229 PASS · 0 FAIL` — the publish cut's gate green on the cleaned tree (O4,
+  AC5).
+- **D1** — 2026-12-30, triage authority (the in-session triage comment on
+  issue #1173): verdict `fix-now`, medium severity (no urgency label); the
+  route is unit + PR, not one-shot — the one-shot quote was **not-quoted**
+  (the row registry is a consumed surface; no explicit owner consent for a
+  one-shot existed), and the PR-order came from S2's own words.
+- **D2** — 2026-12-30, repository evidence (the ancestry walk of PE-003): the
+  **kept** row is the fuller self-linked form the direct-upstream registration
+  `d6f40f7b5` first put on main; the **removed** row is the joined/union-form
+  copy that only the PR-#1171 merge kept. The keep-selection preserves one
+  truth per fact: the row's own registration lineage, not the merge
+  artifact's byte. (Restoring the fuller form cost one extra writer pair —
+  part-one's splice removed the WRONG copy, caught at the E3 readback, both
+  moves through writers only.)
 
 ## Next
 
-`/aw-apply fix/1173-duplicate-fixes-row-1156 P2` — the dedupe through the
-writer, then the remaining tasks in order toward the PR.
+`D`-row the PR's merge outcome at P4's end; the unit's own carrier is this
+SPEC — after the PR the only remaining state move is the row's settle (the
+owner's merge decision settles it through the same writer).
 
 ## References
 
