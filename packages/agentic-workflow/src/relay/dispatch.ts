@@ -44,7 +44,11 @@ export { batonOf } from "./Packet.ts";
 
 export { DISPATCH_SPAN_RE, LEGS_CURSOR_RE } from "./Packet.ts";
 
-import { batonOf } from "./Packet.ts";
+export { CLAIM_ROW_RE } from "./Packet.ts";
+
+import { normalizeRelayLeaseTtl } from "@gtrabanco/agentic-workflow-schema";
+
+import { batonOf, CLAIM_ROW_RE } from "./Packet.ts";
 
 /**
  * The product-owned Relay packet root, relative to the workspace. A packet
@@ -476,4 +480,73 @@ export function markDispatched({
     throw new PassesError("relay cursor: the baton carries no `Legs:` line to write the dispatch span into");
   }
   return { statusText: replaced, override: force && baton.session !== null };
+}
+
+/**
+ * The checkout lease's typed refusal (issue #1161, S5): a live `Claims:` row is
+ * held by another session — the lease names the holder and the repair instead
+ * of reclaiming silently. A claim older than the TTL reads as stale and is
+ * reclaimed with the previous holder named on the receipt (`reclaimedFrom`).
+ */
+export class CheckoutLeaseRefusal extends PassesError {
+  readonly holder: { readonly session: string; readonly leg: string; readonly claimedAt: string };
+  constructor(holder: { readonly session: string; readonly leg: string; readonly claimedAt: string }) {
+    super(
+      `relay lease: checkout is claimed by session ${holder.session} (leg ${holder.leg} · claimed ${holder.claimedAt}) — ` +
+        "the single-writer-per-checkout rule keeps one holder per tree; wait for that holder or reclaim once the claim is older than the stale-lease TTL (`relay.leaseTtl`)",
+    );
+    this.name = "CheckoutLeaseRefusal";
+    this.holder = holder;
+  }
+}
+
+/**
+ * The checkout lease's write half (issue #1161, S5): writes the `Claims:` row
+ * and the dispatched cursor together for the holder session, so the baton's
+ * lease and its dispatched span name the same holder. A claim older than
+ * `ttlSeconds` (the configured `relay.leaseTtl`, default 900 s) reads as stale
+ * and is reclaimed — the previous holder is named in `reclaimedFrom`, never
+ * dropped silently. A live claim held by another session refuses typed with
+ * `CheckoutLeaseRefusal`; the same holder re-claiming is idempotent (the claim
+ * and its timestamp stay byte-identical).
+ */
+export function claimLease({
+  statusText,
+  leg,
+  session,
+  transport,
+  now = new Date(),
+  ttlSeconds = normalizeRelayLeaseTtl(undefined),
+  force = false,
+}: {
+  statusText: string;
+  leg: string;
+  session: string;
+  transport: string;
+  now?: Date;
+  ttlSeconds?: number;
+  force?: boolean;
+}): { statusText: string; reclaimedFrom: string | null; override: boolean } {
+  const baton = batonOf(statusText);
+  const claimedAt = now.toISOString().replace(/\.\d{3}Z$/u, "Z");
+  let reclaimedFrom: string | null = null;
+  let override = false;
+  if (baton.claim !== null) {
+    if (baton.claim.session === session) {
+      // The same holder re-claiming is idempotent: keep the original instant.
+      return { statusText, reclaimedFrom: null, override: false };
+    }
+    const claimedMs = Date.parse(baton.claim.claimedAt.replace(/Z$/u, "+00:00"));
+    const ageSeconds = Math.floor((now.getTime() - claimedMs) / 1000);
+    const stale = Number.isNaN(ageSeconds) || ageSeconds > ttlSeconds;
+    if (!stale && !force) throw new CheckoutLeaseRefusal({ session: baton.claim.session, leg: baton.claim.leg, claimedAt: baton.claim.claimedAt });
+    reclaimedFrom = baton.claim.session;
+    override = force && !stale;
+  }
+  const row = `Claims: ${session} holds leg ${leg} · claimed ${claimedAt}`;
+  const withClaim = CLAIM_ROW_RE.test(statusText)
+    ? statusText.replace(CLAIM_ROW_RE, () => row)
+    : `${statusText.replace(/\n*$/u, "\n")}${row}\n`;
+  const marked = markDispatched({ statusText: withClaim, leg, session, transport, force: true });
+  return { statusText: marked.statusText, reclaimedFrom, override };
 }

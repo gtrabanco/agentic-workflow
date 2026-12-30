@@ -36,6 +36,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
+import { normalizeRelayLeaseTtl } from "@gtrabanco/agentic-workflow-schema";
+
 import { createConfigApi } from "../config/api.ts";
 import { obligationsVerdict } from "../unit-lineage/index.ts";
 import { RELAY_LEG_KINDS, RELAY_PACKET_ROOT, legReferenceOf, pendingLegReference, refusalOf, referenceCells, resolveTransport } from "./dispatch.ts";
@@ -63,6 +65,14 @@ export const PHASE_CURSOR = /^(?:P\d+|done)$/u;
 export const DISPATCH_SPAN_RE = / · dispatched \(session ([a-zA-Z0-9][a-zA-Z0-9._-]{0,63}) · transport ([a-z-]+)\)$/u;
 /** The leg cursor before the span: `none|leg` → `leg` (pi-web leg identities). */
 export const LEGS_CURSOR_RE = /^(none|[a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]*→[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})$/u;
+/**
+ * The checkout lease's claim row (issue #1161, S5): `Claims: <session> holds leg
+ * <leg> · claimed <YYYY-MM-DDTHH:MM:SSZ>`. One held claim per checkout — the
+ * baton's answer to "is another leg already holding this tree?" (audit
+ * 2026-12-29 Fst-R1/Fst-R2, Fst-S11). The row is optional: a packet with no
+ * claim reads `claim: none` (dual-shape), never a fault.
+ */
+export const CLAIM_ROW_RE = /^Claims:[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]+holds[ \t]+leg[ \t]+([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]+·[ \t]+claimed[ \t]+(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z)[ \t]*$/mu;
 /** The five modes, in the order the usage strings list them. */
 export const RELAY_MODES = Object.freeze(["check", "budget", "tiers", "obligations", "closeout"]);
 /** Modes that read the packet; `tiers` reads only the catalog. */
@@ -121,6 +131,14 @@ export interface Baton {
   readonly reviewSha: string | null;
   readonly reviewPr: string | null;
   readonly reviewCell: string | null;
+  readonly claim: ClaimRow | null;
+}
+
+/** The checkout lease's claim row (issue #1161, S5): who holds this checkout. */
+export interface ClaimRow {
+  readonly session: string;
+  readonly leg: string;
+  readonly claimedAt: string;
 }
 
 /** The packet verdict's block: the printed lines and the exit code. */
@@ -227,7 +245,16 @@ export function batonOf(statusText: string | null | undefined): Baton {
     reviewSha: review.sha,
     reviewPr: review.pr,
     reviewCell: review.cell,
+    claim: claimRowOf(text),
   };
+}
+
+/** Read the `Claims:` row back (issue #1161, S5); `null` when absent or unreadable. */
+export function claimRowOf(statusText: string): ClaimRow | null {
+  const match = CLAIM_ROW_RE.exec(statusText);
+  if (match === null) return null;
+  if (Number.isNaN(Date.parse(match[3].replace(/Z$/u, "+00:00")))) return null;
+  return { session: match[1], leg: match[2], claimedAt: match[3] };
 }
 
 /**
@@ -544,6 +571,15 @@ export function checkPacket({
     // one that owes the close-out ladder, and this is its mechanical half.
     const receiptFault = receiptBoundaryFault(baton);
     if (receiptFault !== null) faults.push(receiptFault);
+    // The checkout lease's claim row (issue #1161, S5): an optional row, but a
+    // malformed one is refused by name — the shape is published in
+    // `skills/unit-lane/references/RELAY.md` `relay-status@1`.
+    const claimPresent = /^Claims:/mu.test(documents["status.md"]);
+    if (claimPresent && baton.claim === null) {
+      faults.push(
+        "status.md: claim row must read `Claims: <session> holds leg <leg> · claimed <YYYY-MM-DDTHH:MM:SSZ>` (the checkout lease published in relay-status@1)",
+      );
+    }
     const duplicated = firstMatch(documents["status.md"], EVIDENCE_IN_BATON);
     if (duplicated !== null) faults.push(`baton duplicates the unit doc's evidence: ${duplicated.label} at status.md:${duplicated.line}`);
   }
@@ -601,6 +637,8 @@ export function checkPacket({
     `phase: ${baton?.phase ?? "-"}`,
     `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText, preRead: sharedCatalog })}`,
     `reality: ${realityLine(workspace)}`,
+    `claim: ${claimLine(baton)}`,
+    `lease: ${leaseLine(baton, leaseTtlOf(workspace))}`,
     ...advisories,
     ...(transport ?? []),
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
@@ -692,6 +730,47 @@ export function budgetPacket({
 }
 
 /* ---------------------------------------------------------------- transport */
+
+/**
+ * The configured `relay.leaseTtl` (issue #1161, S5) — the stale-lease TTL in
+ * seconds the checker grades a `Claims:` row against, read through the unified
+ * config the same way `transportOf` reads `relay.transport`. Absent or
+ * unreadable config degrades to the shipped default (900 s), never a throw.
+ */
+export function leaseTtlOf(workspace: string): number {
+  try {
+    const { value } = createConfigApi({ projectDir: workspace }).get("resolved", ["relay", "leaseTtl"]) as { value?: unknown };
+    return normalizeRelayLeaseTtl(value);
+  } catch {
+    return normalizeRelayLeaseTtl(undefined);
+  }
+}
+
+/**
+ * The `claim:` line the check block prints (issue #1161, S5): the claim row
+ * read back — holder session, leg and instant — or `none` when no lease is
+ * held. The `lease:` line beside it grades that claim's age against the TTL.
+ */
+function claimLine(baton: Baton): string {
+  if (!baton.claim) return "none — no claim held";
+  return `${baton.claim.session} holds leg ${baton.claim.leg} · claimed ${baton.claim.claimedAt}`;
+}
+
+/**
+ * The `lease:` line the check block prints (issue #1161, S5): `none` when no
+ * claim is held, `live (<session> · <age>s of <ttl>s)` or `stale (<session> ·
+ * <age>s > <ttl>s)` when one is. A stale claim is advice — the lease is
+ * reclaimable, never a packet fault — so the line never moves the verdict.
+ */
+function leaseLine(baton: Baton, ttlSeconds: number, now: number = Date.now()): string {
+  if (!baton.claim) return "none — no claim held";
+  const claimedMs = Date.parse(baton.claim.claimedAt.replace(/Z$/u, "+00:00"));
+  const ageSeconds = Math.max(0, Math.floor((now - claimedMs) / 1000));
+  if (Number.isNaN(ageSeconds) || ageSeconds > ttlSeconds) {
+    return `stale (${baton.claim.session} · ${Number.isNaN(ageSeconds) ? "?" : ageSeconds}s > ${ttlSeconds}s) — reclaimable`;
+  }
+  return `live (${baton.claim.session} · ${ageSeconds}s of ${ttlSeconds}s)`;
+}
 
 /**
  * The configured `relay.transport` and the transport probe's answer (issue

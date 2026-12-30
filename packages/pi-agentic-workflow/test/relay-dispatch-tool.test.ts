@@ -214,6 +214,11 @@ test("O8 — the handover prompt is pointer-shaped and identical on both transpo
   try {
     const bridge = bridgeHost();
     await send(fixture, { packet: PACKET, leg: "2" }, { host: bridge, env: bridgeEnv() });
+    // The first dispatch wrote the dispatched span into the baton (issue #1161
+    // S1): a second conductor would be refused over the live cursor. Reset the
+    // baton to its pre-dispatch bytes so the subagent dispatch composes the
+    // same prompt the bridge received, which is what this case compares.
+    writeFileSync(join(fixture.cwd, ...PACKET.split("/"), "status.md"), "# Baton — 963-toy-relay\n\nState: Active\nLegs: 1 → 2\nPhase: P2\n");
     const double = managerDouble();
     const restore = installSharedManager(double.manager);
     let direct;

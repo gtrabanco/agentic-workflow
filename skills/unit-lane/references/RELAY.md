@@ -112,6 +112,10 @@ dispatching a duplicate leg (the audit's two-sessions-one-checkout defect,
 Fst-R1/Fst-R2). A claim older than the **stale-lease TTL** (`relay.leaseTtl` in
 the unified config, default `900` seconds) reads as abandoned and may be
 reclaimed — the claim's holder is then named in the reclaim's decision row.
+The lease is the baton's `Claims:` row (`Claims: <session> holds leg <leg> ·
+claimed <YYYY-MM-DDTHH:MM:SSZ>`, published in `relay-status@1` below): the
+checker prints its readback on `claim:` and its age against the TTL on `lease:`
+(`live` or `stale`), and refuses a malformed claim by name.
 Before any slice is selected the leg probes reality (`relay check`'s `reality:`
 line — HEAD, branch, upstream relation), so a baton that lies about the tree is
 caught before work starts.
@@ -126,6 +130,7 @@ Legs | Legs: <leg> → <leg>[ · dispatched (session <id> · transport <t>)] | t
 Phase | Phase: P<n> | done | the lane's phase cursor: this leg's phase, or the unit has none left
 Review | Review: receipt current at <40-hex>[ · pr <url>] | the receipt boundary's only input: `current` binds the PR head, `receipt stale at`/`pending`/`attempted <n> — <result>`/absent never does
 Evidence | Evidence: <path> · <section> | a pointer to the unit doc's evidence carrier, never a copy
+Claims | Claims: <session> holds leg <leg> · claimed <YYYY-MM-DDTHH:MM:SSZ> | the checkout lease (issue #1161 S5): the holder session and leg the claim binds, and the UTC instant it was taken; a claim older than the stale-lease TTL (`relay.leaseTtl`, default 900 s) reads as stale and may be reclaimed — the packet without a claim still reads (`none`)
 ```
 
 ### Log and decisions

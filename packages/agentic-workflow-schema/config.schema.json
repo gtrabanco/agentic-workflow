@@ -761,6 +761,11 @@
             "pi-web"
           ],
           "description": "The transport a relay leg dispatches on: auto probes the pi-web bridge and the consented extension transports, subagent and pi-web pin one and fail closed when it is unavailable."
+        },
+        "leaseTtl": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The checkout lease's stale-lease TTL in seconds (issue #1161 S5): a `Claims:` row older than this reads as abandoned and may be reclaimed. Default 900."
         }
       }
     },
