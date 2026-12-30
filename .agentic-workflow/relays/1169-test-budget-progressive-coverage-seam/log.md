@@ -277,3 +277,43 @@ Environment notes for every leg:
   once `origin/main` is integrated (conflict on `docs/ROADMAP.md` only:
   main's `#1156` dedupe vs the branch's `1169` row).
 - 2026-12-30 — Leg 7 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 7 (coherence review + receipt boundary — the relay's final duty)
+
+- What: leg 7 reads `charter.md` + `status.md`, then verifies against the unit
+  doc: (a) log/Progress ↔ diff, (b) decisions ↔ plan ↔ ACs, (c) each E-line
+  re-run, (d) ac-hash unchanged from triage. Integrates `origin/main`
+  (`311c8fd48`): three content conflicts resolved keeping both sides' rows —
+  `docs/ROADMAP.md` (main's #1156 dedupe vs the branch's 1169 row; the stale
+  second #1156 copy left), `docs/fix/646-docs-skills-reconciliation/second-read.md`
+  (both new rows), `docs/generated/units.md` (checkout-theirs + `runner
+  docs-generate`, `--check` 0 stale). The schema `dist/` rebuilt before the
+  parity suite per the normalizer inventory; two parity failures were the
+  stale dist, not the change.
+
+- Checks (all at the leg's head unless named):
+  - `bun scripts/local-gate.ts --no-bail --jobs 6` · exit 0 · 22/22 steps PASS (357s) at `311c8fd48` — the pre-existing #1156 duplicate is gone with the integration.
+  - `runner gate-receipt run --root .` · exit 0 · 22/0/0 at the review head `460f80368`-pre (the producer for R1's G1 mark).
+  - `runner gate-receipt verify --root .` · `status: current`, `verdict: pass`.
+  - `runner ceremony review cite 1169…` · 17 rows, all `pass` against the receipt digest (no `rerun` left).
+  - `self-supervising-diff --base c245a9dbf --head <review>` · 1 finding · `schema-vocabularies` CRITICAL/blocking/source · `decision-required` — persisted as F1.
+  - `ceremony findings append` · F1 appended (`docs/features/1169…/SPEC.md ## Findings`, `findings-table@1`).
+  - AC section hash · `acceptanceState` → `{state: match, declared = computed = 6e6c86d8…}` (d4 holds).
+  - `unit-doc validate` · ok, violations [] · `phase-lint` PASS 6/6 (fingerprint unchanged).
+  - `tests/corpus-delta-check.test.ts` 43 pass / 0 fail; `bun scripts/corpus-delta-check.ts --check` PASS (`expectation == measured`, 1168/274).
+  - `index-document.test.ts` 11 pass / 0 fail · `test-budget.test.ts` 43/0 · `test-obligation-tags-inprocess.test.ts` 29/0 · `vocabulary-parity.test.ts` 41/0 · `reading-coverage.test.ts` 6/0 · `docs-generate --check` 0 stale · `red-first.ts` 0 findings.
+
+- Finder passes (isolated):
+  - review-code (nan/deepseek-v4-flash:off) — PASS · 4 report-note SUGGESTIONs (unconditional-scope-mode read over `--json`; citation-refusal deadlock + `scope` narrowing on a single-row baseline; `hasFailureSurface`'s unreadable-surface silent skip; the literal `"happy-path-only"` + the scope-resolver co-key note). All accepted as report-notes.
+  - review-security (nan/deepseek-v4-flash:off) — PASS, 0 findings (secrets/deps/eval clean; scoped inputs fail-closed; `spawnSync` argv non-shell; regexes non-global; path handling guarded).
+  - review-verify (nan/deepseek-v4-flash:high) — FAIL shape · 1 finding (AC2 count inventory 27→29, `test-obligation-tags-inprocess.test.ts`, new cases at 27→29) · refuted with counter-evidence: mismatch is across the whole diff, but the change AC2 protects is the seam conversion (`i1`); measured ac-verbatim count at that pair (analysis in the reconcile step) is byte-identical at both the exact-sort and the line-diff level. The 27→29 delta is a different, red-first P4 delivery (`e803529ce`→`739e7b8c0`, IR4's own ordering) — a legitimate red-first change, not a seam-conversion corruption. IR3's property (assertion immutability inside the seam conversion) holds.
+  - review-perf (nan/deepseek-v4-flash:off) — PASS, 0 findings (per-row fs.read in `hasFailureSurface` bounded by the ~533-row estate; `REFUSAL_CODE.lastIndex` reset; no N+1 on the diff paths; the seam helper restores boundaries in `finally` incl. the exitCode `?? 0`).
+
+- Verdict: REVIEW-PASS, cycle 1, attempt 1 of 3, at HEAD `460f80368`. 1 finding persisted (F1, decision-required — the owner's). 4 report-note SUGGESTIONs (none persisted, none blocking). Recorded in the unit doc `## Log` `R1` line; the full report block is the leg-7 close-out record.
+
+- Receipt boundary: push OK (`origin/feat/1169-test-budget-progressive-coverage` at `460f80368`, per the branch-side `git push -u`); PR #1179 opened with `Closes #1169`; `runner review-receipt emit --pr 1179 … --scope-base origin/main` posted the exact-SHA pass receipt at the PR head — `runner review-receipt verify --pr 1179` → `status: current`, `head: 460f8036…`.
+
+- Baton: `State: Active` retained (one more act remains — `relay closeout` runs at `Complete`); `Legs: 6 → 7` → `7` consumed, `Phase: done`; `Review: receipt current at 460f80368… · pr https://github.com/gtrabanco/agentic-workflow/pull/1179`.
+
+- Next: the conductor c0a act — `relay check` re-read after the baton commit lands, the owner's F1 verdict (decision-required) surfaces in the outgoing session message, and `State: Complete` follows when the receipt boundary is satisfied.
+- 2026-12-30 — end of leg 7, no dispatch (the relay completes in this session).
