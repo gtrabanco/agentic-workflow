@@ -234,6 +234,7 @@ tokens.
 - **F1** — 2026-12-30, F · folded: skill-lint SL-01/SL-04 findings on the vendored skill — provenance moved from html-comment prose to frontmatter `vendored:` data with the URL pinned at the upstream commit c8b18b584a1af490132067fb710a87f09b183c40; skill-lint PASS 0 findings, reading-coverage covered (two ledger rows), skill-context PASS, skill-parity 8 pass
 - **E9** — 2026-12-30, E · D-40-14 folded: the vendored skill's version: pinned to the train version (5.0.3) — the upstream's (no tags) became vendored.upstream-version: none; review-loop-discipline suite green at packages/agentic-workflow/test/review-loop-discipline.test.ts (root-suite harness: 1 suite, ok)
 - **E10** — 2026-12-30, E · HEAD a7701e757 · D-40-14 fold commit a7701e757
+- **P2** — 2026-12-30, P · P7 close-out: the push gate ran PASS (18 steps, two runs), the branch pushed, PR #1181 opened against main (https://github.com/gtrabanco/agentic-workflow/pull/1181) — the owner is the external verifier; diff-guard PASS (56 lines, 3 files)
 
 ## Next
 
