@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 6 → 7
-Phase: coherence review (P1–P6 all executed)
+Phase: done
 Location: branch `feat/1169-test-budget-progressive-coverage` @ `b4a484a5b`
   (base `origin/main` = `c245a9dbf`; `origin/main` has since advanced to
   `4d0186967` and fixed the `#1156` duplicate this branch inherited)
