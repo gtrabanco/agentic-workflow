@@ -138,13 +138,14 @@ export function overrideTokens(raw: unknown): string[] {
 }
 
 /**
- * The path an override names, when it names one: the first token that is an
- * absolute path or ends in `.mjs`. A value that names no path (`bunx …`) is an
- * override applied to a release, which the evaluator reports as `stale`.
+ * The path an override names, when it names one: an absolute path. A value that
+ * names no path (`bunx …`, or a path to the retired `.mjs` bin shape the
+ * #1093 conversion deleted) is an override applied to a release, which the
+ * evaluator reports as `stale` — and the setup wizard re-arms such a file.
  */
 export function overrideTarget(tokens: readonly string[]): string | null {
   for (const token of tokens) {
-    if (token.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(token) || token.endsWith(".mjs")) return token;
+    if (token.startsWith("/") || /^[A-Za-z]:[\\/]/u.test(token)) return token;
   }
   return null;
 }
