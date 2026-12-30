@@ -140,7 +140,7 @@ file | tier | depth | evidence
 .github/workflows/pin-watch.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/publish.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/root-suite.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
-.github/workflows/site-deploy.yml | 2-rarely | full | read end-to-end (unit 802, S3/S11/AC1/AC12): the three publish paths (push main → canary, push tag → stable + archive, pull_request → preview URL posted), the `bunx playwright install --with-deps` build precondition, `bun scripts/site-doctor.mjs` refusal, `wrangler deploy --assets apps/site/dist` behind the CI-only secrets with the named no-credential skip
+.github/workflows/site-deploy.yml | 2-rarely | full | read end-to-end (unit 802, S3/S11/AC1/AC12; reshaped by local-site-deploy-single-deploy, 2026-12-30): the two publish routes (pull_request → build + site gate only; push main + workflow_dispatch → build + gate + one `wrangler deploy` of the whole tree — stable /docs/ + alias /latest/, canary /docs/next/, archive /docs/<tag>/), the site-inputs `paths` filter, the deleted `tags:` trigger and preview steps, the post-checkout `git fetch origin --tags --force` race closure, the `bunx playwright install --with-deps` build precondition, `bun scripts/site-doctor.mjs` refusal, and the named no-credential skip
 AGENTS.md | 1-on-demand | full | read end-to-end this session
 README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/CAPABILITIES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
