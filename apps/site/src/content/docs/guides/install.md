@@ -77,3 +77,25 @@ question it cannot answer from the tree.
 
 Read the next guide, [First feature or fix](/guides/first-feature/), for the
 full walkthrough.
+
+## After install
+
+You are installed and the toolchain checks out. Before you run a unit, three
+questions are worth answering from the reference pages beside this guide:
+
+- **How much ceremony do I take on?** Read
+  [Choosing your ceremony](/guides/choosing-your-ceremony/) — the levels the
+  workflow ships, how the tier is computed, and what changes when
+  `/init-workspace` is skipped.
+- **How do I configure it?** Read
+  [Configuration](/reference/config/) — where the config file lives, its two
+  scopes, the precedence between them, and the section-by-section reference.
+- **Is agent-facing forge text attack-safe?** Read
+  [Forge-text trust](/reference/forge-text-trust/) — the `forge-read` route
+  and the content guard's closed decision set.
+
+The doc index ([Doc index](/reference/doc-index/)) lets an agent search the
+project's documentation with a hybrid keyword + embeddings query. The two
+companion preset packages — [NaN](/reference/presets/nan/) and
+[QDiv0](/reference/presets/qdiv0/) — change which models the profiles resolve
+to; read their pages before you pick a profile.
