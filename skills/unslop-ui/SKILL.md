@@ -5,21 +5,14 @@ version: 1.0.0
 description: Find and fix the 50 habits that make an interface look AI-generated - decoration without meaning, beige pages and default fonts, wordy or hyped copy, vague errors, too many competing buttons and badges, uneven alignment, spacing and corners, screens that don't match each other, layout shift, needless toasts and fade-ins, half-clickable rows, stacked dialogs, mismatched loading states. Use when building, reviewing, restyling or cleaning up any screen, or when the user says a UI looks generic, sloppy, templated, cluttered, misaligned, inconsistent or "AI-made", or asks to unslop it. For motion use the animation skills; this one is about what is on the screen. Vendored: applies to this repository's web surface only.
 metadata:
   internal: true
+vendored:
+  source-url: https://github.com/una/unslop-ui/tree/c8b18b584a1af490132067fb710a87f09b183c40
+  source-author: Una Kravets (@una) — the skill builds on gokhan's video series "How to unslop your UI"
+  source-commit: c8b18b584a1af490132067fb710a87f09b183c40
+  copied: 2026-12-30 (no upstream release tags exist; the pin is the upstream commit this copy froze)
+  license: MIT — LICENSE at the source repository root
+  scope: this repository's web surface only — the frontmatter's internal: true keeps it off every distribution surface
 ---
-<!-- Vendored copy — provenance manifest (the AGENTS.md vendoring rule):
-     source URL:  https://github.com/una/unslop-ui
-     author:      Una Kravets (@una), whose skill builds on gokhan's video
-                  series "How to unslop your UI"
-     copied from: skills/unslop-ui/SKILL.md @ upstream HEAD
-     version:     body copied verbatim 2026-12-30 (no upstream release tags exist);
-                  the frontmatter carries one added field pair the vendoring rule
-                  requires here (user-invocable: false · metadata.internal: true,
-                  same contract as aw-apply) and the description's trailing scope
-                  sentence ("Vendored: applies to this repository's web surface
-                  only"), so it triggers on no target project.
-     license:     MIT — LICENSE at the source repository root.
-     An upstream refresh re-runs the copy and renews this manifest, never a
-     body edit. -->
 
 # Unslop UI
 
@@ -72,9 +65,7 @@ If something on the screen isn't useful, remove it. Keep the rest consistent, an
 | 23 | The system's words on screen: device IDs, error codes, "Initiate sync" | The words people use themselves: "Hallway lamp", "Update now" | The readers are experts and the term is theirs |
 | 24 | "Good morning, Sam!" and a line about what is happening today | Start with the content, under a heading that says what is there: "3 orders to pack" | Never |
 
-<!-- The checklist's Hierarchy/Alignment/Behavior tables, the quick-searches and the
-     report format live beside this file: references/CHECKLIST.md. The budget split
-     owns that move, not an upstream edit — read the reference in full when the pass
-     runs. Read the checklist's second half — the Hierarchy/Alignment/Behavior tables, the
-quick-searches and the report format — at [references/CHECKLIST.md](references/CHECKLIST.md)
-when the pass runs. -->
+The checklist's Hierarchy, Alignment and Behavior tables, the quick-searches and
+the report format live at [references/CHECKLIST.md](references/CHECKLIST.md) —
+the skill-context budget split owns that move, not an upstream edit; read the
+reference in full when the pass runs.

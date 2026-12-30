@@ -1,15 +1,10 @@
 # The unslop checklist — Hierarchy, Alignment, Behavior
 
-<!-- Vendored copy — provenance manifest (the AGENTS.md vendoring rule):
-     source URL:  https://github.com/una/unslop-ui
-     author:      Una Kravets (@una), whose skill builds on gokhan's video series
-     copied from: skills/unslop-ui/SKILL.md @ upstream HEAD (same upstream commit as the SKILL.md half)
-     version:     body copied verbatim 2026-12-30 (no upstream release tags exist)
-     license:     MIT — LICENSE at the source repository root
-     Sections 3-5, the quick-searches and the report format, verbatim; the
-     split exists only to fit the skill-context budget manifest. -->
-
-## 3. Hierarchy
+The second half of the upstream checklist from skills/unslop-ui/SKILL.md's
+`vendored:` frontmatter — source https://github.com/una/unslop-ui/tree/c8b18b58
+(Una Kravets, MIT), body copied verbatim 2026-12-30; this file carries sections
+3-5, the quick-searches and the report format; the split exists only to fit the
+skill-context budget manifest, not an upstream edit.
 
 ## 3. Hierarchy
 
