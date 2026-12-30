@@ -137,6 +137,9 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 
 | AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
 |---|---|---|---|---|
+| AC1 | `rg -l 'forge-read' apps/site/src/content/docs/reference/forge-text-trust.md` | 0 | apps/site/src/content/docs/reference/forge-text-trust.md (match >= 1) | leg 2 — P2 validator |
+| AC2 | `rg -l 'doc --query' apps/site/src/content/docs/reference/doc-index.md` | 0 | apps/site/src/content/docs/reference/doc-index.md (match >= 1) | leg 2 — P2 validator |
+| AC4 | `rg -c 'Sections' apps/site/src/content/docs/reference/config.md` | 0 | 1 (match >= 1); key set bounded to config list 94 rows | leg 2 — P2 validator |
 | AC5 | `rg -c 'ceremony' .../guides/install.md (2) and rg -c 'reference/(forge-text-trust\|doc-index\|config\|presets)' .../guides/install.md (5)` | 0 | 2 and 5 (both >= the required 2 and 3) | leg 1 — P1 validator |
 
 ## Progress log
@@ -145,6 +148,7 @@ One entry per step taken. Format exactly:
 `YYYY-MM-DD HH:MM — <what was done> → <commit sha or evidence> — next: <what is next>`
 
 2026-12-30 21:17 — P1 cut the ceremony guide and install.md post-install pointers → rg probes 2/5 — next: P2
+2026-12-30 21:22 — P2 cut the three en reference pages (forge-text-trust, doc-index, config) → 171650e48 — next: P3
 ## Next
 
 Dispatch relay leg 1 (P1 — the two guide pages) once the packet validates.
