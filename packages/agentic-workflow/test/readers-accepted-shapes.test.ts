@@ -173,7 +173,7 @@ test("a. `staged-verification plan` on a spec-by-reference fix unit exits 0 and 
     { cwd: ROOT, encoding: "utf8" },
   );
   assert.equal(result.status, 0, `expected a built plan, got exit ${result.status}: ${result.stderr || result.stdout}`);
-  assert.match(result.stdout, /PLAN — 99-toy-unit/u);
+  assert.match(result.stdout, /plan frozen for 99-toy-unit/u);
 });
 
 /* -------------------------------------------------------- b. ac-hash window */

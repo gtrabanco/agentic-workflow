@@ -23,7 +23,7 @@ import {
   unitDocSectionsFor,
 } from "./schema.ts";
 import { stampDocument } from "./Provenance.ts";
-import { sectionText } from "../runner/unit-doc-phases.ts";
+import { acceptanceWindowText, sectionText } from "../runner/unit-doc-phases.ts";
 
 /** The receipt every unit-doc writer answers. */
 export interface UnitDocReceipt {
@@ -523,6 +523,10 @@ export interface SectionHashReceipt {
  * unit doc, computed with `sectionText`'s semantics (the heading excluded, the
  * next `## ` heading excluded). This is the one owner of the digest the retired
  * inline `bun -e` recipe computed by importing monorepo source (fix 1023, S2).
+ * The acceptance section's window is boundary-defined (`acceptanceWindowText`):
+ * a sibling ledger sub-section (`### Obligations` / `### Planning evidence`)
+ * inserted beside the criteria leaves the hashed bytes unchanged (issue #1161
+ * S4b).
  *
  * @param {string} doc — the absolute path to the unit doc (`SPEC.md`).
  * @param {string} [name] — the section name; defaults to `Acceptance criteria`.
@@ -531,7 +535,7 @@ export interface SectionHashReceipt {
  */
 export function sectionHash(doc: string, name: string = DEFAULT_HASH_SECTION): SectionHashReceipt {
   const content = readFileSync(doc, "utf8");
-  const body = sectionText(content, name);
+  const body = name === DEFAULT_HASH_SECTION ? acceptanceWindowText(content, name) : sectionText(content, name);
   if (body === null) {
     throw new Error(`section "${name}" not found in ${doc}`);
   }

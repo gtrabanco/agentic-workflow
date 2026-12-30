@@ -276,13 +276,37 @@ export const REVIEW_CURRENT_RE = /^receipt current at ([0-9a-f]{40})(?:[ \t]*·[
 export const REVIEW_STALE_RE = /^receipt stale at ([0-9a-f]{40})(?:[ \t]*·[ \t]*pr[ \t]+(\S+))?$/u;
 
 /**
+ * The `Review:` field's cell, normalized across the source wrap (issue #1161
+ * S4a): a receipt the writer wrapped onto a second physical line reads as one
+ * logical cell — a wrapped URL must never read as a trailing space that turns
+ * a legitimate `Complete` into a refusal. Only a continuation line (indented,
+ * or a bare wrapped URL after a trailing `· pr`) joins the field; the first
+ * blank line ends the field.
+ */
+function reviewCellOf(statusText: string): string | null {
+  const lines = statusText.split("\n");
+  const start = lines.findIndex((entry) => /^Review:[ \t]*/.test(entry));
+  if (start === -1) return null;
+  const first = /^Review:[ \t]*(.*?)[ \t]*$/.exec(lines[start]);
+  let cell = first?.[1] ?? "";
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const continuation = lines[index];
+    // A blank line or a new field line ends the field.
+    if (continuation.trim() === "") break;
+    if (!/^[ \t]+\S/u.test(continuation)) break;
+    cell = `${cell} ${continuation.trim()}`;
+  }
+  return cell;
+}
+
+/**
  * The three answers the boundary accepts: `current` (the receipt binds the
  * PR's head), `stale` (a receipt exists but names another head) and
  * `not-current` (a line that records no receipt — `pending`, `attempted <n> —
  * <result>`, or anything else). `absent` means the line is not there at all.
  */
 export function reviewStateOf(statusText: string | null | undefined): ReviewState {
-  const cell = /^Review:[ \t]*(.*?)[ \t]*$/m.exec(String(statusText ?? ""))?.[1] ?? null;
+  const cell = reviewCellOf(String(statusText ?? ""));
   if (cell === null || cell === "") return { state: "absent", sha: null, pr: null, cell };
   const current = REVIEW_CURRENT_RE.exec(cell);
   if (current !== null) return { state: "current", sha: current[1], pr: current[2] ?? null, cell };
@@ -588,6 +612,17 @@ export function checkPacket({
 
 /* -------------------------------------------------------------------- budget */
 
+/**
+ * The seeded handover ceilings the advisory falls back to when the workspace
+ * carries no budgets manifest (issue #1161 S4b): 5 of 9 audited consumers ship
+ * no `SKILL_CONTEXT_BUDGETS.json`, and the previous hard refusal (`exit 2`)
+ * left them with no budget answer at all. The seed is the value the manifest
+ * shipped before calibration, named in the advisory so a reader sees the
+ * default it graded against, never a silently picked number.
+ */
+export const SEEDED_LEG_HANDOVER_ESTIMATE_MAX = 1200;
+export const SEEDED_LEG_HANDOVER_LINES_MAX = 120;
+
 export function budgetPacket({
   workspace,
   unit,
@@ -601,8 +636,23 @@ export function budgetPacket({
   budgetsPath: string;
   budgetsLabel: string;
 }): PacketBlock {
-  const manifest = readManifest(budgetsPath, "the budgets manifest") as { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null;
-  const ceiling = manifest?.relays?.legHandoverEstimateMax;
+  let manifest: { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null = null;
+  let manifestMissing = false;
+  try {
+    manifest = readManifest(budgetsPath, "the budgets manifest") as { relays?: { legHandoverEstimateMax?: number; legHandoverLinesMax?: number } } | null;
+  } catch (error) {
+    // A missing manifest degrades to the advisory, never a hard refusal (S4b).
+    // A manifest that exists but does not parse keeps its typed refusal: a
+    // broken file is not the same as an absent one.
+    if (error instanceof RelayUsageError && / is missing: /u.test(error.message)) manifestMissing = true;
+    else throw error;
+  }
+  const advisory: string[] = [];
+  let ceiling = manifest?.relays?.legHandoverEstimateMax;
+  if (manifestMissing) {
+    ceiling = SEEDED_LEG_HANDOVER_ESTIMATE_MAX;
+    advisory.push(`advisory: manifest-missing — ${budgetsLabel} is absent; grading against the seeded default ceiling ${SEEDED_LEG_HANDOVER_ESTIMATE_MAX} est / ${SEEDED_LEG_HANDOVER_LINES_MAX} lines`);
+  }
   const ceilingNumber = Number.isFinite(ceiling) ? (ceiling as number) : NaN;
   if (!Number.isFinite(ceilingNumber)) {
     throw new RelayUsageError(`the budgets manifest declares no relays.legHandoverEstimateMax (${budgetsLabel})`);
@@ -621,7 +671,9 @@ export function budgetPacket({
   }
   const measured = Math.ceil(bytes / 4);
   if (measured > ceilingNumber) faults.push(`measured ${measured} est > ceiling ${ceilingNumber} est`);
-  const lineCeiling = manifest?.relays?.legHandoverLinesMax;
+  const lineCeiling = manifestMissing
+    ? SEEDED_LEG_HANDOVER_LINES_MAX
+    : manifest?.relays?.legHandoverLinesMax;
   if (lineCeiling !== undefined && Number.isFinite(lineCeiling) && lineTotal > lineCeiling) {
     faults.push(`measured ${lineTotal} lines > ceiling ${lineCeiling} lines`);
   }
@@ -632,6 +684,7 @@ export function budgetPacket({
     `lines: ${lineTotal}`,
     `ceiling: ${ceilingNumber} est`,
     `lines-ceiling: ${Number.isFinite(lineCeiling) ? lineCeiling : "n/a"}`,
+    ...advisory,
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,
   ];
   if (faults.length > 0) lines.push("faults:", ...faults.map((fault) => `  - ${fault}`));
