@@ -33,3 +33,27 @@ Environment notes for every leg:
   dispatches via `agentic_workflow_dispatch_relay` as the turn's final action.
 - Next: leg 1 = P1 (schema: the `happy-path-only` estate evidence value +
   the receipt-citation fields it produces, red-first, schema changeset).
+- 2026-12-30 — Leg 1 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 1 (P1 — the estate standards vocabulary, red-first)
+
+- What: `ESTATE_STANDARDS` published in `agentic-workflow-schema/src/vocabularies.ts`
+  (`dead-surface`, `obligation-duplicate`, `cost-over-risk`, `happy-path-only`)
+  + its type, exported from the schema index, changeset
+  `.changeset/1169-estate-standards-vocabulary.md`.
+- Red-first: `68da3758d` case in `vocabulary-parity.test.ts` — `bun test`
+  `40 pass / 1 fail` exit 1; green `b345374d0` `41 pass / 0 fail` exit 0
+  (`E6`/`E7`).
+- Decision: a schema-export vocabulary (`must-name: no`). Its
+  `normative-surfaces@1` row and budget re-pin were **reverted**:
+  `prose-gate-inventory.test.ts` refuses an unclaimed id and the 5.0.3 pin has
+  no inventory-row writer. Owed later.
+- Checks: `typecheck` 0 · `normative-drift` 24 · `prose-gate-inventory` 22 ·
+  `skill-context --documents` PASS · `unit-doc validate` ok · `phase-lint` 6/6.
+- **Push refused by the pre-push hook** at `crate-suite-bun`:
+  `index-document.test.ts` fails `the Fixes table names each issue exactly once`
+  — `#1156` twice in `docs/ROADMAP.md` (406, 475) at base `c245a9dbf`.
+  Pre-existing; no test edited (IR3); no roadmap repair here. Unit doc's
+  `## Known pre-existing reds`.
+- Commits: `68da3758d` → `b345374d0` → `5fa92664d` → `d785dde73`.
+- Next: leg 2 = P2 (gate-step scope resolver — S1–S3, red-first).
