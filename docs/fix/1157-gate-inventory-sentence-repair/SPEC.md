@@ -75,6 +75,18 @@ recorded at E2).
   (Implements: S1, S3)
   - Relevant files: docs/features/1157-papers-sweep-evidence-landing/external-verify.md
 
+## Triaged steps
+
+> Verbatim from `bunx-…-agentic-workflow unit-route --triage 1157-gate-inventory-sentence-repair`:
+
+```text
+TRIAGE — 1157-gate-inventory-sentence-repair (docs)
+Steps: evidence, docs
+Tiers: evidence: strong, docs: cheap
+Skipped: research: docs/chore unit, design: docs/chore unit, plan: docs/chore unit, implement: docs unit, tests: docs unit, review: docs unit, release: not a feature
+Budget: strong
+```
+
 ## Findings
 
 No open rows: the driving receipt answered `Blockers: 0` and its advisory 1 is
