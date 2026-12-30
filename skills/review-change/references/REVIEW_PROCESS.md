@@ -125,6 +125,16 @@
    branch, a phase label in prose not `P1, P2, …` — stays under axis `workflow`
    and is filed as a finding after the same `git log` / diff read step 2's
    workspace check already ran.
+3b. **Pre-review lint (the mechanical seam review reads first).** Run
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review lint`
+   over the reviewed workspace and fold its `review-lint@1` block in as rows that
+   settle **before** any finder runs: each hit already names its class, its row
+   route and its subject — an `es-mirror` or `changeset-fragment` hit settles on
+   the lint row, a `fmt-drift` or `findings-dedupe` hit on a report-note — so a
+   mechanical finding class never consumes a review cycle. A candidate finding
+   the unit's findings table already records is answered `already persisted` and
+   never re-listed; pass it with `--candidates <json>` and
+   `--findings-table <unit doc>`.
 4. **Applicable pack passes (the finders).** For each axis the matrix +
    footprint mark as relevant, run the workflow's own internal skill for it
    (`review-code`, `review-security`, `review-verify`, `review-design`,

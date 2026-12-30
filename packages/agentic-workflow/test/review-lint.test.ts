@@ -15,19 +15,29 @@
  */
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
   LINT_CLASSES,
   LINT_CONTRACT,
   REVIEW_LINT_ROUTES,
+  changesetFragmentClass,
   formatReviewLint,
   lintRepository,
   lintWorkspace,
 } from "../src/review/lint.ts";
+
+const CRATE_CLI = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "bin", "agentic-workflow.ts");
+
+/** Run the bin's `review lint` over a scratch workspace. */
+function runLint(root: string, ...extra: string[]) {
+  return spawnSync(process.execPath, [CRATE_CLI, "review", "lint", "--root", root, ...extra], { encoding: "utf8" });
+}
 
 /** A scratch workspace with the carrier files the repository gate reads. */
 async function scratch(files: Record<string, string>): Promise<string> {
@@ -110,13 +120,16 @@ test("the changeset-fragment class reports a missing and a doubled fragment", as
     ".changeset/a.md": "---\n\"@gtrabanco/agentic-workflow\": minor\n---\nbody\n",
   });
   try {
-    const none = lintWorkspace(missing).findings.find((f) => f.class === "changeset-fragment");
+    const changed = ["packages/x/package.json"];
+    const none = changesetFragmentClass(missing, { changedPaths: changed })[0];
     assert.ok(none, "a package change with no fragment is a mechanical hit");
     assert.match(none.detail, /no changeset fragment/u);
-    const two = lintWorkspace(doubled).findings.filter((f) => f.class === "changeset-fragment");
+    const two = changesetFragmentClass(doubled, { changedPaths: changed });
     assert.equal(two.length, 1, "one hit per workspace, not one per fragment");
     assert.match(two[0].detail, /2 changeset fragments/u);
-    assert.equal(lintWorkspace(single).findings.some((f) => f.class === "changeset-fragment"), false);
+    assert.deepEqual(changesetFragmentClass(single, { changedPaths: changed }), [], "one fragment for a package change is clean");
+    assert.deepEqual(changesetFragmentClass(doubled, { changedPaths: ["docs/x.md"] }).length, 1, "a doubled fragment is a hit even when no package moved");
+    assert.deepEqual(changesetFragmentClass(missing, { changedPaths: ["docs/x.md"] }), [], "a docs-only change needs no fragment");
   } finally {
     await rm(missing, { recursive: true, force: true });
     await rm(doubled, { recursive: true, force: true });
@@ -142,9 +155,10 @@ test("the findings-dedupe class reports a candidate the unit's findings table al
       { class: "es-mirror", subject: "src/x.ts:4", detail: "translation sibling", route: "lint-row", severity: "low" },
       { class: "es-mirror", subject: "src/y.ts:4", detail: "translation sibling", route: "lint-row", severity: "low" },
     ];
-    const treated = lintRepository({ root: dir, candidates, findingsTable: "docs/features/x/SPEC.md" });
-    assert.deepEqual(treated.deduped.map((f) => f.subject), ["src/x.ts:4"], "the ledgered file:line is deduped");
-    assert.equal(treated.findings.length, 2, "the unledgered candidates survive as hits");
+    const treated = lintRepository({ root: dir, candidates, findingsTable: "docs/features/x/SPEC.md", changedPaths: [] });
+    assert.equal(treated.deduped.length, 1, "the ledgered file:line is deduped once");
+    assert.equal(treated.findings.length, 3, "two unledgered candidates survive plus the one already-persisted row");
+    assert.deepEqual(treated.findings.filter((f) => f.class === "es-mirror").map((f) => f.subject), ["docs/x.es.md", "src/y.ts:4"], "the two unledgered candidates survive as hits");
     const dedupe = treated.findings.find((f) => f.class === "findings-dedupe");
     assert.ok(dedupe, "the ruled candidate is reported as already persisted");
     assert.equal(dedupe.route, "report-note", "a duplicate is never a fresh finding");
@@ -167,4 +181,35 @@ test("the printed block carries the contract grammar and a clean verdict", () =>
   });
   assert.match(dirty, /^verdict: findings$/mu);
   assert.match(dirty, /^finding: es-mirror · lint-row · docs\/x\.es\.md — translation sibling$/mu);
+});
+
+test("the CLI prints the receipt on stdout, the findings on stderr, and exits by verdict", async () => {
+  const clean = await scratch({ "docs/x.md": "# x\n" });
+  const dirty = await scratch({ "docs/workflow/SKILLS.es.md": "# es\n" });
+  try {
+    const ok = runLint(clean);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.match(ok.stdout, /^review-lint@1$/mu);
+    assert.match(ok.stdout, /^verdict: clean$/mu);
+    assert.equal(ok.stderr, "", "a clean run says nothing on stderr");
+
+    const hit = runLint(dirty);
+    assert.equal(hit.status, 1, "at least one finding is exit 1");
+    assert.match(hit.stdout, /^verdict: findings$/mu);
+    assert.match(hit.stdout, /docs\/workflow\/SKILLS\.es\.md/u);
+    assert.match(hit.stderr, /REVIEW LINT — finding es-mirror \(lint-row\): docs\/workflow\/SKILLS\.es\.md/u, "the finding is named on stderr");
+  } finally {
+    await rm(clean, { recursive: true, force: true });
+    await rm(dirty, { recursive: true, force: true });
+  }
+});
+
+test("the CLI closes its world: an unknown op or flag is exit 2, never a stack", () => {
+  const badOp = spawnSync(process.execPath, [CRATE_CLI, "review", "invented"], { encoding: "utf8" });
+  assert.equal(badOp.status, 2);
+  assert.match(badOp.stderr, /Unknown op: invented/u);
+  assert.equal(/\bat .+:\d+:\d+/u.test(badOp.stderr), false, "no stack frame");
+  const badFlag = spawnSync(process.execPath, [CRATE_CLI, "review", "lint", "--invented"], { encoding: "utf8" });
+  assert.equal(badFlag.status, 2);
+  assert.match(badFlag.stderr, /Unknown argument: --invented/u);
 });

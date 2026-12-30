@@ -572,7 +572,7 @@
         "issue #646 (docs + skills reconciliation, 2026-11-20)": "pointer conversion (S6): the duplicated rule becomes a citation of the one surface that owns it, so the citation sentence is what moves the bytes — 3,522 est / 252 machine -> 3,604 / 257. Named growth, never a silent one: the same change deletes a second wording of the rule from the tree, and every measurement stays inside its unchanged mainEstimateMax, so no ceiling is re-based. Measured with `runner skill-context` at this unit's head against a `git archive` of `8fc204abb`.",
         "issue #823 (fused inline review — the review-topology@1 block)": "issue #823 (fused inline review): `SKILL.md` gains the `review-topology@1` contract block, the four-mode reading table and the rewritten session-topology rule (the isolation rule made tier-conditional), so the skill's own body is re-measured at this head with `runner skill-context --skill review-change`: 4,547 est / 318 lines. The ceilings re-base to ceil(4547 x 1.10) = 5002 est and ceil(318 x 1.10) = 350 lines. Growth source = issue #823's topology contract; no ceiling was raised for any other reason."
       },
-      "referenceEstimateMax": 4444,
+      "referenceEstimateMax": 4948,
       "referenceSources": {
         "issue #717 (single-repo-leak census)": "the product-audit reference gains the `Distributable-surface scope` dimension row and the `Single-repo-leak sweep (pass-only-if)` section with its `single-repo-leaks@1` receipt grammar, the five pass conditions and the scope test. Measured at the change with `runner skill-context --skill product-audit`: AUDIT_DIMENSIONS.md 8972 est / 411 lines, so the reference ceilings are re-based to ceil(8972 x 1.10) = 9870 and ceil(411 x 1.10) = 453 — the same arithmetic every earlier row used. SKILL.md is untouched (3883 est / 284 lines, inside its unchanged 4264 / 317).",
         "issue #728 (the gate receipt's producer)": "PERSIST_AND_DECIDE.md's step 11 gains the producer ordering: the reviewer's own gate run is executed as `runner gate-receipt run` after the ledger append and before the commit that carries it, because the append is a signed byte. Measured by `runner skill-context` at this re-basis: PERSIST_AND_DECIDE.md 3,121 est; ceiling re-based to ceil(3121 x 1.10) = 3434, growth source declared.",
@@ -580,7 +580,8 @@
         "feature 32 (P4)": "the P4 budget re-basis swept the route ceilings but left the per-skill ceiling at the stale floor 2800 (measured 2799); re-based to ceil(2799 x 1.10) = 3079 (review finding F17)",
         "issue #698 (repair receipt)": "PERSIST_AND_DECIDE.md's step 12 states the non-pass receipt family (the `review-change:fail` / `needs-decision` markers, their `--cycle`/`--findings` cells and the emit command) beside the pass receipt; measured 3111 est at this re-basis, so the reference ceiling re-bases to ceil(3111 x 1.10) = 3423. Growth source = issue #698 S7's non-pass receipt.",
         "fix #817 (S2, re-basis #18)": "fix #817 (S2 — the owning-stage carve-out at the write point, re-basis #18): issue #817 leg 2 (P2). Step 11's migrated schema sentence now names all six published owning stages (`workflow` included) and states the `workflow · report-only` carve-out beside the refusal codes, citing `CLASSIFY.md`'s owning-stage map and `fold-findings` S8 as owners (IR11). Measured by `runner skill-context`: PERSIST_AND_DECIDE.md 3,580 est / 240 lines; the reference ceiling re-bases to ceil(3580 x 1.10) = 3938 (line ceiling unchanged). Growth source = issue #817 S2's carve-out sentence.",
-        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the skill's command citations now spell the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>` instead of the retired two-word runner form; estimated at the change with `runner skill-context` and the ceiling is re-based by the manifest's own arithmetic ceil(4040 x 1.10) = 4444. Growth source = the formula itself (issue #1040 follow-up). Recorded hand edit: the skills section has no emitter."
+        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the skill's command citations now spell the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>` instead of the retired two-word runner form; estimated at the change with `runner skill-context` and the ceiling is re-based by the manifest's own arithmetic ceil(4040 x 1.10) = 4444. Growth source = the formula itself (issue #1040 follow-up). Recorded hand edit: the skills section has no emitter.",
+        "unit 1162 (review-loop fold, S2 pre-review lint prose, 2026-12-30)": "the S2 slice's pre-review lint paragraph (REVIEW_PROCESS.md step 3b: the `review lint` invocation, the `review-lint@1` block, each mechanical class's row settlement and the `already persisted` answer) grows the reference every review-change route loads. Measured at this change with `runner skill-context --skill review-change`: REVIEW_PROCESS.md 4,498 est, so the reference ceiling re-bases by the manifest's own arithmetic ceil(4498 x 1.10) = 4948. Growth source = unit 1162 S2's pre-review lint prose."
       }
     },
     "review-implementation": {
@@ -1313,8 +1314,8 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 34269,
-      "routeLinesMax": 2203,
+      "routeEstimateMax": 34503,
+      "routeLinesMax": 2214,
       "sources": {
         "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:adversarial 31,153 est / 2,002 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 34269/2203. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
@@ -1365,7 +1366,8 @@
         "audit": "",
         "scope-classes-rebasis (2026-12-18)": "route ceiling 32105 -> 32111 = ceil(29191 x 1.10): the closed-classes prose in review-change/SKILL.md named the ceremony surfaces (journal-fragment class growth, fix 1029's audit); re-based to ceil(measured x 1.10) at the merged head ccb00e08f; growth source = the emitter-note sentence (+1 class name), no other ceiling was raised for any other reason",
         "fix #1023 (product/project purge, P2 re-pin)": "product/project purge pass (issue #1023): the distributable prose shrank; ceilings re-base downward by the manifest's own arithmetic — route estimate 29108 -> routeEstimateMax 32111 -> ceil(29108 x 1.10) = 32019. Shrink source = fix #1023 P2 purge.",
-        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route spells the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>`; measured 30593 est with `runner skill-context --routes`, ceiling re-based by the manifest's arithmetic ceil(30593 x 1.10) = 33653. Growth source = the formula (issue #1040 follow-up). Recorded hand edit."
+        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route spells the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>`; measured 30593 est with `runner skill-context --routes`, ceiling re-based by the manifest's arithmetic ceil(30593 x 1.10) = 33653. Growth source = the formula (issue #1040 follow-up). Recorded hand edit.",
+        "unit 1162 (review-loop fold, S2 pre-review lint prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the S2 lint paragraph in REVIEW_PROCESS.md grows all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:adversarial measured 31366 est / 2012 lines, so both ceilings re-base by the manifest's own arithmetic: routeEstimateMax 34503 and routeLinesMax 2214. Growth source = unit 1162 S2's pre-review lint prose; a recorded hand edit (no emitter for the routes section)."
       },
       "linesMax": 1842
     },
@@ -1385,8 +1387,8 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 30765,
-      "routeLinesMax": 1984,
+      "routeEstimateMax": 31000,
+      "routeLinesMax": 1995,
       "sources": {
         "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:default-backend 27,968 est / 1,803 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 30765/1984. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
@@ -1436,7 +1438,8 @@
         "audit": "",
         "scope-classes-rebasis (2026-12-18)": "route ceiling 28673 -> 28679 = ceil(26071 x 1.10): the closed-classes prose in review-change/SKILL.md named the ceremony surfaces (journal-fragment class growth, fix 1029's audit); re-based to ceil(measured x 1.10) at the merged head ccb00e08f; growth source = the emitter-note sentence (+1 class name), no other ceiling was raised for any other reason",
         "fix #1023 (product/project purge, P2 re-pin)": "product/project purge pass (issue #1023): the distributable prose shrank; ceilings re-base downward by the manifest's own arithmetic — route estimate 26000 -> routeEstimateMax 28679 -> ceil(26000 x 1.10) = 28601. Shrink source = fix #1023 P2 purge.",
-        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route spells the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>`; measured 27397 est with `runner skill-context --routes`, ceiling re-based by the manifest's arithmetic ceil(27397 x 1.10) = 30137. Growth source = the formula (issue #1040 follow-up). Recorded hand edit."
+        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route spells the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>`; measured 27397 est with `runner skill-context --routes`, ceiling re-based by the manifest's arithmetic ceil(27397 x 1.10) = 30137. Growth source = the formula (issue #1040 follow-up). Recorded hand edit.",
+        "unit 1162 (review-loop fold, S2 pre-review lint prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the S2 lint paragraph in REVIEW_PROCESS.md grows all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:default-backend measured 28181 est / 1813 lines, so both ceilings re-base by the manifest's own arithmetic: routeEstimateMax 31000 and routeLinesMax 1995. Growth source = unit 1162 S2's pre-review lint prose; a recorded hand edit (no emitter for the routes section)."
       },
       "linesMax": 1616
     },
@@ -1456,8 +1459,8 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 30765,
-      "routeLinesMax": 1984,
+      "routeEstimateMax": 31000,
+      "routeLinesMax": 1995,
       "sources": {
         "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:default-web 27,968 est / 1,803 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 30765/1984. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
@@ -1507,7 +1510,8 @@
         "audit": "",
         "scope-classes-rebasis (2026-12-18)": "route ceiling 28673 -> 28679 = ceil(26071 x 1.10): the closed-classes prose in review-change/SKILL.md named the ceremony surfaces (journal-fragment class growth, fix 1029's audit); re-based to ceil(measured x 1.10) at the merged head ccb00e08f; growth source = the emitter-note sentence (+1 class name), no other ceiling was raised for any other reason",
         "fix #1023 (product/project purge, P2 re-pin)": "product/project purge pass (issue #1023): the distributable prose shrank; ceilings re-base downward by the manifest's own arithmetic — route estimate 26000 -> routeEstimateMax 28679 -> ceil(26000 x 1.10) = 28601. Shrink source = fix #1023 P2 purge.",
-        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route spells the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>`; measured 27397 est with `runner skill-context --routes`, ceiling re-based by the manifest's arithmetic ceil(27397 x 1.10) = 30137. Growth source = the formula (issue #1040 follow-up). Recorded hand edit."
+        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route spells the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>`; measured 27397 est with `runner skill-context --routes`, ceiling re-based by the manifest's arithmetic ceil(27397 x 1.10) = 30137. Growth source = the formula (issue #1040 follow-up). Recorded hand edit.",
+        "unit 1162 (review-loop fold, S2 pre-review lint prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the S2 lint paragraph in REVIEW_PROCESS.md grows all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:default-web measured 28181 est / 1813 lines, so both ceilings re-base by the manifest's own arithmetic: routeEstimateMax 31000 and routeLinesMax 1995. Growth source = unit 1162 S2's pre-review lint prose; a recorded hand edit (no emitter for the routes section)."
       },
       "linesMax": 1616
     },
@@ -1527,8 +1531,8 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 31281,
-      "routeLinesMax": 2006,
+      "routeEstimateMax": 31516,
+      "routeLinesMax": 2017,
       "sources": {
         "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:synthesize 28,437 est / 1,823 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 31281/2006. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
@@ -1579,7 +1583,8 @@
         "audit": "",
         "scope-classes-rebasis (2026-12-18)": "route ceiling 29147 -> 29153 = ceil(26502 x 1.10): the closed-classes prose in review-change/SKILL.md named the ceremony surfaces (journal-fragment class growth, fix 1029's audit); re-based to ceil(measured x 1.10) at the merged head ccb00e08f; growth source = the emitter-note sentence (+1 class name), no other ceiling was raised for any other reason",
         "fix #1023 (product/project purge, P2 re-pin)": "product/project purge pass (issue #1023): the distributable prose shrank; ceilings re-base downward by the manifest's own arithmetic — route estimate 26425 -> routeEstimateMax 29153 -> ceil(26425 x 1.10) = 29068. Shrink source = fix #1023 P2 purge.",
-        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route's command citations now spell the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>` instead of the retired two-word runner form; the route measured 27866 est with `runner skill-context --routes` and the ceiling is re-based by the manifest's arithmetic ceil(27866 x 1.10) = 30653. Growth source = the formula (issue #1040 follow-up). Recorded hand edit — the routes section has no emitter."
+        "2026-12-29 (the compound invocation formula, issue #1040 follow-up)": "the route's command citations now spell the compound pinned invocation `bunx -y @gtrabanco/agentic-workflow@<installed-pi-package-version> <subcommand>` instead of the retired two-word runner form; the route measured 27866 est with `runner skill-context --routes` and the ceiling is re-based by the manifest's arithmetic ceil(27866 x 1.10) = 30653. Growth source = the formula (issue #1040 follow-up). Recorded hand edit — the routes section has no emitter.",
+        "unit 1162 (review-loop fold, S2 pre-review lint prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the S2 lint paragraph in REVIEW_PROCESS.md grows all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:synthesize measured 28650 est / 1833 lines, so both ceilings re-base by the manifest's own arithmetic: routeEstimateMax 31516 and routeLinesMax 2017. Growth source = unit 1162 S2's pre-review lint prose; a recorded hand edit (no emitter for the routes section)."
       },
       "linesMax": 1655
     },

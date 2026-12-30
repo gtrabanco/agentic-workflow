@@ -151,6 +151,13 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     ops: ["emit", "verify"],
     flags: ["--unit", "--reviewed", "--pr", "--head", "--root", "--dry-run"],
   },
+  "review": {
+    family: "lane",
+    resolution: "project",
+    summary: "the pre-review lint's class registry (review-lint@1): the mechanical finding classes review reads first, each hit routed to its own row settlement",
+    ops: ["lint"],
+    flags: ["--root", "--candidates", "--findings-table", "--base"],
+  },
   "review-finder": {
     family: "lane",
     resolution: "project",
