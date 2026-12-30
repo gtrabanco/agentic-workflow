@@ -1,6 +1,6 @@
 # Baton — 1169-test-budget-progressive-coverage-seam
 
-State: Draft — awaiting approval
+State: Active
 Legs: none → 1
 Phase: P1
 Location: branch `feat/1169-test-budget-progressive-coverage` @ `c245a9dbf`
@@ -15,9 +15,8 @@ Gaps: P1–P6 unexecuted; coherence review pending; PR and receipt pending
 Checks: `unit-doc validate` exit 0 · `phase-lint` PASS 6/6 · `relay check` PASS
   (after this baton's write) · `relays budget` within ceiling
 Review: pending
-Blockers: awaiting the owner's seam answer (relay legs vs inline) — the triage
-  prints `relay-seam: ask`; on the relay answer this baton moves `State: Active`
-  and leg 1 = P1 dispatches.
+Blockers: none — the owner answered **relay legs** at the seam (2026-12-30, pi-web
+  ask form 9040f6cc); leg 1 = P1 dispatches as the bootstrap turn's final action.
 
 ## Leg discipline (every leg reads this before acting)
 

@@ -27,7 +27,9 @@ Environment notes for every leg:
 - Checks: `unit-doc validate` exit 0 ok · `phase-lint` PASS 6/6 · ac-hash
   matches the frozen section · `relay check` PASS once the packet committed ·
   `relay budget` within ceiling (1200 est / 120 lines).
-- Next: on the owner's *relay legs* answer, `State: Active`, leg 1 = P1
-  dispatches via `agentic_workflow_dispatch_relay` as the final action; on
-  *inline*, the baton degrades per §Degradation and the lane hands off
-  `/execute-phase 1169-test-budget-progressive-coverage-seam P1`.
+- Seam answered (2026-12-30): **relay legs** — the owner's answer on the pi-web
+  ask form (9040f6cc), recorded here and in the unit doc's decisions.md;
+  baton moved `State: Active`, `Legs: none → 1`, `Phase: P1`; leg 1 = P1
+  dispatches via `agentic_workflow_dispatch_relay` as the turn's final action.
+- Next: leg 1 = P1 (schema: the `happy-path-only` estate evidence value +
+  the receipt-citation fields it produces, red-first, schema changeset).
