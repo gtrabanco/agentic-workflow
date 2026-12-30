@@ -91,16 +91,10 @@ through the full `gate-receipt run` receipt (E3).
   - Relevant files: docs/features/1040-test-diet-coverage-floor/SPEC.md
 
 ## Triaged steps
-
-> Verbatim from `runner unit-route --triage 1157-vehicle-shim-gate-receipt-fence`:
-
-```text
-TRIAGE — 1157-vehicle-shim-gate-receipt-fence (fix)
-Steps: plan, implement, tests, evidence, review, docs
-Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
-Skipped: research: trivial scope, design: trivial scope, release: not a feature
-Budget: strong
-```
+> Local, unpublished workflow: this unit is applied inline by the owner's
+> instruction, so `runner unit-route` is not run and this block stays empty by
+> design, never by omission (the change is handed back as a diff, not as a lane
+> execution).
 
 ## Findings
 
