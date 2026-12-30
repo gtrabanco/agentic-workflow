@@ -418,6 +418,8 @@ skills/typescript-patterns/SKILL.md | 2-rarely | full | authored end-to-end in u
 skills/typescript-patterns/references/ANTI_PATTERNS.md | 2-rarely | full | authored end-to-end in unit 871; its two machine blocks are read by scripts/typescript-patterns.test.mjs
 skills/typescript-patterns/references/MODERN_TS.md | 2-rarely | full | authored end-to-end in unit 871; every feature floor is asserted by scripts/typescript-patterns.test.mjs
 skills/typescript-patterns/references/TYPE_LEVEL.md | 2-rarely | full | authored end-to-end in unit 871; each pattern block is compiled by the fixture corpus
+skills/unslop-ui/SKILL.md | 2-rarely | full | vendored verbatim from github.com/una/unslop-ui (local-unslop-site-fixes P5): the provenance manifest, the intro, the process, the Decoration and Words tables read in the site chrome pass they drove
+skills/unslop-ui/references/CHECKLIST.md | 2-rarely | full | vendored verbatim, second half: the Hierarchy/Alignment/Behavior tables, the quick-searches and the report format — read in the site chrome pass
 skills/unit-lane/SKILL.md | 1-on-demand | full | read end-to-end this session
 skills/unit-lane/references/DESIGN.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 skills/unit-lane/references/DOCS.md | 1-on-demand | full | read end-to-end this session

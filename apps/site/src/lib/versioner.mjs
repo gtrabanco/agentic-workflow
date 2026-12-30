@@ -203,6 +203,32 @@ const placeVersion = (source, target, version, { consultable }) => {
   emitLlms(target, versionPrefix(version).replace(/\/$/, ""), { label });
 };
 
+/**
+ * The landing's configured non-root locales (astro.config.mjs `locales`):
+ * each builds its own tree in the landing output (`es/`, …) that the assembly
+ * must ship beside the English root, or the language selector's `/es/`
+ * landing 404s (the S5 defect). The root locale renders at the landing root
+ * and ships no tree of its own.
+ */
+const landingLocales = (root) => {
+  const config = readFileSync(join(root, "astro.config.mjs"), "utf8");
+  const at = config.indexOf("locales:");
+  if (at === -1) return [];
+  const open = config.indexOf("{", at);
+  if (open === -1) return [];
+  let depth = 0;
+  for (let i = open; i < config.length; i += 1) {
+    if (config[i] === "{") depth += 1;
+    else if (config[i] === "}") {
+      depth -= 1;
+      if (depth === 0) {
+        return [...config.slice(open + 1, i).matchAll(/^\s*([a-z][\w-]*):\s*\{/gm)].map((m2) => m2[1]).filter((name) => name !== "root");
+      }
+    }
+  }
+  return [];
+};
+
 export async function build() {
   const versions = readVersions();
   rmSync(BUILD_ROOT, { recursive: true, force: true });
@@ -215,6 +241,14 @@ export async function build() {
   for (const name of ["index.html", "404.html", "favicon.svg"]) {
     const source = join(landing, name);
     if (existsSync(source)) cpSync(source, join(DIST, name));
+  }
+  // Each non-root locale tree ships beside the English root (the S5 fix): the
+  // same relative path the landing build emitted, normalized links included
+  // (normalizeBuiltLinks already ran over the whole landing build), so the
+  // language selector's `/es/` landing resolves.
+  for (const locale of landingLocales(SITE_ROOT)) {
+    const source = join(landing, locale);
+    if (existsSync(source)) cpSync(source, join(DIST, locale), { recursive: true });
   }
   const assets = join(landing, "_astro");
   if (existsSync(assets)) cpSync(assets, join(DIST, "_astro"), { recursive: true });

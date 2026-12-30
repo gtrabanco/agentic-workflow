@@ -300,6 +300,44 @@ export function checkSiteFreshness(root) {
       findings.push({ check: "site-freshness", file: posix([...DIST, prefix.slice(1), "llms.txt"].join("/")), line: 1, what: `llms.txt is missing from the consultable tree "${prefix}"` });
     }
   }
+  // The landing's own locale trees: the build emits one per non-root locale
+  // configured in astro.config.mjs (apps/site/.build/landing/<locale>/), and
+  // the assembly copies them under the same relative path into dist/. A built
+  // locale page the assembled site fails to ship is the `/es/` 404 class
+  // defect: the language selector and the hreflang alternates point at it, so
+  // a reader switching languages breaks. Locale trees come from the config's
+  // `locales` block (the `root` locale renders at the landing root); a content
+  // folder like `whats-new/` is the stable tree's page, never a locale, so it
+  // is not read here.
+  const landingBuild = AT(root, ...SITE, ".build", "landing");
+  const config = read(root, ...SITE, "astro.config.mjs") ?? "";
+  const localesAt = config.indexOf("locales:");
+  const localeNames = (() => {
+    if (localesAt === -1) return [];
+    const open = config.indexOf("{", localesAt);
+    if (open === -1) return [];
+    let depth = 0;
+    for (let at = open; at < config.length; at += 1) {
+      if (config[at] === "{") depth += 1;
+      else if (config[at] === "}") {
+        depth -= 1;
+        if (depth === 0) {
+          // The body between the braces names one locale per `name: {`, with
+          // the `root` locale rendering at the landing root (no tree).
+          return [...config.slice(open + 1, at).matchAll(/^\s*([a-z][\w-]*):\s*\{/gm)].map((m2) => m2[1]).filter((name) => name !== "root");
+        }
+      }
+    }
+    return [];
+  })();
+  if (isDir(root, ...SITE, ".build", "landing") && localeNames.length > 0) {
+    for (const locale of localeNames.sort()) {
+      const rel = `${locale}/index.html`;
+      if (fs.existsSync(AT(landingBuild, ...rel.split("/"))) && !fs.existsSync(AT(distRoot, ...rel.split("/")))) {
+        findings.push({ check: "site-freshness", file: posix([...DIST, locale, "index.html"].join("/")), line: 1, what: `the landing build emitted the "${locale}/" locale tree but the assembled dist does not ship it — the language selector's path ${prefixFor(locale)} 404s` });
+      }
+    }
+  }
   // A committed derived page (what's-new, reference/*) is a stale restatement.
   for (const rel of DERIVED_PAGES) {
     const pathRel = posix([...CONTENT, rel].join("/"));
@@ -332,6 +370,9 @@ const gitTags = (root, pattern) => {
   if (result.status !== 0 || /not a git repository/i.test(result.stderr ?? "")) return [];
   return String(result.stdout || "").split("\n").map((tag) => tag.trim()).filter((tag) => pattern.test(tag));
 };
+
+/** The URL path a landing locale tree serves at (the landing is the site root). */
+const prefixFor = (locale) => `/${locale}/`;
 
 /** Ascending semver order for dotted numeric versions. */
 const semverCompare = (a, b) => {

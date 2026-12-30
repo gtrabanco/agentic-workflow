@@ -32,22 +32,34 @@ const inVersionTree = pathname.startsWith(curPrefix);
 const rest = inVersionTree ? pathname.slice(curPrefix.length) : pathname;
 
 // The locale segment sits right after the version prefix (`/es/...`), so a
-// sibling URL in another version or locale keeps the reader's page.
+// sibling URL in another version or locale keeps the reader's page. The
+// landing build (`SITE_LANDING=1`) serves no version prefix — its locale
+// sibling is the landing's own `/es/` tree, which the assembly ships (the
+// versioner copies it), so the selector never leaves the surface the reader
+// is on.
+const isLanding = process.env.SITE_LANDING === "1";
 const isEs = rest === "/es" || rest.startsWith("/es/");
 const baseRest = isEs ? rest.replace(/^\/es/, "") || "/" : rest;
 const pageIn = (prefix, locale) => {
+  if (isLanding) {
+    const tail = baseRest === "/" ? "/" : baseRest;
+    return locale === "es" ? `/es${tail === "/" ? "/" : tail}` : tail;
+  }
   const tail = baseRest.startsWith("/") ? baseRest : `/${baseRest}`;
   const localized = locale === "es" ? `/es${tail === "/" ? "/" : tail}` : tail;
   return `${prefix.replace(/\/$/, "")}${localized}`;
 };
 const currentLocale = isEs ? "es" : "en";
 
-const versionOptions = selectorEntries(versions).map((entry) => ({
-  value: pageIn(versionPrefix(entry.id), currentLocale),
-  label: entry.label,
-  selected: isConsultable && entry.id === cur,
-}));
 
+/** Version-tree URL: `prefix` + the current slice, locale-prefixed when es is
+ * active. On the landing (no prefix), the version selector jumps straight into
+ * each tree's same page — the landing's own locale tree is only the language
+ * selector's concern. */
+const pageInVersion = (prefix, locale) => {
+  const tail = baseRest.startsWith("/") ? baseRest : `/${baseRest}`;
+  return `${prefix.replace(/\/$/, "")}${locale === "es" ? `/es${tail === "/" ? "/" : tail}` : tail}`;
+};
 const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
   value: pageIn(versionPrefix(cur), code === "root" ? "en" : code),
   label: locale.label,
@@ -60,7 +72,11 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
     <Select
       icon="open-book"
       label="Documentation version"
-      options={versionOptions}
+      options={selectorEntries(versions).map((entry) => ({
+        value: isLanding ? pageInVersion(versionPrefix(entry.id), currentLocale) : pageIn(versionPrefix(entry.id), currentLocale),
+        label: entry.label,
+        selected: isConsultable && entry.id === cur,
+      }))}
       width="10em"
     />
   </aw-version-select>
