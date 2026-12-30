@@ -27,3 +27,12 @@
 - Checks: new suite 9 pass; journal family + session-close 216 pass across 7 files; `tests/log-immutability` + relay-cursor + staged-verification 53 pass; crate typecheck exit 0 (471 files); phase-lint PASS 7/7.
 - Evidence rows E6/E7/P2 recorded in the unit doc's `## Log`.
 - Handoff: leg 3 (execute, cheap tier), Phase P3.
+
+## Leg 3 — 2026-12-30
+
+- Chose the P3 slice (S3 session-close idempotency + stall cooperation) against the finish line: a second close on an already-closed session was a hard refusal, filler bookkeeping could satisfy append-detection, and a foreign `index.lock` hit a raw git lock race.
+- Red-first suite `packages/agentic-workflow/test/session-close-idempotency.test.ts` landed at `205c10ca9` (12 cases, observed red on the missing `closeRefusal`/`entryHash`/`sessionDedupe`/`fillerBookkeeping`/`gitIndexLock` seams).
+- Implementation at `a4849649e`: repeat close on an already-committed session exits 0 with a `dedupe` field (log: hash of the last committed block's first lines; carrier: the committed fragment name), no second commit and no stub; `fillerBookkeeping` refuses a placeholder-`Summary`/facts-only/whitespace append as nothing appended; `closeRefusal`/`gitIndexLock` carry typed name + detail + repair; a foreign `index.lock` holder is a typed stall naming the lock and its repair and is never removed; staging stays pathspec-scoped. Existing fixtures followed the S3 contract (`appendedOnly` cases use a real `Summary`; the carrier no-new-fragment case re-closes as a dedupe no-op).
+- Checks: new suite 12 pass; session-close.test.ts 32 pass; journal family 125 pass across 5 files; crate full suite 4531 pass with 9 pre-existing failures reproduced on base (index-document duplicate Fixes-row issue 1156, unit-route fixtures ×6, envelope row, extensions-off row); crate `typecheck` exit 0 (472 files); `phase-lint docs/fix/1161-ceremony-carriers-fold/SPEC.md` PASS 7/7.
+- Evidence rows E8/E9/P3 recorded in the unit doc's `## Log`.
+- Handoff: leg 4 (execute, cheap tier), Phase P4.
