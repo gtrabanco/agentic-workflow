@@ -11,3 +11,4 @@ D3 | 2026-12-30 | assumption | Which tool surface is the deny-list's first leg: 
 residual-promise@1
 surface | consumer | date | owner
 S2b excerpt grammar (unit-doc templates) | every consumer project's own unit-doc templates on adoption | 2026-12-30 | init-workspace (the scaffold's own template sync lands with the next unit that touches `template/docs/`)
+D5 | 2026-12-30 | decision | Q2 (/pi-web ask form 4648a033) — how do the 14 phases execute: relay legs or inline hand-offs? | the seam (`ask`) stops the lane for this answer; leg 1 dispatches after it | the router's `relay: bootstrap-needed` block + `relay-seam: ask` line; the packet check + budget both PASS before the ask | relay legs — the baton moves `State: Active`, leg 1 dispatches via `agentic_workflow_dispatch_relay`; inline discarded for this unit | human-owner | project
