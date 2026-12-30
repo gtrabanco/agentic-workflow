@@ -424,7 +424,7 @@ test("test-obligation-tags in-process: --estate fails closed on an empty estate"
 });
 
 test("test-obligation-tags in-process: --estate fires happy-path-only over the scratch fixture, report row named", () => {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "estate-happy-path");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "estate-happy-path", "tests", "fixtures", "happy-path");
   const result = seam(["--root", root, "--estate"]);
   assert.match(result.stdout, /\| `tests\/emit\.test\.ts` \| root \|.*\| happy-path-only \| keep \|/u);
   assert.match(result.stdout, /standards fired: 1/u);
