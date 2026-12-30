@@ -14,3 +14,17 @@ Verdict: VERIFIED
 ```
 
 Provenance of this verdict (what ran, base-vs-head): the three commit batch (c4dbbb690…7c8744e35) landed the prose, then 624489f7d recorded the passive record and 03b6cdb9 refreshed docs/generated/units.md; journal fragment 'Files: 17 files' == the measured `c4dbbb690^..7c8744e35` cumulative name-only count (17); pass-record '15 landing files' == the landing commit's 16 files minus `docs/research/ATTRIBUTION.md` (13 surfaces carry at least one arXiv id, 2 carry the paired rule without the id — recount 15), the property reproducing with the record's own denominator (files excluding the ledger). arXiv 2612.12229 / 2612.40969 / 2609.17394 / 2612.04471 / 2612.35119 / 2608.25202 / 2505.13360 / 2602.01011 / 2611.22525 / 2607.10113 / 2605.26200 / 2612.21946 / 2612.41291 / 2608.19652 / 2606.04781 / 2611.31316 — all 16 abstracts fetched; every measured number quoted at a live surface matched its abstract verbatim (38.4–52.5% / 28.2–42.4% / 80.0→87.7 / 87.3 alone / 3.5–4.5× / 60.7% vs 34.6% / 41.1% / 2× / 8–41.1% / >10pp / ~40% / up to 67pp / 470,795 spec files over 73,030 repos / 25 of 53 / 26,847 / 1.8× and 1.6× — "nearly double").
+
+## Delta verify — 2026-12-30 (correction batch on advisories 1 and 2)
+
+```text
+EXTERNAL VERIFY (delta) — base: 03b6cdb9c606d37ab8df90d5d9af211ad3062adb · head: <this batch's sha> · 2026-12-30
+Blockers: 0
+Advisories: 0 — advisory 1 (GATE_INVENTORY.md:16 grammar) folded by the correction batch `docs/fix/1157-gate-inventory-sentence-repair` (smallest action taken: the receipt's own suggested reflow, "Before this inventory no maintained answer said *which gates are script-pinned and which prose-only*." — the direct restore landed first but measured 13,000 est over the 12,998 budget ceiling, so the two-byte-shorter reflow was applied instead; meaning identical to the base claim. advisory 2 (passive-record fence) dispositioned `n/a — writer-shaped bytes, no action needed` without an edit per the receipt's own reading.
+Known: 0 — no new findings; the standing 1156 duplicate-Fixes rows and apps/site/dist absence are unchanged (this batch touches no roadmap row and no site surface).
+Sibling sweep: clean — `rg -c "nothing maintained answered" docs/ skills/` matches only the two verbatim receipt carriers (this file and the repair unit's SPEC), which quote the defect as history; every live surface asserts the repaired phrasing.
+Completeness: S1 S2 S3 resolved — S2 fixed (base phrasing restored, meaning identical), S3 dispositioned n/a (writer-shaped bytes; `git diff` on the passive record is empty).
+Spot check: `runner skill-context --documents` → match (GATE_INVENTORY measures 12,997 est ≤ 12,998 after the reflow; the first reflow attempt measured 13,000 and was caught by this check — the collateral S1 called for); `runner docs-generate --check` → match (PASS after the writer ran; the only projection change is the new repair unit's row, added by the generator, never hand-written).
+Verdict: VERIFIED
+Corrections: 1 batch (base phrasing restored) + 1 disposition (n/a, no edit) — loops 1/1; no second cycle owed. Two gates re-run green on the batch: docs-generate --check (PASS) and skill-lint (PASS · 0 findings); the GATE_INVENTORY numbers and the prose-gate-retriage@1 block are byte-untouched (surgical diff named only the two narrative lines).
+```

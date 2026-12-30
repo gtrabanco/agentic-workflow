@@ -15,8 +15,8 @@ rise from 0% to 19–59% post-compaction. This repo compacts long `execute-phase
 and `fold-findings` runs, so a gate enforced only by skill prose can disappear
 mid-run while the run continues. Prose rules have a base rate: arXiv 2612.12229
 measured 38.4–52.5% adherence on average and 28.2–42.4% even after rule
-deletion. Before this inventory nothing maintained answered which gates were
-script-pinned and which prose-only.
+deletion. Before this inventory no maintained answer said *which gates are
+script-pinned and which prose-only*.
 
 ## The rule
 
