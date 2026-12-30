@@ -18,7 +18,7 @@ Provenance of this verdict (what ran, base-vs-head): the three commit batch (c4d
 ## Delta verify — 2026-12-30 (correction batch on advisories 1 and 2)
 
 ```text
-EXTERNAL VERIFY (delta) — base: 03b6cdb9c606d37ab8df90d5d9af211ad3062adb · head: <this batch's sha> · 2026-12-30
+EXTERNAL VERIFY (delta) — base: 03b6cdb9c606d37ab8df90d5d9af211ad3062adb · head: 2d4599054 (the batch's final commit; this receipt and the repair unit doc ride its tree) · 2026-12-30
 Blockers: 0
 Advisories: 0 — advisory 1 (GATE_INVENTORY.md:16 grammar) folded by the correction batch `docs/fix/1157-gate-inventory-sentence-repair` (smallest action taken: the receipt's own suggested reflow, "Before this inventory no maintained answer said *which gates are script-pinned and which prose-only*." — the direct restore landed first but measured 13,000 est over the 12,998 budget ceiling, so the two-byte-shorter reflow was applied instead; meaning identical to the base claim. advisory 2 (passive-record fence) dispositioned `n/a — writer-shaped bytes, no action needed` without an edit per the receipt's own reading.
 Known: 0 — no new findings; the standing 1156 duplicate-Fixes rows and apps/site/dist absence are unchanged (this batch touches no roadmap row and no site surface).
