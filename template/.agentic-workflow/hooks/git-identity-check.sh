@@ -108,23 +108,28 @@ fi
 
 top=$(git rev-parse --show-toplevel 2>/dev/null || true)
 
-# The checkout-local resolution: the built launcher first (it works under
-# plain node and bun — it resolves the optional platform package or falls
-# back to its bundled CLI), then the dev `.ts` bin through `bun`, which
-# resolves the crate's workspace graph where node cannot (a checkout without
-# node_modules or dist/ must never print a node traceback instead of this
-# shim's refusal — it is skipped when `bun` is absent and the resolution
-# falls through to PATH, the package runners or the refusal).
-# Launcher-before-`.ts` is the correction batch for the checkout-local branch
-# (external-verify.md 2026-12-29, Advisory 1): the previous order bare-exec'd
-# the `.ts` under node and printed a node traceback where the installed
-# launcher answers.
+# A checkout-local bin can only run when its crate graph resolves: the schema
+# package beside the bin's own tree (a workspace install) or the one node -
+# modules level up. Without it every runtime (node and bun alike) prints a
+# module traceback instead of an answer, so an unfetched graph counts as no
+# checkout-local bin and the resolution falls through. The launcher also
+# needs its shebang interpreter (`#! /usr/bin/env node`) on the host.
+graph_resolves() {
+  local bin=$1 dir base
+  dir=$(dirname -- "$bin")
+  for base in "$dir" "$dir/.." "$dir/../.." "$dir/../../.." "$dir/../../../.."; do
+    [ -d "$base/node_modules/@gtrabanco/agentic-workflow-schema" ] && return 0
+  done
+  return 1
+}
+
 if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -n "$top" ]; then
-  if [ -x "$top/packages/agentic-workflow/dist/bin/agentic-workflow.js" ]; then
-    exec "$top/packages/agentic-workflow/dist/bin/agentic-workflow.js" git-identity-check "$@"
+  launcher="$top/packages/agentic-workflow/dist/bin/agentic-workflow.js"
+  if [ -x "$launcher" ] && command -v node >/dev/null 2>&1 && graph_resolves "$launcher"; then
+    exec "$launcher" git-identity-check "$@"
   fi
   ts_bin="$top/packages/agentic-workflow/bin/agentic-workflow.ts"
-  if [ -x "$ts_bin" ] && command -v bun >/dev/null 2>&1; then
+  if [ -x "$ts_bin" ] && command -v bun >/dev/null 2>&1 && graph_resolves "$ts_bin"; then
     exec bun "$ts_bin" git-identity-check "$@"
   fi
 fi

@@ -320,6 +320,7 @@ test("the shim prefers the checkout-local bin over PATH", (t) => {
   const pathRecord = path.join(repo.base, "path.argv");
   const local = path.join(repo.root, "packages", "agentic-workflow", "bin", "agentic-workflow.ts");
   fs.mkdirSync(path.dirname(local), { recursive: true });
+  fs.mkdirSync(path.join(repo.root, "node_modules", "@gtrabanco", "agentic-workflow-schema"), { recursive: true });
   writeExecutable(local, recordingStub("local", localRecord));
   const pathDir = toolPath(path.join(repo.base, "bin-local"), {
     "agentic-workflow": recordingStub("path", pathRecord),
@@ -416,6 +417,7 @@ test("the checkout-local launcher precedes the checkout-local ts bin", (t) => {
   const tsRecord = path.join(repo.base, "ts.argv");
   fs.mkdirSync(path.join(repo.root, "packages", "agentic-workflow", "dist", "bin"), { recursive: true });
   fs.mkdirSync(path.join(repo.root, "packages", "agentic-workflow", "bin"), { recursive: true });
+  fs.mkdirSync(path.join(repo.root, "packages", "agentic-workflow", "node_modules", "@gtrabanco", "agentic-workflow-schema"), { recursive: true });
   writeExecutable(
     path.join(repo.root, "packages", "agentic-workflow", "dist", "bin", "agentic-workflow.js"),
     recordingStub("launcher", launcherRecord),
@@ -423,6 +425,7 @@ test("the checkout-local launcher precedes the checkout-local ts bin", (t) => {
   writeExecutable(path.join(repo.root, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), recordingStub("ts", tsRecord));
   const pathDir = toolPath(path.join(repo.base, "bin-launcher"), {
     "agentic-workflow": recordingStub("path", launcherRecord),
+    node: "#!/bin/sh\nexit 0\n",
   });
 
   const result = runShim(repo, ["--root", repo.root], { PATH: pathDir });
@@ -498,20 +501,23 @@ test("the checkout-local ts bin is skipped when the crate graph is unfetched eve
 
 test("a partial checkout whose ts bin cannot load refuses with the shim message", (t) => {
   // justifies: failure-path — the advisory's reproducer (external-verify.md
-  // 2026-12-29, Advisory 1): src/ and dist/ absent, node on PATH, no root
-  // node_modules. The ts bin must run through bun (which resolves the
-  // workspace graph) or the shim must answer with its own refusal, never a
-  // node traceback.
+  // 2026-12-29, Advisory 1; sharpened by the 2026-12-30 T1 triage): src/ and
+  // node_modules absent (an unfetched graph) — neither bun nor node can answer
+  // there, so the shim must skip both checkout-local candidates and answer
+  // with its own refusal, never a node traceback.
   const repo = fixture(t);
   fs.mkdirSync(path.join(repo.root, "packages", "agentic-workflow", "bin"), { recursive: true });
   writeExecutable(path.join(repo.root, "packages", "agentic-workflow", "bin", "agentic-workflow.ts"), "#!/usr/bin/env node\nthrow new Error('module graph absent');\n");
+  const bunMark = path.join(repo.base, "partial.bun");
   const pathDir = toolPath(path.join(repo.base, "bin-partial"), {
-    bun: `#!/bin/sh\nprintf 'bun-ran\\n' > ${shellQuote(path.join(repo.base, "partial.bun"))}\nexit 0\n`,
+    bun: `#!/bin/sh\nprintf 'bun-ran\\n' > ${shellQuote(bunMark)}\nexit 0\n`,
   });
 
   const withBun = runShim(repo, ["--root", repo.root], { PATH: pathDir });
-  assert.equal(withBun.status, 0, withBun.stderr);
-  assert.equal(fs.existsSync(path.join(repo.base, "partial.bun")), true, "bun ran the ts bin");
+  assert.equal(withBun.status, 1, withBun.stderr);
+  assert.match(withBun.stderr, /agentic-workflow CLI is not installed/u, withBun.stderr);
+  assert.doesNotMatch(withBun.stderr, /traceback|module graph absent/u, withBun.stderr);
+  assert.equal(fs.existsSync(bunMark), false, "bun never reached the unfetched-graph ts bin");
 
   const withoutBun = runShim(repo, ["--root", repo.root], {
     PATH: toolPath(path.join(repo.base, "bin-partial-nobun"), {
