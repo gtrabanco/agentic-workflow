@@ -20,6 +20,8 @@
  */
 
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -121,4 +123,18 @@ test("sink: an io object captures writes and joins them", () => {
   captured.io.stderr.write("e");
   assert.equal(captured.out(), "ab");
   assert.equal(captured.err(), "e");
+});
+
+test("captureSeam: a non-zero process.exitCode the call left behind never leaks onto the host process", () => {
+  // A fresh process starts with `process.exitCode` undefined, and bun keeps the
+  // previous value when assigned undefined — so the restore must coerce an
+  // absent prior code to 0 instead of restoring `undefined`. Checked in a child
+  // process because the leak only shows on a process whose code was never set.
+  const helper = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "seam-harness.ts");
+  const result = spawnSync(
+    process.execPath,
+    ["-e", `import { captureSeam } from ${JSON.stringify(helper)}; await captureSeam(() => { process.exitCode = 4; });`],
+    { encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, `the host exit code is restored, not left at the call's value (${result.stderr})`);
 });
