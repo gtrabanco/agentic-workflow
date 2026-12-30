@@ -396,6 +396,19 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
   `package-build` leaves (`ENOTEMPTY`, cleaned; the same class the 27/12
   darwin CI leg saw) — both repairs are this unit's evidence, not new
   defects).
+- **P1** — 2026-12-30, the unit's cut landed: SPEC + pre-spec + the `##
+  Fixes` row registered (red-first carrier) · commit `1d020bfde`.
+- **P2** — 2026-12-30, the dedupe: the union-form copy removed through the
+  section writer's splice, the fuller intake form restored through `roadmap
+  fixrow` CAS · commit `8f059e688`.
+- **P3** — 2026-12-30, the release intent + the projection row + the session
+  fragment · commit `1462db30d`.
+- **P4** — 2026-12-30, the passive record + the reading-coverage rows + the
+  gate evidence · commit `26b582b8d`; the local gate PASS (E6); the PR open
+  at <https://github.com/gtrabanco/agentic-workflow/pull/1174>` (fix/1173-duplicate-fixes-row-1156
+  → main, `Closes #1173` in the body); the unit's index row settled to
+  `done · [#1174]` through the fixrow writer at the PR's open (convention:
+  built, PR open, awaiting merge — removed only after the merge).
 - **D1** — 2026-12-30, triage authority (the in-session triage comment on
   issue #1173): verdict `fix-now`, medium severity (no urgency label); the
   route is unit + PR, not one-shot — the one-shot quote was **not-quoted**
@@ -412,9 +425,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 
 ## Next
 
-`D`-row the PR's merge outcome at P4's end; the unit's own carrier is this
-SPEC — after the PR the only remaining state move is the row's settle (the
-owner's merge decision settles it through the same writer).
+Merge decision — the owner reviews PR [#1174](https://github.com/gtrabanco/agentic-workflow/pull/1174) and merges; after the merge the row removes through the writer and the stable cut's next publish dispatch runs green (the canary `cut-prerelease` gate's 229-suite crate gate is the one this fix unblocks).
 
 ## References
 
