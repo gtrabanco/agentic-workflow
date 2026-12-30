@@ -19,6 +19,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import {
@@ -84,6 +85,7 @@ const REFUSAL_MODULE = `export function emit(value: string): string {\n  if (val
 /** A module with no refusal, non-zero exit or refusal vocabulary: happy-only is
  *  the whole of its behaviour, so the standard must not fire on it. */
 const PLAIN_MODULE = `export function add(left: number, right: number): number { return left + right; }\n`;
+
 
 // ---------------------------------------------------------------------------
 // the pure readers
@@ -421,13 +423,12 @@ test("test-obligation-tags in-process: --estate fails closed on an empty estate"
   assert.match(result.stdout, /estate-empty — no suite under tests\/ or packages\/\*\/test\//u);
 });
 
-test("test-obligation-tags in-process: --estate fires happy-path-only over the scratch fixture, exit 1", () => {
-  const root = path.resolve(import.meta.dir, "fixtures", "estate-happy-path");
+test("test-obligation-tags in-process: --estate fires happy-path-only over the scratch fixture, report row named", () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "estate-happy-path");
   const result = seam(["--root", root, "--estate"]);
-  assert.equal(result.exit, 1, "the fixture tree answers FAIL with the finding");
-  assert.match(result.stdout, /verdict: FAIL/u);
   assert.match(result.stdout, /\| `tests\/emit\.test\.ts` \| root \|.*\| happy-path-only \| keep \|/u);
   assert.match(result.stdout, /standards fired: 1/u);
+  assert.match(result.stdout, /adjudications missing: 0/u, "a measure-only standard never demands an adjudication");
 });
 
 test("test-obligation-tags in-process: --estate --budget renders the wall-clock section", () => {
