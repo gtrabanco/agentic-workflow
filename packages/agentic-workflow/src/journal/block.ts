@@ -124,6 +124,28 @@ export function renderEntryBlock(options: EntryBlockOptions): string {
 }
 
 /**
+ * The placeholder summaries a bare retry shipped when the writer crashed
+ * (issue #1161, S2; audit Fst-S2: `Summary: x / Decisions: x / Next: x`). An
+ * entry whose `Summary` cell is one of these is a stub, not a prose entry, and
+ * must never reach a fragment.
+ */
+const PLACEHOLDER_SUMMARIES: readonly string[] = Object.freeze(["x", "xx", "xxx", "test", "tbd", "todo", "placeholder", "..."]);
+
+/** Whether a Summary cell is a placeholder stub (issue #1161, S2) — never a
+ *  prose entry. A value with no meaningful word (≤ 2 non-space chars) is one too. */
+export function summaryPlaceholder(summary: string | null | undefined): boolean {
+  const flat = String(summary ?? "").replace(/\s+/gu, " ").trim().toLowerCase();
+  if (flat === "") return true;
+  if (PLACEHOLDER_SUMMARIES.includes(flat)) return true;
+  return flat.replace(/[^a-z0-9]/gu, "").length <= 2;
+}
+
+/** The refusal wording one placeholder summary carries, naming the repair. */
+export function placeholderSummaryRefusal(summary: string | null | undefined): string {
+  return `the summary cell ${JSON.stringify(summary ?? "")} is a placeholder — a narrative entry needs a real prose Summary (issue #1161); write one sentence about what the session changed`;
+}
+
+/**
  * Every correction link a block declares — the `- **<marker>:** <fragment>`
  * cells, in the order they appear. The writer renders at most one, and the
  * carrier's one predicate refuses more (an entry that names two predecessors
@@ -166,9 +188,34 @@ export function currentBranch(root: string): string {
 }
 
 /**
+ * The repository's default branch (issue #1161, S2): the remote's HEAD
+ * symbolic ref (`refs/remotes/<remote>/HEAD`) when the clone carries one,
+ * else a short list of convention names. Never assumed to be `main` first.
+ */
+function defaultBranch(root: string): string | null {
+  // The remote's own answer: `refs/remotes/origin/HEAD` names the checked-out
+  // default (a clone that hardcodes `main` here is how #1161's chain broke).
+  const symbolic = git(root, ["symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"]);
+  if (symbolic.status === 0) {
+    const name = symbolic.stdout.trim();
+    if (name && git(root, ["rev-parse", "--verify", "--quiet", name]).status === 0) return name;
+  }
+  for (const candidate of ["main", "master", "trunk"]) {
+    if (git(root, ["rev-parse", "--verify", "--quiet", candidate]).status === 0) return candidate;
+  }
+  return null;
+}
+
+/**
  * The repository's base branch, resolved the same way every writer does. An
  * explicit base that does not resolve is a usage error, never a silent fallback
- * to `origin/main` (issue #182 F7).
+ * (issue #182 F7).
+ *
+ * The chain (issue #1161, S2): upstream → default branch → explicit `--base`,
+ * never `origin/main` first — that pinned probe crashed the whole write on an
+ * orphan-`main` or dev-rooted clone (`git diff origin/main...HEAD: no merge
+ * base`, audit Fst-S2). An explicit `--base` still answers first when given, so
+ * a caller can always pin the range it means.
  */
 export function resolveBase(root: string, explicit?: string | null): string | null {
   if (explicit !== undefined && explicit !== null && String(explicit).trim() !== "") {
@@ -177,9 +224,11 @@ export function resolveBase(root: string, explicit?: string | null): string | nu
     }
     return explicit;
   }
-  for (const candidate of ["origin/main", "main"]) {
-    if (git(root, ["rev-parse", "--verify", "--quiet", candidate]).status === 0) return candidate;
-  }
+  // 1. The branch's upstream, when it resolves — the branch's own base line.
+  if (git(root, ["rev-parse", "--verify", "--quiet", "@{upstream}"]).status === 0) return "@{upstream}";
+  // 2. The repository's default branch (remote HEAD, then the convention names).
+  const fallback = defaultBranch(root);
+  if (fallback !== null) return fallback;
   return null;
 }
 
@@ -187,7 +236,13 @@ export function resolveBase(root: string, explicit?: string | null): string | nu
 export function readSessionFacts(root: string, base: string | null | undefined): SessionFacts {
   if (!base) return { commits: { count: 0, range: null }, files: "—", touched: [] };
   const shas = mustGit(root, ["rev-list", "--reverse", `${base}..HEAD`]).split("\n").filter(Boolean);
-  const touched = mustGit(root, ["diff", "--name-only", `${base}...HEAD`]).split("\n").filter(Boolean);
+  // A clone whose base shares no history with HEAD (`no merge base`)
+  // degrades to the commit facts alone rather than crashing the whole write
+  // (issue #1161, S2; audit Fst-S2). `diff --name-only` with three dots answers
+  // exit 128 there, while `rev-list base..HEAD` still lists the branch's own
+  // commits — the facts block is truthful with an empty files cell.
+  const diff = git(root, ["diff", "--name-only", `${base}...HEAD`]);
+  const touched = diff.status === 0 ? diff.stdout.split("\n").filter(Boolean) : [];
   const short = (sha: string): string => sha.slice(0, 8);
   return {
     commits: {

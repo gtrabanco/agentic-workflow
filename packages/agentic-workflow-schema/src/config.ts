@@ -575,6 +575,30 @@ export function normalizeRelayTransport(value: unknown): RelayTransport {
 }
 
 /**
+ * The checkout lease's stale-lease TTL in seconds (issue #1161 S5).
+ *
+ * One checked-out tree has at most one holder leg at a time; the baton's
+ * `Claims:` row is that holder's lease, and a claim older than this TTL reads as
+ * abandoned and may be reclaimed (the previous holder is named in the reclaim's
+ * decision row). The default — 900 s — is documented in
+ * `skills/unit-lane/references/RELAY.md` §Single-writer-per-checkout.
+ */
+export const RELAY_LEASE_TTL_DEFAULT = 900;
+/** Alias that names the same shipped default from the schema's published surface. */
+export const DEFAULT_RELAY_LEASE_TTL_SECONDS = RELAY_LEASE_TTL_DEFAULT;
+export type RelayLeaseTtl = number;
+
+/**
+ * A reader's normalization: a positive integer reads verbatim, anything else
+ * (absent, zero, negative, non-numeric) reads the shipped default — a lease
+ * is never shortened to zero seconds.
+ */
+export function normalizeRelayLeaseTtl(value: unknown): RelayLeaseTtl {
+  const coerced = typeof value === "string" && /^[0-9]+$/u.test(value.trim()) ? Number(value.trim()) : value;
+  return typeof coerced === "number" && Number.isInteger(coerced) && coerced > 0 ? coerced : RELAY_LEASE_TTL_DEFAULT;
+}
+
+/**
  * The extension surface's consent contract (issue #859, D2).
  *
  * An extension is a project-declared directory under
@@ -1044,9 +1068,14 @@ export const BASE_CONFIG_SECTIONS: readonly ConfigSectionSpec[] = [
           enum: [...RELAY_TRANSPORTS],
           description: "The transport a relay leg dispatches on: auto probes the pi-web bridge and the consented extension transports, subagent and pi-web pin one and fail closed when it is unavailable.",
         },
+        leaseTtl: {
+          type: "integer",
+          minimum: 1,
+          description: "The checkout lease's stale-lease TTL in seconds (issue #1161 S5): a `Claims:` row older than this reads as abandoned and may be reclaimed. Default 900.",
+        },
       },
     },
-    defaults: { seam: RELAY_SEAM_DEFAULT, transport: RELAY_TRANSPORT_DEFAULT },
+    defaults: { seam: RELAY_SEAM_DEFAULT, transport: RELAY_TRANSPORT_DEFAULT, leaseTtl: RELAY_LEASE_TTL_DEFAULT },
   },
   {
     key: "secretsScan",

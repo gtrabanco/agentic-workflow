@@ -1,6 +1,0 @@
-## 2026-12-29T14:42:00Z — fix/1152-site-runner-invocation-fixes — narrative
-- **Commits:** 24 (`58c4b929…a5a4c607`)
-- **Files:** 34 files
-- **Summary:** Diagnosed and unblocked the failed site-deploy CI run (52393765361): the build and the 234-asset upload to Cloudflare succeeded; only wrangler's custom-domain attach failed with code 100117 because agwo.party carried externally managed DNS records. The owner deleted the DNS records in the Cloudflare dashboard, the failed job was re-run (`gh run rerun --failed`) and finished success; live verification confirmed https://agwo.party/docs/ returns 200 and the landing serves correct HTML. No repo files changed for the fix itself — wrangler.jsonc kept its custom_domain route.
-- **Decisions:** Fixed by operator DNS cleanup, not by changing wrangler.jsonc: the custom_domain: true route is the intended long-term shape (Workers manages DNS once the conflicting A/CNAME records are gone), so editing the config to a pattern route would have shipped a workaround instead of the fix.
-- **Next:** Nothing pending on this thread — site-deploy is green and agwo.party serves. Re-run `gh workflow run site-deploy --ref main` only if the next push should be spot-checked; watch for the same 100117 error only if someone re-creates manual DNS records on the zone.

@@ -3,10 +3,11 @@
   "metric": "ceil(UTF-8 bytes / 4); deterministic proxy, not provider billing tokens",
   "relays": {
     "note": "The leg-handover ceiling: a Relay leg reads the charter (goal, pointer-shaped) and the baton (state, leg cursor, phase cursor, pointers and one progress line) before it acts, so those two documents are the handover. The unit doc, the evidence table and the skill references are read on demand, never embedded — the pointer rule is published in skills/unit-lane/references/RELAY.md and this ceiling is what keeps a live packet from turning the baton into a plan.",
-    "legHandoverEstimateMax": 1200,
+    "legHandoverEstimateMax": 1549,
     "legHandoverLinesMax": 120,
     "sources": {
-      "issue #294 (unit 82 relay-lane-execution)": "derived from the pointer-only shape (charter + baton carry pointers, never the plan or the evidence rows); no live packet existed at cut, so this is the declared assumption recorded as PE-014 and re-based from the first real packet's `budget` measurement."
+      "issue #294 (unit 82 relay-lane-execution)": "derived from the pointer-only shape (charter + baton carry pointers, never the plan or the evidence rows); no live packet existed at cut, so this is the declared assumption recorded as PE-014 and re-based from the first real packet's `budget` measurement.",
+      "issue #1161 (S4b ceiling calibration, 2026-12-30)": "calibrated from the measured rqe handover corpus recorded in docs/research/2026-12-29-ceremony-cross-project-audit/2026-12-29-ceremony-cross-project-audit.md: rqe measured 1,408 est (charter 5,629 bytes) against the old 1,200-est ceiling, which it exceeded structurally. The same arithmetic every guide-layer ceiling uses (ceil(measured x 1.10)): ceil(1408 x 1.10) = 1,549. The 1200-est value is since superseded (IR6) and kept only as the seeded default `relay budget` grades against when a workspace carries no manifest (the 5-of-9 manifest-less consumers the audit named)."
     }
   },
   "referenceDepth": 1,

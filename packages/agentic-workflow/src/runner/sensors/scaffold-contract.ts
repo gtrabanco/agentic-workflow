@@ -47,7 +47,7 @@ import {
   selectSpecProduct,
 } from "@gtrabanco/agentic-workflow-schema";
 
-import { sectionText } from "../unit-doc-phases.ts";
+import { acceptanceWindowText, sectionText } from "../unit-doc-phases.ts";
 
 /** One heading found by the fence-aware scanner. */
 export interface HeadingRow {
@@ -321,7 +321,7 @@ export function acceptanceState(text: string): AcceptanceState {
   // step that records the hash uses, the review checklist uses, and `ac-hash` is
   // defined over. A second parser here would re-derive a different digest from
   // the same document and report every correct hash stale.
-  const body = sectionText(text, ACCEPTANCE_SECTION);
+  const body = acceptanceWindowText(text, ACCEPTANCE_SECTION);
   if (body === null) return { state: "missing", declared };
   const digest = createHash("sha256").update(body).digest("hex");
   return { state: digest === declared ? "match" : "stale", declared, computed: digest };

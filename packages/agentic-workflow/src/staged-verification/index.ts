@@ -53,7 +53,7 @@ import type { VerificationPlanV1, VerificationReceiptV1, VerificationResultV1 } 
 
 import { main as runGateReceipt } from "../gate-receipt/index.ts";
 import { readDriver } from "../materialize/materialize.ts";
-import { sectionText } from "../runner/unit-doc-phases.ts";
+import { acceptanceWindowText, sectionText } from "../runner/unit-doc-phases.ts";
 
 const UNIT_HOMES = Object.freeze(["docs/features", "docs/fix"]);
 const GATE_COMMAND_ID_PREFIX = "gate:";
@@ -219,23 +219,47 @@ export function readIntentDriver(guideText: string | null | undefined, options: 
 /* ------------------------------------------------------------- the plan */
 
 /**
- * The criteria rows of the frozen `## Acceptance criteria` section: one
- * `{id, text}` per `- **AC<n>** — …` bullet, in declared order.
+ * The criteria rows of the acceptance source: one `{id, text}` per bullet, in
+ * declared order.
+ *
+ * The acceptance source is the frozen `## Acceptance criteria` section when
+ * the doc carries one (the legacy shape, still read); the current fix template
+ * is spec-by-reference and declares its acceptance as the numbered `## Specs`
+ * requirements instead (issue #1161 S4a — the audit reproduced `staged-
+ * verification plan` refusing every spec-shaped unit with "declares no
+ * acceptance criteria"). The window is boundary-defined (`acceptanceWindowText`)
+ * so an adjacent template ledger sub-section leaves the read unchanged.
  */
 export interface AcceptanceCriterion {
   id: string;
   text: string;
 }
 
+/**
+ * The bullet that owns one criterion in either shape: the legacy acceptance
+ * bullet `- **AC<n>** — …` and the spec-requirement line `**S<n>[a-z]? — <title>.**`
+ * the `spec-requirement@1` grammar publishes (owner: the fix/feature SPEC
+ * template). The `## Specs` line carries the id and title inside the bold span.
+ */
+const CRITERION_SHAPES = [
+  { section: "Acceptance criteria", bullet: /^- \*\*(AC\d+)\*\* — (.*)$/u },
+  { section: "Specs", bullet: /^\*\*(S\d+[a-z]?) — (.*?)\.?\*\*$/u },
+] as const;
+
 export function readAcceptanceCriteria(unitText: string): AcceptanceCriterion[] {
-  const section = sectionText(unitText, "Acceptance criteria");
-  if (section === null) return [];
-  const criteria: AcceptanceCriterion[] = [];
-  for (const line of section.split("\n")) {
-    const match = /^- \*\*(AC\d+)\*\* — (.*)$/u.exec(line.trim());
-    if (match !== null) criteria.push({ id: match[1], text: match[2].trim() });
+  for (const shape of CRITERION_SHAPES) {
+    const section = shape.section === "Acceptance criteria"
+      ? acceptanceWindowText(unitText, shape.section)
+      : sectionText(unitText, shape.section);
+    if (section === null) continue;
+    const criteria: AcceptanceCriterion[] = [];
+    for (const line of section.split("\n")) {
+      const match = shape.bullet.exec(line.trim());
+      if (match !== null) criteria.push({ id: match[1], text: match[2].trim() });
+    }
+    if (criteria.length > 0) return criteria;
   }
-  return criteria;
+  return [];
 }
 
 /**
