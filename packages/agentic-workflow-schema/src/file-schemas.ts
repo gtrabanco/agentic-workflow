@@ -32,6 +32,18 @@ export const EVIDENCE_COLUMNS = [
 ] as const;
 
 // ── Unit doc: claim-evidence row grammar (evidence-row@1, #318 S5/S12) ───
+// ── Unit doc: claim-evidence row grammar (evidence-row@1, #318 S5/S12) ───
+/**
+ * The two shapes the evidence-row excerpt contract admits (`evidence-excerpt@1`,
+ * unit 1162 S2b): a short command cites the excerpt directly, and a long one
+ * cites it as `<command> | <filter> | <tail-name>` with the filter named. The
+ * closed set the grammar block's `shape` cell resolves against — a shape term
+ * outside it is prose, never grammar.
+ *
+ * @type {readonly ["excerpt", "tail"]}
+ */
+export const EVIDENCE_EXCERPT_SHAPES = ["excerpt", "tail"] as const;
+
 /**
  * The `claim | command | output | status` row a repair introduces for every
  * claim it makes. `fold-findings` and `execute-phase` mandate it in prose; this

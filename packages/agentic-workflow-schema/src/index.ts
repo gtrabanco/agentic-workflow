@@ -4107,6 +4107,7 @@ export type { ContinuationCanonicalVector } from "./continuation-vectors.js";
 // UNIT_DOC_REQUIRED_SECTIONS is already exported from pre-execution.ts (P8).
 export {
   EVIDENCE_COLUMNS,
+  EVIDENCE_EXCERPT_SHAPES,
   EVIDENCE_ROW_COLUMNS,
   EVIDENCE_ROW_VERDICTS,
   parseEvidenceRow,
