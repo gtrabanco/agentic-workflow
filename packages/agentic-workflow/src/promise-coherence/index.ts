@@ -881,7 +881,7 @@ function sectionsOf(doc: ClaimDoc): Map<string, DocSection[]> {
 /* --------------------------------------------------------- sweep claims */
 
 /** A sweep declaration: `swept: /<pattern>/<flags> → expected <n> in <glob>`. */
-const SWEEP_LINE = /^\s*(?:[-*+]\s+)?swept:\s*(.+)$/;
+export const SWEEP_LINE = /^\s*(?:[-*+]\s+)?swept:\s*(.+)$/;
 const SWEEP_DECLARATION = /^(\/(?:(?:[^/\\]|\\.)*)\/([a-z]*))\s*→\s*expected\s+(\d+)\s+in\s+(\S+)\s*$/;
 /** Directories the sweep never walks. `dist` entries never survive in source; `node_modules` is never a documented surface; `.git` and `.worktrees` are workspace state beyond the committing repo — the per-lane checkouts are 19,506 entries of separate runs' trees (measured 2026-12-07), not the declaring corpus this walk reads. */
 const SWEEP_SKIP_DIRS = new Set([".git", "node_modules", "dist", ".worktrees"]);
@@ -959,7 +959,7 @@ function sweepPatternRefusal(pattern: string): string | null {
  * outside the pattern bounds comes back as `{ refused }` so the claim names
  * which bound tripped (review F2).
  */
-function parseSweepDeclaration(payload: string): ParsedSweep {
+export function parseSweepDeclaration(payload: string): ParsedSweep {
   const match = SWEEP_DECLARATION.exec(payload.trim());
   if (match === null) return null;
   const pattern = match[1].slice(1, match[1].lastIndexOf("/"));
@@ -1054,7 +1054,7 @@ export function sweepFiles(root: string, glob: string, maxFiles = SWEEP_MAX_FILE
  * mis-align the exemption on every document carrying non-ASCII before `## Log`,
  * and a clean fold then fails its own declaration).
  */
-function sweepCount(file: string, regex: RegExp, skipRanges: Array<[number, number]> = []): number[] | null {
+export function sweepCount(file: string, regex: RegExp, skipRanges: Array<[number, number]> = []): number[] | null {
   let text: string;
   try {
     text = fs.readFileSync(file, "utf8");

@@ -165,6 +165,13 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     ops: ["brief", "proof", "recover"],
     flags: ["--env", "--shell", "--raw-env", "--runs", "--no-reclaim", "--no-redispatch"],
   },
+  "fold": {
+    family: "lane",
+    resolution: "project",
+    summary: "the fold's claim verification receipt (fold-verify@1): every fold claim row re-derived at the head — sweeps re-run, byte transforms re-hashed",
+    ops: ["verify"],
+    flags: ["--claims", "--root"],
+  },
   "review-state": {
     family: "lane",
     resolution: "project",

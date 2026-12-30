@@ -88,6 +88,7 @@ export const RUNNER_COMMANDS: Readonly<Record<string, unknown>> = Object.freeze(
   "review-finder": lazy(() => import("../review-finder/index.ts"), "main"),
   "review": lazy(() => import("../review/index.ts"), "main"),
   "review-state": lazy(() => import("../review-state/index.ts"), "main"),
+  "fold": lazy(() => import("../fold/index.ts"), "main"),
   "differential-baseline": lazy(() => import("../differential-baseline/index.ts"), "main"),
   "correction-budget": lazy(() => import("../correction-budget/index.ts"), "main"),
   "findings-corpus": lazy(() => import("../findings-corpus/index.ts"), "main"),

@@ -245,6 +245,7 @@ shell fallback.
 | `review-finder brief [--env <json>] [--shell <command>] [--raw-env]` | the finder session's sharp binary gate — the secret-env deny-list, the network-shell refusal and the printed `review-finder-brief@1` brief; exit 1 refused with the code on stderr, 2 usage (unit 1162 S1) |
 | `review-finder proof [--env <json>] [--raw-env]` | the spawn plane's proof row — the `review-finder-spawn-plane@1` receipt: the verdict, the deny-listed names the plane strips and the leaks that refuse the spawn (a caller cannot turn the filter off); exit 1 refused with the code on stderr, 2 usage (unit 1162 S1·D) |
 | `review-finder recover --runs <json> [--reclaim] [--no-redispatch]` | the finder run's recovery ladder — the `review-finder-run@1` receipt; exit 0 recovered, 1 an axis degraded inline (named on stderr), 2 usage (unit 1162 S1·B) |
+| `fold verify --claims <file> [--root <dir>]` | the fold's claim verification receipt — the `fold-verify@1` block: every fold claim row re-derived at the current head (a sweep re-run, a byte transform re-hashed); exit 0 every claim verified, 1 any claim failed (named on stderr), 2 usage (unit 1162 S3) |
 | `review-state` | the per-unit review-state ledger — which axes ran, at which head (feature 32) |
 | `scope-manifest` | the digest-bound scope manifest — `sign` and `verify` (feature 25) |
 | `review-receipt` | the SHA-bound review receipt — `emit`, `verify`, `post` (feature 25) |
