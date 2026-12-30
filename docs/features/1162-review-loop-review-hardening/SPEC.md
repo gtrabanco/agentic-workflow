@@ -251,6 +251,9 @@ token from the closed set in `log-kind@1` below.
 - **P1** — 2026-12-30 19:52, unit doc + pre-spec + triage pasted + roadmap row `defined→planned`; relays packet seeded · 0cac60ffc.
 - **E1** — 2026-12-30, `runner ceremony tier classify` · exit 0 · tier `standard`, reason_kind `executable-content`, task_size contained/understood/resumable — typed from the run's own output (never hand-derived).
 - **D4** — 2026-12-30, the Relay seam's ask printed to the owner (relay legs vs inline; recorded default `ask`, no preselection) — the answer lands as `decisions.md` D5 and leg 1 starts after it; the turn stops at the ask.
+- **P2** — 2026-12-30 20:13, S1·F (P4) landed as a red-first pair: suite `c919323cd` (5 failing cases observed) → implementation `577a6db35` (all green); `review-receipt` topology marker + `REVIEW_TOPOLOGY_MARKERS` vocabulary + skill/doc prose; changeset `a32fd5c38`.
+- **E2** — 2026-12-30 20:13, `bun test packages/agentic-workflow/test/review-receipt.test.ts` · exit 0 · 40 pass / 0 fail (the red-first case set observed failing before the implementation: 5 fail at `c919323cd`).
+- **E3** — 2026-12-30 20:13, `bun test packages/agentic-workflow-schema/test/review-topology-marker.test.ts` · exit 0 · 2 pass / 0 fail (the vocabulary's one home confirmed).
 
 ## Next
 
