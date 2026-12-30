@@ -32,6 +32,7 @@ import {
   GATE_RECEIPT_PATH,
   GATE_RESULT_SCHEMA,
   GATE_VERIFY_EXITS,
+  gateArgv,
   assembleReceipt,
   boundedFragments,
   buildManifest,
@@ -318,6 +319,25 @@ test("gate-receipt: a missing or invalid receipt is a blocker, not an assumption
   const invalid = run(root, ["verify", "--root", root]);
   assert.equal(invalid.status, GATE_VERIFY_EXITS.invalid);
   assert.equal((await judgeGateReceipt({ root })).status, "invalid");
+});
+
+test("gateArgv never re-enters the compiled binary — the gate runs under the project runtime (F8 root cause)", () => {
+  // F8 (fix 1157 2026-12-30): under the compiled install, process.execPath IS
+  // the binary, so the old argv spawned <binary> <gate> and the binary read the
+  // gate path as a subcommand (EDIT REFUSAL — Unknown service). The resolver
+  // must name the runtime explicitly, never this process's own executable.
+  const root = "/project";
+  const embedded = gateArgv({ command: "run", root, gate: null }, { execPath: "/opt/aw/agentic-workflow" });
+  assert.notEqual(embedded[0], "/opt/aw/agentic-workflow", "the compiled binary is never the gate's argv head");
+  assert.equal(path.basename(embedded[0]), "bun", "the runtime is bun, the repo's preferred runner");
+  assert.equal(embedded[1], path.join(root, "scripts/local-gate.ts"));
+
+  const source = gateArgv({ command: "run", root, gate: "mygate.ts" }, { execPath: path.join(root, "bin/agentic-workflow.ts") });
+  assert.deepEqual(source, [process.execPath, path.resolve(root, "mygate.ts")], "source mode keeps the executable that launched it");
+
+  // AGENTIC_WORKFLOW_RUNTIME overrides the resolution — the repo's own convention.
+  const pinned = gateArgv({ command: "run", root, gate: null }, { execPath: "/opt/aw/agentic-workflow", env: { AGENTIC_WORKFLOW_RUNTIME: "node" } });
+  assert.equal(path.basename(pinned[0]), "node", "the recorded runtime override is honored");
 });
 
 test("gate-receipt: the audit-pr gate blocks on a missing or stale receipt", async () => {
