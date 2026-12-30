@@ -3,7 +3,7 @@
 State: Active
 Legs: 3 → 4
 Phase: done
-Location: branch `feat/1180-docs-site-content-gaps` @ 1fb9a113d, unpushed
+Location: branch `feat/1180-docs-site-content-gaps` @ e1cb97345 (baton refresh), unpushed
 Progress: P1–P7 closed.
 
 - P1–P2: the six en pages (guides/choosing-your-ceremony, reference/forge-text-trust,
