@@ -1,7 +1,7 @@
 {
   "name": "@gtrabanco/pi-qdiv0-agentic-workflow",
-  "version": "5.0.3",
-  "description": "Pi companion package: the QDivZero preset for agentic-workflow model routing \u2014 provider profile, per-skill model ladder, and tier routing over the AI-Credits pool.",
+  "version": "5.1.0-canary.20261230.1",
+  "description": "Pi companion package: the QDivZero preset for agentic-workflow model routing — provider profile, per-skill model ladder, and tier routing over the AI-Credits pool.",
   "keywords": [
     "pi-package",
     "agentic-workflow",
@@ -48,8 +48,8 @@
     "@earendil-works/pi-coding-agent": ">=1.1.0"
   },
   "dependencies": {
-    "@gtrabanco/agentic-workflow": "5.0.3",
-    "@gtrabanco/agentic-workflow-schema": "5.0.3"
+    "@gtrabanco/agentic-workflow": "5.1.0-canary.20261230.1",
+    "@gtrabanco/agentic-workflow-schema": "5.1.0-canary.20261230.1"
   },
   "devDependencies": {
     "@gtrabanco/pi-core": "5.0.3",
