@@ -3,7 +3,7 @@ type: fix
 scope: small
 ---
 
-# 1157 — vehicle-shim-gate-receipt-fence
+# local-1157 — vehicle-shim-gate-receipt-fence
 
 > One-line: three crate corrections from the owner's 2026-12-30 directive — delete `overrideTarget`'s retired `.mjs` passthrough (IR6), make `gateArgv` never re-enter the compiled binary (the F8 receipt blocker's root cause), and render the passive record's closing fence on its own line (A2) — with the red-first suites and the 1040 E61/D8 evidence recorded.
 
