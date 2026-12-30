@@ -1,0 +1,268 @@
+---
+type: feature
+scope: small
+ac-hash: 6e6c86d8af276fe700297a393501c8a1ca49b3a8e8788cf7273736dfebe749a2
+roadmap_summary: the coverage measurement follows the diff (one-surface diff → one live surface + baseline citation; multi-surface → full tree), the 14 in-process seam twins share one helper with zero case-count change, and `test-obligation-tags --estate` gains the `happy-path-only` standard.
+---
+
+# 1169 — test-budget progressive coverage seam
+
+> One-line: three stopper levers against the merged #1040 state — per-path coverage measurement on push, the shared in-process seam harness for the 14 twins, and the `happy-path-only` estate standard.
+
+<!-- The fenced block below is the document provenance stamp. Owner:
+     packages/agentic-workflow-schema/src/doc-provenance.ts (doc-provenance@1).
+     Written at creation; a re-cut re-stamps via runner unit-doc; never
+     hand-edited. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"z.ai/glm-5.3-flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"max"}
+```
+
+## Objective
+
+Shrink the three structural test-estate costs the merged #1040 state still pays on every push (issue #1169, `scope: small`, three levers, one unit):
+
+1. **The coverage measurement follows the diff.** A push whose diff paths resolve to exactly one package surface runs the coverage clamp over that surface with the four untouched surfaces cited from the last `scripts/coverage-baseline.json` record, named in the receipt; a multi-surface diff falls back to today's full-tree measurement. The full-tree measurement keeps its release/campaign role.
+2. **One shared in-process seam helper.** The 14 `*-inprocess.test.ts` suites (the #1040 coverage campaign's D20 twins) import one helper under `packages/agentic-workflow/test/` owning the stdout/stderr swap-restore + captured-envelope contract, with every suite's case-count and assertions unchanged (`IR3`).
+3. **The `happy-path-only` estate standard.** `test-obligation-tags --estate` fires it for a suite protecting a real executable surface whose declared obligations carry only `contract`, proving the suite exercises no refusal path of a module with a live failure surface. Verdict rule identical to `obligation-duplicate`: a measurement, never an auto-deletion — each fired suite is read and adjudicated (the same `adjudications.md` flow).
+
+## Specs
+
+Requirements cut from the issue's own words (`--from-issue #1169`; each `S#` quotes it verbatim).
+
+**S1 — Per-path coverage diet on push.**
+> A push whose diff paths resolve to exactly one package (via `runner test-impact`'s existing path classification — the same four-source union the per-unit test set already uses) runs `test-budget --check --paths <that package>` and reuses the last `scripts/coverage-baseline.json` record for the four untouched surfaces.
+
+**S2 — Multi-surface diffs fall back; the baseline citation is visible.**
+> A diff that touches multiple surfaces falls back to today's full-tree measurement (fail-closed unchanged); the receipt names which surfaces were measured fresh vs cited from the baseline record. Red-first ground: a multi-surface diff must still answer the full measurement; a single-surface diff must NOT silently skip the other floors (the baseline citation is visible in the receipt, not silent).
+
+**S3 — Release/campaign cadence keeps the full tree; the gate step moves.**
+> The full-tree measurement keeps its role unchanged — the release-cut's `--check` and the campaign cadence already use it — but moves from gate-step to release/campaign cadence, so the declared wall shrinks proportional with the diff instead of being tree-shaped.
+
+**S4 — The shared in-process seam helper.**
+> One shared helper module under `test/` owning the swap/restore + captured-envelope contract; the 14 suites import it and keep their assertions byte-identical. No assertion touched (IR3), no ground needing one — the divergence the twins carry is the harness itself, not the behavior.
+
+**S5 — The seam's LOC delta is measured.**
+> Cost: small; measurable in one `test-budget --trend` row before/after.
+
+**S6 — The `happy-path-only` standard fires on a defined shape.**
+> `test-obligation-tags --estate` gains one standard — `happy-path-only` — firing when a suite protecting an executable module declares only `contract` obligations and its module carries a defined failure surface (refusal / non-zero exit / refusal vocabulary) but no `failure-path` case.
+
+**S7 — Adjudication, never auto-deletion.**
+> Verdict rule identical to `obligation-duplicate`: a finding, never an auto-deletion — each fired suite is read and adjudicated (the same `adjudications.md` flow), a closure either folds a named failure-path case into the suite, deletes it against `obligation-unheld`, or records why the happy-only slice is the whole of the behavior (e.g. `docs-parity`, `vendor-neutral` — genuinely contract-only surfaces sever it).
+
+**S8 — The three observable acceptances.**
+> 1. A single-package-diff push runs the diet measurement over one surface with the baseline citation named in the receipt; a five-surface diff degrades to the full measurement; `scripts/pre-push-budget.json`'s wall row re-pinned to the measured delta. 2. One `test/` seam helper; all 14 in-process suites import it; their case counts change by **0**; the trend row shows the LOC delta. 3. A fixture suite (in a scratch fixture, not the real tree) demonstrates a `happy-path-only` firing; one real all-happy suite is adjudicated end-to-end via `adjudications.md`.
+
+**S9 — No concurrent editors; the levers land on the merged state.**
+> #1040 is merged (the levers land on the merged state), and no open issue edits `test-budget`, `local-gate.ts` or the estate standards concurrently (#1162's lint and standing-red are different files; both folds stay `Related` prose).
+
+## Impact
+
+What consumes this unit's deliverables:
+
+- The local gate's `test-economy-diet` step (`scripts/local-gate.ts:359-413,644,944,1834-1838`) consumes lever 1: single-surface diffs now measure one surface plus the baseline citation; the full-gate-only step's declared wall in `scripts/pre-push-budget.json` re-pins.
+- The 14 `*-inprocess.test.ts` suites consume lever 2's helper; the root gate (which runs these suites as package suites) must stay green with a zero case-count delta.
+- `test-obligation-tags --estate` consumes lever 3: one new fired-evidence value, its report rows, and the estate's `adjudications missing` accounting extend to it.
+- `runner ceremony tier classify` (`packages/agentic-workflow/src/runner/risk-tiers.ts`) reads the changed gate step — its tier verdict names the unit's own ceremony, no consumer change.
+
+What this unit consumes from others (unchanged): `runner test-impact`'s path classification (S1 resolves through it, read-only), `test-budget --check --paths` (exists, no flag change), `scripts/coverage-baseline.json`'s current row set, and the estate's existing `obligation-duplicate` verdict rules (lever 3 mirrors them).
+
+What stops being true: the full-tree measurement no longer runs on every full-gate step; its measured wall stops appearing in `scripts/pre-push-budget.json`'s diet-step note verbatim (re-pinned to the measured per-path delta).
+
+## Surfaces
+
+- packages/agentic-workflow (the diet clamp, the seam helper, the estate detector, the 14 suites)
+- local-gate (the gate step's measurement scope + the wall re-pin)
+- schema (the closed vocabulary row the new standard's evidence value carries)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| `runner test-budget --check --paths <pkg>` | invoked read-only from the gate step with the diff's one-package scope; its printed `TEST BUDGET COVERAGE —` block gains the baseline citation rows | delivery |
+| `runner test-impact` path classification | consumed read-only (`--base <rev>` resolution already returning encoded path classes); no widening, no re-implementation | delivery |
+| `scripts/coverage-baseline.json` | read-only citation (the five surfaces' current rows re-published unchanged); no new record kind | delivery |
+| `test-obligation-tags --estate` | one new evidence value in the fired set, report row, and the adjudications file format unchanged | delivery |
+| the 14 `*-inprocess` suites | import the shared helper; no assertion, no case count change | delivery |
+| `scripts/pre-push-budget.json` | the diet step's wall note re-pinned to the measured single-surface delta; the 480 s offline budget untouched | delivery |
+| pi-web relay | the unit's own lane runs as relay legs per the seam answer (procedure, not a product surface this unit ships) | n/a |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| observability | the gate step's stderr carries the per-path scope decision (`one-surface`/`full-tree`) and the receipt names fresh vs cited surfaces | covered: the step's own printed rows are the record |
+| fail-closed posture | a multi-surface diff answers the full measurement; a missing baseline row or a scope-resolution gap refuses, never shrinks silently | covered: S2's fail-closed unchanged clause |
+| determinism | the same diff at the same head resolves the same scope | covered: the scope resolver is pure over `git diff --numstat` paths |
+
+## Retirements
+
+Nothing is removed. Strictly additive; the computed surface inventory (runner `residual-classify --inventory --base c245a9dbf`) carries:
+
+- planned consumer for each added surface: the seam helper's consumers are the 14 suites (read at their own head); the happy-path-only evidence value's consumer is the estate report; the scope resolver's consumer is the gate step's diet measurement.
+
+## Non-goals
+
+- No change to coverage thresholds, exemption grounds, the ratio ladder, or the floor itself (unit 1040's law; S2's out-of-scope clause).
+- No change to the fuga-detector's proposal posture (S6 of #1169; the separate slice stays separate).
+- No per-suite deletion waves: lever 3's adjudication is read-first, per suite, never a bulk sweep (S7).
+- No `test-budget` flag change of any published vocabulary value's meaning; `--paths` and `--trend` keep today's semantics.
+- No envelope-field or GATE-REJECTION type addition: the coverage receipt's fields grow with the citation rows only (S8's receipt visibility rule is a row content change, not a vocabulary change).
+- No engine change to how `runner test-impact` classifies paths (the four-source union is consumed as-is).
+
+## Risk tier
+
+Tier is computed, never chosen — `runner ceremony tier classify` on this unit's declared scope (2026-12-30 run recorded in `## Log` E1). The unit's executable surface is the gate-step measurement path, the seam helper, and the estate evidence value; prose carries the receipts.
+
+- **Tier** — recorded at triage from the classifier's own output (`## Log` E1) · **Task Size** — understood, contained, resumable from diff
+- **Named high-risk item** — none — the changed paths name no `HIGH_RISK_PATHS` signal (`auth`/`security`/`ci`/`publish`/`destructive`): the gate step reaches no secret surface, the seam helper touches no credential, the estate evidence value names no gate type
+
+## Future
+
+- open · 2026-12-30 — the release-cut's own cadence hook (`runner release` consuming the full-tree measurement as today) stays where it is; this unit only moves the gate step. Deferred: whether release's own cadence should also consume the per-surface citation rows (a release-cut's concern, not the gate's).
+
+## Future cost
+
+- The single-surface scope decision's four-source union must agree with `runner test-impact`'s: a future change to that classifier's classification keys is a cross-surface update, owed here (S1) — the scope resolver reads its published surface, never re-derives it.
+
+## Applicable tests
+
+- `packages/agentic-workflow/test/test-budget.test.ts` (the receipt's citation rows + `--check` scoping)
+- `scripts/test-economy-diet`-adjacent tests: the gate step's own suite (`tests/local-gate.test.ts`) for the step table and env
+- `packages/agentic-workflow/test/test-obligation-tags.test.ts` + `test-obligation-tags-inprocess.test.ts` (the new standard's evidence + report rows)
+- The 14 `*-inprocess` suites themselves (they must green with the helper, zero case-count delta)
+
+## Known pre-existing issues
+
+- The estate's standing red at base (`adjudications missing: 9` — the `obligation-duplicate` and `cost-over-risk` rows still owed a ruling) — `does-not-affect`: this unit adjudicates only what it fired (the `happy-path-only` rows on suites this unit's fixtures prove); the pre-existing rows are the owner's standing queue.
+- `scripts/catalog.test.mjs` mutates the tracked `scripts/catalog.json` under parallel suite runs (recorded memory, PR #334) — `does-not-affect`: this unit runs no catalog-adjacent suite beyond the gate's own; the known test-isolation issue is a pre-existing root-suite discipline, tracked by the review rows that already name it.
+
+## Acceptance criteria
+
+- **AC1** — A single-surface diff runs the diet measurement over one surface with the baseline citation named in the receipt; a multi-surface diff answers the full measurement. Validator: the crate suite's new scope cases + the gate step's integration case; recorded in the unit doc's `## Log` `E` lines.
+- **AC2** — One seam helper owns the swap/restore contract; all 14 suites import it; every suite's case count changes by 0. Validator: the crate's own 14-suite red→green run plus the count inventory (`rg -c 'test\(' packages/agentic-workflow/test/*-inprocess.test.ts` before/after, equal).
+- **AC3** — The seam's test-LOC delta is one measured `test-budget --trend` row. Validator: the recorded before/after run pair in the unit doc's `## Log` `E` lines.
+- **AC4** — A scratch-fixture suite (never the real tree) proves `happy-path-only` fires: one synthetic contract-only suite with a refusal-carrying module fires; its report row names the standard; the fixture tree returns exit 1 with the finding.
+- **AC5** — One real all-happy suite from the merged estate is adjudicated end-to-end: read at its head, ruled in `docs/features/1169-test-budget-progressive-coverage-seam/adjudications.md` (or the unit's own scratch fixture file), verdict recorded, the estate's `adjudications missing` count drops by one for that row. Validator: the estate run's counted `adjudications missing` at base vs head.
+- **AC6** — `scripts/pre-push-budget.json`'s wall note re-pins to the measured single-surface delta; the 480 s offline budget value untouched. Validator: the manifest's own difference row, recorded as an `E` line; the budget's `budgetSeconds` byte value unchanged.
+
+## Tasks
+
+- P1 — Schema first: the estate's new evidence vocabulary value `happy-path-only` + the receipt-citation fields it produces — red-first (validator: `bun test packages/agentic-workflow-schema/test/vocabularies.test.ts` prints `x pass / y fail` and exits 1 at the red-first commit, exits 0 at P1's green commit)
+  (Implements: S6)
+  - Relevant files: packages/agentic-workflow-schema/src/vocabularies.ts, packages/agentic-workflow-schema/test/vocabularies.test.ts
+- P2 — The gate-step's scope resolver: single-surface diff resolution + baseline citation rows in the coverage receipt + the multi-surface fallback — red-first (validator: `bun test packages/agentic-workflow/test/test-budget.test.ts` prints `n pass / m fail` and exits 1 at the red-first commit, exits 0 at P2's green commit)
+  (Implements: S1, S2, S3)
+  - Relevant files: packages/agentic-workflow/src/test-budget/index.ts, packages/agentic-workflow/test/test-budget.test.ts, scripts/local-gate.ts
+- P3 — The shared in-process seam helper + the 14 suites' imports (zero case-count delta) (validator: `for f in packages/agentic-workflow/test/*-inprocess.test.ts; do bun test $f; done` exits 0, and `rg -c 'test\(' ...` before/after equal)
+  (Implements: S4, S5)
+  - Relevant files: packages/agentic-workflow/test/seam-harness.ts, packages/agentic-workflow/test/*-inprocess.test.ts
+- P4 — The estate standard's fire path: the `happy-path-only` evidence in `estateRows` + the fixture suite + the report rows (validator: `bun test packages/agentic-workflow/test/test-obligation-tags-inprocess.test.ts` prints `x pass / y fail` and exits 1 at the red-first commit, exits 0 at P4's green commit; then `runner test-obligation-tags --estate --root <scratch fixture>` prints `verdict: FAIL` with the `happy-path-only` row)
+  (Implements: S6, S7, S8)
+  - Relevant files: packages/agentic-workflow/src/test-obligation-tags/index.ts, packages/agentic-workflow/test/test-obligation-tags-inprocess.test.ts
+- P5 — One real all-happy suite adjudicated end-to-end + `scripts/pre-push-budget.json`'s wall note re-pinned to the measured delta (validator: `runner test-obligation-tags --estate --adjudications docs/features/1169-test-budget-progressive-coverage-seam/adjudications.md` prints `adjudications missing` count at least 1 lower than base's 9; the wall-note row in `scripts/pre-push-budget.json` re-pinned → `git diff -- scripts/pre-push-budget.json` shows the note changed and `budgetSeconds` untouched)
+  (Implements: S7, S8, S9)
+  - Relevant files: docs/features/1169-test-budget-progressive-coverage-seam/adjudications.md, scripts/pre-push-budget.json
+- P6 — Full verification: the run gate + `runner test-budget --trend` before/after rows + `bun scripts/local-gate.ts` PASS (validator: `bun scripts/local-gate.ts` prints PASS, `runner test-budget --trend` shows the seam delta)
+  (Implements: S8, S5)
+  - Relevant files: packages/agentic-workflow/src/test-budget/index.ts, scripts/local-gate.ts
+
+### Planning evidence
+
+| id | claim | provenance | source |
+|---|---|---|---|
+| PE-001 | The full-tree diet measurement is ~287s idle at load ~5 and is full-gate-only | confirmed | `scripts/pre-push-budget.json` measurement note + `scripts/local-gate.ts:125-127` |
+| PE-002 | The 14 in-process suites each carry their own swap/restore scaffolding | confirmed | `rg -l 'process\\.(stdout\\|stderr)\\.write' packages/agentic-workflow/test/*inprocess*.test.ts` (14 hits) |
+| PE-003 | 13 all-happy suites exist in the merged estate; they are named in issue #1169 § Lever 3 | confirmed | the issue's own analysis (read via `runner forge-read issue 1169`); the estate's own rows at base carry them |
+| PE-004 | `test-budget --check --paths <pkg>` runs today and produces the `TEST BUDGET COVERAGE —` block | confirmed | `packages/agentic-workflow/src/test-budget/index.ts:646-655` (USAGE) + `formatCoverageCheck` |
+| PE-005 | The coverage-baseline manifest carries the five surfaces' row set | confirmed | `scripts/coverage-baseline.json` `packages` rows |
+| PE-006 | The estate's fired-evidence value set is `dead-surface`/`obligation-duplicate`/`cost-over-risk` today | confirmed | `packages/agentic-workflow/src/test-obligation-tags/index.ts:600-615` |
+| PE-007 | The seam helpers' swap-restore shape is the same four-part pattern (bind originals, override, restore in finally, join captured) | confirmed | the three read files' swap blocks (`delivery-conditions-inprocess.test.ts:74-95`, `staged-verification-inprocess.test.ts:472-494`, `runner-dispatch-inprocess.test.ts:72-77`) |
+| PE-008 | No open issue edits test-budget, local-gate.ts or the estate detectors concurrently | confirmed | issue #1169 § Dependencies + `git worktree list` |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| OB1 | S1 | a single-surface diff runs the diet measurement with the baseline citation visible in the receipt | P2 | P2, P6 | scope resolver | `bun test packages/agentic-workflow/test/test-budget.test.ts` | the scope cases' run rows | verified |
+| OB2 | S2 | a multi-surface diff answers the full measurement, fail-closed | P2, P6 | P2, P6 | scope resolver + the gate step | the same suite's fallback cases | the fallback rows | verified |
+| OB3 | S4+AC2 | the 14 suites' case counts change by 0 across the helper's shares | P3 | P3 | the seam helper + the 14 suites | the count inventory | the before/after rows | verified |
+| OB4 | S6 | the `happy-path-only` standard fires on a declared contract-only suite with a live refusal surface | P4 | P4 | the estate detector | the inprocess suite's new standard cases | the fixture run rows | verified |
+| OB5 | S7 | the fired standard's verdict rule matches `obligation-duplicate` (finding, never auto-deletion) | P4, P5 | P5 | the estate report + the adjudications file | the scratch + real adjudication runs | both run rows | verified |
+| OB6 | S8-3/AC6 | `scripts/pre-push-budget.json`'s wall note re-pins; 480 s budget unchanged | P5 | P5 | the wall-note writer | the manifest diff row | the `E` line | verified |
+| OB7 | S3 | the full-tree measurement keeps its release/campaign role; no release-cut path changes | P2, P6 | — (no release step moved) | none | `rg 'test-economy-diet' scripts/local-gate.ts` before/after sees the step name unchanged | the run row | verified |
+| OB8 | IR3 | no assertion in the 14 suites changes; the seam helper carries the swap contract only | P3 | P3 | the seam helper | the suite's own green run | the count + green rows | verified |
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage 1169-test-budget-progressive-coverage-seam`
+> here verbatim. This block is the machine's authoritative step list; the lane
+> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+```
+TRIAGE — 1169-test-budget-progressive-coverage-seam (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1169-test-budget-progressive-coverage-seam
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1169-test-budget-progressive-coverage-seam/ (charter → docs/features/1169-test-budget-progressive-coverage-seam/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1169-test-budget-progressive-coverage-seam P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1169-test-budget-progressive-coverage-seam/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1169-test-budget-progressive-coverage-seam", leg: "1") as the final action · legs: 7 = 6 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check 1169-test-budget-progressive-coverage-seam` to PASS before writing `State: Complete`
+```
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line. Rows are appended
+by `review-change` and `triage-issue` — the writers the `review-findings` truth
+class of the ownership map (`skills/pre-execution-review/references/LEDGERS.md`)
+declares; this section is that ledger's collapsed carrier, never a second ledger,
+and no other writer touches it.
+
+The carrier grammar (`findings-table@1`): the OPEN rows only, appended by
+`review-change` and `triage-issue`. A folded row leaves the table and becomes a
+`## Log` line, so this table never grows a history column.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the request verbatim; every later line carries one kind
+token from the closed set in `log-kind@1`. Evidence and gate lines carry the
+command and its exit code, so a reviewer re-runs a line instead of trusting a table.
+
+```text
+log-kind@1
+kind | token | what the line records
+L | L<n> | the request or a correction, quoting the requester verbatim
+E | E<n> | an evidence run — the command, its exit code and its output
+G | G<n> | a gate run — the command and its exit code
+F | F<n> | a folded finding — the fold commit and what was verified
+D | D<n> | an owner decision — the authority and what was decided
+P | P<n> | a phase's progress — what was done and the commit
+R | R<n> | a review run — `HEAD <sha>`, the verdict, the cycle and the gate exit
+V | V<n> | a finding's verification — the row it signs, the recheck and its result
+```
+
+- **L1** — 2026-12-30, the request, verbatim:
+  ```
+  --from-issue #1169 and use relay legs to fullfill the feature
+  ```
+- **E1** — 2026-12-30, `runner ceremony tier classify` (docs-only at pre-spec state) · exit 0 · tier `passive` (prose-only changed set at that moment) — the tier is recomputed at the implement tier once the unit's scope carries its executable paths; the recorded lane tier for the relay legs reads from that later classification.
+
+## Next
+
+The seam question to the owner (relay legs vs inline), per the triage block's `relay-seam: ask` line; on the relay answer the packet bootstraps and leg 1 = P1 dispatches.
+
+## References
+
+- Issue [#1169](https://github.com/gtrabanco/agentic-workflow/issues/1169)
+- Precedent: unit 1040 (`docs/features/1040-test-diet-coverage-floor/`), the coverage clamp's own home
+- Pre-spec: `docs/pre-spec/2026-12-30-1169-test-budget-progressive-coverage-seam.md`
