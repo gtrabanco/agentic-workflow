@@ -98,8 +98,8 @@ The state is one of `Draft — awaiting approval` (not dispatched), `Active`,
 (`1 → 2`, `none → 1`); `Phase:` carries the `P<n>` this leg starts, or `done`.
 `Legs:` also carries the **dispatch span** the dispatch seam writes at dispatch
 time — `· dispatched (session <id> · transport <t>)` behind the arrow — the
-baton's answer to "is this leg already running, and who holds it?" (issue
-#1161 S1). The bare cursor stays valid (dual-shape reading), and a re-dispatch
+baton's answer to "is this leg already running, and who holds it?". The bare
+cursor stays valid (dual-shape reading), and a re-dispatch
 over a live span is a typed refusal unless the owner's `--force` override
 replaces it and records the decision. The baton **points**: it never carries an
 evidence table (`| AC |` row) or a plan or evidence heading — the checker
@@ -321,7 +321,7 @@ relay-closeout@1
 # produced-by: `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay closeout <unit>` (the same command the crate's own bin dispatches)
 # input: the packet's status.md — `State:` and `Review:`
 field | shape | what it orders
-receipt | current | stale | not-current | absent | the receipt's state, read from the `Review:` line; `stale` names another head, `not-current` records no receipt, `absent` means the line is missing
+receipt | current | stale | not-current | absent | the receipt's state, read from the `Review:` line; `stale` names another head, `not-current` records no receipt, `absent` means the line is missing; a `Review:` field wrapped onto an indented continuation line normalizes before the read, so the wrapped form reads as the same receipt
 precondition | a current review-change receipt at the PR head | none — the review receipt is missing or stale | none — the Review line records no PR url | what the merge gate rests on, stated before the gate is named
 next | → Next: /review-change <NN-slug> | → Next: /audit-pr <PR-url> | the one closing block: the receipt's owner while the gate's precondition is unmet (receipt not current, or its line records no PR url), the merge gate only once it is
 ```
@@ -330,7 +330,10 @@ Rules the block encodes:
 
 - A `Complete` baton **must** carry a current receipt or `relay check` refuses it
   (`status.md: a Complete verdict carries no current review receipt`). Silence is
-  never current: a missing `Review:` line is a fault, not a default.
+  never current: a missing `Review:` line is a fault, not a default. A receipt
+  whose line wrapped onto an indented continuation line is read as the same
+  receipt (the wrapped form the templates emit) — never the trailing-space
+  `not-current`.
 - `/audit-pr` is never printed before its precondition exists. The `→ Next:` line
   carries `/review-change` alone while the receipt is missing, stale or
   unrecorded, and `/audit-pr <PR-url>` only when the receipt verifies current —
@@ -562,6 +565,7 @@ so reading it costs nothing and decides nothing about consent.
 | the transport a leg dispatches on, and why | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check <unit> --global <file> --project <file>` | exit 0, `transport: <transport> (<source>)` with any `transport-degraded:` lines |
 | obligations closed before handoff | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay obligations <unit>` | exit 0, `open: 0` |
 | the close-out ladder, and the receipt the merge gate rests on | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay closeout <unit>` | exit 0, one `→ Next:` line and its `precondition` |
+| the handover ceiling is measured, not picked | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay budget <unit>` | `measured`/`ceilings` graded against the manifest's `relays.legHandoverEstimateMax` (calibrated from a measured handover corpus; `advisory: manifest-missing` graded against the seeded default when the manifest is absent) |
 | the lane's context stays inside its budgets | `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") skill-context` | exit 0 |
 
 ## Forbidden
