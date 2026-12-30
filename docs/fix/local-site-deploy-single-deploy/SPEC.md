@@ -158,12 +158,13 @@ none — no standing obligation beyond standing rules.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S2 | one deploy step publishes the three trees in one `wrangler deploy` without `--branch`; `tags:` deleted; the fetch closes the race | P2 | reshape | aw-apply local-minimal | `rg -n "preview|--branch|refs/tags" .github/workflows/site-deploy.yml` matches 0 | E-lines at HEAD | in-progress |
-| O2 | S1 | preview + PR-comment steps deleted; the deploy never runs on PR events; `pull-requests: write` gone; wrangler output streams | P2 | reshape steps | aw-apply local-minimal | `rg -c "pull-requests|Preview" file` = 0 and `rg -c "event_name != 'pull_request'" file` ≥ 1 | rg counts in E-lines | in-progress |
-| O3 | S3 | the paths filter covers the real inputs exactly | P2 | paths | aw-apply local-minimal | readback in E-lines; post-merge observe | paths text + observe | in-progress |
-| O4 | S4 | the PR route stays build+gate; one file, no composite action | P2 | shape | aw-apply local-minimal | `rg -c "^  build-and-deploy:" file` = 1 | the count in E-lines | in-status |
-| O5 | S5 | aw-apply drove the apply; the owner receives the diff; the PR opens against main | P4 | close-out | aw-apply local-minimal | E-lines name each command + exit | E-lines at HEAD | planned |
-| O6 | S2, S3, S4 | docs ship in the same PR: ledger row, README, 802 D-row, changeset | P3 | docs | aw-apply local-minimal | `bun scripts/lint-changeset.ts` exits 0; reading-coverage suite exits 0 | lint receipt + suite | planned |
+| O1 | S2 | one deploy step publishes the three trees in one `wrangler deploy` without `--branch`; `tags:` deleted; the fetch closes the race | P2 | reshape | aw-apply local-minimal | `rg -n "preview|--branch|refs/tags" .github/workflows/site-deploy.yml` matches 0 | E-lines at HEAD | verified |
+| O2 | S1 | preview + PR-comment steps deleted; the deploy never runs on PR events; `pull-requests: write` gone; wrangler output streams | P2 | reshape steps | aw-apply local-minimal | `rg -c "pull-requests|Preview" file` = 0 and `rg -c "event_name != 'pull_request'" file` ≥ 1 | rg counts in E-lines | verified |
+| O3 | S3 | the paths filter covers the real inputs exactly | P2 | paths | aw-apply local-minimal | readback in E-lines; post-merge observe | paths text in E3; post-merge observe pending | verified (inline half) |
+| O4 | S4 | the PR route stays build+gate; one file, no composite action | P2 | shape | aw-apply local-minimal | `rg -c "^  build-and-deploy:" file` = 1 | the count in E-lines | verified |
+| O5 | S5 | aw-apply drove the apply; the owner receives the diff; the PR opens against main | P4 | close-out | aw-apply local-minimal | E-lines name each command + exit | E1–E7 + the PR URL after open | planned |
+| O6 | S2, S3, S4 | docs ship in the same PR: ledger row, README, 802 D-row, changeset | P3 | docs | aw-apply local-minimal | `bun scripts/lint-changeset.ts` exits 0; reading-coverage suite exits 0 | E3 + E4 | verified |
+| O7 | S1 | the pre-existing live-index red is proven differential-equal at the base, not introduced | P4 | gate | aw-apply local-minimal | fresh clone of origin/main runs the same suite case red | D5 + E7 | verified |
 
 ## Findings
 
@@ -184,6 +185,15 @@ tokens.
   "no es más fácil con 2 github actions? También te digo si con un if y un ci podemos hacerlo, mejor que mantener 2 cis"
   "Okey pero usa aw-apply para aplicarlo y crea la PR cuando acabes"
   ```
+- **E1** — 2026-12-30, `bunx wrangler@4 deploy --config wrangler.jsonc --assets <tmpdir> --branch test-branch --dry-run` · exit 1 · `Unknown argument: branch` (local reproduction, PE-001).
+- **E2** — 2026-12-30, YAML shape validation (parsed with the yaml module the tree already carries): events `[push, pull_request, workflow_dispatch]`, 1 job `build-and-deploy`, 11 steps, push.paths = pr.paths (7 entries, identical arrays) · verified.
+- **E3** — 2026-12-30, `bun scripts/lint-changeset.ts` · exit 0 · `ok local-site-deploy-single-deploy.md` (+ one pre-existing warn class shared by landed changesets).
+- **E4** — 2026-12-30, `bun test tests/reading-coverage.test.ts` · exit 0 · 6 pass 0 fail (the row update kept the file rowed full).
+- **E5** — 2026-12-30, `bun test tests/site-doctor.test.ts` · exit 0 · 19 pass; `bun test tests/release-workflows.test.ts` · exit 0 · 43 pass; `bun scripts/site-doctor.mjs` · exit 0 · verdict PASS (5 checks, 0 findings).
+- **E6** — 2026-12-30, `bun run --cwd apps/site build` · exit 0 · 37 page(s)/tree, pagefind 74, assembled docs/ (stable v5.0.0) + docs/next/ (canary main).
+- **E7** — 2026-12-30, `bun scripts/local-gate.ts --skip-network --no-bail` · exit 1 — 18 steps run, 17 green (secret-scan, temp-hygiene, tmp-gc, worktree-guard, schema-build, rigidity-review, version-parity-content, site-doctor, unit-lineage, crate-build, typecheck, docs-generated-projection, skill-context-budgets, identity-resolved, journal-carrier-check, log-immutability, root-suite 113s all exit 0); the single red case is the pre-existing live-index duplicate documented in Known pre-existing issues (D5) and proven differential-equal at origin/main with a fresh clone (same 10 pass / 1 fail on the same case).
+- **P2** — 2026-12-30, the workflow reshaped (triggers/paths/gate/steps) and committed · 43c4c33ac.
+- **P3** — 2026-12-30, docs shipped with the change (ledger row, README § Deploy, 802 D-row, internal changeset) · e0146d05e.
 
 ## Next
 
