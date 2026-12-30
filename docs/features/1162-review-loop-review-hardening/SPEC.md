@@ -1,0 +1,260 @@
+---
+type: feature
+scope: large
+roadmap_summary: the review loop's seven leak channels close at their seams — S1 finder isolation (network-capable shells denied, a declared secret-env deny-list, orphan reclamation never silent, the ≥50% degraded-inline marker on the receipt), S2 the pre-review lint absorbing the mirror/fmt/changeset finding classes, S2b the evidence-row excerpt contract machine-checked beside the unit-doc templates, S3 the fold claim loop re-derived at the head before any flip, S4 the whole-surface pass made unconditional, S5 audit-pr reading machine fields only, and S6 the standing-red debt counter.
+---
+
+# 1162 — review-loop fold: finder isolation + lint + fold-verify + ladder + machine reads + standing-red
+
+> One-line: close the seven leak channels the 2026-12-29 cross-project ceremony audit measured in the review loop — isolated finders that cannot reach the network or a secret, degraded runs that cannot pass silently, a pre-review lint that stops mechanical findings from burning human-priced cycles, folds whose claims are re-derived at the head, a review ladder whose scope grows with what it finds, an audit gate that reads machine fields, and a standing-red counter that forces a fix lane.
+
+<!-- The fenced block below is the document provenance stamp. Owner:
+     packages/agentic-workflow-schema/src/doc-provenance.ts (doc-provenance@1).
+     Written at creation; a re-cut re-stamps via runner unit-doc; never
+     hand-edited. -->
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.0.3
+schema: @gtrabanco/agentic-workflow-schema@5.0.3
+format: unit-doc@2
+grammars: {"findings-table":1,"log-kind":1,"obligations":1,"unit-doc":1}
+created_by: {"tool":"pi","model":{"name":"z.ai/glm-5.3-flash","version":"unlimited:z.ai/glm-5.3-flash"},"reasoning_effort":"max"}
+```
+
+## Objective
+
+Close the review loop's leak channels the [2026-12-29 cross-project ceremony audit](../../research/2026-12-29-ceremony-cross-project-audit/2026-12-29-ceremony-cross-project-audit.md) reproduced across its carrier projects (issue #1162): the audit's seven measured families — (a) an isolated finder subagent that ran a live paid API probe inside a read-only/no-network brief, (b) finder-run death silently degrading most axes to one inline model while the PASS receipt stayed full-strength, (c) mechanical finding classes (mirror drift, fmt, changeset counts) consuming human-priced review cycles, (d) a fold's written claim trusted without re-deriving the bytes (a nameclaim regression survived five fold commits), (e) coherence cycles 2+ scoped to the fold's delta only while a whole-surface regression hid until budget ran out, (f) `audit-pr` deriving closure blockers from PR-body prose and re-listing findings the ledger already recorded, and (g) an identical out-of-scope gate red repeating forever without forcing the fix lane. One branch, one PR, seven slices S1–S6 (S2 and S2b share one PR per the issue's own soft order), each slice landing in its own commit.
+
+## Specs
+
+Requirements cut from the issue's own words (`--from-issue` #1162; each `S#` quotes it verbatim, elision marked).
+
+**S1 — finder isolation (security, first).**
+> **S1 (security, first) — finder isolation:** review finder subagents launch with network-capable shell denied and a declared deny-list of secret env vars excluded from the inherited environment; orphaned finder runs are reclaimed or explicitly re-dispatched, never silently degraded; when >50% of axes degrade, the receipt records `topology: degraded-inline` so the consumer can read the strength it is trusting.
+
+**S2 — pre-review lint.**
+> **S2 — pre-review lint:** `runner review lint` — ES-mirror parity (when a `.es` sibling exists), fmt drift, one-changeset-fragment check, dedupe against the unit's existing findings table; docs-only findings route to the lint row / report-note, never consume a review cycle.
+
+**S2b — evidence-row excerpt contract.**
+> **S2b — evidence-row excerpt contract:** a unit doc's Evidence row cites the relevant excerpt of a command's output, never the full raw output: long commands are recorded as `<command> | <filter> | <tail-name>` with the filter named, so the excerpt the parent captured is what review-change and audit-pr read down the chain (any consumer-project field: montra logged full suite output verbatim into Evidence rows, inflating every downstream reader). Lives beside `findings-table@1` in the unit-doc templates, machine-checked by the same `normative-surfaces` drift gate.
+
+**S3 — fold-verify post-condition.**
+> **S3 — fold-verify post-condition:** `runner fold verify` re-derives every claim row (swept patterns, byte transforms) at the current head before `folded: yes` is written; FOLD_CLAIMS.md's loop becomes a typed receipt instead of prose obligation.
+
+**S4 — ladder shape.**
+> **S4 — ladder shape:** one unconditional whole-surface pass in the review budget (extended when that pass finds an in-scope blocker); `missing-review-receipt` at `State: Complete` is a hard blocker, waivable only by a recorded owner decision row; review-verify walks one declared user-facing path end-to-end for units that declare a surface (manual: rows still permitted with a recorded skip); review-security gains the standing candidate "new unauthenticated boundary ⇒ origin/CSRF check covered or disclaimed".
+
+**S5 — audit-pr machine reads.**
+> **S5 — audit-pr machine reads:** PD-6 reads `closingIssuesReferences` from the API only (body prose is a hint); findings already present in the unit's ledger are reported as "already persisted", not fresh blockers.
+
+**S6 — standing-red debt.**
+> **S6 — standing-red debt:** gate-receipt run counts identical failed test ids across runs; past N, workflow-status emits a typed `fix-debt` finding routed to triage (sos's fix #376 pattern).
+
+## Impact
+
+- **Callers of what changes:** every review-change session that spawns finder sessions (S1·A/B/D), the review receipt's consumers — review-change step 11, the PR merge gate — read the new topology marker (S1·F); the review and fold processes' pre-review reads (S2); every lane's evidence step (S2b); the fold's commit path (S3); the review-conductor process and its two-cycle ladder (S4); audit-pr's blocker section (S5); gate-receipt run, workflow-status, triage (S6).
+- **Consumers of what it delivers:** consumer projects running the workflow — a finder can no longer read the session's secrets or open a socket (S1); a degraded review run announces itself on the receipt instead of passing silently (S1); review cycles stop paying human price for mechanical classes (S2); evidence rows stop inflating every downstream reader (S2b); a nameclaim regression can no longer survive the fold (S3); a whole-surface regression cannot hide behind a delta scope (S4); the weave stops costing a merge-blocking finding on prose (S5); a repeating identical red forces its fix lane (S6).
+- **What stops being true:** the full-secret environment of a finder subagent ("the host's `NAN_API_KEY` visible across every pass") (S1); the silent degrade ("the fallback silently moves most axes to one inline model and still emits a full-strength PASS receipt") (S1); the fold's claim loop as prose obligation (S3); the unconditional default scope of delta cycles 2+ (S4); `missing-review-receipt` as a prose rule at `Complete` (S4); PD-6's body-prose reading (S5).
+- **What to ask before touching:** the receipt contract (`review-receipt/index.ts`) is signed data — its shape moves with S1·F and the schema package's own suite pins the bytes; S4's ladder scoping is ordered by the same D9/D10 constraint the audit cites (an adversarial pass is isolated at every tier even when its whole-surface pass trips the extension trigger) — the review conductor's order logic reads its contract before S4 lands.
+
+## Surfaces
+
+- packages/agentic-workflow (S1·A session brief + S1·B recovery + S1·D deny-list + S1·F marker + S2 lint + S3 verify + S6 debt counter)
+- scripts/local-gate.ts (S2 lint runner consuming the crate's lint service)
+- docs/workflow/VERIFICATION_CRITERIA.md (S4 whole-surface pass declared; self-supervising reader will flag its edit as in-scope)
+- skills/review-change/SKILL.md (S4 ladder + S1·F rule text)
+- packages/agentic-workflow-schema (S1·F receipt contract vocabulary)
+
+## Integration surfaces
+
+| Surface or consumer | Wiring this unit delivers | Status |
+|---------------------|--------------------------|--------|
+| review-change finder sessions | read S1's gate contract from the session brief at spawn time | delivery — S1 |
+| review receipt (`review-change:pass` comment body) | carries the `topology` line when the session degraded with axes left inline | delivery — S1·F |
+| `runner review lint` | new subcommand runnable from scripts + skill prose; exit 0 clean / 1 findings | delivery — S2 |
+| unit-doc templates' Evidence contract | S2b's excerpt grammar lands beside `findings-table@1` | delivery — S2b |
+| `runner fold verify` | new subcommand-consuming `runner fold verify --receipt <file>`; exit 0 / 1 / 2 | delivery — S3 |
+| audit-pr PD rules | PD-6 reading `closingIssuesReferences` only; "already persisted" dedupe | delivery — S5 |
+| triage routing | S6's `fix-debt` finding routes to triage like any other received finding | delivery — S6 |
+| adversarial mode | isolated at every tier, even when S4's ladder extension trips their scope-boundary trigger | delivery shared with S4 |
+
+## Non-functional requirements
+
+| Requirement | Applies to | Status |
+|-------------|-----------|--------|
+| security-by-default | the S1 deny-list reads a session's env set by default | delivery — the deny-list is the default seed of the session brief, not an opt-in |
+| deterministic contracts | every typed service's refusal prints its code on stderr, stdout stays the receipt | delivery — the three new subcommands follow the crate's OWN feedback channel contract |
+| docs | every touched skill surface's prose re-pins to the new contract in the same commit | delivery — docs-currency-of-the-unit (IR6-style) is this repo's own standing rule |
+
+## Retirements
+
+- **S1 · B:** the silent-degrade fall-through — a finder run whose death today moves the axis to inline *without a marker on the receipt*. Replaced by the typed recovery ladder (reclaim → re-dispatch → degrade-with-marker), which is the only three states that exist.
+- **S3:** FOLD_CLAIMS.md's prose-only obligation ("mandatory before commit") is retired from its prose seat; the same loop is a typed receipt `runner fold verify` produces.
+- **S5:** PD-6's body-prose "Closes #N" reading is retired — the machine field is the only source the blocker formula reads.
+- **S2:** the boolean "does the review find mechanical classes first" is retired as a decision to re-make every cycle — the lint becomes the seam review reads first.
+
+## Non-goals
+
+- No sub-spec of the Relay/leg dispatch surface itself (IR1's charter: relay legs stay Relay-owned; S1 reclaims orphan runs already inside a review's scope, S2/S3 land the same relay transport as today).
+- No adversarial `N=2` or delegate-to-cheap default change (measured no-go in D10/D11 — issue #1162 out-of-scope).
+- No reduction of the reviewtwo-cycle cap (the ladder's whole-surface pass is in-budget, not a third cycle).
+- No schema/vocabulary change beyond S1·F's topology field addition and S3/S6's receipts (every other contract keeps its shape).
+- No re-issuing of the audit's already-closed evidence — the audit doc is read-only provenance this unit cites.
+
+## Risk tier
+
+Tier is computed, never chosen — `runner ceremony tier classify` at unit-doc creation (2026-12-30):
+
+```json
+{"contract":"risk-tier-verdict@1","tier":"standard","reason":"1 path(s) carry executable content: docs/features/1162-review-loop-review-hardening/","reason_kind":"executable-content","task_size":{"understood":true,"contained_risk":"contained","resumable_from_diff":true,"ceremony":"unit-doc","verification":"gates"},"signals":[]}
+```
+
+- **Tier** — `standard` · **Task Size** — understood, contained, resumable from diff
+- **Named high-risk item** — none — not a high-tier verdict; S1 changes a credential/network boundary, the audit's incident makes the full review pass unavoidable, and the review conductor's order never weakens (the slices' own red-first suites plus the revise-stage gate at close-out are the same bars a high tier would order).
+
+**Task Size = Understood + Contained risk + Resumable-from-diff.** File counts
+never decide.
+
+## Future
+
+- open · 2026-12-30 — the S1 deny-list's first shipped seed covers the runner's own `agent_can_use_bash` boundary; the deny-list's per-tool surface (pi host API surface incl. `tools.bash`) arrives when the pi package's own brief surface lands. Deferred: the tool-surface vocabulary the two laps share (the same seam, not this unit's scope; pi-provider-core's own closed text already names it (unit docs/fix/1161-ceremony-carriers-fold/SPEC.md S1)).
+
+## Future cost
+
+- **S1's deny-list names a mechanism, not a policy:** every future review surface that spawns a subprocess must consult the same deny-list at spawn (the relay's leg transport included) — a future lane surface must re-derive it, not resurrect a bypass.
+- **S2's lint absorbs finding classes permanently:** a new mechanical class (the mirror after the next doc-map change, a changeset convention change) routes through the lint's class registry — a review cycle never re-derives the class set.
+- **S3's typed receipt replaces the prose loop:** every future fold-family consumer (a bounded batch, a post-merge fold pass over a whole fix carrier) reads the receipt's grammar, never the prose — a prose drift is then a grammar defect, not a lost obligation.
+- **S5's machine-field-only reads bind audit-pr's whole gate set:** future PD rules that read PR shape (head SHA form, `closingIssuesReferences`) read only machine outputs the forge prints — a future PR-body prose dependency is this unit's law, broken only by its own unit's recorded decision.
+
+## Applicable tests
+
+Red-first suites beside each change under the repo's own sibling rule: S1 in `packages/agentic-workflow/test/` (the sessions' brief + recovery + deny-list, one suite), S2/S3/S6 beside each new subcommand module, S4/S5 beside the parsed surfaces they move (SKILL.md + 02_CLOSURE gate), S2b in `tests/` (the normative-gate own-gate suite) and the templates' sibling sweep. Each suite starts red against its own introducing contract, runs green at the deployed head, and the schema contract's own suites confirm the receipts' shapes.
+
+## Known pre-existing issues
+
+- The worktree name `feat-1162-review-loop-finder-isolation` carries the S1 slice's name while the unit ships the whole fold — affects: worktree-to-unit identity only (the PR, not S1's own lane); the other six slices land on the same branch as their own commits.
+- The E1/E2 evidence lines below are typed from the live runs' own outputs (never hand-copied figures).
+
+## Tasks
+
+P1…P15, smallest first. P11=(S2b+S2, "one PR one S2b/S2 commit pair" from the soft order); P4 (S1) is the security slice and lands FIRST as its own commit pair before the other six slices; P14/P15 are close-out's evidence and review runs and the branch's own post-ac sections. Final task P6 folds under P1's own gate.
+
+- P1 — cut S1's session-brief sharp binary gate into the crate: `review-finder/session-brief.ts` owning the spawned session's gate contract (deny-list, network refusal, the brief's own quick-read summary), its red-first suite before the contract lands, the contract's own text into `review-change/references/REVIEW_PROCESS.md` after the code exists
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/review-finder/session-brief.ts, packages/agentic-workflow/test/review-finder-brief.test.ts, skills/review-change/SKILL.md
+- P2 — cut S1's recovery ladder + orphan reclaim: `run/index.ts` wraps the spawned-session runner's own lifecycle (running/failure states), the recovery ladder's readback, the `reclaimed`/`re-dispatched` lifecycle events the skill names, and the silent-degrade fall-through's retirement
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/review-finder/run/index.ts, packages/agentic-workflow/test/review-finder-run.test.ts
+- P3 — cut S1·D: the declared secret-env deny-list as the spawn-plane idempotent filter in `session-brief.ts`, the "strips them before any byte reaches the finder" proof row; the lint-consuming review's pre-read of the existing findings table stays S2's (P5's class registry), never S1's
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/review-finder/session-brief.ts, packages/agentic-workflow/test/review-finder-brief.test.ts, skills/review-change/references/PERSIST_AND_DECIDE.md
+- P4 — cut S1·F: the topology receipt marker on `review-receipt/index.ts` — the exact marker bytes, the ≥50% degraded-inline threshold, the "consumer reads the strength" line, the schema contract's own suite confirming the bytes
+  (Implements: S1)
+  - Relevant files: packages/agentic-workflow/src/review-receipt/index.ts, packages/agentic-workflow/test/review-receipt.test.ts, packages/agentic-workflow-schema/src/vocabularies.ts
+- P5 — cut S2: `review/lint.ts` owns the lint service; `scripts/local-gate.ts` consumes it read-only; the class registry's seeded rows (ES-mirror parity, fmt drift, changeset-fragment count, findings-table dedupe), each class one first-class row
+  (Implements: S2)
+  - Relevant files: packages/agentic-workflow/src/review/lint.ts, scripts/local-gate.ts, packages/agentic-workflow/test/review-lint.test.ts
+- P6 — cut S2b: the excerpt contract's grammar lands beside `findings-table@1` in both unit-doc templates, the normative-gate registry row lands in AGENTS.md's table, the drift-gate confirmation suite in `tests/`
+  (Implements: S2b)
+  - Relevant files: docs/features/_TEMPLATE/SPEC.md, docs/fix/_TEMPLATE/SPEC.md, template/docs/features/_TEMPLATE/SPEC.md, template/docs/fix/_TEMPLATE/SPEC.md, AGENTS.md, tests/
+- P7 — cut S3: `fold/verify.ts` in the crate, the fold claim loop's typed receipt, `FOLD_CLAIMS.md`'s loop prose replaced by the receipt's invocation, the nameclaim fixture red-first
+  (Implements: S3)
+  - Relevant files: packages/agentic-workflow/src/fold/verify.ts, packages/agentic-workflow/test/fold-verify.test.ts, skills/fold-findings/references/FOLD_CLAIMS.md
+- P8 — cut S4: the ladder's whole-surface pass (unconditional in the review budget, extension trigger when it finds an in-scope blocker), `missing-review-receipt` hard blocker at Complete with the waiver, review-verify's end-to-end path walk for declared-surface units, review-security's standing candidate
+  (Implements: S4)
+  - Relevant files: skills/review-change/SKILL.md, skills/review-verify/SKILL.md, skills/review-security/SKILL.md, packages/agentic-workflow/src/review-receipt/index.ts
+- P9 — cut S5: PD-6 machine-field-only reading + "already persisted" dedupe in audit-pr's gate set
+  (Implements: S5)
+  - Relevant files: skills/audit-pr/SKILL.md, skills/audit-pr/references/01_MERGE_GATES.md, skills/audit-pr/references/02_CLOSURE_AND_SCOPE_GATES.md
+- P10 — cut S6: the standing-red counter (`gate-receipt run`'s cross-run identical-failure count), workflow-status's typed `fix-debt` finding routed to triage past N
+  (Implements: S6)
+  - Relevant files: packages/agentic-workflow/src/gate-receipt/index.ts, packages/agentic-workflow/src/runner/sensors/workflow-status.ts, packages/agentic-workflow/test/gate-receipt.test.ts
+- P11 — the same-PR slice pair (S2+S2b, the issue's soft order): a landing commit at the head with both slices' contracts re-pinned as one line of the same PR
+  (Implements: S2, S2b)
+  - Relevant files: scripts/local-gate.ts, packages/agentic-workflow/src/review/lint.ts, docs/features/_TEMPLATE/SPEC.md
+- P12 — IR15 self-supervising-diff scan over this unit's own diff (the surface list SKILL.md cites re-flags this very change); the emitted finding is the named CRITICAL/decision-required row pasted into `## Findings` as its own unreduced blocker
+  (Implements: IR15)
+  - Relevant files: packages/agentic-workflow/src/self-supervising-diff/index.ts
+- P13 — review step: the lane's review pass over the folded diff (cycle 1, the binding contract read; not the self-supervising scan again), each axis's own fixed table over the seven slices' post-ac sections, the reviewChange receipt step on the final head
+  (Implements: IR15)
+  - Relevant files: skills/review-change/references/REVIEW_PROCESS.md
+- P14 — evidence step: one `## Log` E line per AC: provider probe refusal, S1's ring, S2's two-class mimic, S2b's drift-gate answer, S3's red nameclaim, S4's ladder extension, S5's negation + already-persisted answers, S6's treaty. Each row's command · exit-code caption · one line of output named
+  (Implements: S1, S2, S2b, S3, S4, S5, S6)
+  - Relevant files: docs/features/1162-review-loop-review-hardening/SPEC.md
+-- P15 — the branch's close-out: `gate-receipt run` (the producer's own run over the staged bytes), the review-receipt verify step, PR open with `Closes #1162`, the roadmap row's status updated by the release step, the fix-index inspection re-run at the settled head
+  (Implements: IR15, S1)
+  - Relevant files: docs/ROADMAP.md, docs/features/1162-review-loop-review-hardening/SPEC.md
+
+### Planning evidence
+
+| id | claim | provenance | source |
+|---|---|---|---|
+| PE-001 | A spawned pi finder session inherits the full orchestration env (the host's `NAN_API_KEY` was live inside one finder's reach) | confirmed | the pi-roam review-subagent incident (the audit's "founders noted briefly and moved on" row) |
+| PE-002 | >50% arrays degrading is a live finding shape in consumer projects | confirmed | the rqe 6/8 degrading line of the audit's fold carriers |
+| PE-003 | The receipt today records only the run's own shape and no inline/degraded mix | confirmed | the review receipt contract's marker bytes `review-receipt/index.ts:320-345` |
+| PE-004 | FOLD_CLAIMS.md's claim loop is prose obligation today | confirmed | `skills/fold-findings/references/FOLD_CLAIMS.md` head: "This is not optional; a turn that writes without verifying its own claims is the exact failure class" |
+| PE-005 | The review two-cycle ladder scopes cycles 2+ to delta only today | confirmed | the review process's cycle 2 admission rule "Review the fold diff only (git diff <pre-batch HEAD>..<batch HEAD> over the commits this turn's batch produced)" |
+| PE-006 | audit-pr's Traceability cell reads `Closes #N` as PR-body evidence today | confirmed | `skills/audit-pr/references/01_MERGE_GATES.md` Traceability row |
+| PE-007 | workflow-status's finding-vocabulary is a closed set carrying a triage routing channel today | confirmed | the workflow-status SKILL.md's own envelope + the crate's sensor read (`src/runner/sensors/workflow-status.ts`) |
+
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| OB1 | S1 | a finder session reaches neither a socket nor a listed secret env var | P1–P3 | P1–P3 | session-brief.ts | the red-first brief suite | the brief's own refusal rows | planned |
+| OB2 | S1 | an orphan finder run reclaims or re-dispatches; the silent-degrade fall-through no longer exists | P2 | P2 | run/index.ts | the recovery suite | the ladder's three states, one per row | planned |
+| OB3 | S1·F | a ≥50% degraded review run emits `topology: degraded-inline` on the receipt | P4 | P4 | review-receipt/index.ts | the receipt contract suite | the emitted receipt bytes | planned |
+| OB4 | S2 | the lint's class registry answers every mechanical class run before review reads | P5 | P5 | review/lint.ts | the lint suite | the class rows' findings/pre-review outputs | planned |
+| OB5 | S2b | the Evidence contract's excerpt grammar is machine-checked by the normative gate | P6 | P6 | the templates + tests/ | the drift-gate confirmation suite | the gate's own answer over the landed templates | planned |
+| OB6 | S3 | a nameclaim regression fails close over the fold's claim receipt | P7 | P7 | fold/verify.ts | the red-first fold-verify suite | the fixture row's recycled output | planned |
+| OB7 | S4 | the whole-surface pass runs every review cycle | P8 | P8 | review-change SKILL.md ladder text | the review conductor's own reading block | the ladder rows' extension trigger's firing proof | planned |
+| OB8 | S4 | `missing-review-receipt` at `State: Complete` blocks, washed only by a recorded owner-decision row | P8 | P8 | the close-out ladder's text | the close-out suite's receipt reading | the refusal + waiver row pair | planned |
+| OB9 | S5 | a negated prose close-reference reads a hint, never a blocker; a ledgered finding is "already persisted", never re-listed | P9 | P9 | audit-pr's gate set | the audit-pr gate reading suite | the negation row's own answers | planned |
+| OB10 | S6 | an identical failed test id across runs past N emits the typed `fix-debt` finding routed to triage | P10 | P10 | gate-receipt/index.ts + sensors/workflow-status | the gate-receipt + status suites | the counter, the emitted row | planned |
+| OB11 | IR15 | the self-supervising scan over this unit's own diff emits the named finding | P12 | P12 | self-supervising-diff/index.ts | the crate's own suite | the emitted CRITICAL row over the live diff | planned |
+
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `runner unit-route --triage 1162-review-loop-review-hardening`
+> here verbatim. This block is the machine's authoritative step list; the lane
+> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
+
+```
+TRIAGE — 1162 (feature)
+Steps: research, design, plan, implement, tests, evidence, review, docs, release
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
+Skipped: none
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1162-review-loop-review-hardening
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1162-review-loop-review-hardening/ (charter → docs/features/1162-review-loop-review-hardening/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1162-review-loop-review-hardening P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1162-review-loop-review-hardening/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1162-review-loop-review-hardening", leg: "1") as the final action · legs: 15 = 14 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check 1162-review-loop-review-hardening` to PASS before writing `State: Complete`
+```
+
+## Findings
+
+OPEN rows only: a row a review persisted as fix-now work and no fold has closed
+yet. A folded row leaves this table and becomes a `## Log` line.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+
+## Log
+
+Append-only. `L1` is the request verbatim; every later line carries one kind
+token from the closed set in `log-kind@1` below.
+
+- **L1** — 2026-12-30, the request, verbatim:
+  ```
+  --from-issue #1162
+  ```
+
+## Next
+
+The single next action.
+
+## References
+
+- Issue [#1162](https://github.com/gtrabanco/agentic-workflow/issues/1162) — the fold's own tracked issue (the PR closes it)
+- [docs/research/2026-12-29-ceremony-cross-project-audit/2026-12-29-ceremony-cross-project-audit.md](../../research/2026-12-29-ceremony-cross-project-audit/2026-12-29-ceremony-cross-project-audit.md) — the audit whose measured families each slice exists to close
+- Roadmap row [1162](../../ROADMAP.md) — the unit's index row (planned → in-progress at P1, done at PR open)
