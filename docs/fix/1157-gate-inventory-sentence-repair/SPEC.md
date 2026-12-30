@@ -112,6 +112,7 @@ bytes, `ceremony passive read` green) in `## Log`.
 - **E7** — 2026-12-30, `rg -c "nothing maintained answered" docs/ skills/` | 0 live-surface matches · the two remaining hits are the verbatim receipt carriers (this SPEC's L1/L2 quotes; the landing unit's receipt) — history, not live truth (O4).
 - **P1** — 2026-12-30, the malformed sentence repaired GATE_INVENTORY.md § Why this exists (the receipt's suggested reflow, meaning-preserving, budget-fitting).
 - **P2** — 2026-12-30, advisory 2 dispositioned without edit; delta receipt appended to the landing unit's external-verify carrier.
+- **E8** — 2026-12-30 (push-range receipt), `runner dimension-regression --base origin/main` | exit 0 · clean — 22 dimensions base, 22 head, changed review surfaces 1 (docs/workflow/GATE_INVENTORY.md, this batch's own touch); the run recorded here per the push gate's missing-reverification-evidence refusal.
 
 
 ## Next
