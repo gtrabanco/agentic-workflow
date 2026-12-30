@@ -4666,6 +4666,10 @@ export {
   // strict boundary through the aliased import at the head of this file.
   REVIEW_DUE_KINDS,
   REVIEW_DUE_REASONS,
+  // Issue #1162 S1·F: the review receipt's degraded-inline topology marker;
+  // the crate's `review-receipt` imports it and publishes the emitted bytes
+  // through this vocabulary's one home.
+  REVIEW_TOPOLOGY_MARKERS,
   // Issue #859: the extension contract's state set is a published vocabulary, so
   // its home is here; the crate re-exports it under the name its consumers read.
   EXTENSION_STATES,
@@ -4677,6 +4681,7 @@ export type {
   DeliveryConditionRefusal,
   ReviewDueKind,
   ReviewDueReason,
+  ReviewTopologyMarker,
   ExtensionState,
 } from "./vocabularies.js";
 

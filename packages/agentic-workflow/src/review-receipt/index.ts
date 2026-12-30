@@ -31,6 +31,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { REVIEW_TOPOLOGY_MARKERS } from "@gtrabanco/agentic-workflow-schema";
 import { collectRepairFacts, judgeRepair, latestRepairReceipt } from "../repair-receipt/index.ts";
 
 // The closed non-affecting vocabulary has one owner (fix/286): the scope-manifest
@@ -91,6 +92,7 @@ export interface RenderReceiptBodyInput {
   proposals?: number | string;
   manual?: string;
   scopeManifest?: string;
+  degradedAxes?: string;
 }
 
 export interface EmitOptions {
@@ -114,6 +116,7 @@ export interface EmitOptions {
   findings?: string;
   summary?: string;
   dryRun?: boolean;
+  "degraded-axes"?: string;
 }
 
 interface ForgePr {
@@ -124,6 +127,50 @@ interface ForgePr {
 
 /** The one contract version this consumer reads. */
 export const REVIEW_CONTRACT = "v1";
+
+/**
+ * The degraded-inline topology marker (issue #1162 S1·F, OB3). A review run
+ * whose finder sessions died moves the axis to one inline model; when strictly
+ * more than half the applicable axes degraded, the receipt records the strength
+ * the consumer is trusting instead of passing at full-blooded value.
+ *
+ * The vocabulary's one home is the schema package (`REVIEW_TOPOLOGY_MARKERS`,
+ * `vocabulary-residency@1`); this module imports it, never restates the literal.
+ * The parse reads the receipt's own `- Topology:` line (a presence-keyed line,
+ * never a marker attribute), so a clean run's bytes stay byte-identical (D1).
+ */
+export const TOPOLOGY_MARKER = REVIEW_TOPOLOGY_MARKERS[0];
+
+/** The one topology marker line, or null when nothing degraded. */
+export function topologyLine(degradedAxes: unknown): string | null {
+  const axes = Array.isArray(degradedAxes)
+    ? degradedAxes.map((axis) => String(axis).trim()).filter((axis) => axis !== "")
+    : String(degradedAxes ?? "").split(",").map((axis) => axis.trim()).filter((axis) => axis !== "");
+  if (axes.length === 0) return null;
+  return `- Topology: \`${TOPOLOGY_MARKER}\` (axes left inline: ${axes.join(", ")}) — the consumer reads the strength it is trusting`;
+}
+
+/**
+ * Does the degraded share exceed half the applicable axes? The threshold is
+ * strictly past half (`>50%`): exactly half stays clean. `axes` is the
+ * receipt's own `- Scope and applicable axes:` value; the applicable set is
+ * the comma list it names, or, when it carries no comma list (a prose value),
+ * the degraded count stands alone and any degradation is past half.
+ */
+export function exceedsHalf(degradedCount: number, applicableCount: number): boolean {
+  if (degradedCount <= 0) return false;
+  if (applicableCount <= 0) return true;
+  return degradedCount * 2 > applicableCount;
+}
+
+/** One parsed topology line from a receipt body, or null. */
+export function parseTopology(body: unknown): { topology: string; axes: string[] } | null {
+  if (typeof body !== "string") return null;
+  const match = /^- Topology: `([^`]+)`(?: \(axes left inline: ([^)]*)\))?/m.exec(body);
+  if (!match) return null;
+  const axes = (match[2] ?? "").split(",").map((axis) => axis.trim()).filter((axis) => axis !== "");
+  return { topology: match[1], axes };
+}
 
 /**
  * The published marker. Anchored to the exact published shape so a malformed
@@ -198,6 +245,17 @@ export function latestReceipt(comments: unknown, contract = REVIEW_CONTRACT): Re
   for (let i = list.length - 1; i >= 0; i--) {
     const receipt = parseReviewReceipt(list[i]?.body);
     if (receipt && receipt.contract === contract) return receipt;
+  }
+  return null;
+}
+
+/** The body of the newest pass receipt whose marker names `contract`, or null. */
+export function latestReceiptBody(comments: unknown, contract = REVIEW_CONTRACT): string | null {
+  const list: Array<{ body?: string }> = Array.isArray(comments) ? (comments as Array<{ body?: string }>) : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const body = list[i]?.body;
+    const receipt = parseReviewReceipt(body);
+    if (receipt && receipt.contract === contract) return typeof body === "string" ? body : null;
   }
   return null;
 }
@@ -315,9 +373,27 @@ export function shouldPost(comments: unknown, headSha: string, contract = REVIEW
     : { action: "post", reason: status.reason };
 }
 
+/**
+ * The applicable axis set a receipt's `axes` value names. A bare comma list is
+ * the set itself (the `--axes` value a reviewer passes); a prose value (the
+ * receipt's own `run: … · skipped: …` shape) names no countable set, so it
+ * answers null and `exceedsHalf` lets any degradation stand past half.
+ */
+export function applicableAxesOf(axes: unknown): string[] | null {
+  if (typeof axes !== "string") return null;
+  const trimmed = axes.trim();
+  if (trimmed === "" || /[·\u00b7:]/u.test(trimmed)) return null;
+  const list = trimmed.split(",").map((axis) => axis.trim()).filter((axis) => axis !== "");
+  if (list.length === 0) return null;
+  return list;
+}
+
 /** The fixed receipt body. `sha` is interpolated as bytes because it is validated, not free text.
- * `scopeManifest` (fix/286) is a 64-hex scope digest recorded in the marker + body. */
-export function renderReceiptBody({ sha, scope, axes, coverage, invariants, proposals, manual, scopeManifest }: RenderReceiptBodyInput): string {
+ * `scopeManifest` (fix/286) is a 64-hex scope digest recorded in the marker + body.
+ * `degradedAxes` (issue #1162 S1·F) names the axes the finder lost; when strictly past
+ * half the applicable set the body carries the `degraded-inline` topology line, so a
+ * consumer reads the strength it is trusting instead of assuming a full run. */
+export function renderReceiptBody({ sha, scope, axes, coverage, invariants, proposals, manual, scopeManifest, degradedAxes }: RenderReceiptBodyInput): string {
   // The scope attribute is interpolated into the marker bytes: only a 64-hex
   // digest may sit there — anything else could forge marker structure (spaces,
   // comment delimiters). The emitter's derivation path computes hex; this is
@@ -334,6 +410,14 @@ export function renderReceiptBody({ sha, scope, axes, coverage, invariants, prop
     `- Reviewed head: \`${sha}\``,
   ];
   if (manifestLine) lines.push(manifestLine);
+  const degradedList = String(degradedAxes ?? "").split(",").map((axis) => axis.trim()).filter((axis) => axis !== "");
+  const applicable = applicableAxesOf(axes);
+  const degradedCount = degradedList.length;
+  const topology = degradedCount > 0 && (applicable === null ? true : exceedsHalf(degradedCount, applicable.length));
+  if (topology) {
+    const line = topologyLine(degradedList);
+    if (line) lines.push(line);
+  }
   lines.push(
     `- Scope and applicable axes: ${sanitizeValue(scope)}`,
     `- Acceptance coverage: ${sanitizeValue(coverage)}`,
@@ -416,6 +500,7 @@ const USAGE = `usage: review-receipt <command> [options]
 
   render  --head <40-hex> --scope <s> --axes <a> --coverage <c>
           [--invariants pass|n/a] [--proposals <n>] [--manual <text>]
+          [--degraded-axes <comma list>]
           Print the receipt body. Performs no forge call.
 
   verify  (--pr <N> | --comments-json <file|->) [--head <40-hex>] [-R owner/name]
@@ -424,8 +509,8 @@ const USAGE = `usage: review-receipt <command> [options]
 
   emit    --pr <N> --head <40-hex> --scope <s> --axes <a> --coverage <c>
           [--invariants pass|n/a] [--proposals <n>] [--manual <text>]
-          [--scope-base <ref> | --scope-manifest <64-hex>] [-R owner/name]
-          [--root <repo>] [--dry-run]
+          [--degraded-axes <comma list>] [--scope-base <ref> | --scope-manifest <64-hex>]
+          [-R owner/name] [--root <repo>] [--dry-run]
           Post the receipt idempotently and confirm it landed at the head.
           With --scope-base, the affecting-path manifest (fix/286) is derived
           from the branch delta vs that ref at the head and recorded in the
@@ -435,7 +520,7 @@ const USAGE = `usage: review-receipt <command> [options]
 const VALUE_FLAGS = new Set([
   "--head", "--scope", "--axes", "--coverage", "--invariants", "--proposals", "--manual",
   "--pr", "--comments-json", "--repo", "--scope-manifest", "--scope-base", "--root",
-  "--verdict", "--cycle", "--findings", "--summary",
+  "--verdict", "--cycle", "--findings", "--summary", "--degraded-axes",
 ]);
 const BOOLEAN_FLAGS = new Set(["--dry-run"]);
 const FLAG_ALIASES: Record<string, string> = { "-R": "--repo" };
@@ -525,6 +610,7 @@ async function run(argv: string[], options: { root?: string }): Promise<void> {
     proposals: opts.proposals ?? 0,
     manual: opts.manual ?? "none",
     scopeManifest: scopeManifest as string | undefined,
+    degradedAxes: opts["degraded-axes"] as string | undefined,
   };
 
   if (command === "render") {
@@ -627,6 +713,13 @@ async function run(argv: string[], options: { root?: string }): Promise<void> {
       contract: REVIEW_CONTRACT,
       receipt: status.receipt,
       reason,
+      // S1·F — the strength the consumer is trusting: a current receipt whose body
+      // carries the `degraded-inline` topology line answers with the marker and the
+      // axes left inline; a clean receipt answers no topology field at all.
+      ...(() => {
+        const topology = parseTopology(latestReceiptBody(comments));
+        return topology ? { topology: topology.topology, topology_axes: topology.axes } : {};
+      })(),
       ...(attribution !== null && attribution !== "attribution: n/a" ? { attribution } : {}),
       ...(attribution === "attribution: n/a" ? { attribution: null } : {}),
       ...(verdictReceipt ? { verdictReceipt } : {}),

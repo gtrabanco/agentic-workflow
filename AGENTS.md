@@ -759,6 +759,7 @@ risk-tier-reasons | packages/agentic-workflow-schema/src/vocabularies.ts | schem
 size-tier-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:SIZE_TIER_KINDS | size-tier | yes
 review-due-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_DUE_KINDS | review-due-kind | yes
 review-due-reason-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_DUE_REASONS | review-due-reason | yes
+review-topology-marker-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_TOPOLOGY_MARKERS | review-topology-marker | no
 risk-tier-verdict | skills/execute-phase/references/risk-tiers.md | block:risk-tier-verdict@1 | n/a | no
 passive-record | skills/execute-phase/references/risk-tiers.md | block:passive-record@1 | n/a | no
 compressed-lane-grammar | docs/features/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md | block:compressed-lane@1 | n/a | no

@@ -50,6 +50,17 @@ report block on a non-zero exit, and never recommend `/audit-pr` on a report
 without a current receipt. For `REVIEW-FAIL` or `NEEDS-DECISION`, list every open finding ID
 in the closing recommendation, joined with ` + `.
 
+**Degraded finder sessions name their strength (S1·F, issue #1162).** When a
+finder session dies and its axis falls back to one inline model (the recovery
+ladder's last state), pass the axes that degraded as `--degraded-axes "<comma
+list of axis names>"` on `review-receipt emit`/`render`. When strictly more
+than half the applicable axes degraded, the receipt carries the line
+`- Topology: `degraded-inline` (axes left inline: …) — the consumer reads the
+strength it is trusting`; a clean run's bytes stay byte-identical. The marker
+is presence-keyed: its absence means the run was full-strength. `review-receipt
+verify` reports it as `topology` beside the status, so the merge gate reads the
+strength without re-parsing the body.
+
 ## Review-end turn boundary
 
 On `REVIEW-FAIL` or `NEEDS-DECISION`, this skill **ends at the report**: it never

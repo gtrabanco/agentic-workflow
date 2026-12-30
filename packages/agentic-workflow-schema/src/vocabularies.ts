@@ -711,6 +711,15 @@ export const REVIEW_DUE_REASONS = Object.freeze([
 ]);
 export type ReviewDueReason = (typeof REVIEW_DUE_REASONS)[number];
 
+/** The review receipt's topology-marker vocabulary (issue #1162 S1·F): the
+ *  strength a review receipt records when its finder sessions degraded. A run
+ *  whose finder axes fell back to inline models past the half threshold carries
+ *  the `degraded-inline` marker on its receipt; its absence means the run was
+ *  full-strength. The crate's `review-receipt` imports this set, never a
+ *  restated literal (`vocabulary-residency@1`). */
+export const REVIEW_TOPOLOGY_MARKERS = Object.freeze(["degraded-inline"]);
+export type ReviewTopologyMarker = (typeof REVIEW_TOPOLOGY_MARKERS)[number];
+
 /** The lifecycle state of one project-declared extension
  *  (`extension-contract-states`, issue #859). `loaded` is the only running one;
  *  the other four are the ways an extension does not run, told apart because
