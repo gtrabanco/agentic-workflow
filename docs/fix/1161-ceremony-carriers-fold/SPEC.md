@@ -465,6 +465,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   - V4 — F-cand-4 `fixTableColumns()` re-parses the roadmap per call in `fixIndexStatus`'s row loop · reviewer review-code pass · HEAD a6195c84b0fe · recheck: direct read of unit-route.ts:546-560 — `roadmapIndex()` memoizes per process (`indexCache`) and the call sits outside the row loop · **refuted** (the candidate cited a tree that does not exist here; at this head the memo and the hoist are in place)
   - V5 — F-cand-5 same-holder `claimLease` no-op leaves a pending cursor untouched · reviewer review-code pass · HEAD a6195c84b0fe · recheck: source read at dispatch.ts:533-536 + the SPEC's S5 same-holder idempotence clause (the early-return IS the reviewed contract) · **refuted** (the cited `src/flow/relay/Packet.ts` path does not exist in this tree)
   - V6 — F-cand-6 cross-suite refusal-prose coupling · reviewer review-code pass · HEAD a6195c84b0fe · recheck: both suites pin their own prose independently; no harmonized-contract coupling exists in this tree · **refuted** (cited SHAs `abc781f26`/`4b89d963` are not this branch's)
+- **G2** — 2026-12-30, GATE-RAN · HEAD a62705462 · the review's gate run as producer (gate-producer@1) — full local gate 15 passed/1 failed (test-economy-diet's lone red = the pre-existing index-document #1156 row, differential-baseline PRE-EXISTING), manifest digest b9b0ecbdbb7e
 
 ## Next
 
