@@ -1,7 +1,7 @@
 ---
 name: unslop-ui
 user-invocable: false
-version: 1.0.0
+version: 5.0.3
 description: Find and fix the 50 habits that make an interface look AI-generated - decoration without meaning, beige pages and default fonts, wordy or hyped copy, vague errors, too many competing buttons and badges, uneven alignment, spacing and corners, screens that don't match each other, layout shift, needless toasts and fade-ins, half-clickable rows, stacked dialogs, mismatched loading states. Use when building, reviewing, restyling or cleaning up any screen, or when the user says a UI looks generic, sloppy, templated, cluttered, misaligned, inconsistent or "AI-made", or asks to unslop it. For motion use the animation skills; this one is about what is on the screen. Vendored: applies to this repository's web surface only.
 metadata:
   internal: true
@@ -9,7 +9,8 @@ vendored:
   source-url: https://github.com/una/unslop-ui/tree/c8b18b584a1af490132067fb710a87f09b183c40
   source-author: Una Kravets (@una) — the skill builds on gokhan's video series "How to unslop your UI"
   source-commit: c8b18b584a1af490132067fb710a87f09b183c40
-  copied: 2026-12-30 (no upstream release tags exist; the pin is the upstream commit this copy froze)
+  upstream-version: none — no upstream release tags exist; the pin is the upstream commit this copy froze
+  copied: 2026-12-30
   license: MIT — LICENSE at the source repository root
   scope: this repository's web surface only — the frontmatter's internal: true keeps it off every distribution surface
 ---
