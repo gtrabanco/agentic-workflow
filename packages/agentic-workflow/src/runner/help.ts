@@ -151,6 +151,13 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     ops: ["emit", "verify"],
     flags: ["--unit", "--reviewed", "--pr", "--head", "--root", "--dry-run"],
   },
+  "review-finder": {
+    family: "lane",
+    resolution: "project",
+    summary: "the finder session's sharp binary gate: the secret-env deny-list, the network-shell refusal and the printed brief (review-finder-brief@1)",
+    ops: ["brief"],
+    flags: ["--env", "--shell", "--raw-env"],
+  },
   "review-state": {
     family: "lane",
     resolution: "project",

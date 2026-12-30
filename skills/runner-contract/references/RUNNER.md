@@ -241,6 +241,7 @@ shell fallback.
 | `findings-corpus` | the retrospective findings corpus — the one join `coverage-gap` and `dimension-regression` build on |
 | `correction-budget` | the correction budget as a measurement — batch size, bounded budget and the typed stop |
 | `differential-baseline` | the differential baseline — the base revision materialized for a real comparison |
+| `review-finder brief [--env <json>] [--shell <command>] [--raw-env]` | the finder session's sharp binary gate — the secret-env deny-list, the network-shell refusal and the printed `review-finder-brief@1` brief; exit 1 refused with the code on stderr, 2 usage (unit 1162 S1) |
 | `review-state` | the per-unit review-state ledger — which axes ran, at which head (feature 32) |
 | `scope-manifest` | the digest-bound scope manifest — `sign` and `verify` (feature 25) |
 | `review-receipt` | the SHA-bound review receipt — `emit`, `verify`, `post` (feature 25) |

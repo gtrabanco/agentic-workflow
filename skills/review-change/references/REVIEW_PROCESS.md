@@ -140,6 +140,18 @@
    pass checks or what it returns. **Skip the rest** and say which you skipped
    and why. The pack ships with the workflow, so an applicable pass can never be
    "missing". Passes **FIND** only — none of them classifies.
+
+   **The finder session's gate (S1·A, issue #1162).** Every finder session
+   spawns behind the crate's sharp binary gate, never a prose brief:
+   `review-finder brief --env <json>` (`review-finder-brief@1`) is the contract.
+   The gate strips the declared `SECRET_ENV_DENY_LIST` from the inherited
+   environment (idempotent — a second pass moves nothing) and refuses a
+   network-capable shell command (`network-shell-denied`). A refused gate
+   starts no session: exit 1 names its code on stderr, and no axis falls back
+   inline. An orphaned finder run is reclaimed or explicitly re-dispatched —
+   the silent-degrade fall-through is retired (S1·B). The printed brief is a
+   closed grammar a consumer reads (`verdict:`, `stripped:`, `network: denied`)
+   rather than prose to interpret.
 5. **Optional extras.** If the project recorded additional platform review skills
    (stack-specific linters, framework skills) and they are installed, run them
    **in addition** — their findings merge into the same table. Never treat an
