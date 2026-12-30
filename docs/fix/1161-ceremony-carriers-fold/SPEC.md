@@ -256,7 +256,7 @@ command plus its expected outcome `(validator: ...)` — an
 `Relevant files: <path, path…>` line: **metadata, never a task** (owner:
 `skills/phase-contract/SKILL.md`).
 
-- P1 — the relay dispatch-typed cursor span lands: the packet's dispatcher
+- [x] P1 — the relay dispatch-typed cursor span lands: the packet's dispatcher
   appends ` dispatched (session <id> · transport <t>)` behind the leg arrow in
   the baton, the checker plus reviewer plus dispatch seam keep composing from
   it under the dual-shape reading, and the red-first suite pins the
@@ -264,14 +264,14 @@ command plus its expected outcome `(validator: ...)` — an
   packages/agentic-workflow/test/relay-cursor-dispatch.test.ts` exits 0)
   (Implements: S1)
   - Relevant files: packages/agentic-workflow/src/relay/Packet.ts, packages/agentic-workflow/src/relay/dispatch.ts, packages/agentic-workflow/test/relay-cursor-dispatch.test.ts
-- P2 — the journal/session writer's git-base chain: `resolveBase` reorders to
+- [x] P2 — the journal/session writer's git-base chain: `resolveBase` reorders to
   upstream, default-branch, explicit `--base` (never `origin/main` first), the
   header refuse-or-replace pass and the commitlint-safe subjects land, and the
   red-first suite pins each of the three (validator: `bun test
   packages/agentic-workflow/test/journal-git-base.test.ts` exits 0)
   (Implements: S2)
   - Relevant files: packages/agentic-workflow/src/journal/block.ts, packages/agentic-workflow/src/journal/write.ts, packages/agentic-workflow/src/journal/headless.ts, packages/agentic-workflow/test/journal-git-base.test.ts
-- P3 — session-close idempotency and stall cooperation: entry-already-committed
+- [x] P3 — session-close idempotency and stall cooperation: entry-already-committed
   exits 0 with a `dedupe` field (hash of the entry's first lines) and no stub is
   written; pathspec-scoped staging keeps sibling work out of the close commit;
   a foreign `index.lock` holder reports a typed stall; the red-first suite pins
@@ -279,7 +279,7 @@ command plus its expected outcome `(validator: ...)` — an
   packages/agentic-workflow/test/session-close-idempotency.test.ts` exits 0)
   (Implements: S3)
   - Relevant files: packages/agentic-workflow/src/session-close/index.ts, packages/agentic-workflow/test/session-close-idempotency.test.ts
-- P4 — S4a readers and S4b budget graduation: acceptance falls back to `##
+- [x] P4 — S4a readers and S4b budget graduation: acceptance falls back to `##
   Specs` when `## Acceptance criteria` is absent with the ac-hash semantics
   recorded, the ac-hash window is defined by section boundaries, relay-check
   normalizes wrapped receipt lines, the fix-index reader maps row keys by header
@@ -289,13 +289,13 @@ command plus its expected outcome `(validator: ...)` — an
   packages/agentic-workflow/test/readers-accepted-shapes.test.ts` exits 0)
   (Implements: S4)
   - Relevant files: packages/agentic-workflow/src/staged-verification/index.ts, packages/agentic-workflow/src/relay/Packet.ts, packages/agentic-workflow/src/runner/unit-route.ts, packages/agentic-workflow/test/readers-accepted-shapes.test.ts
-- P5 — the checkout lease: the `Claims:` row and stale-lease TTL join the
+- [x] P5 — the checkout lease: the `Claims:` row and stale-lease TTL join the
   baton shape, the checker validates the claim shape plus the TTL reading, and
   the red-first suite pins both set and expire semantics (validator: `bun test
   packages/agentic-workflow/test/relay-checkout-lease.test.ts` exits 0)
   (Implements: S5)
   - Relevant files: packages/agentic-workflow/src/relay/Packet.ts, packages/agentic-workflow/test/relay-checkout-lease.test.ts
-- P6 — slices-carriers docs: the dual-shape cursor and `Review:` readings, the
+- [x] P6 — slices-carriers docs: the dual-shape cursor and `Review:` readings, the
   lease shape and the calibrated-ceilings note join README plus
   `docs/workflow/CONFIG.md` plus `docs/workflow/RELAY.md`, the ROADMAP fixes
   cell refreshes through the fixrow writer, and the docs projection's drift
@@ -304,7 +304,7 @@ command plus its expected outcome `(validator: ...)` — an
   exits 0)
   (Implements: S1, S2, S3, S4, S5)
   - Relevant files: README.md, docs/workflow/CONFIG.md, docs/workflow/RELAY.md, docs/ROADMAP.md, packages/agentic-workflow/README.md
-- P7 — verification: the issue's five acceptance repros (a)–(e) turn green at
+- [x] P7 — verification: the issue's five acceptance repros (a)–(e) turn green at
   the head inside their suites, the crate's `typecheck` exits 0, and the repo's
   root suite stays green across the touched surfaces (validator: `node
   scripts/run-root-suite.ts` exits 0)

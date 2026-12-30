@@ -12,10 +12,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 import {
   appendedOnly,
@@ -32,7 +33,7 @@ const CRATE_COMMAND = "session-close";
 const HEADER = "# Session log\n\n<!-- entries below -->\n";
 
 const makeRepo = (): { dir: string; git: (...args: string[]) => { stdout: string; status: number | null }; log: string } => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "session-close-idem-"));
+  const dir = tempRoot("session-close-idem-");
   const git = (...args: string[]): { stdout: string; status: number | null } =>
     spawnSync("git", ["-c", "user.name=Tester", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", ...args], { cwd: dir, encoding: "utf8" }) as { stdout: string; status: number | null };
   git("init", "-q", "-b", "main");
