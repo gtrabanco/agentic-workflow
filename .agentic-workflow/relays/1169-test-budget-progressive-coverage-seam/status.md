@@ -4,8 +4,10 @@ State: Active
 Legs: 6 → 7
 Phase: done
 Location: branch `feat/1169-test-budget-progressive-coverage` @ `b4a484a5b`
-  (base `origin/main` = `c245a9dbf`; `origin/main` has since advanced to
-  `4d0186967` and fixed the `#1156` duplicate this branch inherited)
+  (P6's substantive commits at `43e2e5fb7` → `b4a484a5b`; the leg's baton
+  commits follow; base `origin/main` = `c245a9dbf`; `origin/main` has since
+  advanced to `4d0186967` and fixed the `#1156` duplicate this branch
+  inherited)
 Progress: P1 vocabulary · P2 scope resolver + baseline citations · P3 seam
   helper (11 suites, trend `90852 → 90728`) · P4 `happy-path-only` estate
   standard (5 real rows fire, each `keep`) · P5 one real all-happy suite ruled
