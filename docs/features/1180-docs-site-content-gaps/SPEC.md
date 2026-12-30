@@ -1,0 +1,154 @@
+---
+type: feature
+scope: standard
+ac-hash: 64e899f564b2d5e7e4af2b8fd0b2e865aa4c502e520d90168c929eb366ca3539
+roadmap_summary: "Issue #1180 (M): docs-site content gaps — five product capabilities on agwo.party that never reached the web: forge-text trust, the doc index/embeddings, the companion preset packages, configuration, and ceremony levels."
+---
+# 1180 — docs-site-content-gaps
+
+> One-line: five documented content gaps on agwo.party — forge-text trust, doc index, presets, config, ceremony — land as site pages (en + es), the generator's stable gap closes only if it reproduces, the post-install pointers wire the nav, and the build + parity sweep stay green.
+
+```text
+doc-provenance@1
+written_by: agentic-workflow@5.1.0-canary.20261230.1
+schema: @gtrabanco/agentic-workflow-schema@5.1.0-canary.20261230.1
+format: unit-doc@1
+grammars: {"obligations":1,"unit-doc":1}
+```
+
+## Objective
+
+Fill five documented content gaps on the docs site (agwo.party, row 802): forge-text trust, the doc index/embeddings, the companion preset packages, configuration, and ceremony levels — new site pages (en + es mirrors), the packages.md generator question settled by code at stable, install.md's post-install pointers, and the nav rows that surface all of it.
+
+## Why
+
+The site's reader-facing surface ships without documentation for five product capabilities that exist in the repository but never reached the web (issue #1180, row 802's follow-on): forge-text trust, doc index, presets, config, ceremony. Every capability is documented somewhere in-repo but unreachable for a site reader, contradicting the companion packages' own README promise ("the reader-facing documentation lives on agwo.party").
+
+## User outcome
+
+A new user can answer the two adoption questions from the site alone: is agent-facing forge text attack-safe (forge-text-trust page), and how much ceremony do I take on (choosing-your-ceremony guide) — plus find the doc index, preset packages and configuration reference pages from the nav, each carrying its full es twin.
+
+## Acceptance criteria
+
+Numbered list. Each AC is induced from a concrete user scenario ("I do X and observe Y").
+Make each AC command-verified where possible. If the request is too vague to state an AC,
+STOP and ask the user with concrete options — never invent one.
+
+## Impact
+
+Own surface new pages (five: guides/choosing-your-ceremony, reference/forge-text-trust, reference/doc-index, reference/config, reference/presets/nan + reference/presets/qdiv0) plus their es twins (six files); astro.config.mjs nav rows (sidebar + translations); guides/install.md post-install pointers; the packages.md generator question settled by code at stable (W3 closes it only if the gap reproduces). What consumes this unit's deliverables: the site build (versioner emits derived pages then astro build reads the sidebar's content config — site-coverage refuses a page with no sidebar owner), the es parity sweep at review, and the packages.md fix invoking the release-train writers only when stable's snapshot reproduces the gap. What stops being true: 'agwo.party documents nothing about forge-text trust / the doc index / preset packages / configuration / ceremony levels' — five statements the issue's Business value names.
+## Non-goals
+
+From issue #1180 §Out of scope, verbatim boundaries: no product-behavior changes to the guard, the doc index, the presets or the config loader — documentation only, defects found while writing are filed not fixed here; no rewriting the underlying package docs (in-repo owners stay authoritative; the site pages link to them and stay synced with them); no whole-site es translation beyond the new pages' mirrors; no minified build changes to the site serve custom flows; no cross-unit ceremony changes.
+## Future
+
+Ideas the user deferred ("down the road I'd like…"), captured verbatim with a
+date and a status: `open`, `planned`, or `discarded <YYYY-MM-DD>`. This unit
+never implements, specs, or tasks a row here. Write `none` when nothing was
+deferred. Reviewed at unit close, on session resume, and whenever later work
+returns to the same area — each open row is then offered as
+plan-now / keep-deferred / discard.
+
+## Future cost
+
+Standing obligations this unit imposes on future work — each row: the rule + who it binds.
+- AC6's parity offer binds every later site-content unit: a new page lands with its es twin in the same PR (row 802's own AC already carries the en+es rule for what existed; this repeats it for what ships after) — every future site page.
+- AC4's no-invented-keys rule binds the config reference to the crate's config reader as its owner (docs/workflow/CONFIG.md § Sections + the schema package): a key the page names but the reader does not publish is a defect — every later edit to reference/config.md.
+- AC8's owner-link rule binds the presets pages to their package READMEs: ladder/rate/tariff detail stays on the package and the site page cites it, never a third copy — every later edit to reference/presets/*.md and the packages listing.
+## Applicable tests
+
+The unit's validators are its own commands (rg probes per AC, the site build, site-doctor, and the parity sweep); no UNIT test suite changes — this is a content + nav + generator-guard unit.
+- The site's own gates: site-doctor (site-links/site-coverage/site-freshness/runner-commands/containment) in the local gate, green at AC7.
+- packages.md's generator fix is verified by the build's own output (AC3), not a suite: at stable the emitted page must list six source rows — the unit's own evidence table records that build.
+- n/a — no tests step for this unit (Applicable tests names what runs; the unit adds no suite — the triage's tests step skips as trivial scope).
+## Known pre-existing issues
+
+Each: issue/observation + affects/does-not-affect.
+- The local unslop fix batch (PR #1181) already landed on main — affects: none of this unit's pages (it fixes chrome, not the five gaps; this unit's es twins of new pages will not carry that pass's changes).
+- `agentic-workflow config list` prints 94 rows — the crate's key set — and reference/config.md must not name a key outside it — affects: the page's AC4 bound (the unit's own rule, not a defect).
+- The es content on existing pages is hand-authored Spanish (not build-time translation) — affects: this unit's es twins are authored the same way; no machine-translation surface is added.
+## Tasks
+
+- P1 — Cut the two guide surfaces: the ceremony guide page and its install.md post-install pointers (validator: `rg -c 'ceremony-guide' apps/site/src/content/docs/guides/install.md` matches ≥ 1 and `rg -c 'reference/(forge-text-trust|doc-index|config|presets)' apps/site/src/content/docs/guides/install.md` matches ≥ 3 → the counts hold)
+  (Implements: S5)
+  - Relevant files: apps/site/src/content/docs/guides/install.md, apps/site/src/content/docs/guides/ceremony-guide.md
+- P2 — Cut the three en reference pages the issue names (validator: `rg -l 'forge-read' apps/site/src/content/docs/reference/forge-text-trust.md` matches ≥ 1 and `rg -l 'doc --query' apps/site/src/content/docs/reference/doc-index.md` matches ≥ 1 and `rg -c 'Sections' apps/site/src/content/docs/reference/config.md` matches ≥ 1 → all three probes hold)
+  (Implements: S1, S2, S4)
+  - Relevant files: apps/site/src/content/docs/reference/forge-text-trust.md, apps/site/src/content/docs/reference/doc-index.md, apps/site/src/content/docs/reference/config.md
+- P3 — Cut the two preset pages the issue names (validator: `rg -c 'nan:' apps/site/src/content/docs/reference/presets/nan.md` matches ≥ 2 and `rg -c 'qdiv0:' apps/site/src/content/docs/reference/presets/qdiv0.md` matches ≥ 2 → both pages carry their posture rows)
+  (Implements: S3)
+  - Relevant files: apps/site/src/content/docs/reference/presets/nan.md, apps/site/src/content/docs/reference/presets/qdiv0.md
+- P4 — Wire the nav: sidebar rows + translations in astro.config.mjs for all six pages, install.md cross-links each, and the what's-new entry rides the changeset (validator: `bun scripts/site-doctor.mjs --root . --check site-coverage` exits 0 and `bun scripts/site-doctor.mjs --root . --check runner-commands` exits 0 → both gates pass)
+  (Implements: S6)
+  - Relevant files: apps/site/astro.config.mjs, apps/site/src/content/docs/guides/install.md, .changeset/1180-site-content-gaps.md
+- P5 — Author the es mirrors, one page per en page, hand-written Spanish like the existing es guides, and run the unit's parity sweep script over the six pairs (validator: `bash docs/features/1180-docs-site-content-gaps/parity-sweep.sh` exits 0 → each pair's own cells green)
+  (Implements: S7)
+  - Relevant files: docs/features/1180-docs-site-content-gaps/parity-sweep.sh, apps/site/src/content/docs/es/guides/ceremony-guide.md, apps/site/src/content/docs/es/reference/forge-text-trust.md, apps/site/src/content/docs/es/reference/doc-index.md, apps/site/src/content/docs/es/reference/config.md, apps/site/src/content/docs/es/reference/presets/nan.md, apps/site/src/content/docs/es/reference/presets/qdiv0.md
+- P6 — Close the stable packages.md gap if the v5.0.0 snapshot reproduces it: publish the two preset rows to the stable snapshot through the release-train writers, leave the generator untouched otherwise (validator: `bun run --cwd apps/site build:one` exits 0 and `git grep -c 'pi-qdiv0-agentic-workflow' apps/site/src/content/docs/reference/packages.md` matches ≥ 1)
+  (Implements: S8)
+  - Relevant files: packages/agentic-workflow/README.md, .changeset/1180-site-content-gaps.md
+- P7 — Full verification: all seven ACs' validators, the es parity sweep, and the site build + local gate green (validator: `bun run --cwd apps/site build` exits 0 and site-doctor reports five checks green, then `bun scripts/local-gate.ts` exits 0)
+  (Implements: S9, S7)
+  - Relevant files: apps/site/src/content/docs/guides/ceremony-guide.md, apps/site/src/content/docs/reference/forge-text-trust.md, apps/site/src/content/docs/reference/doc-index.md, apps/site/src/content/docs/reference/config.md, apps/site/src/content/docs/reference/presets/nan.md, apps/site/src/content/docs/reference/presets/qdiv0.md, apps/site/astro.config.mjs
+## Triaged steps
+
+> Paste the `## Triaged steps` block from `agentic-workflow unit-route --triage 1180-docs-site-content-gaps`
+> here verbatim. This block is the machine's authoritative step list; the lane never re-derives or reorders it.
+
+```
+TRIAGE — 1180-docs-site-content-gaps (feature)
+Steps: implement, evidence
+Tiers: implement: cheap, evidence: strong
+Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: small scope
+Budget: strong
+relay: bootstrap-needed — no packet at .agentic-workflow/relays/1180-docs-site-content-gaps
+relay-seam: ask (relay.seam; absent = relays) — the question stays open
+relay-next: create .agentic-workflow/relays/1180-docs-site-content-gaps/ (charter → docs/features/1180-docs-site-content-gaps/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1180-docs-site-content-gaps P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1180-docs-site-content-gaps/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1180-docs-site-content-gaps", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `agentic-workflow relay check 1180-docs-site-content-gaps` to PASS before writing `State: Complete`
+```
+
+### Planning evidence
+
+| id | claim | source | provenance | certainty |
+|---|---|---|---|---|
+| PE-001 | the packages.md gap on stable is a manifest-turn question, not a generator defect: the generator reads every `packages/*/package.json` and its snapshot at v5.0.0 omits qdiv0 because that package did not exist at the tag | `apps/site/src/lib/catalog.mjs:155-170` + `git cat-file -e v5.0.0:packages/pi-qdiv0-agentic-workflow/package.json` (absent at that tag) | repository | confirmed |
+| PE-002 | the site gains six pages (one guide + three reference + two presets) and their six es twins; the owner chose two preset pages and full es parity (D1) | issue #1180 §In scope via forge-read; decisions.md D1 | owner answer | confirmed |
+| PE-003 | the nav additions sit in the existing Guides and Reference families and carry es translations beside the label | `apps/site/astro.config.mjs:41-97` | repository | confirmed |
+| PE-004 | the config reference names only keys the crate publishes — `config list` carries the whole surface (94 rows) and the section row set is machine-published | `bunx … config list` output; `docs/workflow/CONFIG.md:73-173` | repository | confirmed |
+| PE-005 | the forge-text page answers the trust question with the guard's own closed vocabulary, never a hand re-listing of it | `packages/agentic-workflow-schema/src/content-guard.ts:31-39` | repository | confirmed |
+| PE-006 | the doc-index page states the shipped-by-default NaN profile and the pi surfaces (`/aw-index`, `doc_search`) it rides, and links both as owners | issue #719; `packages/pi-agentic-workflow/README.md:113-251` | repository | confirmed |
+| PE-007 | the presets pages cite their package READMEs as the authority for ladder/rate/tariff detail; the site carries the posture/selection surface only | issue #1180 §Out of scope; decisions.md D1 | owner answer | confirmed |
+| PE-008 | choosing-your-ceremony describes the shipped ceremony set: lane (risk-tier passive/standard/high), compressed lane (`size_tier: small`), the charter's ceremony profile, minimal mode (/aw-apply, /aw-review), and the scaffold-less fast path | `skills/execute-phase/references/risk-tiers.md`; `docs/features/_TEMPLATE/SPEC.md` compressed-lane@1; `docs/workflow/LOCAL_MODE.md`; `template/docs/workflow/LOCAL_MODE.md` | repository | confirmed |
+### Obligations
+
+| obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
+|---|---|---|---|---|---|---|---|---|
+| OB1 | S5 | install.md carries the post-install pointers the issue names (config, ceremony, and the anchors the rest of the page list) | P1 | P1 | guide pages | `rg -c 'choosing-your-ceremony' apps/site/src/content/docs/guides/install.md` ≥ 1 and `rg -c 'presets/forge-text/doc-index/config.md' apps/site/src/content/docs/guides/install.md` ≥ 3 | the install page's own pointer lines | planned |
+| OB2 | S1+S2+S4 | the three en reference pages exist and name only owner-published content | P2 | P2 | reference pages | exit-0 rg probes per AC1 + AC2 + AC4 | evidence rows E2–E4 | planned |
+| OB3 | S3 | the two preset pages carry the posture/selection surface and cite their package READMEs for ladder/rate detail | P3 | P3 | presets pages | rg probes naming each preset's posture list and its citation owner | evidence rows E5 | planned |
+| OB4 | S6 | every new page is reachable from the nav (sidebar + translations) and install.md cross-links every page; the what's-new entry notes the new surfaces | P4 | P4 | astro.config.mjs + install.md | docs-language gate + site-coverage finding zero unowned pages | the nav rows + the coverage sweep | planned |
+| OB5 | S7 | each new en page has an es twin at the same relative path, hand-authored Spanish like the existing es guides | P5 | P5 | es mirrors | the parity sweep's six-row table all green | the sweep output | planned |
+| OB6 | S8 | the stable packages.md gap, only when the snapshot reproduces it, gains the missing preset rows through the release-train writers | P6 | P6 | release-train snapshot | `bun run --cwd apps/site build:one` reading the stable ref lists both presets | the emitted page's own rows | planned |
+| OB7 | S9 | the build stays green and the site gates green after P6; the parity sweep table lands in the evidence section before the review | P7 | P7 | verification | `bun run --cwd apps/site build` + site-doctor green | the gate rows | planned |
+## Evidence
+
+One row per acceptance criterion: what was run, exit status/digest, observed output (≤2 lines), verified-by.
+
+> Evidence is verified, not claimed — a reviewer re-runs it.
+
+| AC | What was run | Exit / digest | Output (≤2 lines) | Verified-by |
+|---|---|---|---|---|
+
+## Progress log
+
+One entry per step taken. Format exactly:
+`YYYY-MM-DD HH:MM — <what was done> → <commit sha or evidence> — next: <what is next>`
+
+## Next
+
+Dispatch relay leg 1 (P1 — the two guide pages) once the packet validates.
+## References
+
+- Issue [#1180](https://github.com/gtrabanco/agentic-workflow/issues/1180) — the request and its acceptance criteria
+- Row 802 [docs-website-apps-site](docs/features/802-docs-website-apps-site/SPEC.md) — the site's own unit doc, the conventions this unit inherits
+- Pre-spec: docs/pre-spec/2026-12-30-1180-docs-site-content-gaps.md
+- Owners the new pages cite: packages/agentic-workflow/README.md §Third-party content + §forge-read; packages/agentic-workflow/README.md §doc; packages/pi-agentic-workflow/README.md (aw-index, doc_search, embed profile, default-on, settings console); packages/pi-nan-agentic-workflow/README.md; packages/pi-qdiv0-agentic-workflow/README.md; docs/workflow/CONFIG.md; docs/workflow/LOCAL_MODE.md; docs/features/_TEMPLATE/SPEC.md compressed-lane@1; AGENTS.md charter (ceremony profile seed); template/docs/workflow/LOCAL_MODE.md
