@@ -520,6 +520,8 @@ docs/pre-spec/2026-12-27-1040-test-diet-coverage-floor.md | 2-rarely | full | re
 docs/pre-spec/2026-12-27-1124-qdiv0-preset-package.md | 2-rarely | full | read end-to-end this session (unit 1124's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, 0 questions); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
 docs/pre-spec/2026-12-28-802-docs-website-apps-site.md | 2-rarely | full | read end-to-end this session (unit 802's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-28-1150-pin-drift-fold.md | 2-rarely | full | read end-to-end this session (unit 1150's own pre-spec, written at its unit-lane cut: the pre-spec@1 block, the six checklist rows and receipts, and the two design-tier questions Q1/Q2 the owner answered D1/D2); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
+docs/passive/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own passive record, written by ceremony passive add); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
+docs/pre-spec/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own pre-spec, written at its aw-apply cut: the pre-spec@1 block, the five checklist rows and receipts, questions: none); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:

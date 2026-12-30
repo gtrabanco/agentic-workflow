@@ -387,6 +387,15 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 - **E5** — 2026-12-30, `bun run test` in `packages/agentic-workflow` · exit 0 ·
   `229 PASS · 0 FAIL` — the publish cut's gate green on the cleaned tree (O4,
   AC5).
+- **E6** — 2026-12-30, `bun scripts/local-gate.ts --jobs auto` · exit 0 ·
+  `PASS — 22 step(s) in 647s` (the full offline gate, green at the head; its
+  run immediately before failed on `reading-coverage`'s two `unrowed`
+  findings — the unit's own two carrier rows — repaired by the ledger's own
+  row-append repair pattern (`docs/fix/646…/second-read.md`), and on the
+  `workspace-install` staging collision this session's own earlier manual
+  `package-build` leaves (`ENOTEMPTY`, cleaned; the same class the 27/12
+  darwin CI leg saw) — both repairs are this unit's evidence, not new
+  defects).
 - **D1** — 2026-12-30, triage authority (the in-session triage comment on
   issue #1173): verdict `fix-now`, medium severity (no urgency label); the
   route is unit + PR, not one-shot — the one-shot quote was **not-quoted**
