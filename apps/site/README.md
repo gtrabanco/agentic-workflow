@@ -23,6 +23,29 @@ build per version and assembles `dist/` — the landing at `/`, the stable tree 
 `bun run --cwd apps/site dev` serves the dev site from the current working tree;
 `preview` serves a built tree.
 
+## Deploy (`.github/workflows/site-deploy.yml`)
+
+One deploy route, one check route — no per-branch or per-tag deploys:
+
+- **Pull request (site inputs only)** — build + the site gate, nothing
+  published. A rendered MDX that is red is discovered before merge.
+- **Push to `main` (site inputs only)** — build + gate + the deploy: one
+  `wrangler@4 deploy` uploads the whole assembled tree, so one push publishes
+  everything — stable at `/docs/` (aliased `/latest/` → `/docs/`), canary
+  (`main`) at `/docs/next/`, and the archive trees from their own tags.
+- **`versions.json` rotation** rides the stable cut's release pull request,
+  which is itself a push to `main` — the deploy that merge fires publishes
+  the new stable and archives the previous one. A post-checkout
+  `git fetch origin --tags --force` closes the merge-vs-tag race (the deploy
+  may start while the cut's tag push is still landing).
+- The site-input paths are the workflow's `paths` filter: `apps/site/**`,
+  `.claude-plugin/plugin.json`, `packages/*/package.json`, `skills/*/SKILL.md`,
+  `.changeset/**`, `docs/workflow/TIER_COST.md`, `docs/workflow/MIGRATION.md`
+  — the repo's true site inputs (see the render table below), so a PR or
+  merge that touches none of them runs no site CI at all.
+- Credentials are repository secrets only (IR13): with none bound, the deploy
+  step skips with its named line and the build stays green.
+
 ### Versions
 
 `versions.json` is the committed manifest — the stable tag (latest published

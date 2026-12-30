@@ -140,7 +140,7 @@ file | tier | depth | evidence
 .github/workflows/pin-watch.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/publish.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 .github/workflows/root-suite.yml | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
-.github/workflows/site-deploy.yml | 2-rarely | full | read end-to-end (unit 802, S3/S11/AC1/AC12): the three publish paths (push main → canary, push tag → stable + archive, pull_request → preview URL posted), the `bunx playwright install --with-deps` build precondition, `bun scripts/site-doctor.mjs` refusal, `wrangler deploy --assets apps/site/dist` behind the CI-only secrets with the named no-credential skip
+.github/workflows/site-deploy.yml | 2-rarely | full | read end-to-end (unit 802, S3/S11/AC1/AC12; reshaped by local-site-deploy-single-deploy, 2026-12-30): the two publish routes (pull_request → build + site gate only; push main + workflow_dispatch → build + gate + one `wrangler deploy` of the whole tree — stable /docs/ + alias /latest/, canary /docs/next/, archive /docs/<tag>/), the site-inputs `paths` filter, the deleted `tags:` trigger and preview steps, the post-checkout `git fetch origin --tags --force` race closure, the `bunx playwright install --with-deps` build precondition, `bun scripts/site-doctor.mjs` refusal, and the named no-credential skip
 AGENTS.md | 1-on-demand | full | read end-to-end this session
 README.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
 docs/CAPABILITIES.md | 2-rarely | scanned | structural scan: headings, owner pointers and the unit's patterns
@@ -520,6 +520,8 @@ docs/pre-spec/2026-12-27-1040-test-diet-coverage-floor.md | 2-rarely | full | re
 docs/pre-spec/2026-12-27-1124-qdiv0-preset-package.md | 2-rarely | full | read end-to-end this session (unit 1124's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, 0 questions); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
 docs/pre-spec/2026-12-28-802-docs-website-apps-site.md | 2-rarely | full | read end-to-end this session (unit 802's own pre-spec, written at its unit-lane cut); the reading-coverage gate named it unrowed at the unit's P5 gate repair — same repair as the rows above
 docs/pre-spec/2026-12-28-1150-pin-drift-fold.md | 2-rarely | full | read end-to-end this session (unit 1150's own pre-spec, written at its unit-lane cut: the pre-spec@1 block, the six checklist rows and receipts, and the two design-tier questions Q1/Q2 the owner answered D1/D2); the reading-coverage gate named it unrowed at the unit's push gate repair — same repair as the rows above
+docs/passive/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own passive record, written by ceremony passive add); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
+docs/pre-spec/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own pre-spec, written at its aw-apply cut: the pre-spec@1 block, the five checklist rows and receipts, questions: none); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:

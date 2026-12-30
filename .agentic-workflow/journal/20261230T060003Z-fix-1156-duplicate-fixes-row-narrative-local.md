@@ -1,0 +1,6 @@
+## 2026-12-30T06:00:03Z — fix/1156-duplicate-fixes-row — narrative
+- **Commits:** 0
+- **Files:** —
+- **Summary:** fix/1173 dedupe of the duplicate No. 1156 Fixes row - the CI publish cut gate failed on the duplicate Fixes rows assertion (run 52681720203); aw-apply routed a local-minimal unit (tier passive, classifier verdict over the unit's full path set), the pre-spec + SPEC cut, the Fixes row 1173 registered through the fixrow writer with CAS, the duplicate row removed through the section writer's exact-line splice (kept the fuller intake form), the pin test green 11/11, the release intent + content parity half green, the crate suite green 229/229, docs-generate projection regenerated
+- **Decisions:** D1 - route = local-minimal (aw-apply), not one-shot (the row registry is a consumed surface and the owner ordered worktree + PR). D2 - keep the fuller intake row and remove the union-form copy through the section writer's exact-line splice; the removal writer fixRowRemove would have deleted BOTH rows needing a follow-up upsert, while the splice is single-byte-precise. D3 - no test file touched (IR3), the pin test's own assertion set is byte-identical.
+- **Next:** freeze the passive record through ceremony passive add, open the single PR with Closes 1173, then the owner's merge decision
