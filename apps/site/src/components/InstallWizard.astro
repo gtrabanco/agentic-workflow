@@ -123,6 +123,20 @@ const launcherVersion = launcherPin();
     list-style: decimal-leading-zero;
     padding-inline-start: 1.5rem;
     margin: 0;
+    /* The command lines are the widest content a step carries: one overflow-
+     * x scroll on the <pre> keeps the step inside the card at every width
+     * instead of stretching the whole island past its container. */
+    min-width: 0;
+  }
+
+  .aw-wizard-steps li {
+    min-width: 0;
+  }
+
+  .aw-wizard-steps pre {
+    overflow-x: auto;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
   }
 
   .aw-wizard-label {

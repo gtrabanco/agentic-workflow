@@ -47,6 +47,77 @@
   --aw-ink: #eef1f7;
 }
 
+/*
+ * Header consonance (unslop-ui pass, local-unslop-site-fixes S3/S4):
+ * - the social strip renders zero icons on this site, so its decorative
+ *   divider (`Header.astro`'s `.social-icons::after`) hung a stray line
+ *   beside the bell for nothing — hiding the empty strip removes the ghost
+ *   that paints it;
+ * - the native `<select>`s carry the chrome bezel every other control here
+ *   wears (a hairline box on `--sl-color-gray-5`), rounded to the site's
+ *   small radius, so the native language select reads as part of the design
+ *   instead of a bare popover (S4 — usable, native, but consonant).
+ */
 .site-title {
   letter-spacing: -0.01em;
 }
+
+/*
+ * One focus treatment across the chrome (unslop-ui, S3): an accent outline
+ * 2px wide, inset 1px, visible on keyboard focus only, always inside its own
+ * control's box — this is what ended the two header selects' rings reading as
+ * a merged shape and the hero's 4px-offset ring hovering mid-air.
+ */
+:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: -1px;
+}
+
+/* Starlight's LinkButton keeps a 4px-offset pill ring; the site's treatment
+ * insets the ring, so the focus shape sits on the button itself. */
+.sl-link-button {
+  outline-offset: 0;
+}
+
+.right-group:has(> .social-icons:not(:has(a))) {
+  --sl-nav-gap: 0.75rem;
+}
+.header .social-icons:not(:has(a)) {
+  display: none;
+}
+
+/* The bezel: both native selects and the version select's wrapper. */
+.right-group select,
+.aw-version-select select {
+  height: 2.25rem;
+  margin-inline: 0;
+  padding-block: 0;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg-nav);
+}
+.right-group select {
+  box-sizing: border-box;
+}
+.aw-version-select {
+  display: flex;
+  align-items: center;
+}
+.aw-version-select label,
+starlight-lang-select label {
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  padding-inline: 0.25rem;
+}
+.aw-version-select label,
+starlight-lang-select label,
+.right-group select {
+  background-color: transparent;
+}
+.aw-version-select label:hover,
+starlight-lang-select label:hover,
+.aw-version-select label:has(select:focus-visible),
+starlight-lang-select label:has(select:focus-visible) {
+  border-color: var(--sl-color-gray-3);
+}
+

@@ -15,7 +15,7 @@ the people who built the pieces it uses.
 | [starlight-theme-rapide](https://github.com/HiDeoo/starlight-theme-rapide) | the site's theme | MIT |
 | [Pagefind](https://pagefind.app) | static search at build time | MIT |
 | [Mermaid](https://mermaid.js.org) | the diagrams on this site | MIT |
-
+| [unslop-ui](https://github.com/una/unslop-ui) | the un-slop checklist this site's own chrome was reviewed with (vendored as a repo-internal skill) | MIT |
 ## Ideas
 
 - **Docs-driven workflow** — the idea that the plan, the evidence and the log
