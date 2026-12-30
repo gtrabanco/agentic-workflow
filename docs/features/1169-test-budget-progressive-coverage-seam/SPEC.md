@@ -271,6 +271,10 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 P2 — the gate step's scope resolver (S1–S3): `packages/agentic-workflow/src/test-budget/index.ts` + its suite + `scripts/local-gate.ts`, red-first.
 
+## Known pre-existing reds (this branch's head, not this unit's)
+
+- `packages/agentic-workflow/test/index-document.test.ts` → `the Fixes table names each issue exactly once (live index)` fails on the base tree too: `docs/ROADMAP.md` carries the `#1156` (`docs-site-credits-prior-art-citations`) row twice, once in the active table and once in the complete table (base commit `c245a9dbf`). It fails `crate-suite-bun` and therefore the offline pre-push subset; per `IR3` no assertion is edited and per the one-PR rule the roadmap repair is not folded into this unit. A leg that pushes must work around it (the pre-push hook gate refuses until the tree is clean) or the owner repairs the duplicated row; recorded here, not fixed.
+
 ## References
 
 - Issue [#1169](https://github.com/gtrabanco/agentic-workflow/issues/1169)
