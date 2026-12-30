@@ -51,6 +51,7 @@ import {
   INVARIANT_VALUES,
   main,
 } from "../src/review-receipt/index.ts";
+import { captureSeam } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "review-receipt-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -66,27 +67,8 @@ interface Captured {
 }
 
 async function seam(argv: string[]): Promise<Captured> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  const prevCode = process.exitCode;
-  process.exitCode = 0;
-  const setWrite = (stream: NodeJS.WriteStream, sink: string[]): void => {
-    (stream as unknown as Record<string, unknown>).write = (c: unknown) => { sink.push(String(c)); return true; };
-  };
-  setWrite(process.stdout, out);
-  setWrite(process.stderr, err);
-  try {
-    const result = main(argv);
-    if (result && typeof (result as Promise<unknown>).then === "function") await result;
-  } finally {
-    (process.stdout as unknown as Record<string, unknown>).write = origOut;
-    (process.stderr as unknown as Record<string, unknown>).write = origErr;
-  }
-  const exitCode = typeof process.exitCode === "number" ? process.exitCode : 0;
-  process.exitCode = prevCode ?? 0;
-  return { stdout: out.join(""), stderr: err.join(""), exitCode };
+  const captured = await captureSeam(() => main(argv));
+  return { stdout: captured.stdout, stderr: captured.stderr, exitCode: captured.exitCode };
 }
 
 // ---------------------------------------------------------------------------

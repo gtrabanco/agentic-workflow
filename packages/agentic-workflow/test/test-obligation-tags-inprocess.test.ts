@@ -47,6 +47,7 @@ import {
   readBudgetManifest,
   main,
 } from "../src/test-obligation-tags/index.ts";
+import { captureSeamSync } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "test-obligation-tags-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -58,28 +59,8 @@ interface Seam {
 }
 
 function seam(argv: string[], context: { root?: string } = {}): Seam {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  const origExit = process.exit;
-  let exit: number | null = null;
-  (process.stdout as unknown as Record<string, unknown>).write = (c: unknown) => { out.push(String(c)); return true; };
-  (process.stderr as unknown as Record<string, unknown>).write = (c: unknown) => { err.push(String(c)); return true; };
-  (process as unknown as { exit: (code?: number) => never }).exit = ((code?: number): never => {
-    exit = code ?? 0;
-    throw new Error("__EXIT__");
-  }) as never;
-  try {
-    main(argv, context);
-  } catch (error) {
-    if ((error as Error).message !== "__EXIT__") throw error;
-  } finally {
-    (process.stdout as unknown as Record<string, unknown>).write = origOut;
-    (process.stderr as unknown as Record<string, unknown>).write = origErr;
-    (process as unknown as { exit: (code?: number) => never }).exit = origExit;
-  }
-  return { stdout: out.join(""), stderr: err.join(""), exit };
+  const captured = captureSeamSync(() => main(argv, context));
+  return { stdout: captured.stdout, stderr: captured.stderr, exit: captured.exit };
 }
 
 function tree(files: Record<string, string>): string {

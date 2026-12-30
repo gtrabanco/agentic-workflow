@@ -26,6 +26,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { tempRoot } from "../../../scripts/temp-root.ts";
+import { captureSeam } from "./seam-harness.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BIN = path.resolve(HERE, "..", "bin", "agentic-workflow.ts");
@@ -456,36 +457,10 @@ test("staged-verification in-process: verifyStage answers fresh at its own head 
 
 /* ------------------------------------------------------------- the CLI seam */
 
-function sink(): { io: { stdout: { write: (chunk: unknown) => boolean }; stderr: { write: (chunk: unknown) => boolean } }; out: () => string; err: () => string } {
-  const out: string[] = [];
-  const err: string[] = [];
-  return {
-    io: {
-      stdout: { write: (chunk: unknown) => { out.push(String(chunk)); return true; } },
-      stderr: { write: (chunk: unknown) => { err.push(String(chunk)); return true; } },
-    },
-    out: () => out.join(""),
-    err: () => err.join(""),
-  };
-}
-
 /** Run `main(argv, {root})` in-process with `process.stdout`/`process.stderr` captured. */
 async function runMain(argv: string[], root: string): Promise<{ code: number; stdout: string; stderr: string }> {
-  const capture = sink();
-  const originalOut = process.stdout.write.bind(process.stdout);
-  const originalErr = process.stderr.write.bind(process.stderr);
-  const restore = (): void => {
-    (process.stdout as unknown as { write: unknown }).write = originalOut;
-    (process.stderr as unknown as { write: unknown }).write = originalErr;
-  };
-  (process.stdout as unknown as { write: unknown }).write = capture.io.stdout.write;
-  (process.stderr as unknown as { write: unknown }).write = capture.io.stderr.write;
-  try {
-    const code = await api.main(argv, { root });
-    return { code, stdout: capture.out(), stderr: capture.err() };
-  } finally {
-    restore();
-  }
+  const captured = await captureSeam(() => api.main(argv, { root }));
+  return { code: captured.code, stdout: captured.stdout, stderr: captured.stderr };
 }
 
 test("staged-verification in-process: main --help prints the usage and exits 0", async () => {
