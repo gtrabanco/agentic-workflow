@@ -3,7 +3,7 @@
 State: Active
 Legs: none → 1
 Phase: P1
-Location: branch `feat/1180-docs-site-content-gaps` @ 72206f4d7, unpushed
+Location: branch `feat/1180-docs-site-content-gaps` @ f8fbba473, unpushed
 Progress: lane bootstrap landed (pre-spec, unit doc, ledgers, roadmap row) —
 leg 1 starts at P1 (the two guide surfaces).
 Evidence: `docs/features/1180-docs-site-content-gaps/SPEC.md` · its
