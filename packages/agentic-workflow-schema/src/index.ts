@@ -4671,6 +4671,9 @@ export {
   // the crate's `review-receipt` imports it and publishes the emitted bytes
   // through this vocabulary's one home.
   REVIEW_TOPOLOGY_MARKERS,
+  // Issue #1162 S6: the standing-red debt counter's finding class; the crate's
+  // `gate-receipt/debt` imports it and never a restated literal.
+  FIX_DEBT_FINDING_CLASSES,
   // Issue #859: the extension contract's state set is a published vocabulary, so
   // its home is here; the crate re-exports it under the name its consumers read.
   EXTENSION_STATES,
@@ -4683,6 +4686,7 @@ export type {
   ReviewDueKind,
   ReviewDueReason,
   ReviewTopologyMarker,
+  FixDebtFindingClass,
   ExtensionState,
 } from "./vocabularies.js";
 

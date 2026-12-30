@@ -250,7 +250,7 @@ shell fallback.
 | `scope-manifest` | the digest-bound scope manifest — `sign` and `verify` (feature 25) |
 | `review-receipt` | the SHA-bound review receipt — `emit`, `verify`, `post` (feature 25) |
 | `repair-receipt <emit\|verify> [flags]` | the fold's typed repair receipt — `emit` derives and posts the encoded re-review route, `verify` re-derives every claim and answers merge currency |
-| `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it |
+| `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it; since unit 1162 S6 `run` also folds identical failed test ids into the standing-red ledger (`gate-debt@1`) whose `fix-debt` finding `workflow-status` emits past N |
 | `staged-verification <plan|run|verify> [flags]` | the staged verification family — `plan <NN-slug>` freezes a unit's acceptance criteria into a verified `VerificationPlan v1` at `.agentic-workflow/verify/<unit>/plan.json`, `run --stage fast|full --unit <NN-slug>` executes that stage and emits a SHA-bound `VerificationReceipt v1` (verdict derived, never proposed), `verify --unit <NN-slug>` re-derives the newest receipt's freshness and names the reason code |
 | `adversarial-verdict` | the adversarial pass's checker over its record and the reviewed diff |
 | `audit-pr-gate <evaluate\|hygiene\|comment> [flags]` | the merge gate — the verdict from the review receipt, the gate receipt and the terminal hygiene, plus its one idempotent marker writer |

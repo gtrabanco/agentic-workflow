@@ -150,6 +150,13 @@ live evidence against a frozen ledger remains a contradiction candidate.
    today. **Read-only**: this step only projects the ledger's current
    unfolded rows — never writes, ticks `folded`, or judges.
 
+   **Standing-red debt (unit 1162 S6).** The gate's own ledger
+   `.agentic-workflow/gate/gate-debt.json` (`gate-debt@1`, written by
+   `gate-receipt run`) projects here too: an identical failed test id counted
+   past N consecutive runs answers a typed `fix-debt` finding
+   (`class: fix-debt`, `route: triage`) the sensor appends to `findings.fix_now`.
+   A missing or corrupt ledger is empty — never a fabricated debt.
+
 ### Envelope fields the sensor projects (versioned grammar)
 
 Steps 1-9 print these keys and no others; each row must be a field the schema

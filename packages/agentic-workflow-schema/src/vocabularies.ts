@@ -720,6 +720,15 @@ export type ReviewDueReason = (typeof REVIEW_DUE_REASONS)[number];
 export const REVIEW_TOPOLOGY_MARKERS = Object.freeze(["degraded-inline"]);
 export type ReviewTopologyMarker = (typeof REVIEW_TOPOLOGY_MARKERS)[number];
 
+/** The standing-red debt finding's class vocabulary (issue #1162 S6): the
+ *  typed `fix-debt` finding `workflow-status` emits when `gate-receipt run`
+ *  counted an identical failed test id past N consecutive runs. One member: the
+ *  finding is one class routed to triage, like any received finding. The
+ *  crate's `gate-receipt/debt` imports this set, never a restated literal
+ *  (`vocabulary-residency@1`). */
+export const FIX_DEBT_FINDING_CLASSES = Object.freeze(["fix-debt"]);
+export type FixDebtFindingClass = (typeof FIX_DEBT_FINDING_CLASSES)[number];
+
 /** The lifecycle state of one project-declared extension
  *  (`extension-contract-states`, issue #859). `loaded` is the only running one;
  *  the other four are the ways an extension does not run, told apart because
