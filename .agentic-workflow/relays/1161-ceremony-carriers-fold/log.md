@@ -8,3 +8,12 @@
 - Owner pre-answered (q2, in the session start line): **relay legs** — `State: Active` + dispatch leg 1 is the recorded answer executed by code; the owner also pre-answered the PR-body shape (q1: full plan-upfront, the #1150 → #1160 shape).
 - Packet checks: `relay check` (with the global routing file) PASS fingerprint `5c2dd8577667c18b`; `relay budget` PASS (629 est / 21 lines against 1200 / 120); `relay tiers` PASS (`execute: cheap · deepseek-v4.1-flash-1214 · off · commands.execute-phase`; `coherence-review: strong · glm-5.3-flash · high · commands.review-change`); transport `pi-web (auto: bridge present)`.
 - Handoff: dispatch leg 1 (execute, cheap tier) as the turn's final operational action.
+
+## Leg 1 — 2026-12-30
+
+- Chose the P1 slice (S1 relay dispatched cursor) against the finish line: the bare `Legs: N → M` cursor left a polling conductor unable to tell "running" from "stale" (audit Fst-R1/Fst-R2).
+- Red-first suite `packages/agentic-workflow/test/relay-cursor-dispatch.test.ts` landed at `2bc6605b3` (10 cases, observed red on the missing `markDispatched`).
+- Implementation at `cd7c17185`: `DISPATCH_SPAN_RE`/`LEGS_CURSOR_RE` + `batonOf` reading session/transport back dual-shape; `markDispatched` (idempotent same-dispatch, `DispatchCursorRefusal` over a live cursor, `force` override recorded); the dispatch seam writes the span at dispatch and refuses a live cursor; `relay check` gains the `reality:` HEAD/branch/upstream probe line; `RELAY.md` documents the single-writer-per-checkout rule and the stale-lease TTL, and publishes the cursor span in `relay-status@1`.
+- Checks: new suite 10 pass; relay + pi-package relay suites green (105 + 75 + 56 + 1054 pass); crate typecheck exit 0; root-suite over the crate's 229 suites — only the pre-existing `index-document` duplicate-Fixes-row (issue 1156) failure, reproduced on base.
+- Evidence rows E4/E5/P1 recorded in the unit doc's `## Log`; phase-lint PASS 7/7.
+- Handoff: leg 2 (execute, cheap tier), Phase P2.

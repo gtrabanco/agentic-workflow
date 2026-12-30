@@ -85,6 +85,7 @@ function workspace({ legLine = "Legs: 1 → 2", phase = "P2" }: { legLine?: stri
     `# Baton — ${SLUG}\n\nState: Active\n${legLine}\nPhase: ${phase}\nLocation: branch \`fix/${SLUG}\`\n\n## Gaps\n\n- none\n`,
   );
   fs.writeFileSync(path.join(packet, "log.md"), "# Relay log\n\n## Leg 1 — bootstrap\n\n- seeded\n");
+  fs.writeFileSync(path.join(root, "routes.json"), ROUTES);
   return root;
 }
 
