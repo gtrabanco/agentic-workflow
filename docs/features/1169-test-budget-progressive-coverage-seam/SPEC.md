@@ -304,7 +304,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **G2** — 2026-12-30, `runner gate-receipt run --root .` (the review's produced gate run) · exit 0 · HEAD `460f80368f7fac1b81a55961bdd8b35326742791` (pre-persist) · manifest `440088afe15ebb6677d5c346d3ba451fcc860ba6f0e69774db426833ad8c1e07` · verdict pass, 22/0/0 — the manifest's signed-byte set is the exact set the review judged, so the receipt's digest is the G1 mark's receipt; consume it, do not re-run (the persist/declare pair is the signed-byte write's carrier, not the gate's).
 
 REVIEW-VERDICT: PASS
-- Findings: 1 material (F1, decision-required — the owner's), 4 report-notes
+- Findings: 1 material, 4 report-notes
 - Evidence reproduced: yes
 - AC integrity: unchanged from triage
 
