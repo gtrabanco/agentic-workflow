@@ -182,7 +182,7 @@ P1…P15, smallest first. P11=(S2b+S2, "one PR one S2b/S2 commit pair" from the 
 - P14 — evidence step: one `## Log` E line per AC: provider probe refusal, S1's ring, S2's two-class mimic, S2b's drift-gate answer, S3's red nameclaim, S4's ladder extension, S5's negation + already-persisted answers, S6's treaty. Each row's command · exit-code caption · one line of output named
   (Implements: S1, S2, S2b, S3, S4, S5, S6)
   - Relevant files: docs/features/1162-review-loop-review-hardening/SPEC.md
--- P15 — the branch's close-out: `gate-receipt run` (the producer's own run over the staged bytes), the review-receipt verify step, PR open with `Closes #1162`, the roadmap row's status updated by the release step, the fix-index inspection re-run at the settled head
+- P15 — the branch's close-out: `gate-receipt run` (the producer's own run over the staged bytes), the review-receipt verify step, PR open with `Closes #1162`, the roadmap row's status updated by the release step, the fix-index inspection re-run at the settled head
   (Implements: IR15, S1)
   - Relevant files: docs/ROADMAP.md, docs/features/1162-review-loop-review-hardening/SPEC.md
 
