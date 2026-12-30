@@ -47,8 +47,8 @@ never hand-assemble a digest. A receipt without a scope manifest stays head-boun
 
 The receipt closeout is a precondition of the report: never print the fixed
 report block on a non-zero exit, and never recommend `/audit-pr` on a report
-without a current receipt. For `REVIEW-FAIL` or `NEEDS-DECISION`, list every
-open finding ID in the closing recommendation, joined with ` + `.
+without a current receipt. For `REVIEW-FAIL` or `NEEDS-DECISION`, list every open finding ID
+in the closing recommendation, joined with ` + `.
 
 ## Review-end turn boundary
 

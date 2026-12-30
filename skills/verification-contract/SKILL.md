@@ -60,11 +60,11 @@ the CLI a user types — never an internal function its scenario never names. An
 internal validator **complements, never substitutes**: the row cites the surface
 one, or records why it is out of reach as an evidenced `n/a`.
 
-**Validator stability.** A validator never gates on a surface other workflow
-actors mutate (the branch diff as a whole, the session log, progress entries,
-review ledgers, forge state): an out-of-unit commit would re-fail a finished
-unit. Grep the unit's own files and outputs; a diff-based validator enumerates
-the unit's paths or excludes the workflow-mutated surfaces explicitly
+**Validator stability.** A validator must never gate on a surface other workflow
+actors mutate — the branch diff as a whole, the session log, progress entries,
+review ledgers or forge state — because an out-of-unit commit would re-fail a
+finished unit. Grep the unit's own files and outputs; a diff-based validator
+enumerates its paths or excludes the workflow-mutated surfaces explicitly
 (docs/LOGS.md, the unit's own docs directory, harness/toolstate).
 
 **Validator determinism.** A frozen validator is deterministic — pin network,
