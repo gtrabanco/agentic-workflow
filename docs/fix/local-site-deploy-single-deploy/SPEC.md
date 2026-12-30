@@ -115,6 +115,17 @@ none — no standing obligation beyond standing rules.
   site whose stable tree names the *previous* stable. does-not-affect this
   unit (pre-existing train design, unchanged).
 
+- **Pre-existing live-index red, unrelated to this unit** —
+  `packages/agentic-workflow/test/index-document.test.ts` case "the Fixes
+  table names each issue exactly once" fails on `origin/main` itself: two
+  `#1156` rows under `## Fixes` (line 406 and 475 of `docs/ROADMAP.md`), the
+  second duplicated by the merge commit 29b198c52-merge (bf73775d0 ×
+  e1997d4b7) that combined both copies. Verified against a fresh clone of
+  `origin/main` (2026-12-30): the duplicate exists upstream. affects: this
+  unit's gate run only (the crate-suite step answers red on this pre-existing
+  case — every other case of the 229 suite blocks passes); the owner triages
+  the duplicate row's removal (a writer-owned roadmap edit, not a hand edit).
+
 ## Tasks
 
 - P1 — freeze this unit doc (validator: `agentic-workflow unit-doc local-site-deploy-single-deploy validate` exits 0)
