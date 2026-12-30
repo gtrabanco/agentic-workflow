@@ -95,9 +95,11 @@ file before the guard could run (issue #894).
 ls .agentic-workflow/hooks/git-identity-check.sh
 # it is a shim: the decision and the profile rule live in the universal CLI.
 # Resolution order: AGENTIC_WORKFLOW_BIN (tokenized, so a spaced package runner
-# works), the checkout-local bin (packages/agentic-workflow/bin/agentic-workflow.ts),
-# agentic-workflow on PATH, then the pinned package runner: bunx -y, npx -y or
-# pnpm dlx. Total absence still refuses the commit.
+# works), the checkout-local bin — the built launcher
+# (packages/agentic-workflow/dist/bin/agentic-workflow.js) first, then the dev
+# bin/agentic-workflow.ts through bun —, agentic-workflow on PATH, then the
+# pinned package runner: bunx -y, npx -y or pnpm dlx. Total absence still
+# refuses the commit.
 bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") git-identity-check --help
 
 # write the gate beside this checkout's hooks — asked of git, which answers with
@@ -150,9 +152,12 @@ ln -s git-identity-gate "$hooks/pre-commit"
 
 The shim resolves its CLI in order: `AGENTIC_WORKFLOW_BIN` (tokenized, so a
 spaced `bunx -y @gtrabanco/agentic-workflow@<pin>` works), the checkout-local
-bin (`packages/agentic-workflow/bin/agentic-workflow.ts`), `agentic-workflow` on
-PATH, then the pinned package runner — `bunx -y`, `npx -y`, `pnpm dlx`. With no
-transport at all it still refuses the commit with exit 1.
+bin — the built launcher
+(`packages/agentic-workflow/dist/bin/agentic-workflow.js`) first, then the dev
+bin (`packages/agentic-workflow/bin/agentic-workflow.ts`) through `bun` —
+`agentic-workflow` on PATH, then the pinned package runner — `bunx -y`,
+`npx -y`, `pnpm dlx`. With no transport at all it still refuses the commit with
+exit 1.
 
 A checkout with no guard anywhere refuses the commit by name: an install that
 lost its shim is never read as an identity the project approved.

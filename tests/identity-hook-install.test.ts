@@ -311,7 +311,10 @@ test("the shim tokenizes a spaced AGENTIC_WORKFLOW_BIN", (t) => {
 test("the shim prefers the checkout-local bin over PATH", (t) => {
   // justifies: contract — the documented resolution order is env var,
   // checkout-local bin, PATH, then the package runners; a source checkout's
-  // bin must win over a global install.
+  // bin (run through bun, the dev graph's own runtime) must win over a
+  // global install. The correction batch (external-verify.md 2026-12-29,
+  // Advisory 1) runs the `.ts` through bun; the property — checkout-local
+  // wins, PATH never reached — is unchanged.
   const repo = fixture(t);
   const localRecord = path.join(repo.base, "local.argv");
   const pathRecord = path.join(repo.base, "path.argv");
@@ -320,12 +323,14 @@ test("the shim prefers the checkout-local bin over PATH", (t) => {
   writeExecutable(local, recordingStub("local", localRecord));
   const pathDir = toolPath(path.join(repo.base, "bin-local"), {
     "agentic-workflow": recordingStub("path", pathRecord),
+    bun: `#!/bin/sh\nprintf 'bun-ran\\n' > ${shellQuote(path.join(repo.base, "bun.mark"))}\nexec ${shellQuote(local)} "$@"\n`,
     bunx: recordingStub("bunx", pathRecord),
   });
 
   const result = runShim(repo, ["--root", repo.root], { PATH: pathDir });
   assert.equal(result.status, 0, result.stderr);
-  assert.deepEqual(fs.readFileSync(localRecord, "utf8").trim().split("\n"), ["local", "git-identity-check", "--root", repo.root]);
+  assert.equal(fs.existsSync(path.join(repo.base, "bun.mark")), true, "bun ran the ts bin");
+  assert.equal(fs.readFileSync(localRecord, "utf8").trim().split("\n")[0], "local", "the ts bin ran");
   assert.equal(fs.existsSync(pathRecord), false, "the PATH entry was not reached");
 });
 

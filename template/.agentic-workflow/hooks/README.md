@@ -32,9 +32,11 @@ The resolution is ordered: `AGENTIC_WORKFLOW_BIN` when the caller set it, else
 `AGENTIC_WORKFLOW_BIN` carrying spaces is tokenized, so a package-runner
 override such as `bunx -y @gtrabanco/agentic-workflow@<pin>` works too.
 `index-sync.sh` adds the machine-local pin between those two steps (see below).
-`git-identity-check.sh` additionally resolves the checkout-local bin
-(`packages/agentic-workflow/bin/agentic-workflow.ts`) before PATH and, when
-neither override, local bin nor PATH entry exists, falls back to the pinned
+`git-identity-check.sh` additionally resolves the checkout-local bin — the
+built launcher (`packages/agentic-workflow/dist/bin/agentic-workflow.js`)
+first, then the dev (`packages/agentic-workflow/bin/agentic-workflow.ts`)
+through `bun` — before PATH and, when neither override, local bin nor PATH
+entry exists, falls back to the pinned
 package runner: `bunx -y`, `npx -y`, then `pnpm dlx`. The pin is read at runtime
 from the installed package manifest or the machine-local pin — never a version
 literal in this template. Total absence keeps the fail-closed refusal. A

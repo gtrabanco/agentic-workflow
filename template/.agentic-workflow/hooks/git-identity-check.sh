@@ -108,15 +108,25 @@ fi
 
 top=$(git rev-parse --show-toplevel 2>/dev/null || true)
 
+# The checkout-local resolution: the built launcher first (it works under
+# plain node and bun — it resolves the optional platform package or falls
+# back to its bundled CLI), then the dev `.ts` bin through `bun`, which
+# resolves the crate's workspace graph where node cannot (a checkout without
+# node_modules or dist/ must never print a node traceback instead of this
+# shim's refusal — it is skipped when `bun` is absent and the resolution
+# falls through to PATH, the package runners or the refusal).
+# Launcher-before-`.ts` is the correction batch for the checkout-local branch
+# (external-verify.md 2026-12-29, Advisory 1): the previous order bare-exec'd
+# the `.ts` under node and printed a node traceback where the installed
+# launcher answers.
 if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && [ -n "$top" ]; then
-  for candidate in \
-    "$top/packages/agentic-workflow/bin/agentic-workflow.ts" \
-    "$top/packages/agentic-workflow/dist/bin/agentic-workflow.js"
-  do
-    if [ -x "$candidate" ]; then
-      exec "$candidate" git-identity-check "$@"
-    fi
-  done
+  if [ -x "$top/packages/agentic-workflow/dist/bin/agentic-workflow.js" ]; then
+    exec "$top/packages/agentic-workflow/dist/bin/agentic-workflow.js" git-identity-check "$@"
+  fi
+  ts_bin="$top/packages/agentic-workflow/bin/agentic-workflow.ts"
+  if [ -x "$ts_bin" ] && command -v bun >/dev/null 2>&1; then
+    exec bun "$ts_bin" git-identity-check "$@"
+  fi
 fi
 
 bin="${AGENTIC_WORKFLOW_BIN:-$(command -v agentic-workflow 2>/dev/null || true)}"
