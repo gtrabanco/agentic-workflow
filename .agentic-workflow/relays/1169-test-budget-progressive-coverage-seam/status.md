@@ -3,7 +3,7 @@
 State: Complete
 Legs: 6 → 7
 Phase: done
-Location: branch `feat/1169-test-budget-progressive-coverage` @ `9362511a8`
+Location: branch `feat/1169-test-budget-progressive-coverage` @ `b1b1776bf`
   (the leg's substantive commits: the `origin/main` integration `311c8fd48` →
   the persist + declare pair
   `2dfb8e46e` → `460f80368`; base `origin/main` = `c245a9dbf`, integrated to
@@ -48,7 +48,7 @@ Checks (leg 7): `bun scripts/local-gate.ts --no-bail --jobs 6` → 22/22 PASS at
   `docs-generate --check` 0 stale · `reading-coverage.test.ts` 6/0 ·
   ac-hash `6e6c86d8…` state match via `acceptanceState` · gate-receipt verify
   `current`/`pass` at `460f80368`
-Review: receipt current at 9362511a854df17975498ef5f71e3522dcf0bb0a · pr https://github.com/gtrabanco/agentic-workflow/pull/1179
+Review: receipt current at b1b1776bf8f8b629d0259d1b2a514b7a85e50571 · pr https://github.com/gtrabanco/agentic-workflow/pull/1179
 Blockers: none — the receipt is posted at the PR head; F1 is
   `decision-required` typed (the verdict heads to the owner in the
   outgoing session message)
