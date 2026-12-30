@@ -192,10 +192,10 @@ cases=$((cases + 1))
 rm -rf "$idxbin/node_modules"
 PATH="$idxbin/pathbin" AGENTIC_WORKFLOW_BIN="$idxbin/tsbin.ts" TSSTUB_ARGV="$NOARGV" STUB_ARGV="$STUB_ARGV" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out3" 2>&1
 status=$?
-if [ "$status" -eq 0 ] && [ ! -s "$NOARGV" ] && ! grep -q 'ERR_' "$idxbin/out3" && [ ! -s "$STUB_ARGV" ]; then
-  pass "index-sync never execs an unfetched-graph ts override (silent no-op, no traceback)"
+if [ "$status" -eq 0 ] && [ ! -s "$NOARGV" ] && grep -q 'doc --sync --quiet' "$STUB_ARGV" && ! grep -q 'ERR_' "$idxbin/out3"; then
+  pass "an unfetched-graph ts override falls through to PATH; the ts never runs (no traceback, no ts argv)"
 else
-  fail "index-sync no-op for an unfetched-graph ts override (exit $status)"
+  fail "an unfetched-graph ts override falls through to PATH (exit $status, ts argv [$({ test -s "$NOARGV"; } && cat "$NOARGV")], stub [$(cat "$STUB_ARGV")])"
 fi
 
 # ── 6. the adapters keep their platform's answer shape ──────────────────

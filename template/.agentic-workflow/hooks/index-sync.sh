@@ -84,6 +84,7 @@ override_runs() {
       style=bun
       ;;
   esac
+  [ "$style" = direct ] && { override_style=direct; return 0; }
   dir=$(dirname -- "$bin")
   [ -n "$dir" ] || return 1
   for base in "$dir" "$dir/.." "$dir/../.." "$dir/../../.." "$dir/../../../.."; do
