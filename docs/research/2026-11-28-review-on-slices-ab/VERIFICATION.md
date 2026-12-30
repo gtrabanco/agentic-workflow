@@ -86,6 +86,27 @@ recomputed with the fixed matcher). Instrument notes that shape the
    the raw counts (the precision-debt numbers). The fixed matcher never strips
    a leading dot — `.claude-plugin/plugin.json` matches only itself.
 
+## Protocol rules for future review A/B arms
+
+Five rules taken from the cost audit and the leaderboard-nesting study bind
+every future arm of this harness:
+
+- **Reviewer-alone baseline.** Every review arm is compared against a
+  *reviewer-alone* run, not only against the agent alone — arXiv 2612.40969
+  measures the reviewer raising the agent from 80.0% to 87.7% while reaching
+  87.3% alone, so a gain a reviewer alone already delivers is not the layer's.
+- **Cost per phase.** Report the cost of each phase, not one total: the audit
+  measures consensus/review layers at 3.5–4.5× the direct call.
+- **What reached the prompt.** State what material actually reached the reply
+  prompt — truncation, anchors and dropped context are protocol, not trivia.
+- **A failed member is a failure.** A failed member must surface as failure,
+  never as agreement: the audit shows a failed member's consensus still
+  reporting success.
+- **Per-instance verdicts.** Arms report per-instance verdicts so nesting, not
+  aggregate deltas, carries the conclusion — arXiv 2609.17394 finds adjacent
+  leaderboard pairs statistically inseparable on aggregate, resolved only by
+  per-instance verdict nesting.
+
 ## How to re-run
 
 ```bash

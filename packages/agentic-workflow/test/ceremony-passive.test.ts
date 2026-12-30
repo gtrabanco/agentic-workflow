@@ -128,6 +128,21 @@ test("C2 add writes the five declared fields in order, and read parses them back
 });
 
 // ---------------------------------------------------------------------------
+// C2b — the closing fence renders on its own line (fix: the glued fence)
+// ---------------------------------------------------------------------------
+
+test("C2b the writer's record closes the fenced block on its own line", () => {
+  const dir = proseRepo();
+  cer(addArgs("2026-12-30-fence-shape"), dir);
+  const text = fs.readFileSync(recordPath(dir, "2026-12-30-fence-shape"), "utf8");
+  const lines = text.split("\n");
+  assert.equal(lines[lines.length - 1], "", "the file ends with a newline");
+  assert.equal(lines[lines.length - 2], "```".replace("```", "```"), "the fence is the last non-empty line, on its own");
+  const gateLine = lines.find((line) => line.startsWith("gate | "));
+  assert.ok(gateLine, "the gate row exists");
+  assert.ok(!gateLine!.endsWith("```"), "the gate row never carries the fence glued to it");
+});
+// ---------------------------------------------------------------------------
 // C3 — two passive units cannot collide
 // ---------------------------------------------------------------------------
 

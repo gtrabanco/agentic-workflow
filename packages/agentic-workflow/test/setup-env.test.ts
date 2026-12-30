@@ -40,6 +40,7 @@ import {
   VEHICLE_TARGET,
   vehicleCommand,
   vehicleEnvFile,
+  vehicleTargetOf,
   readVehicleCommand,
   executeVehicleWrite,
 } from "../src/setup-env/index.ts";
@@ -991,6 +992,19 @@ describe("the dogfooding vehicle — the authoring checkout runs its own tree (i
     assert.equal(steps.length, 1, "a stale path is repaired");
     assert.match(steps[0].reason, /re-armed/u);
     assert.match(steps[0].content!, /bun \/repo\//u);
+  });
+
+  it("a vehicle file armed to a relative .mjs path is re-armed, never trusted (the #1011 shim is gone)", () => {
+    // The passthrough that recognized a relative `.mjs`-ending token as a path
+    // was compatibility shim logic nobody's writer produced; IR6 says a
+    // superseded surface is deleted, never kept as a shim.
+    const { vehicle, ...rest } = fullState();
+    const legacy = vehicleState({ fileCommand: "bun packages/agentic-workflow/bin/agentic-workflow.mjs" });
+    assert.equal(vehicleTargetOf("bun packages/agentic-workflow/bin/agentic-workflow.mjs"), null, "a relative .mjs arming resolves to no path");
+    const plan = planSetup({ ...rest, vehicle: legacy });
+    const steps = plan.steps.filter((step) => step.tool === "dogfooding-vehicle");
+    assert.equal(steps.length, 1, "a shim-shaped arming is repaired");
+    assert.match(steps[0].content!, new RegExp(`^export AGENTIC_WORKFLOW_RUNNER='bun \/repo\/${VEHICLE_TARGET.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}'$`, "mu"));
   });
 
   it("without pi the vehicle stays opt-in: no step, and the check row warns", () => {

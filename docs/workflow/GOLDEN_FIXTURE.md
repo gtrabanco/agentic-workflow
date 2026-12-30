@@ -34,6 +34,14 @@ weakest model in your fleet *and* a frontier model — and log one run-log row p
 run (the Model column names the tier it came from). Optional but recommended
 before the PR for that edit.
 
+**Platform bump trigger.** A platform bump — a pin-watch batch, a runner
+canary or a model default change — schedules fixture re-runs for the touched
+skill families; selective revalidation mirrors the repair economics that recover
+up to 67pp (arXiv 2611.22525; the lifecycle survey arXiv 2607.10113 documents
+maintenance-off collapse, unmaintained libraries falling below no skill).
+Automation of this trigger by pin-watch stays an open question for the owner,
+not scope here.
+
 ## The fixture
 
 A fixed toy feature — **"add a CSV export command"** — lives as committed bytes

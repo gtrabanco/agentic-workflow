@@ -123,6 +123,10 @@ expensive-to-decide item the cost table in `skills/unit-lane/references/DESIGN.m
   deployment, security — stay `DESIGN.md`'s batched ask. This layer asks only
   what the pre-spec cannot be written without.
 
+- **Order by guessability.** Ask conditional questions first (least
+  guessable), format questions last (most guessable — a wasted question); the
+  measured base rate lives beside `ask-dont-infer@1` in `DESIGN.md`.
+
 ## Cross-family elicitation
 
 The elicitor must not share the implementer's model family: same-model

@@ -32,6 +32,11 @@ without one is a defect the audit reports:
 | Review passes: the code, docs, security and perf passes apply; the web-only axes (SEO, a11y, brand, design) are excluded | packages, scripts, docs | stamped assumption (2026-11-28) | charter § Ceremony profile seed (owner chose decide-for-me); detectors: `review-code`, `review-docs`, `review-security`, `review-perf` | re-confirm at the first `/review-change` run that would include a web-only axis |
 | No UI capture evidence required (manual) | n/a — no frontend | stamped assumption (2026-11-28) | charter § Ceremony profile seed | joined with `captures: discarded`; revisit if a UI ships; deliberately detector-less (recorded 2026-12-15, issue #992): the criterion requires nothing — the charter's Evidence-driver declaration is n/a with captures: discarded (owner assumption 2026-11-28), so the coverage-gap receipt's criterion-uncovered row on this criterion is the expected state, not a defect; no detector resolves a rule that commands no capture, and none may be invented for it |
 
+**Independent routes.** A criterion that claims multi-check evidence names
+verification routes that can fail differently; two rows sharing a producer are
+one route, not two (arXiv 2612.04471: agreement provides incomplete evidence of
+correctness — checks can share numerical errors).
+
 ## Review passes per surface type
 
 | Surface type | Review passes that apply | Project-specific additions |

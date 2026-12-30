@@ -10,13 +10,13 @@
 ## Why this exists
 
 arXiv [2606.22528](https://arxiv.org/abs/2606.22528) (Governance Decay) measures
-that context compaction **silently erases prose constraints**: measured
-constraint-violation rates rise from 0% to 19–59% post-compaction depending on the
-model. This repository compacts long `execute-phase` and `fold-findings` runs, so
-a gate enforced only by skill prose can disappear mid-run while the run continues
-as if the gate never existed. Before this inventory there was no maintained
-answer to *which gates are script-pinned and which are prose-only* — every answer
-was a fresh reading of the tree.
+that context compaction **silently erases prose constraints**: violation rates
+rise from 0% to 19–59% post-compaction. This repo compacts long `execute-phase`
+and `fold-findings` runs, so a gate enforced only by skill prose can disappear
+mid-run while the run continues. Prose rules have a base rate: arXiv 2612.12229
+measured 38.4–52.5% adherence on average and 28.2–42.4% even after rule
+deletion. Before this inventory no maintained answer said *which gates are
+script-pinned and which prose-only*.
 
 ## The rule
 

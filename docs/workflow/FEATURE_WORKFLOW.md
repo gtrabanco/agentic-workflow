@@ -34,6 +34,15 @@ mandatory sections:
 Legacy multi-file units (separate PLAN/TASKS/ACCEPTANCE) remain as-is — new units
 use the single-file format only.
 
+**SPEC boundary.** SPEC.md carries intent and acceptance criteria;
+implementation detail lives in the trimmable Tasks section, not the
+specification. arXiv 2608.25202 measured 470,795 spec files across 73,030
+repositories: implementation detail helps agents and accelerates spec decay,
+and spec-code checks happen mostly at change completion, not continuously —
+our push-gate docs-currency plus `audit-docs` drift checks are the
+continuous-check answer. If the benefit is partly cognitive forcing, telemetry
+#855 is the arbiter, not faith.
+
 ## Stage 0 — Triage
 
 The triage step reads the unit's scope from the first-pass SPEC content and
