@@ -97,13 +97,11 @@ Each: issue/observation + affects/does-not-affect.
 
 ```
 TRIAGE — 1180-docs-site-content-gaps (feature)
-Steps: implement, evidence
-Tiers: implement: cheap, evidence: strong
-Skipped: research: trivial scope, design: trivial scope, plan: trivial scope, tests: trivial scope, review: trivial scope, docs: trivial scope, release: small scope
+Steps: research, design, plan, implement, evidence, review, docs
+Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, evidence: strong, review: strong, docs: cheap
+Skipped: tests: tests n/a, release: small scope
 Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/1180-docs-site-content-gaps
-relay-seam: ask (relay.seam; absent = relays) — the question stays open
-relay-next: create .agentic-workflow/relays/1180-docs-site-content-gaps/ (charter → docs/features/1180-docs-site-content-gaps/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1180-docs-site-content-gaps P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1180-docs-site-content-gaps/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1180-docs-site-content-gaps", leg: "1") as the final action · legs: 1 = 0 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `agentic-workflow relay check 1180-docs-site-content-gaps` to PASS before writing `State: Complete`
+relay: active (leg 3)
 ```
 
 ### Planning evidence
@@ -122,13 +120,13 @@ relay-next: create .agentic-workflow/relays/1180-docs-site-content-gaps/ (charte
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB1 | S5 | install.md carries the post-install pointers the issue names (config, ceremony, and the anchors the rest of the page list) | P1 | P1 | guide pages | `rg -c 'choosing-your-ceremony' apps/site/src/content/docs/guides/install.md` ≥ 1 and `rg -c 'presets/forge-text/doc-index/config.md' apps/site/src/content/docs/guides/install.md` ≥ 3 | the install page's own pointer lines | planned |
-| OB2 | S1+S2+S4 | the three en reference pages exist and name only owner-published content | P2 | P2 | reference pages | exit-0 rg probes per AC1 + AC2 + AC4 | evidence rows E2–E4 | planned |
-| OB3 | S3 | the two preset pages carry the posture/selection surface and cite their package READMEs for ladder/rate detail | P3 | P3 | presets pages | rg probes naming each preset's posture list and its citation owner | evidence rows E5 | planned |
-| OB4 | S6 | every new page is reachable from the nav (sidebar + translations) and install.md cross-links every page; the what's-new entry notes the new surfaces | P4 | P4 | astro.config.mjs + install.md | docs-language gate + site-coverage finding zero unowned pages | the nav rows + the coverage sweep | planned |
-| OB5 | S7 | each new en page has an es twin at the same relative path, hand-authored Spanish like the existing es guides | P5 | P5 | es mirrors | the parity sweep's six-row table all green | the sweep output | planned |
-| OB6 | S8 | the stable packages.md gap, only when the snapshot reproduces it, gains the missing preset rows through the release-train writers | P6 | P6 | release-train snapshot | `bun run --cwd apps/site build:one` reading the stable ref lists both presets | the emitted page's own rows | planned |
-| OB7 | S9 | the build stays green and the site gates green after P6; the parity sweep table lands in the evidence section before the review | P7 | P7 | verification | `bun run --cwd apps/site build` + site-doctor green | the gate rows | planned |
+| OB1 | S5 | install.md carries the post-install pointers the issue names (config, ceremony, and the anchors the rest of the page list) | P1 | P1 | guide pages | `rg -c 'choosing-your-ceremony' apps/site/src/content/docs/guides/install.md` ≥ 1 and `rg -c 'presets/forge-text/doc-index/config.md' apps/site/src/content/docs/guides/install.md` ≥ 3 | the install page's own pointer lines | verified |
+| OB2 | S1+S2+S4 | the three en reference pages exist and name only owner-published content | P2 | P2 | reference pages | exit-0 rg probes per AC1 + AC2 + AC4 | evidence rows E2–E4 | verified |
+| OB3 | S3 | the two preset pages carry the posture/selection surface and cite their package READMEs for ladder/rate detail | P3 | P3 | presets pages | rg probes naming each preset's posture list and its citation owner | evidence rows E5 | verified |
+| OB4 | S6 | every new page is reachable from the nav (sidebar + translations) and install.md cross-links every page; the what's-new entry notes the new surfaces | P4 | P4 | astro.config.mjs + install.md | docs-language gate + site-coverage finding zero unowned pages | the nav rows + the coverage sweep | verified |
+| OB5 | S7 | each new en page has an es twin at the same relative path, hand-authored Spanish like the existing es guides | P5 | P5 | es mirrors | the parity sweep's six-row table all green | the sweep output | verified |
+| OB6 | S8 | the stable packages.md gap, only when the snapshot reproduces it, gains the missing preset rows through the release-train writers | P6 | P6 | release-train snapshot | `bun run --cwd apps/site build:one` reading the stable ref lists both presets | the emitted page's own rows | n/a: snapshot does not reproduce the gap (D3) — generator untouched, AC3 evidence row |
+| OB7 | S9 | the build stays green and the site gates green after P6; the parity sweep table lands in the evidence section before the review | P7 | P7 | verification | `bun run --cwd apps/site build` + site-doctor green | the gate rows | verified |
 ## Evidence
 
 One row per acceptance criterion: what was run, exit status/digest, observed output (≤2 lines), verified-by.
@@ -143,6 +141,9 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC5 | `rg -c 'ceremony' .../guides/install.md (2) and rg -c 'reference/(forge-text-trust\|doc-index\|config\|presets)' .../guides/install.md (5)` | 0 | 2 and 5 (both >= the required 2 and 3) | leg 1 — P1 validator |
 | AC3 | `rg -c 'nan:' apps/site/src/content/docs/reference/presets/nan.md` (8) and `rg -c 'qdiv0:' apps/site/src/content/docs/reference/presets/qdiv0.md` (7) | 0 | 8 and 7 (both >= the required 2) | leg 2 — P3 validator |
 | AC6 | `bun scripts/site-doctor.mjs --root . --check site-coverage` (exit 0) and `(--check runner-commands)` (exit 0) | 0 | site-coverage ok: zero unowned pages; runner-commands ok | leg 2 — P4 validator |
+| AC6 | `bash docs/features/1180-docs-site-content-gaps/parity-sweep.sh` | 0 | 14 green, 0 red — 14 pair(s) swept; six new es mirrors + es/guides/install.md post-install section | leg 3 — P5 validator |
+| AC3 | readPackageCatalog(v5.0.0) + readPackageCatalog(null) + `git merge-base --is-ancestor e14afb11a v5.0.0/v5.0.3` | 0 | stable v5.0.0 lists nan, not qdiv0 (pkg absent at tag); canary lists both — no generator defect, D3 | leg 3 — P6 validator (snapshot reproduces? no → generator untouched) |
+| AC7 | `bun run --cwd apps/site build` (exit 0) · `bun scripts/site-doctor.mjs --root .` (verdict PASS, 5 checks) · `bun scripts/local-gate.ts` | 0 / 1 | build 49 pages (stable v5.0.0 + canary) · site-doctor 0 findings 5 checks; local gate green except test-economy-diet (5 pre-existing normative-drift schema cases, also red on main) and bench-aot (needs the AOT binary, built via `bun run --cwd packages/agentic-workflow build:compile`) | leg 3 — P7 validator |
 
 ## Progress log
 
@@ -153,9 +154,12 @@ One entry per step taken. Format exactly:
 2026-12-30 21:22 — P2 cut the three en reference pages (forge-text-trust, doc-index, config) → 171650e48 — next: P3
 2026-12-30 21:24 — P3 cut the NaN and QDiv0 preset pages → 198fbed8d — next: P4
 2026-12-30 21:25 — P4 wired the nav sidebar rows + es translations for the six pages and the changeset → 6d5eb0155 — next: P5
+2026-12-30 21:32 — P5 authored the six es mirrors and the parity sweep → a14b7ef2a — next: P6 — answer the stable packages.md gap by code
+2026-12-30 21:32 — P6 settled by code — snapshot reproduces no generator defect (D3); generator untouched → D3 / a14b7ef2a — next: P7 — full build, site-doctor, parity sweep, local gate
+2026-12-30 22:35 — P7 build + site-doctor + parity sweep green; local gate green except pre-existing bench-aot/normative-drift (main) → site-doctor PASS 5/5 · build exit 0 — next: relay handoff — push, PR Closes #1180, review receipt, relay check PASS
 ## Next
 
-Dispatch relay leg 1 (P1 — the two guide pages) once the packet validates.
+Relay handoff: push the branch, open the PR with `Closes #1180`, obtain the review receipt at the PR head, then `relay check 1180-docs-site-content-gaps` PASS before `State: Complete`.
 ## References
 
 - Issue [#1180](https://github.com/gtrabanco/agentic-workflow/issues/1180) — the request and its acceptance criteria
