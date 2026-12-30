@@ -42,6 +42,10 @@ import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.ts";
  */
 export { batonOf } from "./Packet.ts";
 
+export { DISPATCH_SPAN_RE, LEGS_CURSOR_RE } from "./Packet.ts";
+
+import { batonOf } from "./Packet.ts";
+
 /**
  * The product-owned Relay packet root, relative to the workspace. A packet
  * describes a unit, so it lives where the unit lives and outlives any one host's
@@ -408,4 +412,68 @@ export function refusalOf(error: unknown): string | null {
 /** One reference as the block's fixed shape: `tier · model · thinking · source`. */
 export function referenceCells(reference: LegReference): string {
   return `tier ${reference.tier} · model ${reference.model} · thinking ${reference.thinking} · source ${reference.source}`;
+}
+
+/**
+ * The dispatch cursor's typed refusal (issue #1161, S1): a re-dispatch over a
+ * live cursor names the holder and the repair instead of overwriting it — the
+ * defect the audit recorded was two sessions on one checkout, never a cursor
+ * that briefly disagreed. `override` is the owner's recorded `--force`.
+ */
+export class DispatchCursorRefusal extends PassesError {
+  readonly holder: { readonly session: string; readonly transport: string };
+  constructor(holder: { readonly session: string; readonly transport: string }) {
+    super(
+      `relay cursor: leg is already dispatched (session ${holder.session} · transport ${holder.transport}) — ` +
+        "the single-writer rule keeps one holder per checkout; wait for that session, or pass the owner's `--force` override to replace it and record the decision",
+    );
+    this.name = "DispatchCursorRefusal";
+    this.holder = holder;
+  }
+}
+
+/**
+ * The dispatch seam's write half (issue #1161, S1): marks the pending leg
+ * dispatched by appending the transport-typed span behind the leg arrow.
+ *
+ * The write is idempotent for the same dispatch (same leg, session and
+ * transport re-composes the identical baton), refuses a live cursor with a
+ * typed `DispatchCursorRefusal` naming its holder, and passes only over the
+ * owner's recorded override — which replaces the span and sets `override` on
+ * the result so the decision is durable, never silent.
+ */
+export function markDispatched({
+  statusText,
+  leg,
+  session,
+  transport,
+  force = false,
+}: {
+  statusText: string;
+  leg: string;
+  session: string;
+  transport: string;
+  force?: boolean;
+}): { statusText: string; override: boolean } {
+  const baton = batonOf(statusText);
+  if (baton.lastLeg === null || baton.nextLeg === null) {
+    throw new PassesError("relay cursor: the baton carries no readable `Legs: <leg> → <leg>` cursor to mark dispatched");
+  }
+  if (baton.nextLeg !== leg) {
+    throw new PassesError(
+      `relay cursor: the baton's pending leg is ${baton.nextLeg} — dispatching leg ${leg} over it would rewrite the cursor`,
+    );
+  }
+  if (baton.session !== null && baton.transport !== null) {
+    if (baton.session === session && baton.transport === transport) return { statusText, override: false };
+    if (!force) throw new DispatchCursorRefusal({ session: baton.session, transport: baton.transport });
+  }
+  const cursor = `${baton.lastLeg} → ${baton.nextLeg}`;
+  const span = `${cursor} · dispatched (session ${session} · transport ${transport})`;
+  const line = `Legs: ${span}`;
+  const replaced = statusText.replace(/^Legs:[ \t]*.*$/mu, () => line);
+  if (replaced === statusText) {
+    throw new PassesError("relay cursor: the baton carries no `Legs:` line to write the dispatch span into");
+  }
+  return { statusText: replaced, override: force && baton.session !== null };
 }

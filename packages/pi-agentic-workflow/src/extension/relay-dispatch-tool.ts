@@ -21,13 +21,14 @@
  * injected, so every transport is exercised with no session and no network.
  */
 
-import { appendFileSync, existsSync, readFileSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import {
   batonOf,
   legIdentityOf,
+  markDispatched,
   RELAY_IDENTITY_NAMESPACE,
   RELAY_PACKET_ROOT,
   refusalOf,
@@ -258,8 +259,17 @@ export async function runRelayDispatch(input: RelayDispatchInput): Promise<Relay
   }
 
   const catalog = shippedCatalog();
-  const statusText = readFileSync(join(workspace, ...lane.split("/"), "status.md"), "utf8");
+  const statusPath = join(workspace, ...lane.split("/"), "status.md");
+  const statusText = readFileSync(statusPath, "utf8");
   const baton = batonOf(statusText);
+  // The dispatched cursor (issue #1161, S1): a leg already holding this cursor
+  // is refused before the fresh dispatch starts — the second conductor reading
+  // `dispatched (session …)` must not touch the checkout the holder owns.
+  if (baton.session !== null && baton.transport !== null) {
+    throw new Error(
+      `${RELAY_DISPATCH_TOOL_NAME} refused: the baton's leg cursor is already dispatched (session ${baton.session} · transport ${baton.transport}) — the single-writer rule keeps one holder per checkout; wait for that session, or replace the cursor under the owner's recorded override`,
+    );
+  }
   // The config loader owns file resolution; the identity owner reads the two
   // texts the host itself resolves (`configFilePaths`), never a second reading.
   const paths = configFilePaths(input.agentDir, workspace);
@@ -354,6 +364,25 @@ export async function runRelayDispatch(input: RelayDispatchInput): Promise<Relay
     throw new Error(
       `${RELAY_DISPATCH_TOOL_NAME} refused: the transport \`${transport}\` has no executor here — an extension transport registers its own runner subcommand (issue #859)`,
     );
+  }
+
+  // The dispatched span lands in the baton the moment the session starts: the
+  // cursor the next conductor reads is the fact the leg is running (issue
+  // #1161 S1). A session-less dispatch has no id to claim with, so the cursor
+  // stays bare — never a fabricated holder.
+  if (typeof dispatched.sessionId === "string" && dispatched.sessionId !== "") {
+    try {
+      const marked = markDispatched({
+        statusText,
+        leg,
+        session: dispatched.sessionId,
+        transport,
+      });
+      if (marked.statusText !== statusText) writeFileSync(statusPath, marked.statusText);
+    } catch {
+      // The dispatch already started the session: a cursor write that could
+      // not land is reported on the receipt, never fails the dispatch.
+    }
   }
 
   // AC2/D10: the one packet-log line naming the transport used.

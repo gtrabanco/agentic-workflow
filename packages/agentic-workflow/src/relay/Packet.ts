@@ -32,6 +32,7 @@
  */
 
 import { createHash } from "node:crypto";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -52,6 +53,16 @@ export const BATON_STATES = Object.freeze(["Draft — awaiting approval", "Activ
 export const LEG_ID = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$/u;
 /** The phase cursor: one phase label or `done` (the lane's own `P<n>` grammar). */
 export const PHASE_CURSOR = /^(?:P\d+|done)$/u;
+/**
+ * The dispatched span the dispatch seam appends behind the leg arrow (issue
+ * #1161, S1): `· dispatched (session <id> · transport <t>)`. It is the baton's
+ * answer to "is this leg already running, and who holds it?" — the value the
+ * bare `Legs: N → M` cursor lacked, so a polling conductor re-dispatched over a
+ * live leg (audit 2026-12-29 Fst-R1/Fst-R2).
+ */
+export const DISPATCH_SPAN_RE = / · dispatched \(session ([a-zA-Z0-9][a-zA-Z0-9._-]{0,63}) · transport ([a-z-]+)\)$/u;
+/** The leg cursor before the span: `none|leg` → `leg` (pi-web leg identities). */
+export const LEGS_CURSOR_RE = /^(none|[a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]*→[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})$/u;
 /** The five modes, in the order the usage strings list them. */
 export const RELAY_MODES = Object.freeze(["check", "budget", "tiers", "obligations", "closeout"]);
 /** Modes that read the packet; `tiers` reads only the catalog. */
@@ -101,6 +112,8 @@ export interface Baton {
   readonly stateCell: string;
   readonly lastLeg: string | null;
   readonly nextLeg: string | null;
+  readonly session: string | null;
+  readonly transport: string | null;
   readonly legsCell: string;
   readonly phase: string | null;
   readonly phaseCell: string;
@@ -193,7 +206,11 @@ export function batonOf(statusText: string | null | undefined): Baton {
   const stateCell = /^State:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
   const state = (BATON_STATES as readonly string[]).find((candidate) => stateCell === candidate || stateCell.startsWith(`${candidate};`)) ?? null;
   const legsCell = /^Legs:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
-  const legsMatch = /^(none|[a-zA-Z0-9][a-zA-Z0-9._-]{0,31})[ \t]*→[ \t]*([a-zA-Z0-9][a-zA-Z0-9._-]{0,31})$/u.exec(legsCell);
+  // Dual-shape (issue #1161, S1): the bare cursor and the dispatched span are
+  // both readable — a packet written before the span existed keeps passing, and
+  // a packet that carries the span reads its session and transport back.
+  const span = (DISPATCH_SPAN_RE.exec(legsCell) ?? null) as RegExpExecArray | null;
+  const legsMatch = LEGS_CURSOR_RE.exec(span === null ? legsCell : legsCell.slice(0, span.index));
   const phaseCell = /^Phase:[ \t]*(.+?)[ \t]*$/m.exec(text)?.[1] ?? "";
   const review = reviewStateOf(text);
   return {
@@ -201,6 +218,8 @@ export function batonOf(statusText: string | null | undefined): Baton {
     stateCell,
     lastLeg: legsMatch ? legsMatch[1] : null,
     nextLeg: legsMatch ? legsMatch[2] : null,
+    session: span === null ? null : span[1],
+    transport: span === null ? null : span[2],
     legsCell,
     phase: PHASE_CURSOR.test(phaseCell) ? phaseCell : null,
     phaseCell,
@@ -209,6 +228,36 @@ export function batonOf(statusText: string | null | undefined): Baton {
     reviewPr: review.pr,
     reviewCell: review.cell,
   };
+}
+
+/**
+ * The reality probe (issue #1161, S1): the HEAD/origin the leg will build on,
+ * read once before any slice is selected — the gate the audit (Fst-R2) asked
+ * for after a leg re-executed a phase against a baton that lied. One line of
+ * the check block, never a verdict: the probe reports what the checkout says
+ * so the leg decides against reality instead of the baton's claim.
+ *
+ * Read-only and host-free: `git rev-parse` in the workspace, degrading to a
+ * named line (never a throw) when the workspace is not a checkout.
+ */
+export function realityLine(workspace: string): string {
+  const git = (args: string[]): string | null => {
+    try {
+      const result = spawnSync("git", args, { cwd: workspace, encoding: "utf8" });
+      if (result.error !== undefined || result.status !== 0) return null;
+      const out = String(result.stdout ?? "").trim();
+      return out === "" ? null : out;
+    } catch {
+      return null;
+    }
+  };
+  const head = git(["rev-parse", "HEAD"]);
+  if (head === null) return "not a git checkout — no HEAD to probe";
+  const branch = git(["rev-parse", "--abbrev-ref", "HEAD"]) ?? "HEAD";
+  const origin = git(["rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"]);
+  const ahead = git(["rev-list", "--count", origin === null ? "HEAD" : `@{upstream}..HEAD`]);
+  const relation = origin === null ? "no upstream" : `${origin}${ahead === null ? "" : ` ${ahead} ahead`}`;
+  return `HEAD ${head} · branch ${branch} · ${relation}`;
 }
 
 /* ------------------------------------------------------------------- review */
@@ -453,7 +502,15 @@ export function checkPacket({
       faults.push(`status.md: state must be one of ${BATON_STATES.join(", ")} (got \`${baton.stateCell.slice(0, 40)}\`)`);
     }
     if (baton.nextLeg === null) {
-      faults.push("status.md: leg cursor must read `Legs: <leg> \u2192 <leg>` with a pi-web leg identity on each side");
+      // A cursor carrying the dispatch span but not its grammar is named by
+      // its own fault (issue #1161, S1): the span's shape is published in
+      // `skills/unit-lane/references/RELAY.md`, never a loose suffix.
+      const spanLike = baton.legsCell.includes("dispatched");
+      faults.push(
+        spanLike
+          ? "status.md: leg cursor dispatch span must read `\u00b7 dispatched (session <id> \u00b7 transport <t>)` behind the leg arrow"
+          : "status.md: leg cursor must read `Legs: <leg> \u2192 <leg>` with a pi-web leg identity on each side",
+      );
     }
     if (baton.phase === null) {
       faults.push("status.md: phase cursor must read `Phase: P<n>` (the phase this leg starts) or `Phase: done`");
@@ -519,6 +576,7 @@ export function checkPacket({
     `legs: ${baton?.nextLeg ? `${baton.lastLeg} → ${baton.nextLeg}` : "-"}`,
     `phase: ${baton?.phase ?? "-"}`,
     `dispatch: ${dispatchLineOf({ baton, catalogPath, globalText, projectText, preRead: sharedCatalog })}`,
+    `reality: ${realityLine(workspace)}`,
     ...advisories,
     ...(transport ?? []),
     `verdict: ${faults.length === 0 ? "PASS" : "FAIL"}`,

@@ -82,7 +82,7 @@ doc's non-goals, referenced, not restated.
 # Baton — <slug>
 
 State: Active
-Legs: 1 → 2
+Legs: 1 → 2 · dispatched (session <id> · transport <t>)
 Phase: P2
 Location: branch `feat/<NN>-<slug>` @ <40-hex>
 Progress: <one line: what the last leg finished and left>
@@ -96,8 +96,25 @@ Blockers: none | <the human-dependent blocker>
 The state is one of `Draft — awaiting approval` (not dispatched), `Active`,
 `Complete`, `Needs help`. `Legs:` carries pi-web leg identities on both sides
 (`1 → 2`, `none → 1`); `Phase:` carries the `P<n>` this leg starts, or `done`.
-The baton **points**: it never carries an evidence table (`| AC |` row) or a
-plan or evidence heading — the checker refuses a duplicate.
+`Legs:` also carries the **dispatch span** the dispatch seam writes at dispatch
+time — `· dispatched (session <id> · transport <t>)` behind the arrow — the
+baton's answer to "is this leg already running, and who holds it?" (issue
+#1161 S1). The bare cursor stays valid (dual-shape reading), and a re-dispatch
+over a live span is a typed refusal unless the owner's `--force` override
+replaces it and records the decision. The baton **points**: it never carries an
+evidence table (`| AC |` row) or a plan or evidence heading — the checker
+refuses a duplicate.
+
+**Single-writer-per-checkout.** One checked-out tree has at most one holder
+leg at a time, and the dispatch span is that holder's claim: a second conductor
+pollling the packet sees `dispatched (session …)` and refuses instead of
+dispatching a duplicate leg (the audit's two-sessions-one-checkout defect,
+Fst-R1/Fst-R2). A claim older than the **stale-lease TTL** (`relay.leaseTtl` in
+the unified config, default `900` seconds) reads as abandoned and may be
+reclaimed — the claim's holder is then named in the reclaim's decision row.
+Before any slice is selected the leg probes reality (`relay check`'s `reality:`
+line — HEAD, branch, upstream relation), so a baton that lies about the tree is
+caught before work starts.
 
 The machine reads the shape (`relay-status@1`):
 
@@ -105,7 +122,7 @@ The machine reads the shape (`relay-status@1`):
 relay-status@1
 line | shape | what it orders
 State | State: <Draft — awaiting approval; not dispatched | Active | Complete | Needs help> | pi-web relay-runner's closed state set; the head is the value
-Legs | Legs: <leg> → <leg> | the last completed leg and the next one; `none` before leg 1
+Legs | Legs: <leg> → <leg>[ · dispatched (session <id> · transport <t>)] | the last completed leg and the next one; `none` before leg 1; the optional dispatch span (issue #1161 S1) names the holder session and the transport the leg runs on — a packet without the span still reads (dual-shape)
 Phase | Phase: P<n> | done | the lane's phase cursor: this leg's phase, or the unit has none left
 Review | Review: receipt current at <40-hex>[ · pr <url>] | the receipt boundary's only input: `current` binds the PR head, `receipt stale at`/`pending`/`attempted <n> — <result>`/absent never does
 Evidence | Evidence: <path> · <section> | a pointer to the unit doc's evidence carrier, never a copy
