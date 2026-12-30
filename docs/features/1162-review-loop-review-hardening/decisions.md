@@ -11,6 +11,12 @@ D3 | 2026-12-30 | assumption | Which tool surface is the deny-list's first leg: 
 residual-promise@1
 surface | consumer | date | owner
 S2b excerpt grammar (unit-doc templates) | every consumer project's own unit-doc templates on adoption | 2026-12-30 | init-workspace (the scaffold's own template sync lands with the next unit that touches `template/docs/`)
+
+```text
+path-protection-records@1
+kind | paths | phase | date | authority | justification
+justification | tests/evidence-excerpt.test.ts | P6 | 2026-12-31 | execute-phase | the S2b drift-gate confirmation suite the unit's own task names: the tests/ file the unit doc's P6 obligation carries, created in its own red-first commit before the excerpt grammar block lands
+```
 D5 | 2026-12-30 | decision | Q2 (/pi-web ask form 4648a033) — how do the 14 phases execute: relay legs or inline hand-offs? | the seam (`ask`) stops the lane for this answer; leg 1 dispatches after it | the router's `relay: bootstrap-needed` block + `relay-seam: ask` line; the packet check + budget both PASS before the ask | relay legs — the baton moves `State: Active`, leg 1 dispatches via `agentic_workflow_dispatch_relay`; inline discarded for this unit | human-owner | project
 D6 | 2026-12-30 | decision | The branch's S1 prose (legs 1–3) grew `review-change` to 5,040 est over its 5,002 ceiling and its four routes past their own; leg 4 added the S1·D proof row to `PERSIST_AND_DECIDE.md` (5,040 → 5,040 measured stays) and the `review-finder proof` row to `RUNNER.md` (6,584 → 6,590). Re-base the ceilings, or trim the prose? | the skill-context gate is red on the branch for a surface this unit owns | `runner skill-context` at origin/main measured 4,855 / 319 (inside), at the branch head 5,040 / 330 (out); `runner skill-context --routes` showed 8 pre-existing route failures at HEAD; the manifest's own recorded convention is `ceil(measured × 1.10)` with the growth source named in a source row | (a) re-base by the manifest's arithmetic, naming unit 1162's finder-isolation prose as the growth source, in the same commit pair as the slice that spent the headroom; (b) trim existing review-change prose until all ceilings fit | (a) adopted — the prose is this unit's S1 contract (the gate, the recovery ladder, the proof row), never padding; the re-base is a recorded hand edit (the skills section has no emitter), so the source rows carry the measurement, the arithmetic and the growth source |
 
