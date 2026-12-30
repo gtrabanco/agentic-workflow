@@ -38,7 +38,7 @@ test("captureSeam: captures both streams, reports the exit code and restores the
   const result = await captureSeam(() => {
     process.stdout.write("out bytes");
     process.stderr.write("err bytes");
-    return 7;
+    process.exit(7);
   });
   assert.equal(result.code, 7);
   assert.equal(result.stdout, "out bytes");
@@ -73,10 +73,9 @@ test("captureSeam: an async call is awaited before the boundaries are restored",
   const result = await captureSeam(async () => {
     await Promise.resolve();
     process.stdout.write("async out");
-    return 0;
   });
   assert.equal(result.stdout, "async out");
-  assert.equal(result.code, 0);
+  assert.equal(result.code, 0, "a call that never exits answers code 0");
   assert.equal(process.stdout.write, realStdout);
 });
 
@@ -85,7 +84,7 @@ test("captureSeam: a cwd is applied for the call and restored afterwards", async
   const dir = fs.mkdtempSync(path.join(scratch, "cwd-"));
   const result = await captureSeam(() => process.cwd(), { cwd: dir });
   assert.equal(result.stdout, "");
-  assert.equal(result.code, 0);
+  assert.equal(result.code, 0, "a call that never exits answers code 0");
   assert.equal(process.cwd(), before, "the host cwd is restored");
   assert.ok(fs.statSync(dir).isDirectory());
 });
@@ -102,6 +101,17 @@ test("captureSeamSync: the synchronous form swaps and restores the same boundari
   assert.equal(process.stdout.write, realStdout);
   assert.equal(process.stderr.write, realStderr);
   assert.equal(process.exit, realExit);
+});
+
+test("captureSeam: the raw signals distinguish an explicit exit from a returned status", async () => {
+  const exited = await captureSeam(() => {
+    process.exit(4);
+  });
+  assert.equal(exited.exit, 4, "a process.exit(n) call is named on `exit`");
+  assert.equal(exited.exitCode, 0, "a process.exit never sets process.exitCode");
+  const returned = await captureSeam(() => 9);
+  assert.equal(returned.exit, null, "a call that never exited carries no exit signal");
+  assert.equal(returned.code, 9, "a returned number is the resolved code");
 });
 
 test("sink: an io object captures writes and joins them", () => {
