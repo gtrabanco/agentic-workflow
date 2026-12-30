@@ -1,0 +1,6 @@
+## 2026-12-30T18:48:04Z — feat/1169-test-budget-progressive-coverage — narrative
+- **Commits:** 5 (`9e20ee0d…47e4c432`)
+- **Files:** 6 files
+- **Summary:** Relay leg 2 of the 1169 seam unit (P2, the coverage diet follows the diff): resolveCoverageScope + baselineCitations in src/test-budget/index.ts, test-budget --check --baseline receipt rows, dietScopeForPush + runEconomyDiet({pushBase}) in scripts/local-gate.ts; red-first b010dc5b8 + 53c422379, green a5bffb354, fix ba30175b8, docs 70656ce9b; unit doc E8-E12, baton refreshed under the packet ceiling, leg 3 (P3) dispatched.
+- **Decisions:** --baseline is the opt-in flag (the receipt is byte-unchanged without it); the scope resolves over the unfiltered diff, not the --paths-filtered set; a one-surface mode that measures every surface refuses citation instead of citing nothing silently. S3's step-mode change (test-economy-diet is still fullGateOnly) is recorded as a later-leg gap that belongs with the AC6 wall re-pin (P5).
+- **Next:** Leg 3 = P3: the shared in-process seam helper under packages/agentic-workflow/test/ plus the 14 *-inprocess suites' imports with zero case-count delta (validator: each suite bun-tests green and rg -c 'test(' is equal before/after).
