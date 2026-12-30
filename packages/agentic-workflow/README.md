@@ -182,6 +182,12 @@ writing anything**.
 | `doctor [--check <id>] [--json] [--root <dir>]` | The **tool doctor** (issue #537): one read-only check per documented tool surface, printing the fixed `doctor@1` envelope — the host, one row per surface with its real evidence (resolved path, version, version pair, health probe, config state), the derived move, and the summary/verdict. Exit 0 when no required surface is broken · 1 when one is. A missing optional tool is an advisory that never fails the run. `--root` re-points the project it observes, and `--check <id>` prints one documented row instead of the full inventory (an id the inventory does not document is a refusal, never an empty envelope — issue #705). It writes nothing, and it never runs a package manager: an install is text an operator pastes. The documented inventory it validates is `tool-inventory@1` below, and a documented row without a probe (or a probe without a documented row) is a `DOCTOR REFUSAL`, exit 2 |
 | `setup [--yes <ids>] [--dry-run] [--json] [--root <dir>]` | The **consent-gated setup wizard** (issue #537) over the same envelope. Each row maps to one move: `report-only` (healthy), `ask-consent-write` (the project's own installer repairs it), `instruct-only` (the exact operator command is printed) and `residual` (another owner decides). Nothing is written without an explicit yes — a non-interactive run without `--yes` prints the plan, writes nothing and says so; each applied action is recorded once in `.agentic-workflow/provision-log.jsonl`, then the same checker re-reads the envelope so a repaired row leaves the plan. The second run is a no-op. Exit 0 clean · 1 an applied action failed · 2 usage |
 
+**Frozen acceptance (`ac-hash`).** arXiv 2612.41291 measured 25 of 53
+multi-turn deliveries that passed every final-turn test silently breaking an
+earlier requirement; `ac-hash` therefore pins the `## Acceptance criteria`
+section's bytes at design time so a post-hoc rewrite cannot pass as the frozen
+finish line.
+
 Two sibling binaries ship in the same package and are invoked by the skills:
 
 | Binary | What it does |
@@ -304,6 +310,11 @@ yet belongs to `design`, while a question the workspace has **no document
 scaffolded to own** belongs to `/init-workspace`. One census answers that for
 both consumers — the dispatcher verifies a `init-workspace:<class>` route against
 it, and this command is the gate `init-workspace` runs on both of its routes.
+
+**External evidence.** arXiv 2612.21946 (SWE-Quant) shows an
+execution-verified non-code domain needs an executable harness, reference
+outputs and a fail-closed sandbox — the classes `substrate-coverage@1` requires
+a project to declare or decline, never assume.
 
 Each class is read from the surface the engineering interview already declares as
 its home, never guessed: the architecture document, the guide's documentation
@@ -1426,6 +1437,11 @@ and every row it does not answer are preserved byte for byte.
 Exit 0 reported · 1 `--check` with a stale row · 2 a usage error or a unit with
 no claim ledger (the refusal names the absent `sources.md`). Read-only, always:
 the op opens no file for writing under any flag.
+
+**External evidence.** arXiv 2608.19652 (StateMemBench) finds memory systems fail
+at tracking superseded state and state-first structures nearly double
+current-state accuracy — validating this carrier's supersession-as-history
+design.
 
 ```text
 claim-staleness@1

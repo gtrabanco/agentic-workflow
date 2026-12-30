@@ -40,6 +40,18 @@ audit finding):
 | Storybook visual captures attached for UI units | UI components | stamped assumption (2026-01-15) | bootstrap interview, domain layer | re-confirm at the first UI unit |
 | `npm run lint:docs` clean before docs-only merges | docs | project-declared | decision D3, 2026-01-20 | docs policy |
 
+## Acceptance classes
+
+Classify each criterion at SPEC time into one of two classes:
+
+| Class | What proves it |
+|---|---|
+| *single-valid-behavior* | one frozen behavior; frozen tests suffice |
+| *many-valid-solutions* | many valid implementations; a solution-adaptive verifier plus grounded quality judging |
+
+The class split is owned by the `verification-contract` skill; the second
+class is why the quality review axes stay when behavioral tests pass.
+
 ## Review passes per surface type
 
 Which of the workflow's review passes apply to each surface this project

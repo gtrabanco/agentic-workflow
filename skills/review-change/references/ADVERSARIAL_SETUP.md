@@ -22,18 +22,19 @@ run that fused adversarial reviewers into one session reviewed nothing
 independently. The receipt is read; its tier row is not applied to this mode.
 
 **Why N reviewers.** A single adversarial, context-clean reviewer (see the
-turn-contract box) decorrelates some blind spots; running N independent
-reviewers — ideally across **different model families** (a preference, not a
-requirement: an agent with one family runs N same-family reviewers and says so)
-— decorrelates more, at 2–3× the cost of the findings-gathering stage. That cost
-is why the mode stays opt-in and is only **auto-recommended, never forced**.
+turn-contract box) decorrelates some blind spots; N independent reviewers —
+ideally across **different model families** (a preference: one family runs N
+same-family and says so) — decorrelate more at 2–3× the cost, keeping the mode
+opt-in, **auto-recommended, never forced**.
 
-**Recommendation checklist** (when to recommend this mode, and the only
-adversarial content the **default** route loads) and the **N ladder** (choosing
-N when a recommendation fires) live in `ADVERSARIAL_RECOMMENDATION.md`. On an
-adversarial run N is already fixed by the caller's `--adversarial N`, so the
-full roles/spawn contract below needs no ladder. The full contract loads
-**only** for `--adversarial N`.
+**Why across families.** Same-family validators show workflow closure without scientific
+closure (arXiv 2605.26200); the cross-family critic exists for this.
+
+**Recommendation checklist** (when to recommend this mode) and the **N ladder**
+(when a recommendation fires) live in `ADVERSARIAL_RECOMMENDATION.md`; on an
+adversarial run N is already fixed by `--adversarial N`, so the roles/spawn
+contract below needs no ladder. The full contract loads **only** for
+`--adversarial N`.
 
 **Reviewer roles (fixed, assigned by index).** Each reviewer *i* gets role *i*
 from this fixed set — never chosen ad hoc:

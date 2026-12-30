@@ -179,6 +179,11 @@ that schedules one without its ground fails the plan's own completeness rule,
 while a fold that deletes without a `fix-now (delete)` row has reclassified a
 finding, which the fold's contract forbids.
 
+**Rule deletions are never bare edits.** A deleted prose rule's behaviour persists
+as inertia — measured 28.2–42.4% adherence after deletion (owner:
+`docs/workflow/GATE_INVENTORY.md` § Why this exists) — so a skill rule deletion
+travels with its detector or golden-fixture pair, never a bare edit.
+
 ## Obligation tags
 
 The owner of the `test-obligation-tag@1` grammar, and the only place it is

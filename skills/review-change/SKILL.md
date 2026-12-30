@@ -39,33 +39,26 @@ For a final PR review, the turn is incomplete until this additional box passes:
   at the head (a trace, never currency), so its exit code IS this box
 ```
 
-When the receipt emitter runs, it also records the affecting-path scope
-manifest (fix/286) so a foreign-only commit after the review (a session-log,
-journal-fragment or toolstate commit on a shared checkout) does not void the
-receipt at the merge gate — pass `--scope-base main` (the unit's base ref) and the runtime derives
-the manifest itself; never hand-assemble a digest. A receipt without a scope
-manifest stays head-bound (legacy semantics).
+The receipt emitter also records the affecting-path scope manifest (fix/286) so
+a foreign-only commit after the review (session-log, journal-fragment or
+toolstate on a shared checkout) cannot void the receipt at the merge gate — pass
+`--scope-base main` (the unit's base ref) and the runtime derives the manifest;
+never hand-assemble a digest. A receipt without a scope manifest stays head-bound.
 
-The receipt closeout is a precondition of the report, not a follow-up: do not
-print the fixed report block on a non-zero exit. A clean report without a
-current receipt must not recommend `/audit-pr`.
-
-For `REVIEW-FAIL` or `NEEDS-DECISION`, list every open finding ID in the closing
-recommendation, joined with ` + `; the review must never hand off only the first
-finding.
+The receipt closeout is a precondition of the report: never print the fixed
+report block on a non-zero exit, and never recommend `/audit-pr` on a report
+without a current receipt. For `REVIEW-FAIL` or `NEEDS-DECISION`, list every
+open finding ID in the closing recommendation, joined with ` + `.
 
 ## Review-end turn boundary
 
-On `REVIEW-FAIL` or `NEEDS-DECISION`, this skill **ends at the report**: it
-never invokes `/fold-findings`, `/execute-phase`, `/unit-lane` or
-`/triage-issue` — those are separate user-initiated invocations,
-run in a fresh turn (a programmatic outer driver may compose the same
-sequence in-turn, per `REVIEW_PROCESS.md`). The review's only mutations are the
-ledger commit (persist step 11) and, on any verdict with a PR, the receipt
-comment (persist step 12 — the pass receipt or a non-pass verdict's typed
-trace); it never folds a finding, executes a phase,
-or edits code. A `REVIEW-FAIL`/`NEEDS-DECISION` turn closes when the report
-block is printed (report step 13).
+On `REVIEW-FAIL` or `NEEDS-DECISION`, this skill **ends at the report**: it never
+invokes `/fold-findings`, `/execute-phase`, `/unit-lane` or `/triage-issue` —
+separate user-initiated invocations, run in a fresh turn (a programmatic outer
+driver may compose them in-turn, per `REVIEW_PROCESS.md`). Its only mutations
+are the ledger commit (persist step 11) and, on any verdict with a PR, the
+receipt comment (persist step 12); it never folds a finding, executes a phase or
+edits code. The turn closes when the report block prints (report step 13).
 
 Consume the internal [verification contract](<../verification-contract/SKILL.md>);
 the reviewer checks the same frozen acceptance artifact (legacy (pre-feature 61) `ACCEPTANCE.md`
@@ -91,7 +84,9 @@ the union with `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{pri
 those files, bounded, instead of surveying the repository. Git still owns the
 review scope — the diff decides what is in it, the lists decide what is read to
 judge it, and the sub-section is metadata owned by `phase-contract` (a file
-missing from the lists is never out of scope).
+missing from the lists is never out of scope). The unit doc's `## Evidence` /
+`## Log` rows are the curated trajectory; feeding a raw session transcript to a
+reviewer is a documented anti-pattern (arXiv 2611.31316).
 
 ## Review charter — dismantle the claim
 
@@ -129,11 +124,10 @@ Per Workflow conventions + documentation map, decide axes from:
    and optional recorded platform skills (extras only).
 2. **Footprint:** what the diff touches (UI, API, infra, domain). An axis applies
    only when both project and footprint support it.
-3. **Prior findings (optional retrieval aid, never authoritative):** when the
-   index entry point exists, `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc --query "<change topic>"
-   --json-only` may surface earlier findings, decisions and session-log entries
-   on the same surface before the passes run. A missing index, an absent entry
-   point, or an empty answer changes nothing — grep stays the exhaustive
+3. **Prior findings (optional, never authoritative):** when the index exists,
+   `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") doc --query "<change topic>"
+   --json-only` may surface earlier findings, decisions and session-log entries;
+   a missing index or empty answer changes nothing — grep stays the exhaustive
    fallback, and the index is never a decision authority.
 
 ## Applicability matrix (default; the project's docs refine it)
@@ -184,6 +178,11 @@ adversarial_mode | isolated | the mode `--adversarial N` takes at EVERY tier, wh
 reason | <one sentence> | why the topology answered what it answered
 assessment | {input, state} | present only when the receipt degraded: the input that was absent (`missing`) or unreadable (`failed`)
 ```
+
+Convergence is authority-weighted, never averaged peer verdicts — arXiv
+2602.01011 measures self-organizing LLM teams underperforming their best member
+by 8–41.1% via integrative compromise; the classifier weights by authority
+(counter-evidence dismissal).
 
 Read it like this, and nothing else:
 

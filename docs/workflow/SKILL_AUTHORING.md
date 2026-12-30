@@ -226,3 +226,5 @@ allowed to cite `bun scripts/*.mjs`**: the exemption
 `tests/cli-coverage.test.ts` grants is exactly that frontmatter flag, so a
 second internal skill arrives as a declared exemption, never as a path the
 scanner special-cases.
+
+**Non-goals.** No per-skill execution graphs — the runner's phase contract plus `phase-contract`'s eight lint rules own structure (arXiv 2606.04781 rejected as a second vocabulary). Axis pruning needs measured marginal recall; rule deletion carries its detector.

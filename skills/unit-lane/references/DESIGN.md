@@ -305,6 +305,12 @@ stage | when the rule binds | what the stage does
 any (development, modification, deletion, planning, design, review, audit) | an expectation is not evidenced by the tree, the docs, or a prior owner decision | understand the context of the question; research if useful — without leaking data, secrets or project details; propose options; the user decides. Research informs and proposes — it never answers on the user's behalf
 ```
 
+**Base rate.** arXiv 2505.13360 measured 41.1% of unspecified requirements
+guessed by default — underspecified prompts are twice as likely to regress
+across model or prompt changes, format requirements guess at 70.7% vs
+conditional at 22.9%; conditional questions come first, format questions last
+(owner: `ELICITATION.md` § Uncertainty calibration).
+
 ## Stage 3 — ask
 
 Batch the tier-2 claims from the orient stage. This stage reads the **orient
