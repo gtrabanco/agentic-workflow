@@ -338,3 +338,7 @@ Environment notes for every leg:
   (fingerprint `d148144c…`), `relay closeout` PASS with `→ Next: /audit-pr
   https://github.com/gtrabanco/agentic-workflow/pull/1179`. The relay is
   closed; the chain ends here (Complete, no further leg).
+- 2026-12-30 — the receipt's final anchor is `685acdce` (the baton commit itself,
+  posted by the same idempotent emitter; the PR-head chase settles here — every
+  push's tail commit is foreign-only beside the affecting-path manifest, so the
+  merge gate's ruling on them is `/audit-pr`'s, not the relay's).

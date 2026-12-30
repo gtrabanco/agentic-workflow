@@ -48,7 +48,7 @@ Checks (leg 7): `bun scripts/local-gate.ts --no-bail --jobs 6` → 22/22 PASS at
   `docs-generate --check` 0 stale · `reading-coverage.test.ts` 6/0 ·
   ac-hash `6e6c86d8…` state match via `acceptanceState` · gate-receipt verify
   `current`/`pass` at `460f80368`
-Review: receipt current at 167563f1b3262165a14912001a36e3172ad618ee · pr https://github.com/gtrabanco/agentic-workflow/pull/1179
+Review: receipt current at 685acdcebae7f923db360f73008592e635853626 · pr https://github.com/gtrabanco/agentic-workflow/pull/1179
 Blockers: none — the receipt is posted at the PR head; F1 is
   `decision-required` typed (the verdict heads to the owner in the
   outgoing session message)
