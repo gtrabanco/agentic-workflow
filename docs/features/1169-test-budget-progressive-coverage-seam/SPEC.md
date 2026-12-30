@@ -256,6 +256,12 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   --from-issue #1169 and use relay legs to fullfill the feature
   ```
 - **E1** — 2026-12-30, `runner ceremony tier classify` (docs-only at pre-spec state) · exit 0 · tier `passive` (prose-only changed set at that moment) — the tier is recomputed at the implement tier once the unit's scope carries its executable paths; the recorded lane tier for the relay legs reads from that later classification.
+- **E2** — 2026-12-30, `runner memory probe` · exit 0 · `MEMORY PROBE — degraded: session-ambiguity (2 + 20 findings); engine ok (engram 3.9.0)` — recorded degradation; the lane keeps working (probe verdict recorded here once, per the memory protocol).
+- **E3** — 2026-12-30, `runner elicitation check --bank skills/unit-lane/references/ELICITATION.md --spec docs/pre-spec/2026-12-30-1169-test-budget-progressive-coverage-seam.md` · exit 0 · `ELICITATION CHECK PASS — 5 row(s) · 0 question(s) · performance`.
+- **E4** — 2026-12-30, `runner relay check 1169-test-budget-progressive-coverage-seam --global/--project routing files` · exit 0 · `verdict: PASS` · `dispatch: leg 1 · kind execute · tier cheap · model nan/deepseek-v4-flash · thinking off · source commands.execute-phase` · `transport: pi-web (auto: bridge present)`; `relay tiers` (same refs) print execute cheap (nan/deepseek-v4-flash, off) vs coherence-review strong (qdiv0/unlimited:z.ai/glm-5.3-flash, high) — the model-distinctness floor holds.
+- **E5** — 2026-12-30, `runner relay budget 1169-test-budget-progressive-coverage-seam` · exit 0 · `measured: 1162 est / 76 lines ≤ ceiling 1200 est / 120 lines`.
+- **G1** — 2026-12-30, `runner unit-doc 1169-test-budget-progressive-coverage-seam validate` · exit 0 · `ok: true, violations: []`; `phase-lint` PASS 6/6 (fingerprint `bcc494e2e8…`); ac-hash section-hash `6e6c86d8…` matches the frozen frontmatter value.
+- **P0** — 2026-12-30 05:20, plan closed + packet committed · `ddf5a02cf` (pre-spec) → `7922c5062` (unit doc + roadmap) → `9d91149ce` (packet).
 
 ## Next
 
