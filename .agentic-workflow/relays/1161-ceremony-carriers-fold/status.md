@@ -1,6 +1,6 @@
 # Baton — 1161-ceremony-carriers-fold
 
-State: Draft — awaiting approval
+State: Active
 Legs: none → 1
 Phase: P1
 Location: branch `fix/1161-ceremony-carriers-fold` @ 8539efe75fd06907e5c467ee45759aa23f2f9dcb
