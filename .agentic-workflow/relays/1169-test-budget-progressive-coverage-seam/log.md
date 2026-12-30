@@ -330,3 +330,11 @@ Environment notes for every leg:
   the settle, verdict and packet commits; the relay ends closed.
 - 2026-12-30 — Leg 7 completed in-session; the relay closes with the merge gate
   (`/audit-pr`) as the owner's next act, per the close-out ladder's `→ Next:` line.
+- 2026-12-30 — the baton's re-anchor at `2b6347c20` (final push): the packet
+  commit after the receipt is the 1161/1150 `receipt-scope` precedent — the
+  affecting-path manifest (fix/286, fix #1107) keeps a foreign-only packet
+  commit from voiding the receipt at the merge gate; the receipt's anchor
+  stays `b1b1776b`, the scope manifest rides beside it, `relay check` PASS
+  (fingerprint `d148144c…`), `relay closeout` PASS with `→ Next: /audit-pr
+  https://github.com/gtrabanco/agentic-workflow/pull/1179`. The relay is
+  closed; the chain ends here (Complete, no further leg).
