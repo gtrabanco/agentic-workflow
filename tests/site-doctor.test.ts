@@ -324,6 +324,47 @@ test("site-freshness: a manifest aligned with the highest v-tag passes, and a tr
   });
 });
 
+test("site-freshness: the landing serves its Spanish locale at /es/ — an assembled tree without it is a freshness refusal", () => {
+  // obligation: the versioner builds the landing's `es/` locale tree but the
+  // assembly copied only four filenames, so the deployed site's language
+  // select 404'd at /es/ while `/docs/es/` worked — the reading the owner
+  // reported (S5). The check makes the gap audible: an assembled dist whose
+  // landing build carried an `es/` page but ships no /es/index.html is a
+  // freshness finding; shipping the page passes.
+  withTree(
+    {
+      ...distFixture(),
+      ...siteFixture(),
+      "apps/site/dist/docs/llms.txt": "# llms",
+      "apps/site/dist/docs/next/llms.txt": "# llms",
+      // The build-side page exists (this is what the versioner emits into
+      // .build/landing/) while the assembled root lacks it.
+      "apps/site/.build/landing/es/index.html": '<html lang="es"><body>hola</body></html>',
+    },
+    (root) => {
+      const result = runGate(["--root", root, "--check", "site-freshness"]);
+      assert.equal(result.status, 1, "a built landing-locale page missing from dist is a freshness finding");
+      assert.match(result.stdout, /\/es\//, "the finding names the missing landing locale path");
+      assert.match(result.stdout, /freshness|landing/i, "the finding names the freshness class");
+    },
+  );
+  // Shipping the page makes the same tree clean.
+  withTree(
+    {
+      ...distFixture(),
+      ...siteFixture(),
+      "apps/site/dist/docs/llms.txt": "# llms",
+      "apps/site/dist/docs/next/llms.txt": "# llms",
+      "apps/site/.build/landing/es/index.html": '<html lang="es"><body>hola</body></html>',
+      "apps/site/dist/es/index.html": '<html lang="es"><body>hola</body></html>',
+    },
+    (root) => {
+      const result = runGate(["--root", root, "--check", "site-freshness"]);
+      assert.equal(result.status, 0, result.stdout);
+    },
+  );
+});
+
 /* ------------------------------------------------------------------ runner-commands */
 
 test("runner-commands: a page citing the symbolic `runner` as a literal command is refused", () => {
