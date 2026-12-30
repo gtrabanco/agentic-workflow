@@ -28,3 +28,18 @@ Spot check: `runner skill-context --documents` → match (GATE_INVENTORY measure
 Verdict: VERIFIED
 Corrections: 1 batch (base phrasing restored) + 1 disposition (n/a, no edit) — loops 1/1; no second cycle owed. Two gates re-run green on the batch: docs-generate --check (PASS) and skill-lint (PASS · 0 findings); the GATE_INVENTORY numbers and the prose-gate-retriage@1 block are byte-untouched (surgical diff named only the two narrative lines).
 ```
+
+## Delta verify — 2026-12-30 (second correction batch: A2, F8/F9, .mjs passthrough, F6-842 report)
+
+```text
+EXTERNAL VERIFY (delta) — base: 3bd74002e (first correction batch head) · head: ea52faa0f (pushed) · 2026-12-30
+Blockers: 0
+Advisories: 0 — A2 (passive-record fence) FIXED at the writer (renderRecord emits the fence alone, red-first pinned by C2b) and the record file re-emitted writer-shaped; F8 FIXED at its root cause (gateArgv resolved the runtime explicitly, never process.execPath — under the compiled install the old argv handed the binary the gate path as a subcommand) and the receipt re-run at the merged state (full 23-step gate: 15 passed / 1 failed = the standing #1156 duplicate-Fixes red, no load flake); F9 EXPIRED by merge (branch feat/1040… merged as PR #1141, no remote branch — the fold owns the rows' flip, E61/D8 recorded in the 1040 unit's ## Log); the .mjs passthrough DELETED from overrideTarget (IR6, red-first: relative .mjs tokens resolve to no path, the wizard re-arms such files); F6-842 REPORTED on issue #842 (comment 8224529272, signed per the guide's social-content rule): the row's merge-through was satisfied by PR #851 (2026-12-06), red-first.ts runs 0 findings green at this head — no new issue opened.
+Known: 1 — the standing #1156 duplicate-Fixes red (issue #1173 open, PR #1174 open) is the sole full-gate red; byte-identical residue, owned upstream.
+Sibling sweep: clean — the passthrough had no other consumer (rg "overrideTarget" names two src files, both updated); the fence shape is pinned by C2b; crate-entry.ts already documents the embedded-process seam the gate-receipt fix follows.
+Completeness: S1 S2 S3 S4 S5 resolved (local-1157-vehicle-shim-gate-receipt-fence unit doc + ledgers; 1157-gate… lineage OK by branch, local-… lineage blocked by design = the repo's own local-unit convention, same answer as local-f7's).
+Spot check: limit-bounded — `runner unit-doc validate local-1157-vehicle-shim-gate-receipt-fence` → ok: true; `ceremony passive read --id 2026-12-30-1157-papers-sweep-evidence` → green; `bun test (the five touched suites)` → 110–132 pass / 0 fail twice.
+Verdict: VERIFIED
+```
+
+Correction batches to date: 2 (sentence repair 2026-12-30 morning; vehicle-shim/gate-receipt/fence batch + the F6-842 report, pushed `ea52faa0f`). Pushes carried the full offline gate (PASS 21 steps) and the second push also ran the full crate suite through the gate (crate-suite-bun 593s green + the one known standing red counted, named in the gate's own PASS envelope).
