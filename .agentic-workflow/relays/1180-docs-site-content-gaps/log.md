@@ -34,3 +34,33 @@
 - Commits: `c38fc1ff2` (pages) → `cb4aa9fb9` (unit doc evidence + log).
 - Next: leg 2 — P2 (three en reference pages: forge-text-trust, doc-index,
   config).
+
+## Leg 2 (P2–P4 — three reference pages, two presets, nav + changeset)
+
+- What: `reference/forge-text-trust.md` (the content guard's closed
+  `CONTENT_GUARD_REASONS`/hidden-kind vocabularies read from the schema
+  module, the `contentGuard` policy, the `forge-read` fenced delivery and the
+  shim, the three seams + four declared residuals); `reference/doc-index.md`
+  (the `doc --query` hybrid/keyword resolution, the one provider call per
+  query, the `index.provider` block, the companion default-on embed profile,
+  the `/aw-index` / `doc_search` surfaces); `reference/config.md` (files and
+  scopes, resolution order, the 14-row `## Sections` table bounded to
+  `config list`'s 94 rows, the `guard-reference` table, the relay seam +
+  transport, phase batching/guard plugins, CLI). `reference/presets/nan.md`
+  and `reference/presets/qdiv0.md` carry the posture/selection surface only and
+  cite their package READMEs + catalog snapshots as the ladder/tariff owners.
+  `astro.config.mjs` gained a sidebar row + es translation for all six pages;
+  `.changeset/1180-site-content-gaps.md` is the what's-new entry. install.md
+  already cross-links all six (P1) — the P1 rg probe reads 5.
+- Validator: P2 probes — `rg -l 'forge-read' …forge-text-trust.md` (1) ·
+  `rg -l 'doc --query' …doc-index.md` (1) · `rg -c 'Sections' …config.md` (1);
+  P3 probes — `rg -c 'nan:' …nan.md` (8) · `rg -c 'qdiv0:' …qdiv0.md` (7);
+  P4 probes — `site-doctor --check site-coverage` exit 0 (0 findings) and
+  `--check runner-commands` exit 0. Evidence rows AC1/AC2/AC4 (P2), AC3 (P3),
+  AC6 (P4) written; progress log P2–P4 entries written.
+- Checks: `unit-doc validate` ok: true · ac-hash `64e899f5…` unchanged ·
+  `bun scripts/site-doctor.mjs --root .` verdict FAIL only on the two
+  site-freshness `llms.txt` findings (they need the full build, P7).
+- Commits: `171650e48` → `68b6d38a3` (P2) · `198fbed8d` → `f925c076c` (P3) ·
+  `6d5eb0155` → `242bd7ed8` (P4).
+- Next: leg 3 — P5 (the six es mirrors + the parity sweep script).
