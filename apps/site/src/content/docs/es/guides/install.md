@@ -79,3 +79,26 @@ formula la única pregunta que no puede responder desde el árbol.
 
 Lee la siguiente guía, [Primera feature o fix](/guides/first-feature/), para
 el recorrido completo.
+
+## Después de instalar
+
+Ya estás instalado y la toolchain responde. Antes de ejecutar una unidad,
+merece la pena responder tres preguntas desde las páginas de referencia que
+acompañan a esta guía:
+
+- **¿Cuánta ceremonia asumo?** Lee
+  [Elige tu ceremonia](/guides/choosing-your-ceremony/) — los niveles que trae
+  el flujo de trabajo, cómo se calcula el tier y qué cambia cuando se salta
+  `/init-workspace`.
+- **¿Cómo lo configuro?** Lee [Configuración](/reference/config/) — dónde vive
+  el archivo de config, sus dos ámbitos, la precedencia entre ellos y la
+  referencia sección a sección.
+- **¿Es seguro el texto de forge que lee un agente?** Lee
+  [Confianza en el texto de forge](/reference/forge-text-trust/) — la ruta
+  `forge-read` y el conjunto cerrado de decisión del guardián de contenido.
+
+El índice de documentación ([Índice de documentación](/reference/doc-index/))
+permite a un agente buscar en la documentación del proyecto con una consulta
+híbrida de palabra clave + embeddings. Los dos paquetes de preset compañeros —
+[NaN](/reference/presets/nan/) y [QDiv0](/reference/presets/qdiv0/) — cambian
+los modelos a los que resuelven los perfiles; lee sus páginas antes de elegir.
