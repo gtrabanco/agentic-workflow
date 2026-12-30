@@ -154,8 +154,8 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
   "review-finder": {
     family: "lane",
     resolution: "project",
-    summary: "the finder session's sharp binary gate (review-finder-brief@1) and the finder run's recovery ladder (review-finder-run@1)",
-    ops: ["brief", "recover"],
+    summary: "the finder session's sharp binary gate (review-finder-brief@1), the spawn plane's proof row (review-finder-spawn-plane@1) and the finder run's recovery ladder (review-finder-run@1)",
+    ops: ["brief", "proof", "recover"],
     flags: ["--env", "--shell", "--raw-env", "--runs", "--no-reclaim", "--no-redispatch"],
   },
   "review-state": {

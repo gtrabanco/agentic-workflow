@@ -562,9 +562,10 @@
       "referenceLinesMax": 612
     },
     "review-change": {
-      "mainEstimateMax": 5002,
+      "mainEstimateMax": 5544,
       "mainLinesMax": 350,
       "mainSources": {
+        "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "the three S1 slices grow the review-change skill's body: S1·A's finder session gate paragraph and S1·B's recovery-ladder paragraph in REVIEW_PROCESS.md step 4, and S1·D's spawn-plane proof row in PERSIST_AND_DECIDE.md. Measured at the change with `runner skill-context --skill review-change`: 5,040 est / 330 lines (origin/main measured 4,855 / 319), so the estimate ceiling re-bases by the manifest's own arithmetic ceil(5040 x 1.10) = 5544; the line ceiling 350 stands (330 < 350). Growth source = unit 1162 S1's finder-isolation prose; no ceiling was raised for any other reason.",
         "unit 65 P8 (AC20/AC21)": "the Step 0 retrieval-aid discovery bullet grew SKILL.md to measured 2848; ceiling re-based to ceil(2848 x 1.10) = 3133, reason declared (allowlisted discovery wording)",
         "fix 318 (reviewer anti-invention rule)": "review-change gains: reviewer anti-invention rule — new findings must be grounded in provably-changed bytes or mis-run cited check. Measured by `runner skill-context` at this re-basis: 3142 est; ceiling re-based to exact ceil(3142 × 1.10) = 3457",
         "issue #269 (per-phase Relevant-files read-set consumption)": "the Scope section gains the read-set-around-the-diff rule (the unit's lists resolved by runner relevant-files --phase all; git still owns review scope); measured by the checker at this re-basis: 3450 est / 248 lines; ceilings re-based to ceil(3450 × 1.10) = 3795 / ceil(248 × 1.10) = 273",
@@ -597,11 +598,12 @@
       "referenceLinesMax": 350
     },
     "runner-contract": {
-      "referenceEstimateMax": 6584,
+      "referenceEstimateMax": 7249,
       "mainSources": {
         "issue #611 (dogfooding vehicle)": "first per-skill ceiling for this skill: SKILL.md is unchanged by issue #611 (it stays on the flat default ceiling 2800, no re-base claimed), and only the reference ceiling is declared because references/RUNNER.md now carries the authoring-default pointer. Measured at the change: SKILL.md 673 est / 62 lines, RUNNER.md 2212 est / 78 lines."
       },
       "referenceSources": {
+        "unit 1162 (review-loop fold, S1·D proof row, 2026-12-30)": "references/RUNNER.md's Subcommands table gains the `review-finder proof` row (the spawn plane's `review-finder-spawn-plane@1` receipt). Measured at the change with `runner skill-context --skill runner-contract`: RUNNER.md 6,590 est, so the reference ceiling re-bases by the manifest's own arithmetic ceil(6590 x 1.10) = 7249; SKILL.md is untouched (879 est / 69 lines). Growth source = unit 1162 S1·D's proof-row citation; no emitter exists for the skills section, so this row is a recorded hand edit, never a silent one.",
         "issue #717 (single-repo-leak census)": "the product-audit reference gains the `Distributable-surface scope` dimension row and the `Single-repo-leak sweep (pass-only-if)` section with its `single-repo-leaks@1` receipt grammar, the five pass conditions and the scope test. Measured at the change with `runner skill-context --skill product-audit`: AUDIT_DIMENSIONS.md 8972 est / 411 lines, so the reference ceilings are re-based to ceil(8972 x 1.10) = 9870 and ceil(411 x 1.10) = 453 — the same arithmetic every earlier row used. SKILL.md is untouched (3883 est / 284 lines, inside its unchanged 4264 / 317).",
         "issue #611 (dogfooding vehicle)": "references/RUNNER.md's override section gains one pointer bullet: this repository's authoring checkout arms the override by default through runner setup-env, and the tool doctor's dogfooding-vehicle row reports the state (owner of the detail: docs/workflow/SETUP.md). The value shape and the consumer list stay in RUNNER.md, so no rule moved. Measured at the change: RUNNER.md 2212 est / 78 lines, ceiling ceil(2212 x 1.10) = 2434; growth source = issue #611's pointer.",
         "issue #553 (universal CLI coverage)": "references/RUNNER.md carries one row per migrated subcommand: the runner table is the closed set a skill cites, so every command this unit moves into the crate adds one row. Measured 2864 est / 96 lines at this commit, with 10 of the migrated commands documented; the ceiling is ceil(2864 x 1.10) = 3151 by the manifest's own arithmetic, and it is re-based once more when the sweep completes.",
@@ -1311,9 +1313,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 33653,
-      "routeLinesMax": 2166,
+      "routeEstimateMax": 34269,
+      "routeLinesMax": 2203,
       "sources": {
+        "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:adversarial 31,153 est / 2,002 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 34269/2203. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #667 (review-pack preamble extraction)": "issue #667: the finder contract now carries the review pack's whole shared preamble (the scope contract, the materiality bar, the checklist discipline with its tally protocol and the reason it stays inline, the review-debt transform variant and the pass identity) instead of only its scope and materiality halves, and review-debt gained its inline tally binding; every review-change route loads review-implementation's references, so all four measure it. Ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = issue #667's preamble extraction.",
         "#355 (fix 355)": "fix 355 (#355): the classifier's residue row routes a delivered feature's missing *planned* half to `replan-in-unit` with both branches stated in one row, and `skills/review-implementation/references/CLASSIFY.md` is loaded by every review-change route; ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = fix 355's classifier row.",
@@ -1382,9 +1385,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 30137,
-      "routeLinesMax": 1949,
+      "routeEstimateMax": 30765,
+      "routeLinesMax": 1984,
       "sources": {
+        "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:default-backend 27,968 est / 1,803 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 30765/1984. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #667 (review-pack preamble extraction)": "issue #667: the finder contract now carries the review pack's whole shared preamble (the scope contract, the materiality bar, the checklist discipline with its tally protocol and the reason it stays inline, the review-debt transform variant and the pass identity) instead of only its scope and materiality halves, and review-debt gained its inline tally binding; every review-change route loads review-implementation's references, so all four measure it. Ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = issue #667's preamble extraction.",
         "#355 (fix 355)": "fix 355 (#355): the classifier's residue row routes a delivered feature's missing *planned* half to `replan-in-unit` with both branches stated in one row, and `skills/review-implementation/references/CLASSIFY.md` is loaded by every review-change route; ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = fix 355's classifier row.",
@@ -1452,9 +1456,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 30137,
-      "routeLinesMax": 1949,
+      "routeEstimateMax": 30765,
+      "routeLinesMax": 1984,
       "sources": {
+        "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:default-web 27,968 est / 1,803 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 30765/1984. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #667 (review-pack preamble extraction)": "issue #667: the finder contract now carries the review pack's whole shared preamble (the scope contract, the materiality bar, the checklist discipline with its tally protocol and the reason it stays inline, the review-debt transform variant and the pass identity) instead of only its scope and materiality halves, and review-debt gained its inline tally binding; every review-change route loads review-implementation's references, so all four measure it. Ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = issue #667's preamble extraction.",
         "#355 (fix 355)": "fix 355 (#355): the classifier's residue row routes a delivered feature's missing *planned* half to `replan-in-unit` with both branches stated in one row, and `skills/review-implementation/references/CLASSIFY.md` is loaded by every review-change route; ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = fix 355's classifier row.",
@@ -1522,9 +1527,10 @@
         ]
       },
       "templates": [],
-      "routeEstimateMax": 30653,
-      "routeLinesMax": 1971,
+      "routeEstimateMax": 31281,
+      "routeLinesMax": 2006,
       "sources": {
+        "unit 1162 (review-loop fold, S1·A/S1·B/S1·D prose, 2026-12-30)": "every review-change route loads PERSIST_AND_DECIDE.md and the skill body, so the three S1 slices' prose (the finder session gate and recovery-ladder paragraphs in REVIEW_PROCESS.md step 4, the spawn-plane proof row in PERSIST_AND_DECIDE.md) grow all four routes. Measured at this re-basis with `runner skill-context --routes --json`: review-change:synthesize 28,437 est / 1,823 lines; ceilings re-set to the checker's own arithmetic ceil(measured x 1.10) = 31281/2006. Growth source = unit 1162 S1's finder-isolation prose; no other ceiling was raised for any other reason.",
         "issue #717 (single-repo-leak census)": "phase-contract states the two grammars' scope: the unit-doc grammar is the supported consumer shape, and the plan grammar's target→layer prefix table is this repository's own legacy tree, so an unmappable target now fails closed as `layer-unknown` instead of a bare `unparseable` (issue #717). phase-contract is loaded by every execute-phase route, so each route is re-measured and its ceilings re-set to the checker's own arithmetic, ceil(measured x 1.10): the six-file routes answer 15263 est / 1123 lines, descope 15913 / 1168 and final-pr 15775 / 1147.",
         "issue #667 (review-pack preamble extraction)": "issue #667: the finder contract now carries the review pack's whole shared preamble (the scope contract, the materiality bar, the checklist discipline with its tally protocol and the reason it stays inline, the review-debt transform variant and the pass identity) instead of only its scope and materiality halves, and review-debt gained its inline tally binding; every review-change route loads review-implementation's references, so all four measure it. Ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = issue #667's preamble extraction.",
         "#355 (fix 355)": "fix 355 (#355): the classifier's residue row routes a delivered feature's missing *planned* half to `replan-in-unit` with both branches stated in one row, and `skills/review-implementation/references/CLASSIFY.md` is loaded by every review-change route; ceilings re-based to exact ceil(measured x 1.10) from the checker's own measured route at this cut. Growth source = fix 355's classifier row.",
