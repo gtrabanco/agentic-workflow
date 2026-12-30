@@ -469,56 +469,7 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 
 ## Next
 
-P1–P7 landed (legs 1–7): S1 relay cursor/refusal/reality probe, S2 journal git-base chain +
-header validity + commitlint-safe subjects, S3 session-close idempotency + stall
-cooperation, S4 readers accepting the emitted shapes + budget advisory + calibrated ceiling,
-S5 checkout lease claim row + stale-lease TTL, P6 docs carriers, P7 verification. The
-coherence-review leg remains: push the branch, open the PR with `Closes #1161` (the unit doc as
-verification record), run `/review-change` and post the receipt at the PR head, record
-`Review: receipt current at <40-hex>[ · pr <url>]`, close the three review-leg obligations
-(`OB27`, `OB29`, `OB30`) with the review R-rows, and run `runner relay check` to PASS before
-`State: Complete`.
-
-## References
-
-- Issue: https://github.com/gtrabanco/agentic-workflow/issues/1161 (milestone 5.1.0, tracker #1024)
-- Roadmap precedent: #1150 (pin-drift-fold) → merged PR #1160 — one branch, one PR, one commit per
-  slice.
-- Field audit: `docs/research/2026-12-29-ceremony-cross-project-audit/` (the evidence the
-  acceptance repros derive from).
-- The closed ceremony CLI: `docs/fix/338-closed-ceremony-cli/SPEC.md` (the `ceremony` vocabulary's
-  owner).
-
-## Branch
-
-`fix/1161-ceremony-carriers-fold`
-
-## Depends on
-
-Empty — no dependency outside this fold's internal slices (soft order S1 before S5 is handled by
-P1→P5's landing order inside this unit).
-
-## Regression scope
-
-| Scenario | Test/command that verifies it |
-|---|---|
-| pi package spawns the crate at its pinned version for every subcommand used by the lane | `packages/pi-agentic-workflow/test/skill-parity.test.ts` + `typecheck` |
-| relay packets dispatched on a pi-web session still reach their conductor's spawn | pi-web session-dispatch v1 smoke, in relay-check's existing transport block |
-| schema package's dist rebuild stays green for the root suites | `bun scripts/package-build.ts packages/agentic-workflow-schema` |
-| workflow-status envelope never crashes on a dirty tree mid-fold | `packages/agentic-workflow/test/workflow-status.test.ts` |
-| crates' existing suites (relay packet, journal write, session-close, staged-verification) pass unchanged | `node scripts/run-root-suite.ts` |
-
-## Next
-
-P1–P7 landed (legs 1–7): S1 relay cursor/refusal/reality probe, S2 journal git-base chain +
-header validity + commitlint-safe subjects, S3 session-close idempotency + stall
-cooperation, S4 readers accepting the emitted shapes + budget advisory + calibrated ceiling,
-S5 checkout lease claim row + stale-lease TTL, P6 docs carriers, P7 verification. The
-coherence-review leg remains: push the branch, open the PR with `Closes #1161` (the unit doc as
-verification record), run `/review-change` and post the receipt at the PR head, record
-`Review: receipt current at <40-hex>[ · pr <url>]`, close the three review-leg obligations
-(`OB27`, `OB29`, `OB30`) with the review R-rows, and run `runner relay check` to PASS before
-`State: Complete`.
+The review leg is done (R1 PASS at 3e95beb5d): review persisted (V1–V6 in the R1 row, the G2 gate-ran mark with the receipt digest, zero fix-now rows), the gate receipt is current at that head (lone red = the pre-existing `index-document` #1156 row, differential-baseline `PRE-EXISTING`), and the three review-leg obligations (OB27, OB29, OB30) closed `verified`. The close-out ladder remains: push the branch, open the PR with `Closes #1161` (the unit doc as verification record), emit the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `runner relay check` to PASS before `State: Complete`.
 
 ## References
 
