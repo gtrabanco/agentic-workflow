@@ -24,6 +24,7 @@ import { runDoctor, renderDoctor } from "../src/doctor/doctor.ts";
 import { CHECK_PROBES } from "../src/doctor/checks.ts";
 import {
   VEHICLE_OVERRIDE,
+  overrideTarget,
   classifySetupState,
   compareCanaryTag,
   evaluateVehicle,
@@ -218,6 +219,17 @@ test("the row rides the doctor envelope with its documented requirement, route a
   assert.match(README, /^dogfooding-vehicle \|/mu, "the inventory documents the row");
   assert.match(renderDoctor(envelope), /dogfooding-vehicle\s+vehicle /u);
   assert.equal(envelope.rows.length, 17, "one row per documented surface");
+});
+
+test("overrideTarget's .mjs passthrough is gone — only an absolute path names a target (IR6)", () => {
+  // Fix (2026-12-30): the shim that recognized a non-absolute `.mjs`-ending
+  // token as a path died with the pre-#1093 bin shape. Only a real absolute
+  // path names a target; everything else is a release override (`stale`).
+  assert.equal(overrideTarget(["bun", "packages/agentic-workflow/bin/agentic-workflow.mjs"]), null, "a relative .mjs token is no longer a path");
+  assert.equal(overrideTarget(["bun", "packages/agentic-workflow/bin/agentic-workflow.ts"]), null, "a relative .ts token is no better: only absolute paths name targets");
+  assert.equal(overrideTarget(["bunx", "@gtrabanco/agentic-workflow@4.10.0"]), null, "a release override stays a release override");
+  assert.equal(overrideTarget(["bun", BIN]), BIN, "an absolute path target keeps working");
+  assert.equal(overrideTarget(["bun", "/project/packages/agentic-workflow/bin/agentic-workflow.mjs"]), "/project/packages/agentic-workflow/bin/agentic-workflow.mjs", "an absolute legacy path still names its real (unreachable) target — the exists check reports it, never the shape");
 });
 
 test("an unarmed row is instruct-only in the wizard's vocabulary, and prints the exact command", async () => {
