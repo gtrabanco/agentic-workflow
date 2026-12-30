@@ -1,11 +1,10 @@
 # The docs-site CI (unit 802, S3/S11, AC1/AC12; reshaped by
-# local-site-deploy-single-deploy).
+# local-site-deploy-single-deploy; PR trigger + .changeset/** path
+# dropped by its follow-up).
 #
-# One deploy route and one check route:
+# One route only — no PR runs at all (the root gate already checks the
+# site build on merge-driven changes):
 #
-#   pull_request (site inputs only)  → build + site gate ONLY — the rendered
-#                                      MDX is red before merge, nothing is
-#                                      published, nothing is posted
 #   push to main (site inputs only)  → build + site gate + THE deploy:
 #                                      one `wrangler deploy` uploads the whole
 #                                      assembled tree — stable at /docs/
@@ -16,9 +15,10 @@
 #   workflow_dispatch                → the same as push to main (manual
 #                                      re-render)
 #
-# There is no per-branch deploy and no preview URL: the versioner assembles
-# all three trees every build, so one upload per push to main is the whole
-# publishing model. The `tags: v*` trigger was deleted (superseded by
+# There is no per-branch deploy and no preview URL, and there is no
+# pull_request trigger: the versioner assembles all three trees every build,
+# so one upload per push to main is the whole publishing model, and PRs run
+# no site CI. The `tags: v*` trigger was deleted (superseded by
 # local-site-deploy-single-deploy): a stable cut rotates `versions.json`
 # inside its release pull request, and that merge to main is what deploys.
 # The post-checkout tag fetch closes the merge-vs-tag race that design opens:
@@ -46,16 +46,6 @@ on:
       - ".claude-plugin/plugin.json"
       - "packages/*/package.json"
       - "skills/*/SKILL.md"
-      - ".changeset/**"
-      - "docs/workflow/TIER_COST.md"
-      - "docs/workflow/MIGRATION.md"
-  pull_request:
-    paths:
-      - "apps/site/**"
-      - ".claude-plugin/plugin.json"
-      - "packages/*/package.json"
-      - "skills/*/SKILL.md"
-      - ".changeset/**"
       - "docs/workflow/TIER_COST.md"
       - "docs/workflow/MIGRATION.md"
   workflow_dispatch: {}
