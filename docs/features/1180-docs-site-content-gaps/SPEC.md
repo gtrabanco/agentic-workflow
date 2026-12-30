@@ -142,6 +142,7 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC4 | `rg -c 'Sections' apps/site/src/content/docs/reference/config.md` | 0 | 1 (match >= 1); key set bounded to config list 94 rows | leg 2 — P2 validator |
 | AC5 | `rg -c 'ceremony' .../guides/install.md (2) and rg -c 'reference/(forge-text-trust\|doc-index\|config\|presets)' .../guides/install.md (5)` | 0 | 2 and 5 (both >= the required 2 and 3) | leg 1 — P1 validator |
 | AC3 | `rg -c 'nan:' apps/site/src/content/docs/reference/presets/nan.md` (8) and `rg -c 'qdiv0:' apps/site/src/content/docs/reference/presets/qdiv0.md` (7) | 0 | 8 and 7 (both >= the required 2) | leg 2 — P3 validator |
+| AC6 | `bun scripts/site-doctor.mjs --root . --check site-coverage` (exit 0) and `(--check runner-commands)` (exit 0) | 0 | site-coverage ok: zero unowned pages; runner-commands ok | leg 2 — P4 validator |
 
 ## Progress log
 
@@ -151,6 +152,7 @@ One entry per step taken. Format exactly:
 2026-12-30 21:17 — P1 cut the ceremony guide and install.md post-install pointers → rg probes 2/5 — next: P2
 2026-12-30 21:22 — P2 cut the three en reference pages (forge-text-trust, doc-index, config) → 171650e48 — next: P3
 2026-12-30 21:24 — P3 cut the NaN and QDiv0 preset pages → 198fbed8d — next: P4
+2026-12-30 21:25 — P4 wired the nav sidebar rows + es translations for the six pages and the changeset → 6d5eb0155 — next: P5
 ## Next
 
 Dispatch relay leg 1 (P1 — the two guide pages) once the packet validates.
