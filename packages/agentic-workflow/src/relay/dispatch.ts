@@ -42,6 +42,14 @@ import { piWebPresent, sessiondEndpoint } from "../runner/pi-web.ts";
  */
 export { batonOf } from "./Packet.ts";
 
+export { DISPATCH_SPAN_RE, LEGS_CURSOR_RE } from "./Packet.ts";
+
+export { CLAIM_ROW_RE } from "./Packet.ts";
+
+import { normalizeRelayLeaseTtl } from "@gtrabanco/agentic-workflow-schema";
+
+import { batonOf, CLAIM_ROW_RE } from "./Packet.ts";
+
 /**
  * The product-owned Relay packet root, relative to the workspace. A packet
  * describes a unit, so it lives where the unit lives and outlives any one host's
@@ -408,4 +416,137 @@ export function refusalOf(error: unknown): string | null {
 /** One reference as the block's fixed shape: `tier · model · thinking · source`. */
 export function referenceCells(reference: LegReference): string {
   return `tier ${reference.tier} · model ${reference.model} · thinking ${reference.thinking} · source ${reference.source}`;
+}
+
+/**
+ * The dispatch cursor's typed refusal (issue #1161, S1): a re-dispatch over a
+ * live cursor names the holder and the repair instead of overwriting it — the
+ * defect the audit recorded was two sessions on one checkout, never a cursor
+ * that briefly disagreed. `override` is the owner's recorded `--force`.
+ */
+export class DispatchCursorRefusal extends PassesError {
+  readonly holder: { readonly session: string; readonly transport: string };
+  constructor(holder: { readonly session: string; readonly transport: string }) {
+    super(
+      `relay cursor: leg is already dispatched (session ${holder.session} · transport ${holder.transport}) — ` +
+        "the single-writer rule keeps one holder per checkout; wait for that session, or pass the owner's `--force` override to replace it and record the decision",
+    );
+    this.name = "DispatchCursorRefusal";
+    this.holder = holder;
+  }
+}
+
+/**
+ * The dispatch seam's write half (issue #1161, S1): marks the pending leg
+ * dispatched by appending the transport-typed span behind the leg arrow.
+ *
+ * The write is idempotent for the same dispatch (same leg, session and
+ * transport re-composes the identical baton), refuses a live cursor with a
+ * typed `DispatchCursorRefusal` naming its holder, and passes only over the
+ * owner's recorded override — which replaces the span and sets `override` on
+ * the result so the decision is durable, never silent.
+ */
+export function markDispatched({
+  statusText,
+  leg,
+  session,
+  transport,
+  force = false,
+}: {
+  statusText: string;
+  leg: string;
+  session: string;
+  transport: string;
+  force?: boolean;
+}): { statusText: string; override: boolean } {
+  const baton = batonOf(statusText);
+  if (baton.lastLeg === null || baton.nextLeg === null) {
+    throw new PassesError("relay cursor: the baton carries no readable `Legs: <leg> → <leg>` cursor to mark dispatched");
+  }
+  if (baton.nextLeg !== leg) {
+    throw new PassesError(
+      `relay cursor: the baton's pending leg is ${baton.nextLeg} — dispatching leg ${leg} over it would rewrite the cursor`,
+    );
+  }
+  if (baton.session !== null && baton.transport !== null) {
+    if (baton.session === session && baton.transport === transport) return { statusText, override: false };
+    if (!force) throw new DispatchCursorRefusal({ session: baton.session, transport: baton.transport });
+  }
+  const cursor = `${baton.lastLeg} → ${baton.nextLeg}`;
+  const span = `${cursor} · dispatched (session ${session} · transport ${transport})`;
+  const line = `Legs: ${span}`;
+  const replaced = statusText.replace(/^Legs:[ \t]*.*$/mu, () => line);
+  if (replaced === statusText) {
+    throw new PassesError("relay cursor: the baton carries no `Legs:` line to write the dispatch span into");
+  }
+  return { statusText: replaced, override: force && baton.session !== null };
+}
+
+/**
+ * The checkout lease's typed refusal (issue #1161, S5): a live `Claims:` row is
+ * held by another session — the lease names the holder and the repair instead
+ * of reclaiming silently. A claim older than the TTL reads as stale and is
+ * reclaimed with the previous holder named on the receipt (`reclaimedFrom`).
+ */
+export class CheckoutLeaseRefusal extends PassesError {
+  readonly holder: { readonly session: string; readonly leg: string; readonly claimedAt: string };
+  constructor(holder: { readonly session: string; readonly leg: string; readonly claimedAt: string }) {
+    super(
+      `relay lease: checkout is claimed by session ${holder.session} (leg ${holder.leg} · claimed ${holder.claimedAt}) — ` +
+        "the single-writer-per-checkout rule keeps one holder per tree; wait for that holder or reclaim once the claim is older than the stale-lease TTL (`relay.leaseTtl`)",
+    );
+    this.name = "CheckoutLeaseRefusal";
+    this.holder = holder;
+  }
+}
+
+/**
+ * The checkout lease's write half (issue #1161, S5): writes the `Claims:` row
+ * and the dispatched cursor together for the holder session, so the baton's
+ * lease and its dispatched span name the same holder. A claim older than
+ * `ttlSeconds` (the configured `relay.leaseTtl`, default 900 s) reads as stale
+ * and is reclaimed — the previous holder is named in `reclaimedFrom`, never
+ * dropped silently. A live claim held by another session refuses typed with
+ * `CheckoutLeaseRefusal`; the same holder re-claiming is idempotent (the claim
+ * and its timestamp stay byte-identical).
+ */
+export function claimLease({
+  statusText,
+  leg,
+  session,
+  transport,
+  now = new Date(),
+  ttlSeconds = normalizeRelayLeaseTtl(undefined),
+  force = false,
+}: {
+  statusText: string;
+  leg: string;
+  session: string;
+  transport: string;
+  now?: Date;
+  ttlSeconds?: number;
+  force?: boolean;
+}): { statusText: string; reclaimedFrom: string | null; override: boolean } {
+  const baton = batonOf(statusText);
+  const claimedAt = now.toISOString().replace(/\.\d{3}Z$/u, "Z");
+  let reclaimedFrom: string | null = null;
+  let override = false;
+  if (baton.claim !== null) {
+    if (baton.claim.session === session) {
+      // The same holder re-claiming is idempotent: keep the original instant.
+      return { statusText, reclaimedFrom: null, override: false };
+    }
+    const claimedMs = Date.parse(baton.claim.claimedAt.replace(/Z$/u, "+00:00"));
+    const ageSeconds = Math.floor((now.getTime() - claimedMs) / 1000);
+    const stale = Number.isNaN(ageSeconds) || ageSeconds > ttlSeconds;
+    if (!stale && !force) throw new CheckoutLeaseRefusal({ session: baton.claim.session, leg: baton.claim.leg, claimedAt: baton.claim.claimedAt });
+    reclaimedFrom = baton.claim.session;
+    override = force && !stale;
+  }
+  const row = `Claims: ${session} holds leg ${leg} · claimed ${claimedAt}`;
+  const withClaim = CLAIM_ROW_RE.test(statusText)
+    ? statusText.replace(CLAIM_ROW_RE, () => row)
+    : `${statusText.replace(/\n*$/u, "\n")}${row}\n`;
+  const marked = markDispatched({ statusText: withClaim, leg, session, transport, force: true });
+  return { statusText: marked.statusText, reclaimedFrom, override };
 }

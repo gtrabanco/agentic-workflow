@@ -37,7 +37,7 @@ import {
   writeFragment,
 } from "./fragment.ts";
 import type { FragmentRecord } from "./fragment.ts";
-import { currentBranch, isoSecond, readSessionFacts, renderEntryBlockReceipt, resolveBase, supersedesOf } from "./block.ts";
+import { currentBranch, isoSecond, placeholderSummaryRefusal, readSessionFacts, renderEntryBlockReceipt, resolveBase, summaryPlaceholder, supersedesOf } from "./block.ts";
 import { mergeRedactions } from "../credential-shapes/index.ts";
 import { LogFactsError } from "../log/render.ts";
 
@@ -315,6 +315,10 @@ export function writeJournal(options: WriteJournalOptions): unknown {
       content = options.content;
     } else if (String(options?.summary ?? "").trim() === "") {
       throw new JournalWriteError("a narrative write needs --summary (or --content <block|->): the prose is the only thing a model supplies");
+    } else if (summaryPlaceholder(options?.summary as string | undefined)) {
+      // A placeholder `Summary: x` stub is a bare-retry artefact, never a prose
+      // entry (issue #1161, S2; audit Fst-S2) — refused before the block exists.
+      throw new JournalWriteError(placeholderSummaryRefusal(options?.summary as string | undefined));
     } else {
       const facts = readSessionFacts(root, resolveBase(root, options?.base as string | null | undefined));
       // The composer redacts the prose cells, so the block below is already

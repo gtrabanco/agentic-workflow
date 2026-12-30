@@ -1,6 +1,0 @@
-## 2026-12-30T00:23:04Z — fix/1003-readme-reposition — narrative
-- **Commits:** 12 (`3c3de1e5…82891424`)
-- **Files:** 17 files
-- **Summary:** Correction batch on the external-verify NEEDS-DECISION receipt: rewrote the four apps/site identity strings (astro.config.mjs description, splash description + hero tagline, introduction description, llms.txt tagline) and the AGENTS.md identity sentence to the verification-and-audit-layer claim, cut the P5 correction ledgers (PE-015/016, O21/O22, AC14/AC15, F1–F3 findings), declared the corpus delta for the three persisted finding rows, and kept the guide inside every skill-context ceiling without a manifest re-pin by tightening the sentence. The dated papers-sweep line stays the owner's queue; the es-locale mirror wording stays the web-layer owner's call (#232).
-- **Decisions:** D6: one correction batch, blockers only (S2's loop clause satisfied by the tree-wide surviving-mention sweep re-run); the two mechanics phrases (PORTABLE_PROMPT.md:17, template/AGENTS.md:527) name the workflow being installed, not the identity claim — left as-is.
-- **Next:** Owner review of the correction diff; /aw-review delta verdict on docs/fix/1003-readme-reposition (delta = the six rewritten strings + ledgers; F3 and the es-locale wording stay queued for the owner)

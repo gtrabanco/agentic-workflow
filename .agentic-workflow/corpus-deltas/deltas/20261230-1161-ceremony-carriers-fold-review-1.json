@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1161-ceremony-carriers-fold",
+  "event": "review",
+  "before": "a6195c84b0fec5ad8a402e0f767f524ff7181365",
+  "after": "288b34efcd3b00eecfb078d22a893578c845734e",
+  "counts": { "findings": 0, "reviewMarks": 1 },
+  "rationale": "The coherence-review leg recorded its R1 review mark in the unit doc's ## Log at 288b34efc (head a6195c84b, cycle 1, the review-status carrier) — +1 reviewMarks, no findings row moved."
+}

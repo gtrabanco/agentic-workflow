@@ -49,6 +49,7 @@ import {
   roadmapSection,
   roadmapTableRows,
   resolveRoadmapSource,
+  tableCells,
 } from "../index-document.ts";
 
 /** One unit folder: a `docs/features|docs/fix` directory matching `NNN-slug`. */
@@ -530,6 +531,35 @@ function roadmapIssues(): Set<string> {
   return numbers;
 }
 
+/**
+ * The fix table's header words, read off the raw `## Fixes` section: the
+ * template emits `| Issue | Topic | Status | Notes |` but a table may place its
+ * columns anywhere. `roadmapTableRows` hands back data rows only, so the
+ * header row is read from the section text and its named column indices
+ * answer the reader (issue #1161 S4a: the fixed first-cell read answered a
+ * reordered or widened template row as no row at all). A table whose header
+ * names no key column falls back to the legacy positional reading.
+ */
+const ISSUE_KEY_HEADER = /^(?:issue|issues|#)$/i;
+const STATUS_HEADER = /^status$/i;
+
+function fixTableColumns(): { key: number; status: number } {
+  const fallback = { key: 0, status: 2 };
+  const index = roadmapIndex();
+  if (index === null) return fallback;
+  const section = roadmapSection(index.text, ROADMAP_FIXES_HEADING);
+  if (section === null) return fallback;
+  for (const line of section.split("\n")) {
+    if (!line.trim().startsWith("|")) continue;
+    const cells = tableCells(line);
+    if (cells.length === 0 || /^-+$/.test(cells[0].replace(/[\s:]/g, ""))) continue;
+    const key = cells.findIndex((cell) => ISSUE_KEY_HEADER.test(cell.trim()));
+    const status = cells.findIndex((cell) => STATUS_HEADER.test(cell.trim()));
+    return { key: key === -1 ? fallback.key : key, status: status === -1 ? fallback.status : status };
+  }
+  return fallback;
+}
+
 /** Issue numbers referenced by the fix table (the tracked-issue surface). */
 function fixIndexIssues(): Set<string> {
   const numbers = new Set<string>();
@@ -537,7 +567,8 @@ function fixIndexIssues(): Set<string> {
     const match = /issues\/(\d+)|#(\d+)/.exec(cell ?? "");
     if (match) numbers.add(match[1] ?? match[2]);
   };
-  for (const cells of indexRows("fix")) add(cells[0]);
+  const columns = fixTableColumns();
+  for (const cells of indexRows("fix")) add(cells[columns.key]);
   for (const line of standaloneFixRows() ?? []) {
     if (!line.startsWith("|")) continue;
     add(line.split("|")[1].trim());
@@ -567,10 +598,11 @@ function roadmapStatus(number: string): string | null {
 /** Fix row status for an issue number (`| [#N](url) | topic | status |`). */
 function fixIndexStatus(number: string): string | null {
   const pattern = new RegExp(`issues/${number}\\b|#${number}\\b`);
+  const columns = fixTableColumns();
   for (const cells of indexRows("fix")) {
     if (cells.length < 4) continue;
-    if (!pattern.test(cells[0])) continue;
-    return sanitize(statusToken(cells[2])) || "unknown";
+    if (!pattern.test(cells[columns.key])) continue;
+    return sanitize(statusToken(cells[columns.status])) || "unknown";
   }
   for (const line of standaloneFixRows() ?? []) {
     if (!line.startsWith("|")) continue;

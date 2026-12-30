@@ -465,7 +465,7 @@ test("the relay seam widens to four values with relays as the shipped default", 
   assert.equal(RELAY_SEAM_DEFAULT, "relays", "a decided value is what an absent key resolves to");
   assert.match(entry.description, /consent/i, "the section states it never bypasses the host's consent");
 
-  assert.deepEqual(entry.defaults, { seam: "relays", transport: "auto" }, "an unconfigured project resolves the decided seam and auto transport");
+  assert.deepEqual(entry.defaults, { seam: "relays", transport: "auto", leaseTtl: 900 }, "an unconfigured project resolves the decided seam, auto transport and the 900 s lease TTL");
   assert.deepEqual(validateSectionValue(entry, entry.defaults), []);
   for (const seam of RELAY_SEAMS) {
     assert.deepEqual(validateSectionValue(entry, { seam }), [], `${seam} is a member of the vocabulary`);
@@ -531,10 +531,10 @@ test("the #722-era relay config resolves byte-identically after the widening", (
   const legacyInline = { seam: "inline" };
   assert.deepEqual(validateSectionValue(entry, legacyInline), [], "a #722-era inline file is still valid");
   assert.equal(normalizeRelaySeam(legacyInline.seam), "inline", "a #722-era inline file still reads inline");
-  assert.deepEqual(fillDefaults(legacyInline, entry.defaults), { seam: "inline", transport: "auto" });
+  assert.deepEqual(fillDefaults(legacyInline, entry.defaults), { seam: "inline", transport: "auto", leaseTtl: 900 });
 
   const legacyAbsent = {};
-  assert.deepEqual(fillDefaults(legacyAbsent, entry.defaults), { seam: "relays", transport: "auto" });
+  assert.deepEqual(fillDefaults(legacyAbsent, entry.defaults), { seam: "relays", transport: "auto", leaseTtl: 900 });
 
   const composed = composeConfigSchema(BASE_CONFIG_SECTIONS) as unknown as Record<string, any>;
   assert.deepEqual(composed.properties.relay, entry.schema);
