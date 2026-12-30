@@ -1,7 +1,12 @@
-# Replicate in any project
+# Replicate the verification layer in any project
 
-Replicating the workflow has **two halves**: the documentation **scaffold** (the
-substrate the skills read) and the **skills** themselves (the behavior).
+Replicating agentic-workflow has **two halves**: the documentation **scaffold**
+(the substrate the skills read) and the **skills** themselves (the behavior).
+Both serve one job: the project is **the verification and audit layer** for
+agent-written code — the model does the work; agentic-workflow verifies, seals
+and audits it, scaling ceremony to the executing model's capability
+(`ceremony-profile@1`'s role×capability matrix; an unknown class keeps the full
+ceremony, fail-closed).
 
 ## Half 1 — the documentation scaffold (`template/`)
 
@@ -21,7 +26,10 @@ fit together.
 
 ## Half 2 — the skills
 
-Two ways to install the skills into a repo. They're complementary.
+The skills run the verification layer: the model writes the change, and the
+skills apply the deterministic gates, independent review and audit that check,
+seal and route it. Two ways to install the skills into a repo. They're
+complementary.
 
 | Method | What you get | When to use |
 |---|---|---|
@@ -98,7 +106,10 @@ maintain.
 
 After installing, the skills work immediately because they **discover the target
 project at runtime** (agent guide, documentation map, architecture, roadmap, fix
-index). Nothing in them is hardcoded to this repo's paths.
+index). Nothing in them is hardcoded to this repo's paths. The project's own
+`## Project charter` can declare its capability class in `ceremony-profile@1`,
+so the ceremony the skills pay stays keyed to the executing model's capability
+(an unknown class keeps the full ceremony, fail-closed).
 
 > **Single skill / different ref.** The source accepts a path to one skill
 > (`.../tree/main/skills/unit-lane`), a full git URL, or a local path
@@ -133,5 +144,6 @@ skills be re-tuned than copied.
 Both methods produce skills that, at runtime, **read and obey the target
 project's** architecture rules, documentation map, style guides, naming
 conventions, money/i18n/SEO/a11y/security rules, and verification gate. The
-workflow shape stays constant; the specifics always come from the project you're
-in.
+verification-layer shape stays constant; the specifics always come from the
+project you're in — including which ceremony pieces its declared capability
+class pays.

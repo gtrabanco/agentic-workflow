@@ -34,7 +34,7 @@ export default defineConfig({
     starlight({
       title: "agentic-workflow",
       description:
-        "A doc-driven feature and issue workflow for coding agents: design, plan, execute, review and ship with the receipts to prove it.",
+        "Capability-keyed ceremony for agent-written code — the verification and audit layer whose ceremony is keyed to the executing model's capability.",
       logo: { src: "./src/assets/logo.svg", alt: "agentic-workflow" },
       favicon: "/favicon.svg",
       plugins: [starlightThemeRapide()],

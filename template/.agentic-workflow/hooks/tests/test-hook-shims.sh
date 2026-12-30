@@ -63,6 +63,8 @@ fi
 
 # ── 3. argv is forwarded to the CLI, and the exit code with it ───────────
 export STUB_ARGV="$scratch/argv"
+export TSSTUB_ARGV="$scratch/ts.argv"
+export NOARGV="$scratch/noargv"
 export AGENTIC_WORKFLOW_BIN="$scratch/bin/agentic-workflow"
 
 check_forward() {
@@ -124,6 +126,76 @@ if [ "$status" -eq 0 ] && [ ! -s "$scratch/out" ]; then
   pass "index-sync keeps its contract: a silent no-op without the entry point"
 else
   fail "index-sync keeps its contract: a silent no-op without the entry point (exit $status)"
+fi
+
+# ── 5b. the override whose target cannot run on this host falls through (#1042 V4) ──
+# A `.ts` override executes through bun only; the crate's own bins also need the
+# schema graph beside them resolved, or any runtime prints a node traceback
+# instead of a best-effort answer. In every unusable shape the override counts
+# as no override — the hook falls through to PATH like a stale pin.
+idxbin="$scratch/idx-fixture"
+mkdir -p "$idxbin/bin" "$idxbin/node_modules/@gtrabanco/agentic-workflow-schema" "$idxbin/pathbin"
+cat > "$idxbin/bin/agentic-workflow" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$STUB_ARGV"
+exit 0
+STUB
+chmod +x "$idxbin/bin/agentic-workflow"
+cat > "$idxbin/idxbin-agentic-workflow.ts" <<'TSSTUB'
+import { writeFileSync } from "node:fs";
+const file = process.env.TSSTUB_ARGV || "";
+if (file) writeFileSync(file, process.argv.slice(1).join("\n") + "\n");
+TSSTUB
+mv "$idxbin/idxbin-agentic-workflow.ts" "$idxbin/tsbin.ts"
+chmod +x "$idxbin/tsbin.ts"
+for tool in bash dirname basename grep env sed cat timeout realpath; do
+  resolved=$(command -v "$tool" || true)
+  [ -n "$resolved" ] && ln -sf "$resolved" "$idxbin/pathbin/$tool"
+done
+ln -sf "$idxbin/bin/agentic-workflow" "$idxbin/pathbin/agentic-workflow"
+ln -sf "$(command -v node)" "$idxbin/pathbin/node"
+bun_real=$(command -v bun)
+{
+  printf '#!/bin/sh\n'
+  printf 'printf %%s "bun-ran\\n" > %s\n' "$(printf '%q' "$idxbin/bun.mark")"
+  printf 'exec %s "$@"\n' "$(printf '%q' "$bun_real")"
+} > "$idxbin/pathbin/bun"
+chmod +x "$idxbin/pathbin/bun"
+
+# 5b-1: a .ts override with bun on PATH runs through bun
+cases=$((cases + 1))
+: >"$STUB_ARGV"; : >"$TSSTUB_ARGV"; rm -f "$idxbin/bun.mark"
+AGENTIC_WORKFLOW_BIN="$idxbin/tsbin.ts" TSSTUB_ARGV="$idxbin/ts.argv" PATH="$idxbin/pathbin" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out1" 2>"$idxbin/err1"
+status=$?
+if [ "$status" -eq 0 ] && grep -q bun-ran "$idxbin/bun.mark" && grep -q "^doc$" "$idxbin/ts.argv" && grep -q "^--sync$" "$idxbin/ts.argv" && grep -q "^--quiet$" "$idxbin/ts.argv"; then
+  pass "index-sync runs a .ts override through bun when bun is present"
+else
+  fail "index-sync runs a .ts override through bun (exit $status, mark [$({ test -f "$idxbin/bun.mark"; } && cat "$idxbin/bun.mark")], argv [$(cat "$idxbin/ts.argv" 2>/dev/null)])"
+fi
+
+# 5b-2: the same .ts override without bun falls through to PATH and still syncs
+cases=$((cases + 1))
+: >"$STUB_ARGV"; rm -f "$idxbin/pathbin/bun"
+PATH="$idxbin/pathbin" AGENTIC_WORKFLOW_BIN="$idxbin/tsbin.ts" TSSTUB_ARGV="$idxbin/never.argv" STUB_ARGV="$STUB_ARGV" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out2" 2>&1
+status=$?
+if [ "$status" -eq 0 ] && grep -q 'doc --sync --quiet' "$STUB_ARGV" && [ ! -s "$idxbin/never.argv" ]; then
+  pass "index-sync falls through when the .ts override has no runner on this host"
+else
+  fail "index-sync falls through without bun (exit $status, PATH argv [$(cat "$STUB_ARGV")])"
+fi
+
+# 5b-3: the crate's own ts bin with the graph unfetched: never exec'd, never a
+# traceback — the override counts as no override; PATH has nothing, so the hook
+# is a silent no-op
+cases=$((cases + 1))
+: >"$STUB_ARGV"
+rm -rf "$idxbin/node_modules"
+PATH="$idxbin/pathbin" AGENTIC_WORKFLOW_BIN="$idxbin/tsbin.ts" TSSTUB_ARGV="$NOARGV" STUB_ARGV="$STUB_ARGV" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out3" 2>&1
+status=$?
+if [ "$status" -eq 0 ] && [ ! -s "$NOARGV" ] && grep -q 'doc --sync --quiet' "$STUB_ARGV" && ! grep -q 'ERR_' "$idxbin/out3"; then
+  pass "an unfetched-graph ts override falls through to PATH; the ts never runs (no traceback, no ts argv)"
+else
+  fail "an unfetched-graph ts override falls through to PATH (exit $status, ts argv [$({ test -s "$NOARGV"; } && cat "$NOARGV")], stub [$(cat "$STUB_ARGV")])"
 fi
 
 # ── 6. the adapters keep their platform's answer shape ──────────────────
