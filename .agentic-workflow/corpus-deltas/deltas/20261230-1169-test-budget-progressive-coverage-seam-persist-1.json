@@ -1,0 +1,18 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1169-test-budget-progressive-coverage-seam",
+  "event": "persist",
+  "before": "311c8fd48cb4af1ed9c5ef4a19faffa42a94db1e",
+  "after": "2dfb8e46eb45f8f1ab05dc2d4446646798fad9c4",
+  "counts": {
+    "findings": 1,
+    "reviewMarks": 0
+  },
+  "rowDigests": [
+    {
+      "file": "docs/features/1169-test-budget-progressive-coverage-seam/SPEC.md",
+      "digest": "4d7a332aa918"
+    }
+  ],
+  "rationale": "The coherence-review leg persisted F1 (self-supervising-diff, CRITICAL · decision-required — the owner adjudicates the change to the published closed vocabularies it adds a value to) into the unit doc’s ## Findings table via ceremony findings append, with the R1 review and G1 produced-gate marks; +1 findings, no review mark moved in this delta."
+}

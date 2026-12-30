@@ -618,3 +618,81 @@ test("`test-budget --check` exits 1 with the GATE REJECTION trace when a surface
     fs.rmSync(violated, { recursive: true, force: true });
   }
 });
+
+/* ── the scope resolver: the coverage measurement follows the diff (S1–S3) ── */
+
+test("the scope resolver reads the diff's surfaces: one surface answers one-surface with that package, many surfaces answer full-tree", () => {
+  const { resolveCoverageScope } = module as unknown as { resolveCoverageScope: (paths: readonly string[]) => { mode: string; surfaces: string[]; measured: string[] } };
+  assert.equal(typeof resolveCoverageScope, "function", "the gate step needs one pure form deciding the measurement scope");
+  const single = resolveCoverageScope([
+    "packages/agentic-workflow/src/test-budget/index.ts",
+    "packages/agentic-workflow/test/test-budget.test.ts",
+  ]);
+  assert.equal(single.mode, "one-surface");
+  assert.deepEqual(single.measured, ["packages/agentic-workflow"], "one package's sources and tests are ONE measured surface");
+  const multi = resolveCoverageScope([
+    "packages/agentic-workflow/src/runner/cli.ts",
+    "packages/agentic-workflow-schema/src/vocabularies.ts",
+  ]);
+  assert.equal(multi.mode, "full-tree", "a multi-surface diff falls back to the whole-tree measurement, fail-closed");
+  assert.equal(multi.surfaces.length, 2);
+});
+
+test("the scope resolver falls back to the full tree on a prose-only diff or a scope it cannot name", () => {
+  const { resolveCoverageScope } = module as unknown as { resolveCoverageScope: (paths: readonly string[]) => { mode: string; surfaces: string[]; measured: string[] } };
+  const prose = resolveCoverageScope(["docs/ROADMAP.md", "skills/unit-lane/SKILL.md"]);
+  assert.equal(prose.mode, "full-tree", "no executable surface touched — the measurement stays the full tree");
+  const scripts = resolveCoverageScope(["scripts/local-gate.ts", "scripts/run-root-suite.ts"]);
+  assert.equal(scripts.mode, "full-tree", "a gate-script diff names no package surface the clamp measures");
+  const mixed = resolveCoverageScope(["packages/agentic-workflow/src/test-budget/index.ts", "scripts/local-gate.ts"]);
+  assert.equal(mixed.mode, "full-tree", "one surface plus an unclassifiable path is never narrowed silently");
+});
+
+test("the scope's baseline citation names the untouched surfaces from scripts/coverage-baseline.json, never a silent skip", () => {
+  const { baselineCitations } = module as unknown as { baselineCitations: (baseline: unknown, measured: readonly string[]) => { surface: string; lines: number; state: string }[] };
+  assert.equal(typeof baselineCitations, "function", "the citation is one pure function over the baseline record and the measured surface set");
+  const repoRoot = fileURLToPath(new URL("../../..", import.meta.url));
+  const baseline = JSON.parse(fs.readFileSync(path.join(repoRoot, "scripts", "coverage-baseline.json"), "utf8")) as unknown;
+  const cited = baselineCitations(baseline, ["packages/agentic-workflow"]);
+  assert.equal(cited.length, 4, "the four untouched surfaces are cited — the measured one is never cited back to itself");
+  assert.ok(!cited.some((row) => row.surface === "packages/agentic-workflow"));
+  const alpha = cited.find((row) => row.surface === "packages/agentic-workflow-schema");
+  assert.notEqual(alpha, undefined);
+  assert.equal(alpha!.lines, 92.84);
+  assert.equal(alpha!.state, "ideal");
+});
+
+test("a baseline that cannot cite an untouched surface refuses by name: no silent skip, fail-closed", () => {
+  const { baselineCitations } = module as unknown as { baselineCitations: (baseline: unknown, measured: readonly string[]) => unknown };
+  assert.throws(
+    () => baselineCitations({ packages: {} }, ["packages/agentic-workflow"]) as never,
+    /baseline/u,
+    "an empty baseline record cannot cite the untouched surfaces — the resolver refuses, never skips",
+  );
+});
+
+test("`test-budget --check` prints the scope decision and the baseline citation rows in the receipt block", () => {
+  const clean = fixtureTree({ carrier: { exemptions: [groundedExemption()] } });
+  try {
+    const lcov = path.join(clean, "coverage.lcov");
+    fs.writeFileSync(lcov, LCOV);
+    const baseline = path.join(clean, "baseline.json");
+    fs.writeFileSync(baseline, JSON.stringify({ packages: { "packages/other": { lines: 88.5, state: "ok" } } }));
+    const result = runCli(["test-budget", "--check", "--coverage", lcov, "--cwd", path.join(clean, "packages", "alpha"), "--paths", "packages/alpha/src/alpha.ts", "--baseline", baseline], clean);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+    assert.match(result.stdout, /scope one-surface/u, "the block names the scope decision");
+    assert.match(result.stdout, /cited: packages\/other .*88\.5/u, "the receipt names the cited surface, not silently skipped");
+  } finally {
+    fs.rmSync(clean, { recursive: true, force: true });
+  }
+});
+
+test("the gate step's scope reader reads the push range's diff paths and resolves one-surface for one package", () => {
+  const { resolveCoverageScope } = module as unknown as { resolveCoverageScope: (paths: readonly string[]) => { mode: string; measured: string[] } };
+  const scope = resolveCoverageScope([
+    "packages/agentic-workflow-schema/src/vocabularies.ts",
+    "packages/agentic-workflow-schema/test/vocabulary-parity.test.ts",
+  ]);
+  assert.equal(scope.mode, "one-surface");
+  assert.deepEqual(scope.measured, ["packages/agentic-workflow-schema"]);
+});

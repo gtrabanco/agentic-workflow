@@ -753,6 +753,20 @@ test("#1040 the coverage-exemption grounds are a published closed, sorted, froze
   assert.ok(Object.isFrozen(runtime.COVERAGE_EXEMPTION_GROUNDS), "the published vocabulary is frozen");
 });
 
+test("#1169 the estate standards are a published closed, sorted, frozen vocabulary", async () => {
+  const runtime = await import(schemaRuntimePath);
+  assert.ok(runtime.ESTATE_STANDARDS, "ESTATE_STANDARDS is a schema-published const: the new `happy-path-only` value must live in one closed vocabulary, not in the detector's local string");
+  assert.ok(schemaPublishedNames().has("ESTATE_STANDARDS"),
+    "ESTATE_STANDARDS is declared in committed source, not only in the build");
+  assert.deepEqual([...runtime.ESTATE_STANDARDS], [
+    "dead-surface",
+    "obligation-duplicate",
+    "cost-over-risk",
+    "happy-path-only",
+  ], "the four estate standards the `test-obligation-tags --estate` report may fire (issue #1169 S6 adds the fourth)");
+  assert.ok(Object.isFrozen(runtime.ESTATE_STANDARDS), "the published vocabulary is frozen");
+});
+
 test("#1040 the test-budget coverage envelope fields are published, not invented in the crate", async () => {
   const runtime = await import(schemaRuntimePath);
   assert.ok(runtime.COVERAGE_VERDICT_FIELDS, "COVERAGE_VERDICT_FIELDS is a schema-published field list");

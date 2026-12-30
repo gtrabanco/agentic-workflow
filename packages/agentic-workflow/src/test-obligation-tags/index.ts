@@ -647,6 +647,12 @@ export function estateRows({ root, rows, costs = new Map(), adjudications = new 
       row.cost / row.obligations.length >= COST_PER_OBLIGATION_LIMIT
     ) {
       evidence = "cost-over-risk";
+    } else if (
+      row.obligations.length > 0 &&
+      row.obligations.every((obligation) => obligation === "contract") &&
+      hasFailureSurface({ root, surfaces: row.surfaces })
+    ) {
+      evidence = "happy-path-only";
     }
     const derivedVerdict = verdict;
     const adjudication: AdjudicationRow | undefined = adjudications.get(row.suite);
@@ -669,6 +675,29 @@ export function estateRows({ root, rows, costs = new Map(), adjudications = new 
     );
   const selected = new Set(overRisk.slice(0, SUSPECT_LIMIT).map((row) => row.suite));
   return rows_.map((row) => ({ ...row, selected: selected.has(row.suite) }));
+}
+
+/** The refusal vocabulary a module carries when it has a live failure surface:
+ *  a refusal throw, a non-zero exit, or a published refusal-code constant
+ *  (issue #1169 § Lever 3 — `happy-path-only`). */
+const FAILURE_SURFACE = /\bthrow\b|\brefuse[sd]?\b|\brefusal\b|\bexitCode\b|process\.exit\s*\(|\bexit\s*\(\s*[1-9]|\bE[A-Z][A-Z0-9]*_REFUS/i;
+const REFUSAL_CODE = /["']([a-z][a-z0-9-]*(?:refus|denied|forbidden|reject|invalid)[a-z0-9-]*|[a-z][a-z0-9-]*-refus[a-z0-9-]*)["']/gi;
+
+/** Whether any of a suite's protected surfaces is a module carrying a live
+ *  failure surface (a refusal, a non-zero exit, a refusal-code constant). */
+export function hasFailureSurface({ root, surfaces }: { root: string; surfaces: string[] }): boolean {
+  for (const surface of surfaces) {
+    let text: string;
+    try {
+      text = fs.readFileSync(path.join(root, surface), "utf8");
+    } catch {
+      continue;
+    }
+    if (FAILURE_SURFACE.test(text)) return true;
+    REFUSAL_CODE.lastIndex = 0;
+    if (REFUSAL_CODE.test(text)) return true;
+  }
+  return false;
 }
 
 /** The rows whose standard wants a ruling the estate does not have yet. */

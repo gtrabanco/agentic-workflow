@@ -81,6 +81,7 @@ import type { RunnerEnv, InstalledRunner, RunnerProbe } from "../packages/agenti
 import { loadMap as loadRouteMap, planFor as planRouteFor } from "../packages/agentic-workflow/src/test-route/index.ts";
 import type { RouteMap } from "../packages/agentic-workflow/src/test-route/index.ts";
 import { classifyPath, isTestFile } from "../packages/agentic-workflow/src/test-impact/index.ts";
+import { resolveCoverageScope } from "../packages/agentic-workflow/src/test-budget/index.ts";
 
 const SCRIPT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BUN = process.env.AGENTIC_WORKFLOW_BUN ?? "bun";
@@ -128,7 +129,7 @@ export interface GateStep {
   pre?: { cwd?: string; argv: string[] }[];
   post?: { cwd?: string; argv: string[] }[];
   runner?: { command: string; args: string[] };
-  run?: (options: { root: string }) => number | Promise<number>;
+  run?: (options: { root: string; pushBase?: string | null }) => number | Promise<number>;
   selectedSuites?: boolean;
   resolved?: { source: string; attempts: { id: string; ok: boolean; reason: string }[] };
 }
@@ -341,11 +342,30 @@ function surfaceDeclaresBuild(dir: string): boolean {
   }
 }
 
-export function runEconomyDiet({ root }: { root: string }): number {
+/** The baseline record the diet's single-surface citation reads (S1, S2). */
+export const COVERAGE_BASELINE_RECORD = path.join("scripts", "coverage-baseline.json");
+
+/** The diet's measurement scope for a push range (S1–S3): the changed paths the
+ *  base resolves to, reduced to a coverage scope. No base (a bare full gate),
+ *  a git refusal, or a diff that does not reduce to exactly one package surface
+ *  answers the full-tree measurement, fail-closed. */
+export function dietScopeForPush(root: string, pushBase: string | null | undefined): { mode: string; measured: string[]; surfaces: string[] } {
+  if (!pushBase) return { mode: "full-tree", measured: [], surfaces: [] };
+  const changed = readChangedPaths(root, pushBase);
+  if (changed.paths === null) return { mode: "full-tree", measured: [], surfaces: [] };
+  const scope = resolveCoverageScope(changed.paths);
+  return { mode: scope.mode, measured: scope.measured, surfaces: scope.surfaces };
+}
+
+export function runEconomyDiet({ root, pushBase = null }: { root: string; pushBase?: string | null }): number {
   const runs: { text: string; cwd: string }[] = [];
   const scratchDir = fs.mkdtempSync(path.join(os.tmpdir(), "aw-coverage-diet-"));
   try {
+    const scope = dietScopeForPush(root, pushBase);
+    const measuredSurfaces = scope.mode === "one-surface" ? new Set(scope.measured) : null;
+    process.stderr.write(`test-economy-diet: coverage scope ${scope.mode}${measuredSurfaces ? ` (${[...measuredSurfaces].join(", ")})` : ""}\n`);
     for (const rel of coverageSurfaceDirs(root)) {
+      if (measuredSurfaces !== null && !measuredSurfaces.has(rel)) continue;
       const dir = path.join(root, rel);
       if (!fs.existsSync(path.join(dir, "src")) || !fs.existsSync(path.join(dir, "test"))) continue;
       // The measurement writes into a scratch directory, never into the
@@ -399,13 +419,17 @@ export function runEconomyDiet({ root }: { root: string }): number {
     }
     const merged = path.join(scratchDir, "merged.lcov");
     fs.writeFileSync(merged, mergeCoverageRuns(runs, { root }));
+    const checkArgs = ["test-budget", "--check", "--coverage", merged, "--cwd", root];
+    if (scope.mode === "one-surface" && pushBase) {
+      checkArgs.push("--base", pushBase, "--paths", scope.measured[0], "--baseline", path.join(root, COVERAGE_BASELINE_RECORD));
+    }
     const answer = resolveRunner({
-      args: ["test-budget", "--check", "--coverage", merged, "--cwd", root],
+      args: checkArgs,
       env: process.env,
       installed: { program: NODE, script: path.join(root, CRATE_ENTRY) },
     });
     const [program, ...argv] = answer.argv;
-    process.stdout.write(`test-economy-diet: runner test-budget --check --coverage <merged lcov> --cwd ${root}\n`);
+    process.stdout.write(`test-economy-diet: runner test-budget ${checkArgs.join(" ")}\n`);
     const result = spawnSync(program, argv, { cwd: root, encoding: "utf8", env: stepEnv() });
     if (result.stdout) process.stdout.write(result.stdout);
     if (result.stderr) process.stderr.write(result.stderr);
@@ -1276,7 +1300,7 @@ function auxArgv(entry: { cwd?: string; argv: string[] }, root: string): { progr
 }
 
 async function runStepAsync(step: GateStep, root: string, onSpawnOutput: OnSpawnOutput, options: StepSelectionOptions = {}): Promise<number> {
-  if (step.run) return step.run({ root });
+  if (step.run) return step.run({ root, pushBase: options.pushBase ?? null });
   for (const entry of step.pre ?? []) {
     const { program, argv, cwd } = auxArgv(entry, root);
     const exit = await runCommandAsync(step, program, argv, cwd, onSpawnOutput);

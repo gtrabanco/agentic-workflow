@@ -31,6 +31,8 @@ import path from "node:path";
 import { test } from "node:test";
 
 import { run } from "../src/runner/sensors/ledger-provenance.ts";
+import { captureSeamSync } from "./seam-harness.ts";
+import type { SeamResult } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "ledger-provenance-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -43,49 +45,8 @@ function git(cwd: string, ...args: string[]): string {
   return execFileSync("git", [...GIT_CONFIG, ...args], { cwd, encoding: "utf8" }).trim();
 }
 
-interface SeamResult {
-  stdout: string;
-  stderr: string;
-  exit: number | null;
-  exitCode: number;
-}
-
 function seam(argv: string[], cwd: string): SeamResult {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  const origExit = process.exit;
-  const prevCode = process.exitCode;
-  process.exitCode = 0;
-  let exit: number | null = null;
-  const setWrite = (stream: NodeJS.WriteStream, sink: string[]): void => {
-    (stream as unknown as Record<string, unknown>).write = (c: unknown) => { sink.push(String(c)); return true; };
-  };
-  setWrite(process.stdout, out);
-  setWrite(process.stderr, err);
-  (process as unknown as { exit: (code?: number) => never }).exit = ((code?: number): never => {
-    exit = code ?? 0;
-    throw new Error("__EXIT__");
-  }) as never;
-  const prevCwd = process.cwd();
-  process.chdir(cwd);
-  try {
-    run(argv);
-  } catch (error) {
-    if ((error as Error).message !== "__EXIT__") {
-      // The seam may throw from the arity guard's inner process.exit — rethrow others.
-      throw error;
-    }
-  } finally {
-    process.chdir(prevCwd);
-    (process.stdout as unknown as Record<string, unknown>).write = origOut;
-    (process.stderr as unknown as Record<string, unknown>).write = origErr;
-    (process as unknown as { exit: (code?: number) => never }).exit = origExit;
-  }
-  const exitCode = Number(process.exitCode ?? 0);
-  process.exitCode = prevCode ?? 0;
-  return { stdout: out.join(""), stderr: err.join(""), exit, exitCode };
+  return captureSeamSync(() => run(argv), { cwd });
 }
 
 function repo(): { root: string; write: (rel: string, text: string) => void; commit: (message: string) => string } {

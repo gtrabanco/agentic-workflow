@@ -43,50 +43,7 @@ import {
   PAGES,
 } from "../src/docs-generate/index.ts";
 import type { DocsSite, ResolveFormatOk, SourcesModel, UnitModel, MarkdownBlock } from "../src/docs-generate/index.ts";
-
-/** One CLI answer: the bytes each stream carried and the exit code. */
-interface Answer {
-  code: number;
-  stdout: string;
-  stderr: string;
-}
-
-/**
- * Run `main` in-process. `out`/`fail` flow through the process streams and
- * `process.exit` terminates the call; every boundary is swapped for the call
- * and restored in `finally`, so a genuine throw still fails the test.
- */
-function inProcess(invoke: () => unknown): Answer {
-  const originalOut = process.stdout.write;
-  const originalErr = process.stderr.write;
-  const originalExit = process.exit;
-  const sentinel = Symbol("docs-generate-exit");
-  let stdout = "";
-  let stderr = "";
-  let code = -1;
-  (process.stdout as unknown as { write: (chunk: unknown) => boolean }).write = (chunk: unknown): boolean => {
-    stdout += String(chunk);
-    return true;
-  };
-  (process.stderr as unknown as { write: (chunk: unknown) => boolean }).write = (chunk: unknown): boolean => {
-    stderr += String(chunk);
-    return true;
-  };
-  (process as unknown as { exit: (c?: number) => never }).exit = ((c?: number): never => {
-    code = c === undefined ? 0 : c;
-    throw sentinel;
-  }) as never;
-  try {
-    invoke();
-  } catch (err) {
-    if (err !== sentinel) throw err;
-  } finally {
-    (process.stdout as unknown as { write: typeof originalOut }).write = originalOut;
-    (process.stderr as unknown as { write: typeof originalErr }).write = originalErr;
-    (process as unknown as { exit: typeof originalExit }).exit = originalExit;
-  }
-  return { code, stdout, stderr };
-}
+import { captureSeamSync as inProcess } from "./seam-harness.ts";
 
 const DOCS_SITE = (slots: string[]): string => `# Fixture project
 

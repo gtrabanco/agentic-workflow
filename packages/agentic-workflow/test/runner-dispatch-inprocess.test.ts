@@ -34,6 +34,8 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { run } from "../bin/agentic-workflow.ts";
+import { sink } from "./seam-harness.ts";
+import type { Sink } from "./seam-harness.ts";
 import { tempRoot } from "../../../scripts/temp-root.ts";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -50,30 +52,15 @@ function gitInit(root: string): string {
   return root;
 }
 
-interface Sink {
-  out: () => string;
-  err: () => string;
-  io: { stdout: { write: (chunk: unknown) => boolean }; stderr: { write: (chunk: unknown) => boolean } };
-}
-
 function capture(): Sink {
-  const out: string[] = [];
-  const err: string[] = [];
-  return {
-    io: {
-      stdout: { write: (chunk: unknown) => { out.push(String(chunk)); return true; } },
-      stderr: { write: (chunk: unknown) => { err.push(String(chunk)); return true; } },
-    },
-    out: () => out.join(""),
-    err: () => err.join(""),
-  };
+  return sink();
 }
 
 /** Run one argv vector in-process with a captured sink and the fixture repo. */
 async function runSeam(argv: string[], io: Record<string, unknown> = {}): Promise<{ code: number; stdout: string; stderr: string }> {
-  const sink = capture();
-  const code = await run(argv, { stdout: sink.io.stdout, stderr: sink.io.stderr, ...io } as never);
-  return { code, stdout: sink.out(), stderr: sink.err() };
+  const captured = sink();
+  const code = await run(argv, { stdout: captured.io.stdout, stderr: captured.io.stderr, ...io } as never);
+  return { code, stdout: captured.out(), stderr: captured.err() };
 }
 
 /** Fill a throwaway repo with the files a fixture tree needs. */

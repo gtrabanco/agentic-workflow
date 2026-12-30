@@ -607,11 +607,15 @@ export function checkExit(receipt: TestBudgetReceipt): 0 | 1 {
 
 /** The fixed `TEST BUDGET COVERAGE —` block `--check` prints: one row per
  *  measured surface naming its line %, its floor and its state. */
-export function formatCoverageCheck(rows: readonly CoverageRow[]): string {
+export function formatCoverageCheck(rows: readonly CoverageRow[], citations: readonly BaselineCitation[] = [], scope: string | null = null): string {
   const lines = [`TEST BUDGET COVERAGE — ${rows.length} surface(s)`];
+  if (scope !== null) lines.push(`scope ${scope}`);
   for (const row of rows) {
     const exemption = row.exemption === null ? "" : `  exemption ${row.exemption}`;
     lines.push(`${row.surface}  lines ${row.lines.toFixed(2)}%  floor ${row.floor}%  state ${row.state}${exemption}`);
+  }
+  for (const citation of citations) {
+    lines.push(`cited: ${citation.surface}  lines ${citation.lines.toFixed(2)}%  state ${citation.state}`);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -641,11 +645,88 @@ export function formatTrend(rows: readonly TrendRow[]): string {
   return `${lines.join("\n")}\n`;
 }
 
+/* ─────────────── the scope resolver: the measurement follows the diff (S1–S3) ─────────────── */
+
+/** The coverage scope decision: `one-surface` measures exactly the surfaces the
+ *  diff names (`measured`), and the rest are cited from the baseline record;
+ *  `full-tree` measures every host surface — the fail-closed fallback a
+ *  multi-surface or prose-only diff answers. */
+export interface CoverageScope {
+  mode: "one-surface" | "full-tree";
+  surfaces: string[];
+  measured: string[];
+}
+
+/** One untouched surface's baseline citation (`coverage-baseline.json` row). */
+export interface BaselineCitation {
+  surface: string;
+  lines: number;
+  state: string;
+}
+
+/**
+ * The scope decision over a diff's changed paths (S1, S2): the surfaces the
+ * paths resolve to (a package's `src/`, `test/` and `bin/` share ONE surface
+ * key; `scripts/` and `tests/` name no coverage surface the clamp measures).
+ * Exactly one package surface → `one-surface`, measuring that surface; any
+ * other answer — several surfaces, no surface, or a path outside the package
+ * surfaces — falls back to `full-tree`, fail-closed, never a silent shrink.
+ */
+export function resolveCoverageScope(paths: readonly string[]): CoverageScope {
+  const surfaces = new Set<string>();
+  let unnamed = false;
+  for (const entry of paths ?? []) {
+    const candidate = normalize(entry);
+    const source = PACKAGE_SOURCE_DIR.exec(candidate);
+    const testDir = PACKAGE_TEST_DIR.exec(candidate);
+    const bin = /^(packages\/[^/]+)\/bin\//u.exec(candidate);
+    const bare = /^(packages\/[^/]+)\/?$/u.exec(candidate);
+    const surface = source ? source[1] : testDir ? testDir[1] : bin ? bin[1] : bare ? bare[1] : null;
+    if (surface !== null) {
+      surfaces.add(surface);
+      continue;
+    }
+    if (candidate.startsWith("scripts/") || candidate.startsWith("tests/")) unnamed = true;
+  }
+  const resolved = [...surfaces].sort();
+  const mode = resolved.length === 1 && !unnamed ? "one-surface" : "full-tree";
+  return { mode, surfaces: resolved, measured: mode === "one-surface" ? resolved : [] };
+}
+
+/**
+ * Cite the untouched surfaces from a `coverage-baseline.json` record (S1, S2):
+ * every package row the measured set does not name, as `{ surface, lines,
+ * state }`. The measured surfaces are never cited back to themselves. A
+ * baseline that cannot cite a row (`packages` absent or unreadable) throws —
+ * fail-closed: a missing citation refuses, never shrinks silently.
+ */
+export function baselineCitations(baseline: unknown, measured: readonly string[] = []): BaselineCitation[] {
+  const packages = (baseline as { packages?: Record<string, unknown> } | null)?.packages;
+  if (!packages || typeof packages !== "object") {
+    throw new Error("the coverage baseline record carries no packages row set — the untouched surfaces cannot be cited");
+  }
+  const measuredSet = new Set(measured.map(normalize));
+  const citations: BaselineCitation[] = [];
+  for (const [surface, raw] of Object.entries(packages)) {
+    if (measuredSet.has(normalize(surface))) continue;
+    const row = (raw ?? {}) as { lines?: unknown; state?: unknown };
+    const lines = Number(row.lines);
+    if (!Number.isFinite(lines) || typeof row.state !== "string") {
+      throw new Error(`the coverage baseline row for ${surface} cannot be cited — its lines/state are unreadable`);
+    }
+    citations.push({ surface, lines, state: row.state });
+  }
+  if (citations.length === 0) {
+    throw new Error("the coverage baseline cites no untouched surface — a narrowed measurement must cite the surfaces it did not measure");
+  }
+  return citations.sort((left, right) => left.surface.localeCompare(right.surface));
+}
+
 /* ─────────────────────────────── the command ───────────────────────────── */
 
 const USAGE = `usage: runner test-budget [--base <rev>] [--paths <p>…] [--json]
        runner test-budget --trend [--paths <p>…] [--json]
-       runner test-budget --check --coverage <lcov> [--base <rev>] [--paths <p>…] [--json]
+       runner test-budget --check --coverage <lcov> [--base <rev>] [--paths <p>…] [--baseline <record>] [--json]
 
 Prints the test-economy ladder's verdict: the unit's added test LOC as a share
 of its added production LOC (≤10% norm · ≤15% exceptional · ≤20% justified ·
@@ -671,6 +752,7 @@ interface BudgetOptions {
   check: boolean;
   coverage: string | null;
   cwd: string | null;
+  baseline: string | null;
   json: boolean;
   help: boolean;
   error?: string;
@@ -683,6 +765,7 @@ const defaults = (overrides: Partial<BudgetOptions> = {}): BudgetOptions => ({
   check: false,
   coverage: null,
   cwd: null,
+  baseline: null,
   json: false,
   help: false,
   ...overrides,
@@ -719,6 +802,13 @@ function parseArgs(argv: readonly string[]): BudgetOptions {
     }
     if (argument === "--json") {
       options.json = true;
+      continue;
+    }
+    if (argument === "--baseline") {
+      const value = argv[index + 1];
+      if (!value || value.startsWith("-")) return defaults({ error: "--baseline requires a baseline record path" });
+      options.baseline = value;
+      index += 1;
       continue;
     }
     if (argument === "--base") {
@@ -846,11 +936,32 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
       return refuse(`no measured surface ${where}: the lcov covers none — the clamp cannot judge what it did not measure`);
     }
     if (unreadable !== null) return refuse(`the --paths entry ${unreadable} is not a readable file: the ratio half cannot be judged on an unmeasured path`);
+    // The scope decision (S1, S2): `--baseline <record>` names the record the
+    // untouched surfaces are cited from; without it the scope stays `full-tree`
+    // and no surface is cited (the unmodified full-tree measurement).
+    let scope: CoverageScope = { mode: "full-tree", surfaces: [], measured: [] };
+    let citations: BaselineCitation[] = [];
+    if (options.baseline !== null) {
+      const diffPaths = options.base ? (numstatChanges(root, options.base, null) ?? []).map((row) => row.path) : options.paths.map(normalize);
+      scope = feedback.stage("resolving the coverage scope", () => resolveCoverageScope(diffPaths)) as CoverageScope;
+      let baselineText: string;
+      try {
+        baselineText = fs.readFileSync(path.resolve(root, options.baseline), "utf8");
+      } catch {
+        return refuse(`--baseline is not a readable baseline record: ${options.baseline}`);
+      }
+      const measuredSurfaces = receipt.coverage.map((row) => row.surface);
+      try {
+        citations = scope.mode === "one-surface" ? baselineCitations(JSON.parse(baselineText) as unknown, measuredSurfaces) : [];
+      } catch (error) {
+        return refuse(error instanceof Error ? error.message : String(error));
+      }
+    }
     const exitCode = checkExit(receipt);
     if (options.json) {
-      process.stdout.write(`${JSON.stringify(receipt, null, 2)}\n`);
+      process.stdout.write(`${JSON.stringify({ ...receipt, scope: { mode: scope.mode, measured: scope.measured }, cited: citations }, null, 2)}\n`);
     } else {
-      process.stdout.write(formatCoverageCheck(receipt.coverage));
+      process.stdout.write(formatCoverageCheck(receipt.coverage, citations, options.baseline === null ? null : scope.mode));
       if (receipt.diet.refusal) process.stdout.write(formatRejection(receipt.diet.refusal));
     }
     feedback.done(receipt.diet.violated ? "violated" : "clean");

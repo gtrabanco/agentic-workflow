@@ -63,35 +63,12 @@ import {
   readCorpus,
   main,
 } from "../src/delivery-conditions/index.ts";
+import { captureSeam as capture } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "delivery-conditions-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
 
 const issue = (number: number, state: string, body = "", comments: string[] = []) => ({ number, state, body, comments });
-
-/** Run an async CLI call with stdout/stderr captured; the process boundary is
- *  restored in a `finally`. */
-async function capture(fn: () => unknown): Promise<{ code: unknown; stdout: string; stderr: string }> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const stdout = process.stdout.write.bind(process.stdout);
-  const stderr = process.stderr.write.bind(process.stderr);
-  process.stdout.write = ((chunk: string | Uint8Array): boolean => {
-    out.push(String(chunk));
-    return true;
-  }) as typeof process.stdout.write;
-  process.stderr.write = ((chunk: string | Uint8Array): boolean => {
-    err.push(String(chunk));
-    return true;
-  }) as typeof process.stderr.write;
-  try {
-    const code = await fn();
-    return { code, stdout: out.join(""), stderr: err.join("") };
-  } finally {
-    process.stdout.write = stdout;
-    process.stderr.write = stderr;
-  }
-}
 
 /* ── the published handles ─────────────────────────────────────────────── */
 

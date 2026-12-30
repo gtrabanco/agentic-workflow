@@ -42,6 +42,7 @@ import {
   CONTEXT_SOURCES,
 } from "../src/runner/sensors/pre-execution-snapshot.ts";
 import { ROADMAP_DOCUMENT } from "../src/index-document.ts";
+import { captureSeam } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "pre-exec-snapshot-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -68,36 +69,9 @@ interface Captured {
   exitCode: number;
 }
 
-function capture(): { restore: () => void; result: () => Captured } {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  const prevCode = process.exitCode;
-  process.exitCode = 0;
-  const setWrite = (stream: NodeJS.WriteStream, sink: string[]): void => {
-    (stream as unknown as Record<string, unknown>).write = (c: unknown) => { sink.push(String(c)); return true; };
-  };
-  setWrite(process.stdout, out);
-  setWrite(process.stderr, err);
-  return {
-    restore: () => {
-      (process.stdout as unknown as Record<string, unknown>).write = origOut;
-      (process.stderr as unknown as Record<string, unknown>).write = origErr;
-      process.exitCode = prevCode ?? 0;
-    },
-    result: () => ({ stdout: out.join(""), stderr: err.join(""), exitCode: Number(process.exitCode ?? 0) }),
-  };
-}
-
 async function runSeam(argv: string[]): Promise<Captured> {
-  const cap = capture();
-  try {
-    await run(argv);
-    return cap.result();
-  } finally {
-    cap.restore();
-  }
+  const captured = await captureSeam(() => run(argv));
+  return { stdout: captured.stdout, stderr: captured.stderr, exitCode: captured.code };
 }
 
 function writeFile(root: string, rel: string, content: string): void {

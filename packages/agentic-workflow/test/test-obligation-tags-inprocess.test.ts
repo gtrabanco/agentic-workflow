@@ -47,6 +47,7 @@ import {
   readBudgetManifest,
   main,
 } from "../src/test-obligation-tags/index.ts";
+import { captureSeamSync } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "test-obligation-tags-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -58,28 +59,8 @@ interface Seam {
 }
 
 function seam(argv: string[], context: { root?: string } = {}): Seam {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  const origExit = process.exit;
-  let exit: number | null = null;
-  (process.stdout as unknown as Record<string, unknown>).write = (c: unknown) => { out.push(String(c)); return true; };
-  (process.stderr as unknown as Record<string, unknown>).write = (c: unknown) => { err.push(String(c)); return true; };
-  (process as unknown as { exit: (code?: number) => never }).exit = ((code?: number): never => {
-    exit = code ?? 0;
-    throw new Error("__EXIT__");
-  }) as never;
-  try {
-    main(argv, context);
-  } catch (error) {
-    if ((error as Error).message !== "__EXIT__") throw error;
-  } finally {
-    (process.stdout as unknown as Record<string, unknown>).write = origOut;
-    (process.stderr as unknown as Record<string, unknown>).write = origErr;
-    (process as unknown as { exit: (code?: number) => never }).exit = origExit;
-  }
-  return { stdout: out.join(""), stderr: err.join(""), exit };
+  const captured = captureSeamSync(() => main(argv, context));
+  return { stdout: captured.stdout, stderr: captured.stderr, exit: captured.exit };
 }
 
 function tree(files: Record<string, string>): string {
@@ -96,6 +77,14 @@ const TAGGED = (protects: string, obligations: string): string =>
   `#!/usr/bin/env node\n${TAG_PREFIX}protects=${protects} obligations=${obligations}\n\nexport {};\n`;
 
 const KINDS = ["contract", "failure-path", "boundary"];
+
+/** The refusal-carrying module the happy-path-only standard reads: a refusal
+ *  signal (`refuse` naming a code) is the live failure surface. */
+const REFUSAL_MODULE = `export function emit(value: string): string {\n  if (value === "") refuse("empty", "an empty value is refused");\n  return value;\n}\nfunction refuse(code: string, message: string): never { throw new Error(code + message); }\n`;
+/** A module with no refusal, non-zero exit or refusal vocabulary: happy-only is
+ *  the whole of its behaviour, so the standard must not fire on it. */
+const PLAIN_MODULE = `export function add(left: number, right: number): number { return left + right; }\n`;
+
 
 // ---------------------------------------------------------------------------
 // the pure readers
@@ -238,6 +227,31 @@ test("readAdjudications: a markdown table of suite rulings parses, prose and hea
   const rows = readAdjudications(text);
   assert.equal(rows.get("tests/a.test.ts")?.verdict, "delete");
   assert.equal(rows.get("tests/a.test.ts")?.standard, "dead-surface");
+});
+
+test("estateRows: happy-path-only fires on a contract-only suite protecting a refusal-carrying module", () => {
+  const root = tree({
+    "src/emitter.ts": REFUSAL_MODULE,
+    "tests/emit.test.ts": TAGGED("src/emitter.ts", "contract"),
+    "src/plain.ts": PLAIN_MODULE,
+    "tests/plain.test.ts": TAGGED("src/plain.ts", "contract"),
+    "tests/full.test.ts": TAGGED("src/emitter.ts", "contract,failure-path"),
+  });
+  const rows = discoverEstate({ root });
+  const evidence = estateRows({ root, rows });
+  const emit = evidence.find((row) => row.suite === "tests/emit.test.ts");
+  assert.equal(emit?.evidence, "happy-path-only", "the refusal-carrying module has no failure-path case declared");
+  assert.equal(emit?.verdict, "keep", "a measurement, never an auto-deletion");
+  assert.equal(emit?.derived, "keep");
+  const plain = evidence.find((row) => row.suite === "tests/plain.test.ts");
+  assert.equal(plain?.evidence, "declared", "a module with no refusal surface is genuinely contract-only");
+  const full = evidence.find((row) => row.suite === "tests/full.test.ts");
+  assert.equal(full?.evidence, "declared", "a suite declaring failure-path is not happy-path-only");
+  assert.deepEqual(
+    missingAdjudications(evidence).map((row) => row.suite),
+    [],
+    "a happy-path-only row is a measurement, not a missing adjudication",
+  );
 });
 
 test("estateRows: dead surface deletes, duplicate merges to the cheapest survivor, cost-over-risk fires", () => {
@@ -406,6 +420,19 @@ test("test-obligation-tags in-process: --estate fails closed on an empty estate"
   const result = seam(["--root", root, "--estate"]);
   assert.equal(result.exit, 1);
   assert.match(result.stdout, /estate-empty — no suite under tests\/ or packages\/\*\/test\//u);
+});
+
+test("test-obligation-tags in-process: --estate fires happy-path-only over the scratch fixture, report row named", () => {
+  // The scratch fixture (AC4): built under mktemp, never the real tree — a
+  // committed fixture inside `test/` would itself be a discovered suite.
+  const root = tree({
+    "packages/toy/src/emitter.ts": REFUSAL_MODULE,
+    "packages/toy/test/emit.test.ts": `${TAG_PREFIX}protects=packages/toy/src/emitter.ts obligations=contract\n\nimport { emit } from "../src/emitter.ts";\n\nexport { emit };\n`,
+  });
+  const result = seam(["--root", root, "--estate"]);
+  assert.match(result.stdout, /\| `packages\/toy\/test\/emit\.test\.ts` \| packages\/toy \|.*\| happy-path-only \| keep \|/u);
+  assert.match(result.stdout, /standards fired: 1/u);
+  assert.match(result.stdout, /adjudications missing: 0/u, "a measure-only standard never demands an adjudication");
 });
 
 test("test-obligation-tags in-process: --estate --budget renders the wall-clock section", () => {
