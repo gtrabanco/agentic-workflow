@@ -81,7 +81,7 @@ function renderRecord(record: RenderableRecord): string {
     `readback | ${cell(record.readback)} | ${FIELDS[3].description}`,
     `gate | \`${cell(record.gate.command)}\` · exit ${record.gate.exit} | ${FIELDS[4].description}`,
   ];
-  return `# ${record.id}\n\n\`\`\`text\n${PASSIVE_CONTRACT_ID}\n${rows.join("\n")}\`\`\`\n`;
+  return `# ${record.id}\n\n\`\`\`text\n${PASSIVE_CONTRACT_ID}\n${rows.join("\n")}\n\`\`\`\n`;
 }
 
 /** Strip the backticks a value cell may carry. */
