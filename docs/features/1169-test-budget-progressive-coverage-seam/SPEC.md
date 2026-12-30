@@ -262,10 +262,14 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E5** — 2026-12-30, `runner relay budget 1169-test-budget-progressive-coverage-seam` · exit 0 · `measured: 1162 est / 76 lines ≤ ceiling 1200 est / 120 lines`.
 - **G1** — 2026-12-30, `runner unit-doc 1169-test-budget-progressive-coverage-seam validate` · exit 0 · `ok: true, violations: []`; `phase-lint` PASS 6/6 (fingerprint `bcc494e2e8…`); ac-hash section-hash `6e6c86d8…` matches the frozen frontmatter value.
 - **P0** — 2026-12-30 05:20, plan closed + packet committed · `ddf5a02cf` (pre-spec) → `7922c5062` (unit doc + roadmap) → `9d91149ce` (packet).
+- **E6** — 2026-12-30, P1 red-first (estate standards vocabulary case) · `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` · exit 1 at `68da3758d` · `40 pass / 1 fail` — the new case asserts `ESTATE_STANDARDS` is a published closed, sorted, frozen const carrying `happy-path-only`; it fails because the const does not exist yet.
+- **E7** — 2026-12-30, P1 green · `bun test packages/agentic-workflow-schema/test/vocabulary-parity.test.ts` · exit 0 at `b345374d0` · `41 pass / 0 fail` — the set (`dead-surface`, `obligation-duplicate`, `cost-over-risk`, `happy-path-only`) is exported from `vocabularies.ts` and re-exported from `src/index.ts`; the schema changeset `.changeset/1169-estate-standards-vocabulary.md` carries the release intent.
+- **G2** — 2026-12-30, `runner local-gate --only typecheck` · exit 0 · five packages clean (469 / 30 / 48 / 38 / 9 files) — the vocabulary's typecheck passes; `bun test packages/agentic-workflow-schema/test/normative-drift.test.ts` exit 0 (24 pass) and `bun packages/agentic-workflow/bin/agentic-workflow.ts skill-context --documents` PASS 9 documents — no machine region moved, so `AGENTS.md`'s block budgets keep their pinned counts. `bun test packages/agentic-workflow/test/prose-gate-inventory.test.ts` exit 0 (22 pass) — the inventory claims every declared surface.
+- **P1** — 2026-12-30, schema first (S6 vocabulary) · red `68da3758d` → green `b345374d0` · `ESTATE_STANDARDS` published (`dead-surface`, `obligation-duplicate`, `cost-over-risk`, `happy-path-only`) with its type, re-exported from the schema index; the estate detector's `evidence` string now has one owner to import (P4 consumes it).
 
 ## Next
 
-The seam question to the owner (relay legs vs inline), per the triage block's `relay-seam: ask` line; on the relay answer the packet bootstraps and leg 1 = P1 dispatches.
+P2 — the gate step's scope resolver (S1–S3): `packages/agentic-workflow/src/test-budget/index.ts` + its suite + `scripts/local-gate.ts`, red-first.
 
 ## References
 
