@@ -149,9 +149,11 @@
    network-capable shell command (`network-shell-denied`). A refused gate
    starts no session: exit 1 names its code on stderr, and no axis falls back
    inline. An orphaned finder run is reclaimed or explicitly re-dispatched —
-   the silent-degrade fall-through is retired (S1·B). The printed brief is a
-   closed grammar a consumer reads (`verdict:`, `stripped:`, `network: denied`)
-   rather than prose to interpret.
+   the silent-degrade fall-through is retired (S1·B): `review-finder recover
+   --runs <json>` (`review-finder-run@1`) answers the ladder over the axis set
+   and exits 1, naming the axis on stderr, only when the axis degraded inline.
+   The printed brief is a closed grammar a consumer reads (`verdict:`,
+   `stripped:`, `network: denied`) rather than prose to interpret.
 5. **Optional extras.** If the project recorded additional platform review skills
    (stack-specific linters, framework skills) and they are installed, run them
    **in addition** — their findings merge into the same table. Never treat an
