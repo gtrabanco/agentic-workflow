@@ -680,7 +680,8 @@ export function resolveCoverageScope(paths: readonly string[]): CoverageScope {
     const source = PACKAGE_SOURCE_DIR.exec(candidate);
     const testDir = PACKAGE_TEST_DIR.exec(candidate);
     const bin = /^(packages\/[^/]+)\/bin\//u.exec(candidate);
-    const surface = source ? source[1] : testDir ? testDir[1] : bin ? bin[1] : null;
+    const bare = /^(packages\/[^/]+)\/?$/u.exec(candidate);
+    const surface = source ? source[1] : testDir ? testDir[1] : bin ? bin[1] : bare ? bare[1] : null;
     if (surface !== null) {
       surfaces.add(surface);
       continue;
@@ -941,16 +942,17 @@ export function main(argv: string[] = process.argv.slice(2), context: { root?: s
     let scope: CoverageScope = { mode: "full-tree", surfaces: [], measured: [] };
     let citations: BaselineCitation[] = [];
     if (options.baseline !== null) {
-      const scopePaths = changes.map((row) => row.path);
-      scope = feedback.stage("resolving the coverage scope", () => resolveCoverageScope(scopePaths)) as CoverageScope;
+      const diffPaths = options.base ? (numstatChanges(root, options.base, null) ?? []).map((row) => row.path) : options.paths.map(normalize);
+      scope = feedback.stage("resolving the coverage scope", () => resolveCoverageScope(diffPaths)) as CoverageScope;
       let baselineText: string;
       try {
         baselineText = fs.readFileSync(path.resolve(root, options.baseline), "utf8");
       } catch {
         return refuse(`--baseline is not a readable baseline record: ${options.baseline}`);
       }
+      const measuredSurfaces = receipt.coverage.map((row) => row.surface);
       try {
-        citations = baselineCitations(JSON.parse(baselineText) as unknown, scope.mode === "one-surface" ? receipt.coverage.map((row) => row.surface) : []);
+        citations = scope.mode === "one-surface" ? baselineCitations(JSON.parse(baselineText) as unknown, measuredSurfaces) : [];
       } catch (error) {
         return refuse(error instanceof Error ? error.message : String(error));
       }
