@@ -183,3 +183,42 @@ Environment notes for every leg:
   `scripts/pre-push-budget.json`'s wall note re-pinned to the measured
   single-surface delta, `budgetSeconds` untouched).
 - 2026-12-30 — Leg 5 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 5 (P5 — the ruled happy-path-only row + the re-pinned wall note)
+
+- What: created `docs/features/1169-test-budget-progressive-coverage-seam/adjudications.md`
+  (one `adjudication@1` row, 1040's format) ruling
+  `packages/agentic-workflow/test/next-step-ranking.test.ts` **`keep`** for
+  `happy-path-only` — 29 cases drive the `workflow-status` priority queue
+  (`resolveNext`) through fixture repos; the protected module's live refusal
+  surface (`RoadmapMovedError` in `resolveRoadmapSource`) is asserted by
+  `index-document.test.ts` O5/R4 (`roadmap-moved`, line 232), a different
+  behaviour on the same surface. The estate reports the row
+  `adjudicated: 1 of 1` (`E22`). Re-pinned `scripts/pre-push-budget.json`'s
+  `measurement.note` to the measured single-surface delta (one-surface
+  `packages/agentic-workflow` run 281.71 s, 4514 tests / 230 files,
+  `--parallel=6`, load 4.9; whole-tree spent 270 s on the same surface;
+  baseline `measuredWall` 769.73 s); `budgetSeconds` 480 untouched, class rows
+  byte-identical (`E24`).
+- **AC5 deviation recorded (`E23`, `D3` in `decisions.md`)**: the estate's
+  `missingAdjudications` counts only `delete`/`merge` rows (tree-changing);
+  a `happy-path-only` row's verdict stays `keep`, so adjudicating it cannot
+  lower `adjudications missing` — the AC5 validator's "count drops by one"
+  conflicts with S7's measure-only verdict and P4's pinned
+  `adjudications missing: 0` (`test-obligation-tags-inprocess.test.ts:435`).
+  Count left at base's 9 (the tree-changing rows are 1040's standing queue);
+  the adjudication is visible in the report's `### adjudication` table.
+- **S3 gap remains**: `test-economy-diet` is still `fullGateOnly: true` —
+  flipping it breaks `tests/local-gate.test.ts`'s pinned `step.fullGateOnly,
+  true` at :239 and the offline-set assertions at :262/:1306/:1321/:1336 (IR3
+  forbids editing them), so the AC re-scope belongs to coherence review.
+- Checks: `test-obligation-tags` 54 pass / 0 fail (both suites) ·
+  `bun test tests/local-gate.test.ts -t "pre-push budget"` 1 pass ·
+  `red-first.ts` 0 findings · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  (fingerprint `bcc494e2e8…` unchanged) · section-hash `6e6c86d8…` matches the
+  frozen ac-hash · `budgetSeconds` 480 verified.
+- Commits: `1d630ea38` (the ruling + the wall note) → `fff849f97` (unit doc
+  `E22`–`E24`, `P5`, `## Next`).
+- Next: leg 6 = P6 (full verification — `bun scripts/local-gate.ts` PASS +
+  `runner test-budget --trend` before/after rows; then the coherence review).
+- 2026-12-30 — Leg 6 dispatched on transport: pi-web (auto: bridge present)
