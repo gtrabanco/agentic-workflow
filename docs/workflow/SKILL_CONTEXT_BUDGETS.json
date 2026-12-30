@@ -64,9 +64,9 @@
         }
       },
       "AGENTS.md": {
-        "linesMax": 867,
-        "proseLinesMax": 598,
-        "estimateMax": 19836,
+        "linesMax": 871,
+        "proseLinesMax": 602,
+        "estimateMax": 19930,
         "machineBlocks": [
           "normalizer-inventory@1",
           "normative-surfaces@1",
@@ -77,6 +77,7 @@
           "inviolable-rules@1": 19
         },
         "sources": {
+          "fix 1116 correction batch (runtime-contract wording, 2026-12-29)": "the P4 runtime-contract rewrite landed at f3585327c and the crate `check-skill-context` suite caught its missing re-pin at the push: the guide's §Runtime convention names the runner's dual published surface (the AOT platform binary behind the npm launcher with the bundled JS CLI fallback) and scopes the shebang rule to the launcher and script shebangs; the guide measures 871 lines / 269 machine / 602 prose / 19,930 est with `runner skill-context --documents`; `linesMax` 867 -> 871, `proseLinesMax` 598 -> 602 and `estimateMax` 19,836 -> 19,930 re-pin to the exact boundary the wording spends (the fix #571 precedent). `machineLines` (269) and `blockLines` are unchanged — no machine region moved. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "unit 802 P5 (./apps/ layout row + site-doctor-vocabulary normative-surfaces row)": "unit 802 P5 (the ./apps/ layout row + the site-doctor-vocabulary normative-surfaces row): the guide's `normative-surfaces@1` gains one row reading `block:site-doctor@1` from `apps/site/README.md`, so the machine region moves 266 -> 267 lines and the guide measures 869 lines / 267 machine / 602 prose / 19,094 est with `runner skill-context --documents`; `machineLines` re-pins 266 -> 267 only (the fix #571 precedent — the row is inside the existing blocks, so `linesMax`, `proseLinesMax` 602 and `blockLines` are unchanged). The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #1050 (materialization-gap rungs vocabulary, 2026-12-23)": "the guide's `normative-surfaces@1` gains one row, `materialization-rung-vocabulary`, pinning the `MATERIALIZATION_RUNGS` const `packages/agentic-workflow-schema/src/vocabularies.ts` publishes (issue #1050 S4/D5 — the sweep's closed rung ladder, the `materialization-candidate-vocabulary` row shape). The machine region moves 261 -> 262 lines and the guide measures 864 lines / 262 machine / 602 prose / 18,905 est with `runner skill-context --documents`; `linesMax` 863 -> 864, `machineLines` 261 -> 262 and `estimateMax` 18,867 -> 18,905 re-pin to the exact boundary the row spends (the fix #571 precedent). `proseLinesMax` (602) is unchanged. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
           "issue #1050 P3 (materialization-grammar row widens to the rung, 2026-12-23)": "the `materialization-grammar` row's machine column gains `materialization-rung` beside the three consts it already names, because the crate README's `materialization@1` block now carries the sweep's rung + back-pointer + baseline cells. The guide measures 864 lines / 262 machine / 602 prose / 18,911 est with `runner skill-context --documents`, so `estimateMax` re-pins 18,905 -> 18,911 to the exact boundary the cell edit spends (the fix #571 precedent). `linesMax` (864), `proseLinesMax` (602), `machineLines` (262) and `blockLines` are unchanged — a cell edit moves no line. The `documents` section has no emitter, so this row is a recorded hand edit, never a silent one.",
