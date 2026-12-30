@@ -141,6 +141,7 @@ export interface GateReceiptOptions {
   gate: string | null;
   json: boolean;
   passthrough: string[];
+  env?: Record<string, string | undefined>;
 }
 
 /** The declared exit contract of `verify`, so a caller routes on a token. */
@@ -458,10 +459,34 @@ function parseArgs(argv: string[], defaultRoot: string): GateReceiptOptions {
   return options;
 }
 
-/** The gate argv: the project's own gate script, plus the declared handshake. */
-function gateArgv(options: GateReceiptOptions): string[] {
-  if (options.gate) return [process.execPath, path.resolve(options.root, options.gate)];
-  return [process.execPath, path.join(options.root, GATE_DEFAULT_SCRIPT)];
+/** The gate argv: the project's own gate script, plus the declared handshake.
+ *
+ * The runtime is resolved explicitly — never `process.execPath`: under the
+ * compiled install that path *is* this binary (crate-entry.ts's embedded
+ * mode), and handing it the gate script makes it read the path as a
+ * subcommand instead of running the project's gate (F8's root cause). `bun`
+ * first per the repo's runtime convention, `node` as the guaranteed fallback,
+ * and an `AGENTIC_WORKFLOW_RUNTIME` override wins everywhere it is set.
+ */
+function gateRuntime(options: { env?: Record<string, string | undefined> }): string {
+  const env = options.env ?? process.env as unknown as Record<string, string | undefined>;
+  const override = String(env.AGENTIC_WORKFLOW_RUNTIME ?? "").trim();
+  if (override === "node") return "node";
+  if (override === "bun") return "bun";
+  // The runtime is resolved outside the process: the crate never trusts its own
+  // execPath as the gate runtime (under the compiled install that path *is* the
+  // binary). `bun` first, else whatever the PATH answers with the crates's node
+  // seam, else this process's executable as the guaranteed last resort.
+  const probe = spawnSync("which", ["bun"], { encoding: "utf8" });
+  const bun = probe.status === 0 ? String(probe.stdout ?? "").trim() : "";
+  if (bun !== "" ) return bun;
+  return process.execPath;
+}
+
+export function gateArgv(options: GateReceiptOptions, context: { execPath?: string; env?: Record<string, string | undefined> } = {}): string[] {
+  const runtime = gateRuntime({ env: context.env ?? options.env });
+  if (options.gate) return [runtime, path.resolve(options.root, options.gate)];
+  return [runtime, path.join(options.root, GATE_DEFAULT_SCRIPT)];
 }
 
 /** Run the gate, tee its output to the terminal and to the full log on disk. */
