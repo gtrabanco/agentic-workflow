@@ -19,7 +19,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
 import {
@@ -424,9 +423,14 @@ test("test-obligation-tags in-process: --estate fails closed on an empty estate"
 });
 
 test("test-obligation-tags in-process: --estate fires happy-path-only over the scratch fixture, report row named", () => {
-  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "fixtures", "estate-happy-path", "tests", "fixtures", "happy-path");
+  // The scratch fixture (AC4): built under mktemp, never the real tree — a
+  // committed fixture inside `test/` would itself be a discovered suite.
+  const root = tree({
+    "packages/toy/src/emitter.ts": REFUSAL_MODULE,
+    "packages/toy/test/emit.test.ts": `${TAG_PREFIX}protects=packages/toy/src/emitter.ts obligations=contract\n\nimport { emit } from "../src/emitter.ts";\n\nexport { emit };\n`,
+  });
   const result = seam(["--root", root, "--estate"]);
-  assert.match(result.stdout, /\| `tests\/emit\.test\.ts` \| root \|.*\| happy-path-only \| keep \|/u);
+  assert.match(result.stdout, /\| `packages\/toy\/test\/emit\.test\.ts` \| packages\/toy \|.*\| happy-path-only \| keep \|/u);
   assert.match(result.stdout, /standards fired: 1/u);
   assert.match(result.stdout, /adjudications missing: 0/u, "a measure-only standard never demands an adjudication");
 });
