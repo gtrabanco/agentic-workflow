@@ -363,20 +363,24 @@ prose-only push is exactly the push that stales the projection.
 The remote gate is manual only — `gh workflow run root-suite.yml --ref <branch>` —
 for a branch you cannot run locally.
 
-**Runtime convention — bun runs scripts and tests; the runner is a compiled
-bun-only binary.** `AGENTIC_WORKFLOW_RUNTIME=bun|node` wins everywhere it is set.
+**Runtime convention — bun runs scripts and tests; the runner's native surface
+is a compiled bun-only binary with a Node-compatible JS launcher fallback.**
+`AGENTIC_WORKFLOW_RUNTIME=bun|node` wins everywhere it is set.
 Outside that override: (a) **manual invocation** of repo scripts is bun-first
 (`bun scripts/x.mjs`, `bun run <pkg-script>`), with the same command under node
 as the guaranteed fallback — skill prose and usage strings show the bun form, and
 skills running in user projects resolve bun-else-node at invocation
 (`npm_config_user_agent` starting with `bun/` pins bun); (b) **the runner** is a
-`bun compile --trim` compiled binary and bun-only (unit 1011, IR6): the node
-runtime leg is deleted — no `test:node` script, no node-compat gate step, no
-bun→node spawn resolution; `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve` answers the installed binary first,
+`bun compile --trim` compiled binary and bun-only (unit 1011, IR6), published as
+platform `optionalDependencies` behind the npm launcher (`dist/bin/agentic-workflow.js`)
+from `bin/launcher.ts`, which executes the host binary and falls back to the bundled
+Node-compatible JS CLI (`dist/bin/agentic-workflow-cli.js`) when that platform package
+is absent. The runner build keeps no node runtime leg — no `test:node` script, no
+node-compat gate step, no bun→node spawn resolution; `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") runner resolve` answers the installed binary first,
 then the package-installer fallback set (owner: `runner-contract/references/RUNNER.md`).
 **The crate is typed**: strict TS, type-checked by the gate's `typecheck` step and
 built to `dist/` by `bun run --cwd packages/agentic-workflow build` (unit 1045, D2).
-The shebangs stay `#!/usr/bin/env node` — the portable
+The launcher and script shebangs stay `#!/usr/bin/env node` — the portable
 fallback, since a shebang cannot express "bun else node". **The suite's bun-first
 rule extends to the gate.** Per file, tests are bun-first —
 `bun test scripts/<file>.test.mjs`, with `node --test scripts/<file>.test.mjs` as the

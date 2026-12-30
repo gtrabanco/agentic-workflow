@@ -62,13 +62,54 @@ if [ -z "${AGENTIC_WORKFLOW_BIN:-}" ] && run_pinned_argv; then
   exit 0
 fi
 
+# The override can be unusable on this host without lying: a `.ts` bin under
+# node without bun crashes (ERR_MODULE_NOT_FOUND / bun: ESM scheme — the
+# #1042 V4 class, fixed as this repair), the crate's own bins (the launcher
+# `agentic-workflow.js`, the dev `agentic-workflow.ts`) crash with a node
+# traceback when the schema graph beside them is unfetched, and the launcher's
+# shebang interpreter must exist. In those shapes the override counts as no
+# override — the caller falls through to PATH exactly like a stale pin — and
+# the best-effort no-op keeps its contract.
+override_runs() {
+  local bin=$1 dir base style
+  [ -n "$bin" ] && [ -x "$bin" ] || return 1
+  style=direct
+  case "$bin" in
+    *agentic-workflow.js)
+      command -v node >/dev/null 2>&1 || return 1
+      style=launcher
+      ;;
+    *.ts)
+      command -v bun >/dev/null 2>&1 || return 1
+      style=bun
+      ;;
+  esac
+  [ "$style" = direct ] && { override_style=direct; return 0; }
+  dir=$(dirname -- "$bin")
+  [ -n "$dir" ] || return 1
+  for base in "$dir" "$dir/.." "$dir/../.." "$dir/../../.." "$dir/../../../.."; do
+    [ -d "$base/node_modules/@gtrabanco/agentic-workflow-schema" ] && { override_style=$style; return 0; }
+  done
+  return 1
+}
+
 bin="${AGENTIC_WORKFLOW_BIN:-$(command -v agentic-workflow 2>/dev/null || true)}"
 
-if [ -z "${bin}" ]; then
-  # No entry point shipped/installed — nothing to refresh; grep remains the
+if [ -n "$bin" ] && ! override_runs "$bin"; then
+  # the override cannot run on this host: fall through its one remaining leg,
+  # a PATH entry (the stale-pin rule verbatim).
+  bin="$(command -v agentic-workflow 2>/dev/null || true)"
+fi
+
+if [ -z "$bin" ] || ! override_runs "$bin"; then
+  # No usable entry point on this host — nothing to refresh; grep remains the
   # universal fallback, so this hook is a no-op, not an error.
   exit 0
 fi
 
-run_sync_bounded "$bin" doc --sync --quiet
+if [ "${override_style:-direct}" = "bun" ]; then
+  run_sync_bounded bun "$bin" doc --sync --quiet
+else
+  run_sync_bounded "$bin" doc --sync --quiet
+fi
 exit 0
