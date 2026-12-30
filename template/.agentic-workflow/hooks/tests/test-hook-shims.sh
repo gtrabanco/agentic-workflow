@@ -63,6 +63,8 @@ fi
 
 # ── 3. argv is forwarded to the CLI, and the exit code with it ───────────
 export STUB_ARGV="$scratch/argv"
+export TSSTUB_ARGV="$scratch/ts.argv"
+export NOARGV="$scratch/noargv"
 export AGENTIC_WORKFLOW_BIN="$scratch/bin/agentic-workflow"
 
 check_forward() {
@@ -124,6 +126,78 @@ if [ "$status" -eq 0 ] && [ ! -s "$scratch/out" ]; then
   pass "index-sync keeps its contract: a silent no-op without the entry point"
 else
   fail "index-sync keeps its contract: a silent no-op without the entry point (exit $status)"
+fi
+
+# ── 5b. the override whose target cannot run on this host falls through (issue #1042 V4) ──
+# A `.ts` override needs bun; a source bin whose crate graph is unresolved cannot run anywhere.
+# In either shape the override counts as no override — the hook falls through to PATH, the pin's
+# own rule verbatim — and never prints a node traceback for a best-effort refresh.
+idxbin="$scratch/idx-fixture"
+mkdir -p "$idxbin/bin"
+cat > "$idxbin/bin/agentic-workflow" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$STUB_ARGV"
+exit 0
+STUB
+chmod +x "$idxbin/bin/agentic-workflow"
+# a ts target that records its own invocation and needs nothing else
+cat > "$idxbin/tsbin.ts" <<'TSSTUB'
+#!/usr/bin/env node
+printf '%s\n' "$*" >>"$TSSTUB_ARGV"
+exit 0
+TSSTUB
+chmod +x "$idxbin/tsbin.ts"
+
+# 5b-1: a .ts override with bun on PATH runs through bun
+cases=$((cases + 1))
+: >"$STUB_ARGV"; : >"$TSSTUB_ARGV"; rm -f "$idxbin/bun.mark"
+mkdir -p "$idxbin/graph/node_modules/@gtrabanco/agentic-workflow-schema"
+cat > "$idxbin/bin/bun" <<'BUNSTUB'
+#!/usr/bin/env bash
+printf 'bun-ran\n' > "$BUN_MARK"
+exec "$BIN" "$@"
+BUNSTUB
+chmod +x "$idxbin/bin/bun"
+mkdir -p "$idxbin/pathbin"
+for tool in bash dirname grep env sed cat timeout realpath; do
+  resolved=$(command -v "$tool" || true)
+  [ -n "$resolved" ] && ln -sf "$resolved" "$idxbin/pathbin/$tool"
+done
+ln -sf "$idxbin/bin/agentic-workflow" "$idxbin/pathbin/agentic-workflow"
+AGENTIC_WORKFLOW_BIN="$idxbin/tsbin.ts" BUN_MARK="$idxbin/bun.mark" BIN="$idxbin/tsbin.ts" TSSTUB_ARGV="$idxbin/ts.argv" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out1" 2>&1
+status=$?
+if [ "$status" -eq 0 ] && grep -q bun-ran "$idxbin/bun.mark" && grep -q 'doc --sync --quiet' "$idxbin/ts.argv"; then
+  pass "index-sync runs a .ts override through bun when bun is present"
+else
+  fail "index-sync runs a .ts override through bun (exit $status, mark [$({ test -f "$idxbin/bun.mark"; } && cat "$idxbin/bun.mark")], argv [$(cat "$idxbin/ts.argv" 2>/dev/null)])"
+fi
+
+# 5b-2: the same .ts override without bun falls through to PATH and still syncs
+cases=$((cases + 1))
+: >"$STUB_ARGV"; rm -f "$idxbin/bin/bun"
+AGENTIC_WORKFLOW_BIN="$idxbin/tsbin.ts" PATH="$idxbin/pathbin$PATH" STUB_ARGV="$STUB_ARGV" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out2" 2>&1
+status=$?
+if [ "$status" -eq 0 ] && grep -q 'doc --sync --quiet' "$STUB_ARGV"; then
+  pass "index-sync falls through when the .ts override has no runner on this host"
+else
+  fail "index-sync falls through without bun (exit $status, PATH argv [$(cat "$STUB_ARGV")])"
+fi
+
+# 5b-3: a checkout whose node_modules is unfetched: the checkout-local-resolution env shape—
+# the override names a .ts at the repo's own layout; with no schema package resolvable beside
+# it, the hook must not exec it (a node traceback is never a best-effort answer)
+cases=$((cases + 1))
+: >"$STUB_ARGV"
+rm -rf "$idxbin/graph"
+mkdir -p "$idxbin/pkg/bin"
+cp "$idxbin/tsbin.ts" "$idxbin/pkg/bin/agentic-workflow.ts"
+sed -i "s|TSSTUB_ARGV\"|\"$idxbin/noargv\"|" "$idxbin/pkg/bin/agentic-workflow.ts" 2>/dev/null
+AGENTIC_WORKFLOW_BIN="$idxbin/pkg/bin/agentic-workflow.ts" TSSTUB_ARGV="$idxbin/noargv" "$hooks_dir/index-sync.sh" post-merge >"$idxbin/out3" 2>&1
+status=$?
+if [ "$status" -eq 0 ] && [ ! -s "$idxbin/noargv" ] && ! grep -q 'ERR_' "$idxbin/out3" && [ ! -s "$STUB_ARGV" ]; then
+  pass "index-sync never execs an unfetched-graph ts override (silent no-op, no traceback)"
+else
+  fail "index-sync no-op for an unfetched-graph ts override (exit $status)"
 fi
 
 # ── 6. the adapters keep their platform's answer shape ──────────────────
