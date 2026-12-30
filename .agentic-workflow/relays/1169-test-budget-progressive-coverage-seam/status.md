@@ -1,32 +1,31 @@
 # Baton — 1169-test-budget-progressive-coverage-seam
 
 State: Active
-Legs: 3 → 4
-Phase: P4
-Location: branch `feat/1169-test-budget-progressive-coverage` @ `dd53fcb62`
+Legs: 4 → 5
+Phase: P5
+Location: branch `feat/1169-test-budget-progressive-coverage` @ `ac045b0c6`
   (base `origin/main` = `c245a9dbf`; nothing to rebase)
-Progress: P1 (estate standards vocabulary) · P2 (scope resolver + baseline
-  citations in `test-budget/index.ts`; `dietScopeForPush` + `runEconomyDiet({pushBase})`
-  in `scripts/local-gate.ts`) · **P3 done** — `test/seam-harness.ts` owns the
-  swap/restore contract (`captureSeam`/`captureSeamSync`/`sink()`/`collect()`);
-  11 of the 14 `*-inprocess.test.ts` suites import it; `test-budget --trend`
-  delta `90852 → 90728` test LOC (−124). Commits `29a682533` → `cedd55a0b` →
-  `32b01e661` → `3f7eafed7` → `1154495b6` → `dd53fcb62` = unit doc `E13`–`E17`,
-  `G3`, `P3`.
+Progress: P1 vocabulary · P2 scope resolver + baseline citations · P3 seam
+  helper (11 suites, trend `90852 → 90728`) · **P4 done** — `hasFailureSurface`
+  + the `estateRows` `happy-path-only` branch in
+  `src/test-obligation-tags/index.ts`; fires 5 real rows on the live tree, each
+  `keep` (measurement, never auto-deletion), `adjudications missing` = base's 9.
+  Commits `e803529ce` → `739e7b8c0` → `2f1ca92eb` → `2d18b0fd0` → `483ec913c` →
+  `ac045b0c6` = unit doc `E18`–`E21`, `P4`.
 Evidence: `docs/features/1169-test-budget-progressive-coverage-seam/SPEC.md` ·
   its `## Log` `E` lines, never copied here
-Gaps: P4–P6 unexecuted; **AC2 deviation** — only 11 of 14 suites carry a
-  swap/restore contract (the 3 pure ones have no process boundary; an import
-  would be dead code and covering their `main` would add case lines, breaking
-  AC2's zero-case-count rule) — recorded in the unit doc's `## Log`, not
-  fabricated; an AC re-scope may be owed. S3's gate-step mode change (the
-  `test-economy-diet` step is still `fullGateOnly: true`, so the pre-push
-  offline subset skips it); AC6's `scripts/pre-push-budget.json` wall re-pin;
-  coherence review; PR + receipt.
-Checks (P3 leg): all 14 `*-inprocess` suites green, counts unchanged · crate
-  typecheck 471 files · `red-first.ts` 0 findings · `structural-sibling-pins` 8
-  pass · `test-obligation-tags.test.ts` 25 pass · `runner test-obligation-tags`
-  88 suites / 0 findings · `unit-doc validate` ok · `phase-lint` PASS 6/6
+Gaps: P5–P6 unexecuted; **AC2 deviation** (11/14 suites carry a swap contract)
+  and **AC4 deviation** (the estate verdict FAILs only on empty/missing/budget
+  over-run, so a measure-only standard leaves it PASS — the AC's "exit 1 with
+  the finding" conflicts with S7's "never an auto-deletion"; both recorded in
+  `E20`/`E21`); S3's gate-step mode change (`test-economy-diet` still
+  `fullGateOnly: true`); AC5 adjudication; AC6 wall re-pin; coherence review;
+  PR + receipt.
+Checks (P4 leg): `test-obligation-tags-inprocess` 29 pass · `test-obligation-
+  tags` 25 pass · `vocabulary-parity` 41 pass · `runner test-obligation-tags`
+  88 suites / 0 findings · typecheck 471 files · `red-first` 0 findings ·
+  `structural-sibling-pins` 8 pass · `unit-doc validate` ok · `phase-lint` PASS
+  6/6 · ac-hash `6e6c86d8…` matches
 Review: pending
 Blockers:
   1. `git push` refused by the pre-push hook at `crate-suite-bun`:

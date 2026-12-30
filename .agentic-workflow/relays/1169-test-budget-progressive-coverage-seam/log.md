@@ -136,3 +136,50 @@ Environment notes for every leg:
   → `dd53fcb62`.
 - Next: leg 4 = P4 (the estate standard's fire path — the `happy-path-only`
   evidence in `estateRows` + the fixture suite + the report rows, red-first).
+- 2026-12-30 — Leg 4 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 4 (P4 — the `happy-path-only` estate standard, red-first)
+
+- What: `packages/agentic-workflow/src/test-obligation-tags/index.ts` gains
+  `hasFailureSurface` (a protected module carries a refusal throw, a non-zero
+  exit or a refusal-code vocabulary) and the `estateRows` branch: a suite whose
+  declared obligations are `contract` only, over a module with that live
+  failure surface, fires `happy-path-only` — **verdict `keep`, a measurement,
+  never an auto-deletion** (S7; `missingAdjudications` does NOT count it, so the
+  estate's `adjudications missing` stays at base's 9).
+- Red-first: `e803529ce` (29 → 27 pass / 2 fail at `bun test
+  test-obligation-tags-inprocess.test.ts`: the pure `estateRows` case and the
+  scratch-fixture `--estate` report-row case fail on the missing standard).
+  Green `739e7b8c0` (29 pass / 0 fail); `bun check -p
+  packages/agentic-workflow/tsconfig.json` exit 0 (473 files).
+- **AC4's scratch fixture lives under `mktemp`, never the tree.** A first
+  draft committed it under `packages/agentic-workflow/test/fixtures/…`; the
+  live `--estate` then discovered it as its own row (`dead-surface`,
+  `adjudications missing: 9 → 10`). Dropped (`2f1ca92eb`), rebuilt as a
+  `tree({...})` scratch at `483ec913c` — live estate restored to 9.
+- Evidence: the scratch run `--estate --root <mktemp fixture>` names
+  `| packages/toy/test/emit.test.ts | packages/toy | … | contract | unmeasured |
+  happy-path-only | keep |`, `standards fired: 1`, `adjudications missing: 0`.
+  The live tree fires **5 real `happy-path-only` rows** (schema:
+  `model-capability`, `pre-execution-attribution`; crate: `next-recommendations`,
+  `next-step-ranking`, `print-drift`) — each `keep`, none demanding an
+  adjudication, `adjudications missing: 9` (base's count).
+- Checks: `test-obligation-tags-inprocess.test.ts` 29 pass / 0 fail ·
+  `test-obligation-tags.test.ts` 25 pass / 0 fail · `vocabulary-parity.test.ts`
+  41 pass / 0 fail · `runner test-obligation-tags` 88 suites / 0 findings ·
+  `bun scripts/red-first.ts` 0 findings · `structural-sibling-pins` 8 pass ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6 (fingerprint unchanged) ·
+  ac-hash `6e6c86d8…` matches.
+- **AC4's literal "returns exit 1 with the finding" is not met as written:**
+  the estate verdict FAILs only on `estate.length === 0`, `missing.length > 0`
+  or a budget over-run; a measure-only standard (like `cost-over-risk`) that
+  demands no adjudication leaves the verdict PASS. The AC's exit-1 clause
+  conflicts with S7's "a finding, never an auto-deletion" — recorded as a
+  deviation for the coherence-review leg to re-scope, not fabricated (§Next).
+- Commits: `e803529ce` → `739e7b8c0` → `2f1ca92eb` → `2d18b0fd0` →
+  `483ec913c` → `ac045b0c6` (= unit doc `E18`–`E21`, `P4`).
+- Next: leg 5 = P5 (one real all-happy suite adjudicated end-to-end via
+  `docs/features/1169-test-budget-progressive-coverage-seam/adjudications.md`;
+  `scripts/pre-push-budget.json`'s wall note re-pinned to the measured
+  single-surface delta, `budgetSeconds` untouched).
+- 2026-12-30 — Leg 5 dispatched on transport: pi-web (auto: bridge present)
