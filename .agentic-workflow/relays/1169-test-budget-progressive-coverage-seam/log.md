@@ -222,3 +222,58 @@ Environment notes for every leg:
 - Next: leg 6 = P6 (full verification — `bun scripts/local-gate.ts` PASS +
   `runner test-budget --trend` before/after rows; then the coherence review).
 - 2026-12-30 — Leg 6 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 6 (P6 — full verification)
+
+- What: ran the full gate at the P5 head (`90cc9478d`), which came back 17/22
+  green with five red. Classified them and closed the three this unit owned:
+  1. **`version-parity-content`** — 18 changed files under
+     `packages/agentic-workflow/` with no changeset declaring the crate (only
+     the schema had one). Joined `@gtrabanco/agentic-workflow` to
+     `.changeset/1169-estate-standards-vocabulary.md`'s `minor` frontmatter and
+     extended the body to the crate's three levers; `lint-changeset` exit 0,
+     `version-parity-content` now PASS.
+  2. **`docs-generated-projection`** — the branch's 1169 unit row was never
+     regenerated (`docs/ROADMAP.md` + `docs/generated/units.md` stale).
+     `runner docs-generate` synced it; `--check` now 0 stale.
+  3. **`reading-coverage`** (`root-suite`) — the unit's own pre-spec
+     `docs/pre-spec/2026-12-30-1169-test-budget-progressive-coverage-seam.md`
+     was unrowed in `docs/fix/646-docs-skills-reconciliation/second-read.md`.
+     Added the row (the established repair); `tests/reading-coverage.test.ts` 6
+     pass / 0 fail. Commits: `43e2e5fb7`.
+- **Bug found and fixed (red-first)**: the crate suite showed
+  `pre-execution-snapshot-inprocess.test.ts` printing `44 pass / 0 fail` yet
+  exiting 1. Root cause: the seam helper's `captureSeam` restored
+  `process.exitCode` to the prior value verbatim; on a fresh process that is
+  `undefined`, and bun keeps the previous value when assigned `undefined`, so a
+  non-zero code a call left behind leaked onto the suite process. Red-first
+  case `6351f0f43` (subprocess-checked, `8 pass / 1 fail` against the unfixed
+  helper) → fix `7de88dad7` (`process.exitCode = previousExitCode ?? 0`). All 14
+  `*-inprocess` suites exit 0; `seam-harness.test.ts` 9 pass / 0 fail; crate
+  `typecheck` 471 files clean.
+- **Artifact-state reds ruled out** (`E28`): `site-doctor` (19 pass after
+  `bun run --cwd apps/site build`), `bench-aot` (14 pass after
+  `bun run --cwd packages/agentic-workflow build:compile`) and `local-gate` (96
+  pass after the version-parity fix) are all green on `origin/main` and after
+  building the missing artifacts; none a defect of this unit.
+- **Full gate at the leg's head** (`E29`): `bun scripts/local-gate.ts --no-bail
+  --jobs 6` → **21/22 steps pass**. The sole red is `test-economy-diet`,
+  failing on the pre-existing `#1156` duplicate `docs/ROADMAP.md` row
+  (`index-document.test.ts` `the Fixes table names each issue exactly once`),
+  which `origin/main` fixed at `6704643e4` (PR #1174) — inherited from this
+  branch's base `c245a9dbf`, no test edited (IR3), not folded in (one-PR rule).
+- Checks: all 14 `*-inprocess` exit 0 · `seam-harness.test.ts` 9 pass / 0 fail ·
+  `pre-execution-snapshot-inprocess` 44 pass / 0 fail · `tests/local-gate.test.ts`
+  96 pass / 0 fail · `tests/reading-coverage.test.ts` 6 pass / 0 fail ·
+  `red-first.ts` 0 findings · `unit-doc validate` ok · `phase-lint` PASS 6/6
+  (fingerprint `bcc494e2e8…` unchanged) · section-hash `6e6c86d8…` matches the
+  frozen ac-hash · `docs-generate --check` PASS · `version-parity-content` PASS.
+- Commits: `43e2e5fb7` (the three owned gate reds) · `6351f0f43` (red case for
+  the seam exitCode leak) · `7de88dad7` (the fix) · `b4a484a5b` (unit doc
+  `E25`–`E29`, `P6`, `## Next`, the known-red note).
+- Next: leg 7 = coherence review + receipt boundary (push, PR with
+  `Closes #1169`, `/review-change` receipt at the PR head, `relay check` PASS) —
+  the AC2/AC4/AC5/S3 deviations are the leg's re-scope work; the push clears
+  once `origin/main` is integrated (conflict on `docs/ROADMAP.md` only:
+  main's `#1156` dedupe vs the branch's `1169` row).
+- 2026-12-30 — Leg 7 dispatched on transport: pi-web (auto: bridge present)
