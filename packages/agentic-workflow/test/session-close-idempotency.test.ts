@@ -97,9 +97,10 @@ test("closeRefusal: a plain refusal is typed with name, shape and repair", () =>
 
 test("gitIndexLock: a held index.lock is a typed stall naming the lock path and repair", () => {
   const stall = gitIndexLock({ present: true, path: ".git/index.lock", ageMs: 500 });
-  assert.equal(stall.type, "index-lock-stall");
-  assert.equal(stall.path, ".git/index.lock");
-  assert.match(stall.repair, /stale|remove|retry/iu);
+  assert.notEqual(stall, null);
+  assert.equal(stall?.type, "index-lock-stall");
+  assert.equal(stall?.path, ".git/index.lock");
+  assert.match(stall?.repair ?? "", /stale|remove|retry/iu);
   assert.equal(gitIndexLock({ present: false, path: ".git/index.lock", ageMs: 0 }), null, "no lock, no stall");
 });
 
@@ -157,7 +158,8 @@ test("end to end: staging is pathspec-scoped — a sibling's staged file stays o
   git("add", "--", "sibling.txt");
   fs.writeFileSync(log, `${HEADER}\n${ENTRY}`);
   const result = run(dir, ["close"]);
-  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.status, 2, `the sibling stays a named leftover: ${result.stderr}`);
+  assert.equal(JSON.parse(result.stdout).clean, false);
   const touched = git("show", "--name-only", "--format=", "HEAD").stdout.split("\n").filter(Boolean);
   assert.deepEqual(touched, ["docs/LOGS.md"], "the close commit contains only the log");
   assert.match(git("status", "--porcelain").stdout, /^A  sibling\.txt$/mu, "the sibling's staging is untouched");

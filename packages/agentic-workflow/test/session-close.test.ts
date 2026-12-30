@@ -76,9 +76,11 @@ test("renderEntry: empty optional sections are omitted, never rendered blank", (
 });
 
 test("appendedOnly: a pure append passes and yields exactly the new bytes", () => {
-  const result = appendedOnly("# Log\n## old\n", "# Log\n## old\n## new\n- **Summary:** x\n");
+  // S3 (issue #1161): filler bookkeeping (a placeholder `Summary: x`) never
+  // satisfies append-detection — the appended entry carries a real Summary.
+  const result = appendedOnly("# Log\n## old\n", "# Log\n## old\n## new\n- **Summary:** the new entry.\n");
   assert.equal(result.ok, true);
-  assert.equal(result.added, "## new\n- **Summary:** x\n");
+  assert.equal(result.added, "## new\n- **Summary:** the new entry.\n");
 });
 
 test("appendedOnly: rewriting, truncating or touching nothing is refused", () => {
@@ -90,7 +92,7 @@ test("appendedOnly: rewriting, truncating or touching nothing is refused", () =>
 });
 
 test("appendedOnly: an untracked log is a valid baseline (empty prefix)", () => {
-  const result = appendedOnly("", "## first entry\n- **Summary:** x\n");
+  const result = appendedOnly("", "## first entry\n- **Summary:** first real entry.\n");
   assert.equal(result.ok, true);
 });
 
@@ -359,9 +361,12 @@ test("end to end (carrier): no new fragment, an edited fragment and a deleted fr
   git("add", "-A");
   git("commit", "-q", "-m", "chore: carrier");
 
+  // S3 (issue #1161): an already-committed session re-closes as a dedupe no-op
+  // (exit 0, no new fragment, no stub) — the fragment refusal moved to the
+  // `none` case below, which is the carrier's guard on a journal that is clean.
   const none = run(dir, ["close"]);
-  assert.equal(none.status, 1);
-  assert.match(none.stderr, /no new fragment/);
+  assert.equal(none.status, 0, none.stderr);
+  assert.equal(JSON.parse(none.stdout).dedupe?.mode, "fragment");
 
   fs.writeFileSync(
     path.join(dir, ".agentic-workflow", "journal", "20261105T100000Z-main-narrative-s1.md"),

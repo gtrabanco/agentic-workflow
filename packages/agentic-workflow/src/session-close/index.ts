@@ -40,8 +40,10 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import { createHash } from "node:crypto";
+
 import { assertFragment } from "../journal/fragment.ts";
-import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase } from "../journal/block.ts";
+import { currentBranch, readSessionFacts, renderEntryBlockReceipt, resolveBase, summaryPlaceholder } from "../journal/block.ts";
 import type { EntryBlockReceipt } from "../journal/block.ts";
 import { commitMachineLedgers } from "../machine-ledger/index.ts";
 
@@ -74,6 +76,30 @@ export interface UnsupportedClaim {
   claim: string;
   path: string;
   reason: string;
+}
+
+/** A typed refusal naming itself, its shape and the repair (issue #1161, S3). */
+export interface CloseRefusal {
+  type: "session-close-refused";
+  name: string;
+  detail: string;
+  repair: string;
+}
+
+/** The stall a foreign `index.lock` holder produces (issue #1161, S3). */
+export interface IndexLockStall {
+  type: "index-lock-stall";
+  path: string;
+  ageMs: number;
+  repair: string;
+}
+
+/** What a repeat close answers instead of a second commit (issue #1161, S3). */
+export interface SessionDedupe {
+  found: boolean;
+  mode?: "log" | "fragment";
+  hash?: string;
+  fragment?: string;
 }
 
 interface ParsedArgs {
@@ -131,10 +157,109 @@ export function appendedOnly(baseline: string | null | undefined, current: strin
   if (!after.startsWith(before)) return { ok: false, reason: "the recorded log is not a prefix of the current one" };
   const added = after.slice(before.length);
   if (added.trim().length === 0) return { ok: false, reason: "nothing was appended" };
+  // Filler bookkeeping never satisfies append-detection (issue #1161, S3).
+  if (fillerBookkeeping(added)) {
+    return { ok: false, reason: "only filler bookkeeping was appended (a placeholder Summary or facts-only stub is not an entry)" };
+  }
   return { ok: true, added };
 }
 
 /** The `**Summary:**` lines, newest last. */
+/**
+ * The identity hash of one entry's first lines (issue #1161, S3): the dedupe
+ * key `close` uses to answer a repeat close from the committed history instead
+ * of writing a second commit or a stub. The first `## ` heading plus the
+ * header's own lines up to the first blank line — what names the entry, not
+ * its trailing prose. Leading preamble (`# Session log`) is skipped so a block
+ * hashes the same whether it was read from the log or the appended bytes.
+ */
+export function entryHash(text: string | null | undefined): string {
+  const lines = String(text ?? "")
+    .split("\n")
+    .map((line) => line.replace(/\s+$/u, ""));
+  const start = lines.findIndex((line) => line.startsWith("## "));
+  const window: string[] = [];
+  for (let i = start === -1 ? 0 : start; i < lines.length; i++) {
+    const line = lines[i];
+    if (i > (start === -1 ? 0 : start) && (line.trim() === "" || line.startsWith("## "))) break;
+    window.push(line);
+  }
+  return createHash("sha256").update(window.join("\n")).digest("hex").slice(0, 16);
+}
+
+/** The last `## ` block of a journal text — the entry a close last appended. */
+export function lastEntryBlock(text: string | null | undefined): string {
+  const blocks = String(text ?? "")
+    .split(/^(?=## )/mu)
+    .filter((block) => block.startsWith("## "));
+  return blocks[blocks.length - 1] ?? "";
+}
+
+/**
+ * Whether the appended bytes are filler bookkeeping alone — a placeholder
+ * `Summary: x` stub, whitespace, or a facts-only mechanical line with no
+ * summary cell (issue #1161, S3). Filler never satisfies append-detection.
+ */
+export function fillerBookkeeping(added: string | null | undefined): boolean {
+  const text = String(added ?? "");
+  if (text.trim() === "") return true;
+  const cells = text.replace(/^## .*$/gmu, "").replace(/^- \*\*Commits:\*\*.*$/gmu, "").replace(/^- \*\*Files:\*\*.*$/gmu, "");
+  if (cells.trim() === "") return true;
+  const found = summaries(text);
+  if (found.length === 0) return true;
+  return found.every((summary) => summaryPlaceholder(summary) || /^[_\-\s]+$/u.test(summary));
+}
+
+/**
+ * The dedupe read for `close` (issue #1161, S3): is this entry already in the
+ * committed history — either a block in the log whose first lines hash to the
+ * loaded entry's, or a committed fragment whose name carries this session?
+ */
+export function sessionDedupe(
+  source: string | { fragments: string[] },
+  entryOrName: string,
+): SessionDedupe {
+  if (typeof source === "string") {
+    const loaded = entryHash(entryOrName);
+    for (const block of String(source).split(/^(?=## )/mu)) {
+      if (!block.startsWith("## ")) continue;
+      if (entryHash(block) === loaded) return { found: true, mode: "log", hash: loaded };
+    }
+    return { found: false };
+  }
+  const fragments = source.fragments;
+  if (fragments.includes(entryOrName)) {
+    return { found: true, mode: "fragment", fragment: entryOrName };
+  }
+  return { found: false };
+}
+
+/** A typed close refusal: name, detail, repair — printed as one stderr line. */
+export function closeRefusal(name: string, detail: string, repair?: string): CloseRefusal {
+  return {
+    type: "session-close-refused",
+    name,
+    detail,
+    repair: repair ?? "write the entry with `session-close render` + /log-session, then re-run close",
+  };
+}
+
+/** The typed stall a held `index.lock` is: cooperated with, never removed. */
+export function gitIndexLock(state: { present: boolean; path?: string; ageMs?: number }): IndexLockStall | null {
+  if (!state.present) return null;
+  return {
+    type: "index-lock-stall",
+    path: state.path ?? ".git/index.lock",
+    ageMs: state.ageMs ?? 0,
+    repair: "another git process holds index.lock — wait for it to finish and retry (a stale lock older than 60s may be removed by its owner)",
+  };
+}
+
+/** The shared stall message: names the lock and the repair, one line. */
+function formatIndexLockStall(stall: IndexLockStall): string {
+  return `${stall.type}: ${stall.path} is held (${stall.ageMs}ms) — ${stall.repair}`;
+}
+
 export function summaries(text: string | null | undefined): string[] {
   return [...String(text ?? "").matchAll(/^- \*\*Summary:\*\* (.*)$/gm)].map((match) => match[1].trim());
 }
@@ -361,6 +486,23 @@ function committedFragments(rel: string): string[] {
     .sort();
 }
 
+/** The git directory's own `index.lock`, when a foreign holder has it — a
+ * typed stall, cooperated with and never deleted (issue #1161, S3). */
+function heldIndexLock(): IndexLockStall | null {
+  const gitPath = git(["rev-parse", "--git-path", "index.lock"]);
+  if (gitPath.status !== 0) return null;
+  const lockPath = path.isAbsolute(gitPath.stdout.trim())
+    ? gitPath.stdout.trim()
+    : path.join(mustGit(["rev-parse", "--show-toplevel"]).trim(), gitPath.stdout.trim());
+  let ageMs = 0;
+  try {
+    ageMs = Math.max(0, Date.now() - fs.statSync(lockPath).mtimeMs);
+  } catch {
+    return null;
+  }
+  return gitIndexLock({ present: true, path: lockPath, ageMs });
+}
+
 /** The fragment close: new fragments committed alone, the journal file untouchable.
  * `journalRel` is the file the guard protects — `--log` when the caller names one,
  * so the explicit flag selects which journal must stay untouched, never ignored. */
@@ -380,6 +522,26 @@ function closeFragments(rel: string, journalRel: string) {
   }
   const added = working.filter((name) => !committed.includes(name));
   if (added.length === 0) {
+    // A repeat close on a session already closed: the fragment this session
+    // wrote is already committed — no new fragment is a dedupe answer, not a
+    // refusal (issue #1161, S3), and no stub is ever written for it.
+    const last = committed[committed.length - 1];
+    if (last !== undefined) {
+      const dedupe: SessionDedupe = { found: true, mode: "fragment", fragment: last };
+      const leftovers = parsePorcelain(git(["status", "--porcelain"]).stdout).map((item) => `${item.status} ${item.path}`);
+      return {
+        committed: false,
+        sha: mustGit(["rev-parse", "HEAD"]).trim().slice(0, 8),
+        carrier: rel,
+        log: journalRel,
+        fragments: 0,
+        dedupe,
+        machineLedgers: sweepMachineLedgers(top),
+        preExistingDirty: leftovers,
+        leftovers,
+        clean: leftovers.length === 0,
+      };
+    }
     throw new Error(`no new fragment under ${rel} — write the entry first (a fragment per session), then re-run close`);
   }
 
@@ -414,6 +576,8 @@ function closeFragments(rel: string, journalRel: string) {
   const heading = /^## (.*)$/mu.exec(first)?.[1];
   const subject = commitSubject(summary ?? heading ?? "", "journal fragment");
   const splice = commitlintSubject(summary ?? heading ?? "", "journal fragment");
+  const stall = heldIndexLock();
+  if (stall !== null) throw new Error(formatIndexLockStall(stall));
   const preDirty = parsePorcelain(git(["status", "--porcelain"]).stdout);
   mustGit(["add", "--", ...added.map((name) => `${rel}/${name}`)]);
   mustGit(["commit", "-m", `docs(log): ${splice}`, "--", rel]);
@@ -520,12 +684,35 @@ function run(argv: string[]): number | void {
     throw new Error(`no session log at ${logPath} — create it (see template/docs/LOGS.md) or pass --log`);
   }
   const rel = relativeToRoot(logPath);
-  const verdict = appendedOnly(baselineOf(rel), fs.readFileSync(logPath, "utf8"));
+  const baseline = baselineOf(rel);
+  const current = fs.readFileSync(logPath, "utf8");
+  const verdict = appendedOnly(baseline, current);
   if (!verdict.ok) {
-    throw new Error(
-      `${rel} was not appended to (${verdict.reason}) — write the entry first with \`session-close render\` + /log-session, then re-run close`,
-    );
+    // A repeat close on a session already committed is exit 0 with a dedupe
+    // answer, never a second commit and never a filler stub (issue #1161, S3).
+    const loaded = sessionDedupe(current, lastEntryBlock(baseline));
+    if (loaded.found) {
+      const dedupe: SessionDedupe = { found: true, mode: "log", hash: loaded.hash };
+      const leftovers = parsePorcelain(git(["status", "--porcelain"]).stdout).map((item) => `${item.status} ${item.path}`);
+      const report = {
+        committed: false,
+        sha: mustGit(["rev-parse", "HEAD"]).trim().slice(0, 8),
+        log: rel,
+        dedupe,
+        machineLedgers: sweepMachineLedgers(top),
+        preExistingDirty: leftovers,
+        leftovers,
+        clean: leftovers.length === 0,
+      };
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
+      process.exitCode = report.clean ? 0 : 2;
+      return;
+    }
+    const refusal = closeRefusal("not-appended", `${rel} was not appended to (${verdict.reason})`);
+    throw new Error(`${refusal.name}: ${refusal.detail} — ${refusal.repair}`);
   }
+  const stall = heldIndexLock();
+  if (stall !== null) throw new Error(formatIndexLockStall(stall));
 
   const appended = summaries(verdict.added);
   const subject = commitSubject(appended[appended.length - 1], "session entry");
