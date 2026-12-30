@@ -59,7 +59,11 @@ function installBoundary(): { out: string[]; err: string[]; restore: () => void;
     (process.stdout as unknown as WriteBoundary).write = originalOut;
     (process.stderr as unknown as WriteBoundary).write = originalErr;
     (process as unknown as ExitBoundary).exit = originalExit;
-    process.exitCode = previousExitCode;
+    // Restore the code the host carried before the call. A fresh process has
+    // `undefined` here, and bun keeps the previous value when assigned
+    // `undefined` — so a non-zero code the call left behind would otherwise
+    // leak onto the suite process and turn a green run into exit 1.
+    process.exitCode = previousExitCode ?? 0;
   };
   return {
     out,
