@@ -1,30 +1,44 @@
 # Baton — 1180-docs-site-content-gaps
 
 State: Active
-Legs: 2 → 3
-Phase: P5
-Location: branch `feat/1180-docs-site-content-gaps` @ 242bd7ed8, unpushed
-Progress: P1–P4 closed — the six en pages are cut and owned by the nav:
+Legs: 3 → 4
+Phase: done
+Location: branch `feat/1180-docs-site-content-gaps` @ 1fb9a113d, unpushed
+Progress: P1–P7 closed.
 
-- `guides/choosing-your-ceremony.md` (P1) + `guides/install.md` after-install pointers
-- `reference/forge-text-trust.md`, `reference/doc-index.md`, `reference/config.md` (P2)
-- `reference/presets/nan.md`, `reference/presets/qdiv0.md` (P3)
-- `astro.config.mjs` sidebar rows (+ es translations) and `.changeset/1180-site-content-gaps.md` (P4)
+- P1–P2: the six en pages (guides/choosing-your-ceremony, reference/forge-text-trust,
+  reference/doc-index, reference/config) + guides/install.md after-install pointers.
+- P3: reference/presets/nan.md and reference/presets/qdiv0.md.
+- P4: astro.config.mjs sidebar rows (+ es translations) and the changeset.
+- P5: six es mirrors at the same relative paths + es/guides/install.md
+  "Después de instalar" section; `docs/features/1180-docs-site-content-gaps/parity-sweep.sh`
+  (14 green / 0 red over the whole es tree).
+- P6: settled by code (D3) — the v5.0.0 snapshot does NOT reproduce a generator
+  defect (qdiv0 package absent at the tag; canary lists both presets); generator
+  untouched.
+- P7: `bun run --cwd apps/site build` exit 0; `site-doctor` PASS 5/5; parity
+  sweep green; local gate green except `test-economy-diet` (5 pre-existing
+  normative-drift schema cases, also red on main) and `bench-aot` (needs
+  `bun run --cwd packages/agentic-workflow build:compile`; green once built).
+  Gate repairs: triage block re-pasted from `unit-route --triage`, obligations
+  closed (OB6 n/a D3), `docs-generate` projection re-run, reading-coverage
+  ledger row for this unit's pre-spec.
 
-P5–P7 open.
-Evidence: `docs/features/1180-docs-site-content-gaps/SPEC.md` `## Evidence` rows
-AC1, AC2, AC4 (leg 2) · AC5 (leg 1) · AC3, AC6 (leg 2); `## Progress log` P1–P4
-entries. Every AC probe holds; `bun scripts/site-doctor.mjs --check site-coverage`
-and `--check runner-commands` both exit 0 (verdict PASS over all five checks
-except the two expected site-freshness findings, which need the full build).
-Gaps: P5 (six hand-authored es mirrors + `docs/features/1180-docs-site-content-gaps/parity-sweep.sh`),
-P6 (stable `packages.md` gap — close only if the v5.0.0 snapshot reproduces it),
-P7 (full build + local gate + es parity sweep in the evidence section); receipt
-boundary (push / PR `Closes #1180` / review receipt / `relay check` PASS) owed
-at the review leg. The nav rows now claim every en page; P5 adds the es twins
-at the same relative paths — `site-doctor` passes today because the es pages
-are optional to it, but the parity sweep is P5's validator.
-Checks: `site-doctor --check site-coverage` PASS · `--check runner-commands`
-PASS · `unit-doc validate` ok · ac-hash `64e899f5…` unchanged · `config list`
-= 94 rows (reference/config.md stays bounded to the crate's key set)
+Evidence: `docs/features/1180-docs-site-content-gaps/SPEC.md` `## Evidence`
+rows AC1–AC7 (AC6 twice: P4 site-doctor and P5 parity sweep) + `## Progress log`
+P1–P7 entries. ac-hash `64e899f5…` unchanged. `unit-doc validate` ok:true,
+`unit-lineage` LINEAGE OK (obligations closed 7), `docs-generate --check` PASS.
+Decisions: `docs/features/1180-docs-site-content-gaps/decisions.md` (D1 page
+shape, D2 relay legs, D3 P6 verdict).
+
+Gaps: the receipt boundary — push the branch, open the PR with `Closes #1180`
+and the unit doc as verification record, post the `/review-change` receipt at
+the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, run
+`agentic-workflow relay check 1180-docs-site-content-gaps` to PASS, then write
+`State: Complete`. Final review is pending: the implementation is complete and
+a fresh leg must review the whole relay result against the charter (AC1–AC8)
+before completing.
+Checks: build exit 0 · site-doctor PASS 5/5 · parity sweep PASS · local gate
+green except the two pre-existing/main failures named above · ac-hash
+`64e899f5…` · unit-lineage LINEAGE OK.
 Blockers: none

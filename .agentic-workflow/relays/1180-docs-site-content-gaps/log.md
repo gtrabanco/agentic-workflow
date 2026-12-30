@@ -64,3 +64,45 @@
 - Commits: `171650e48` → `68b6d38a3` (P2) · `198fbed8d` → `f925c076c` (P3) ·
   `6d5eb0155` → `242bd7ed8` (P4).
 - Next: leg 3 — P5 (the six es mirrors + the parity sweep script).
+
+## Leg 3 (P5–P7 — es mirrors, parity sweep, P6 settled by code, full verification)
+
+- What:
+  - P5 — six hand-authored Spanish mirrors under
+    `apps/site/src/content/docs/es/` at the same relative paths
+    (`guides/choosing-your-ceremony.md`, `reference/forge-text-trust.md`,
+    `reference/doc-index.md`, `reference/config.md`,
+    `reference/presets/nan.md`, `reference/presets/qdiv0.md`), plus
+    `es/guides/install.md` gained the "Después de instalar" section mirroring
+    P1's en pointers (the en install page was edited in P1). New
+    `docs/features/1180-docs-site-content-gaps/parity-sweep.sh`: the en/es
+    path-parity sweep over the whole `es/` tree (pair exists, frontmatter
+    title+description, body not byte-identical, every root-relative internal
+    link resolves — the 5 derived generator pages treated as resolvable).
+  - P6 — settled by code, no generator change: `readPackageCatalog(v5.0.0)`
+    lists nan, not qdiv0 (the package did not exist at that tag; `e14afb11a`
+    is no ancestor of v5.0.0 nor of the newest stable v5.0.3); canary lists
+    both. Not a generator defect → generator untouched, recorded as D3 in
+    `decisions.md` (manifest-turn fact). A stable cut to carry the package is
+    out of scope (the stable plan promotes the canary train to v6.0.0).
+  - P7 — `bun run --cwd apps/site build` exit 0 (49 pages/version, stable +
+    canary); `bun scripts/site-doctor.mjs --root .` PASS 5/5 (0 findings);
+    parity sweep 14 green / 0 red; `bun scripts/local-gate.ts` green except
+    `test-economy-diet` (5 pre-existing normative-drift schema cases — also
+    red on main) and `bench-aot` (needs `bun run --cwd
+    packages/agentic-workflow build:compile`; after building the AOT binary
+    root-suite is green). Gate repairs: re-pasted the stale triage block
+    byte-for-byte from `unit-route --triage` (bootstrap had pasted a
+    `scope: trivial` derivation against the doc's `scope: standard`),
+    obligations OB1–OB5/OB7 `verified`, OB6 `n/a: snapshot does not reproduce
+    the gap (D3)`, `docs-generate` projection re-run (roadmap summary quoted,
+    `docs/generated/units.md` row for 1180), reading-coverage ledger row for
+    this unit's pre-spec (the standard unit's-own-pre-spec repair).
+- Checks: `unit-doc validate` ok:true · `unit-lineage` `LINEAGE OK — lane-era
+  (triage block re-derives) · obligations closed (7)` · ac-hash `64e899f5…`
+  unchanged · `docs-generate --check` PASS · `site-doctor` PASS 5/5.
+- Commits: `a14b7ef2a` (P5 es mirrors + parity-sweep script) → `1fb9a113d`
+  (P7 evidence rows, triage block re-derive, obligations closed, projection +
+  reading-coverage repairs).
+- Still owed (review leg): push the branch, PR with `Closes #1180`, review
+  receipt at the PR head, `relay check` PASS before `State: Complete`.
