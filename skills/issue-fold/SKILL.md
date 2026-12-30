@@ -1,7 +1,7 @@
 ---
 name: issue-fold
 user-invocable: true
-version: 5.0.3
+version: 6.0.0-canary.20261230.1
 argument-hint: "[--dry-run] [--apply]"
 author: "Gabriel Trabanco <1969593+gtrabanco@users.noreply.github.com>"
 license: MIT

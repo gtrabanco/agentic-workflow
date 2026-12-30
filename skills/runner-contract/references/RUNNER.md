@@ -17,7 +17,7 @@ closed on a mismatch.
 runner-pin@1
 # channel: stable
 field | value
-invocation | bunx @gtrabanco/agentic-workflow@5.0.3 <subcommand> [args...]
+invocation | bunx @gtrabanco/agentic-workflow@6.0.0-canary.20261230.1 <subcommand> [args...]
 ```
 
 ```text
