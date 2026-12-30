@@ -317,3 +317,16 @@ Environment notes for every leg:
 
 - Next: the conductor c0a act — `relay check` re-read after the baton commit lands, the owner's F1 verdict (decision-required) surfaces in the outgoing session message, and `State: Complete` follows when the receipt boundary is satisfied.
 - 2026-12-30 — end of leg 7, no dispatch (the relay completes in this session).
+- 2026-12-30 — leg 7 close-out: the roadmap row 1169 settled through the crate's
+  writer (`roadmap rowUpsert` → `done · [#1179]`, `roadmap-settle` PASS, the
+  projection re-synced via the emitter); the verdict block's findings line moved
+  to the REVIEW.md grammar; the receipt re-anchored through two pushes (the PR
+  head tracked the settle + verdict commits) to `9362511a` — `review-receipt
+  verify --pr 1179` `status: current`. Baton `State: Complete` written behind
+  the Complete-transition packet gate (one regex repair — the `Review:` line's
+  PR suffix joined to the head line — then accepted). `relay check` PASS
+  (fingerprint `8d3be346…`), `relay closeout` PASS with `→ Next: /audit-pr
+  https://github.com/gtrabanco/agentic-workflow/pull/1179`. Final push carries
+  the settle, verdict and packet commits; the relay ends closed.
+- 2026-12-30 — Leg 7 completed in-session; the relay closes with the merge gate
+  (`/audit-pr`) as the owner's next act, per the close-out ladder's `→ Next:` line.
