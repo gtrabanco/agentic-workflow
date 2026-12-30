@@ -9,9 +9,8 @@
 Guidance for AI coding agents working in **this** repository (`agentic-workflow`).
 
 This repo is **not** an application. It ships two things: **`skills/`** —
-the verification and audit layer for agent-written code (capability-keyed
-ceremony: the model does the work; the skills and their gates verify, seal
-and audit it), one `skills/<name>/SKILL.md` each — and **`template/`** —
+the verification and audit layer for agent-written code, one
+`skills/<name>/SKILL.md` each — and **`template/`** —
 an exportable documentation scaffold (documentation map, SPEC/feature/fix
 templates, GitHub templates, conventions) that a target project copies so the
 skills have a substrate to operate on. The skills are **project-adaptive**: at
