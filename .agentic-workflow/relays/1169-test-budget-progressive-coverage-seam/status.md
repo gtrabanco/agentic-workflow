@@ -1,23 +1,30 @@
 # Baton — 1169-test-budget-progressive-coverage-seam
 
 State: Active
-Legs: 1 → 2
-Phase: P2
-Location: branch `feat/1169-test-budget-progressive-coverage` @ `d785dde73`
+Legs: 2 → 3
+Phase: P3
+Location: branch `feat/1169-test-budget-progressive-coverage` @ `70656ce9b`
   (base `origin/main` = `c245a9dbf`; nothing to rebase)
-Progress: P1 done — `ESTATE_STANDARDS` published (closed, sorted, frozen:
-  `dead-surface`, `obligation-duplicate`, `cost-over-risk`, `happy-path-only`)
-  in `agentic-workflow-schema/src/vocabularies.ts`, exported from the schema
-  index, changeset `.changeset/1169-estate-standards-vocabulary.md`; red
-  `68da3758d` (40 pass / 1 fail) → green `b345374d0` (41 pass / 0 fail) =
-  unit doc `E6`/`E7`.
+Progress: P1 done (estate standards vocabulary, red `68da3758d` → green
+  `b345374d0`); P2 done — `resolveCoverageScope` + `baselineCitations` in
+  `packages/agentic-workflow/src/test-budget/index.ts`, `test-budget --check
+  --baseline <record>` prints `scope one-surface|full-tree` plus one `cited:`
+  row per untouched surface, `dietScopeForPush` + `runEconomyDiet({pushBase})`
+  in `scripts/local-gate.ts` (one-surface → measure that surface + cite the
+  baseline; else full-tree); red `b010dc5b8` (38/5) + `53c422379` (0/1) →
+  green `a5bffb354` → fix `ba30175b8` → docs `70656ce9b` = unit doc
+  `E8`–`E12`, `P2`.
 Evidence: `docs/features/1169-test-budget-progressive-coverage-seam/SPEC.md` ·
   its `## Log` `E` lines, never copied here
-Gaps: P2–P6 unexecuted; coherence review pending; PR and receipt pending
-Checks: `unit-doc validate` ok · `phase-lint` PASS 6/6 · `local-gate --only
-  typecheck` exit 0 · `normative-drift` 24 pass · `prose-gate-inventory` 22
-  pass · `skill-context --documents` PASS · `relay check` PASS · `relay budget`
-  within ceiling
+Gaps: P3–P6 unexecuted; S3's gate-step mode change (the `test-economy-diet` step
+  is still `fullGateOnly: true`, so the pre-push offline subset still skips it —
+  the scope resolver only activates when the gate step runs with `--push-base`);
+  AC6's `scripts/pre-push-budget.json` wall re-pin; coherence review pending;
+  PR and receipt pending
+Checks (P2 leg): `test-budget.test.ts` 43 pass · `tests/local-gate.test.ts`
+  92 pass / 4 pre-existing env failures (also at base `c245a9dbf`: 91/4) ·
+  `bun run typecheck` crate 469 files clean · `red-first.ts` 0 findings ·
+  `unit-doc validate` ok · `phase-lint` PASS 6/6
 Review: pending
 Blockers:
   1. `git push` is refused by the pre-push hook at `crate-suite-bun`:
@@ -30,7 +37,7 @@ Blockers:
      block is budget-pinned (871 / 269 / 19,930 est), `prose-gate-inventory.test.ts`
      refuses an unclaimed id, and the 5.0.3 pin has no inventory-row writer.
   3. `relay check` prints `dispatch: unresolved — $.commands.execute-phase: the
-     cheap tier's route is not configured` — a P2 dispatch may be refused; the
+     cheap tier's route is not configured` — a dispatch may be refused; the
      packet itself is PASS.
 
 ## Leg discipline

@@ -57,3 +57,40 @@ Environment notes for every leg:
   `## Known pre-existing reds`.
 - Commits: `68da3758d` → `b345374d0` → `5fa92664d` → `d785dde73`.
 - Next: leg 2 = P2 (gate-step scope resolver — S1–S3, red-first).
+
+## Leg 2 (P2 — the gate-step scope resolver, red-first)
+
+- What: `resolveCoverageScope` (one package surface → `one-surface`; multi-surface,
+  prose-only, no surface, or a scripts/tests-mixed diff → `full-tree`, fail-closed)
+  and `baselineCitations` (cites the untouched surfaces from
+  `scripts/coverage-baseline.json`; refuses an uncitable record) in
+  `packages/agentic-workflow/src/test-budget/index.ts`; `test-budget --check
+  --baseline <record>` prints `scope one-surface|full-tree` + one `cited:` row per
+  untouched surface; `dietScopeForPush` + `runEconomyDiet({pushBase})` in
+  `scripts/local-gate.ts` (one-surface measures one surface and passes `--base
+  --paths <surface> --baseline`; else the full-tree measurement); the step
+  runner's `run` signature threads `pushBase`; `--baseline` in help flags +
+  README row (doc currency).
+- Red-first: `b010dc5b8` crate cases (`bun test test/test-budget.test.ts` 38 pass /
+  5 fail, exit 1) + `53c422379` gate case (`dietScopeForPush` missing export, 0/1);
+  green `a5bffb354` (43 pass / 0 fail), follow-up fix `ba30175b8` (scope from the
+  unfiltered diff, cite only untouched surfaces), docs `70656ce9b` — `E8`–`E12`.
+- Decisions: `--baseline` is the opt-in flag; without it the `--check` receipt is
+  byte-unchanged (no `scope` line, no citations). The scope resolves over the
+  *unfiltered* diff (`--base`), not the `--paths`-filtered change set. A
+  `one-surface` mode that measures every surface (no `--paths`) refuses citation
+  (fail-closed) rather than citing nothing silently.
+- Checks: `test-budget.test.ts` 43 pass / 0 fail · `tests/local-gate.test.ts`
+  92 pass / 4 fail (the 4 also fail at base `c245a9dbf`, 91/4 — environmental) ·
+  crate typecheck 469 files exit 0 · `red-first.ts` 0 findings · unit-doc validate
+  ok · phase-lint PASS 6/6.
+- Remaining gap for a later leg (S3): the `test-economy-diet` step is still
+  `fullGateOnly: true`, so the pre-push offline subset (`--skip-network`) skips it;
+  the scope resolver only activates when the gate step runs with `--push-base`
+  (full gate with `--push-base`). The issue says the full-tree step "moves from
+  gate-step to release/campaign cadence" — un-marking `fullGateOnly` changes the
+  step-table assertions in `tests/local-gate.test.ts` and the pre-push wall
+  (`scripts/pre-push-budget.json`, AC6/P5), so it belongs with the wall re-pin.
+- Commits: `b010dc5b8` → `53c422379` → `a5bffb354` → `ba30175b8` → `70656ce9b`.
+- Next: leg 3 = P3 (the shared in-process seam helper + the 14 suites' imports,
+  zero case-count delta).
