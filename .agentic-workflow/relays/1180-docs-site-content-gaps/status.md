@@ -2,7 +2,7 @@
 
 State: Active
 Legs: 1 → 2
-Phase: P1 done → P2
+Phase: P2
 Location: branch `feat/1180-docs-site-content-gaps` @ cb4aa9fb9, unpushed
 Progress: P1 closed — `guides/choosing-your-ceremony.md` cut (the shipped
 ceremony levels, computed tier, compressed lane, ceremony profile, the
