@@ -61,7 +61,7 @@ export function emitLlms(outDir, basePath, { label }) {
   const lines = [
     `# agentic-workflow — ${label}`,
     "",
-    "> A doc-driven feature and issue workflow for coding agents: design, plan, execute, review and ship with the receipts to prove it.",
+    "> The verification and audit layer for agent-written code: the model does the work; agentic-workflow verifies, seals and audits it — ceremony keyed to the executing model's capability.",
     "",
     `> Version: ${label} — the machine-readable doc set the site serves at ${basePath}/.`,
     "",

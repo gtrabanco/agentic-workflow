@@ -1,6 +1,6 @@
 {
   "name": "agentic-workflow",
-  "description": "A disciplined, stack-agnostic workflow for designing, planning, executing, reviewing, auditing, and shipping software with agents.",
+  "description": "Capability-keyed ceremony for agent-written code — the verification and audit layer whose ceremony is keyed to the executing model's capability.",
   "owner": {
     "name": "Gabriel Trabanco",
     "url": "https://github.com/gtrabanco"
@@ -9,7 +9,7 @@
     {
       "name": "agentic-workflow",
       "source": "./",
-      "description": "Doc-driven workflow skills, internal review pack, merge gates, and roadmap autopilot.",
+      "description": "Stack-agnostic skills for the verification and audit layer: the model does the work; machine gates, independent review, and receipts verify, seal and audit it.",
       "category": "engineering"
     }
   ]
