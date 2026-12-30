@@ -45,6 +45,7 @@ import {
   armDriver,
   main,
 } from "../src/writer/shared-merge.ts";
+import { captureSeamSync } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "shared-merge-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -56,34 +57,8 @@ interface Seam {
 }
 
 function seam(argv: string[], cwd?: string): Seam {
-  const out: string[] = [];
-  const err: string[] = [];
-  const origOut = process.stdout.write;
-  const origErr = process.stderr.write;
-  const origExit = process.exit;
-  let exit: number | null = null;
-  const setWrite = (stream: NodeJS.WriteStream, sink: string[]): void => {
-    (stream as unknown as Record<string, unknown>).write = (c: unknown) => { sink.push(String(c)); return true; };
-  };
-  setWrite(process.stdout, out);
-  setWrite(process.stderr, err);
-  (process as unknown as { exit: (code?: number) => never }).exit = ((code?: number): never => {
-    exit = code ?? 0;
-    throw new Error("__EXIT__");
-  }) as never;
-  const prevCwd = process.cwd();
-  if (cwd) process.chdir(cwd);
-  try {
-    main(argv);
-  } catch (error) {
-    if ((error as Error).message !== "__EXIT__") throw error;
-  } finally {
-    process.chdir(prevCwd);
-    (process.stdout as unknown as Record<string, unknown>).write = origOut;
-    (process.stderr as unknown as Record<string, unknown>).write = origErr;
-    (process as unknown as { exit: (code?: number) => never }).exit = origExit;
-  }
-  return { stdout: out.join(""), stderr: err.join(""), exit };
+  const captured = captureSeamSync(() => main(argv), cwd === undefined ? {} : { cwd });
+  return { stdout: captured.stdout, stderr: captured.stderr, exit: captured.code };
 }
 
 // ---------------------------------------------------------------------------

@@ -17,23 +17,33 @@
 /** The one sentinel a swapped `process.exit` throws, caught by the seam. */
 const EXIT_SENTINEL: unique symbol = Symbol("seam-exit");
 
-/** What a seam call returns: both captured streams and the exit code. */
+/** What a seam call returns: both captured streams and the exit code.
+ *
+ * `code` is the single resolved code every suite asserts. `exit` is the code
+ * `process.exit(n)` carried, or `null` when the call never exited; `exitCode`
+ * is `process.exitCode` as the call left it (0 when unset). A suite that
+ * needs to distinguish an explicit `process.exit` from a returned status reads
+ * `exit`, not `code`. */
 export interface SeamResult {
   code: number;
   stdout: string;
   stderr: string;
+  exit: number | null;
+  exitCode: number;
 }
 
 type WriteBoundary = { write: unknown };
 type ExitBoundary = { exit: unknown };
 
 /** Install the capture on both write streams and the exit sentinel. */
-function installBoundary(): { out: string[]; err: string[]; restore: () => void; exitCode: () => number | null } {
+function installBoundary(): { out: string[]; err: string[]; restore: () => void; signals: () => { exit: number | null; exitCode: number } } {
   const out: string[] = [];
   const err: string[] = [];
   const originalOut = process.stdout.write;
   const originalErr = process.stderr.write;
   const originalExit = process.exit;
+  const previousExitCode = process.exitCode;
+  process.exitCode = 0;
   const state: { exit: number | null } = { exit: null };
   const sinkOf = (chunks: string[]) => (chunk: unknown): boolean => {
     chunks.push(String(chunk));
@@ -49,8 +59,17 @@ function installBoundary(): { out: string[]; err: string[]; restore: () => void;
     (process.stdout as unknown as WriteBoundary).write = originalOut;
     (process.stderr as unknown as WriteBoundary).write = originalErr;
     (process as unknown as ExitBoundary).exit = originalExit;
+    process.exitCode = previousExitCode;
   };
-  return { out, err, restore, exitCode: () => state.exit };
+  return {
+    out,
+    err,
+    restore,
+    signals: () => ({
+      exit: state.exit,
+      exitCode: process.exitCode === undefined ? 0 : Number(process.exitCode),
+    }),
+  };
 }
 
 /** Run a function under the swapped boundary, awaiting its result.
@@ -64,16 +83,18 @@ export async function captureSeam(fn: () => unknown, options: { cwd?: string } =
   const previousCwd = options.cwd === undefined ? undefined : process.cwd();
   if (options.cwd !== undefined) process.chdir(options.cwd);
   let returned: unknown;
+  let signals: { exit: number | null; exitCode: number } = { exit: null, exitCode: 0 };
   try {
     returned = await fn();
   } catch (error) {
     if (error !== EXIT_SENTINEL) throw error;
   } finally {
+    signals = boundary.signals();
     boundary.restore();
     if (previousCwd !== undefined) process.chdir(previousCwd);
   }
-  const code = boundary.exitCode() === null ? (typeof returned === "number" ? returned : 0) : boundary.exitCode()!;
-  return { code, stdout: boundary.out.join(""), stderr: boundary.err.join("") };
+  const code = signals.exit !== null ? signals.exit : typeof returned === "number" ? returned : signals.exitCode;
+  return { code, stdout: boundary.out.join(""), stderr: boundary.err.join(""), ...signals };
 }
 
 /** The synchronous form of `captureSeam` — no await between swap and restore. */
@@ -82,16 +103,18 @@ export function captureSeamSync(fn: () => unknown, options: { cwd?: string } = {
   const previousCwd = options.cwd === undefined ? undefined : process.cwd();
   if (options.cwd !== undefined) process.chdir(options.cwd);
   let returned: unknown;
+  let signals: { exit: number | null; exitCode: number } = { exit: null, exitCode: 0 };
   try {
     returned = fn();
   } catch (error) {
     if (error !== EXIT_SENTINEL) throw error;
   } finally {
+    signals = boundary.signals();
     boundary.restore();
     if (previousCwd !== undefined) process.chdir(previousCwd);
   }
-  const code = boundary.exitCode() === null ? (typeof returned === "number" ? returned : 0) : boundary.exitCode()!;
-  return { code, stdout: boundary.out.join(""), stderr: boundary.err.join("") };
+  const code = signals.exit !== null ? signals.exit : typeof returned === "number" ? returned : signals.exitCode;
+  return { code, stdout: boundary.out.join(""), stderr: boundary.err.join(""), ...signals };
 }
 
 /** The io object a `run(argv, io)` seam takes: two write sinks plus joiners. */
@@ -110,6 +133,28 @@ export function sink(): Sink {
       stdout: { write: (chunk: unknown) => { out.push(String(chunk)); return true; } },
       stderr: { write: (chunk: unknown) => { err.push(String(chunk)); return true; } },
     },
+    out: () => out.join(""),
+    err: () => err.join(""),
+  };
+}
+
+/** The callback form of the seam: a module whose `main` takes `(text) => void`
+ *  sinks instead of `process.stdout.write` (git-identity). The two sinks push
+ *  into the same buffers, and `out()`/`err()` join them after the call. */
+export interface Collectors {
+  stdout: (text: string) => void;
+  stderr: (text: string) => void;
+  out: () => string;
+  err: () => string;
+}
+
+/** One pair of callback sinks: `stdout`/`stderr` push text, `out()`/`err()` join it. */
+export function collect(): Collectors {
+  const out: string[] = [];
+  const err: string[] = [];
+  return {
+    stdout: (text: string) => { out.push(text); },
+    stderr: (text: string) => { err.push(text); },
     out: () => out.join(""),
     err: () => err.join(""),
   };

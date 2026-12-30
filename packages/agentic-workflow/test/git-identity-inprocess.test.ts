@@ -54,6 +54,7 @@ import {
   DEFAULT_AGENT_MODE,
   REPAIR_LINES,
 } from "../src/guard/git-identity.ts";
+import { collect } from "./seam-harness.ts";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "git-identity-inprocess-"));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
@@ -332,10 +333,9 @@ function driverEnv(home: string): NodeJS.ProcessEnv {
 }
 
 function captureMain(argv: readonly string[], env: NodeJS.ProcessEnv): { code: number; stdout: string; stderr: string } {
-  const out: string[] = [];
-  const err: string[] = [];
-  const code = main(argv, { env, stdout: (t) => { out.push(t); }, stderr: (t) => { err.push(t); } });
-  return { code, stdout: out.join(""), stderr: err.join("") };
+  const captured = collect();
+  const code = main(argv, { env, stdout: captured.stdout, stderr: captured.stderr });
+  return { code, stdout: captured.out(), stderr: captured.err() };
 }
 
 test("main: --help prints the usage block and exits 0", () => {

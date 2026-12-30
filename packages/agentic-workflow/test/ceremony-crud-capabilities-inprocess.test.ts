@@ -44,6 +44,7 @@ import {
   CAPABILITY_MEMBERS,
 } from "../src/runner/capabilities.ts";
 import { classifyTier, SIZE_TIER_THRESHOLDS, taskSizeOf, sizeTierOf } from "../src/runner/risk-tiers.ts";
+import { captureSeamSync } from "./seam-harness.ts";
 
 /** One ceremony call's answer: the JSON document stdout carried and the exit code. */
 interface Answer {
@@ -53,40 +54,21 @@ interface Answer {
 }
 
 /**
- * Run a ceremony module in-process. `out`/`fail`/`block` write JSON to stdout
- * and call `process.exit`; both are swapped for the duration of the call and
- * restored in a `finally`, so a thrown error other than the exit sentinel still
- * surfaces as a test failure.
+ * Run a ceremony module in-process through the shared seam helper: `out`/`fail`/
+ * `block` write JSON to stdout and call `process.exit`, so the helper swaps both
+ * boundaries for the duration of the call and this wrapper parses the captured
+ * stdout into the document the child would have printed.
  */
 function inProcess(invoke: () => unknown): Answer {
-  const originalWrite = process.stdout.write;
-  const originalExit = process.exit;
-  let raw = "";
-  let code = -1;
-  const sentinel = Symbol("ceremony-exit");
-  (process.stdout as unknown as { write: (chunk: unknown) => boolean }).write = (chunk: unknown): boolean => {
-    raw += String(chunk);
-    return true;
-  };
-  (process as unknown as { exit: (c?: number) => never }).exit = ((c?: number): never => {
-    code = c === undefined ? 0 : c;
-    throw sentinel;
-  }) as never;
-  try {
-    invoke();
-  } catch (err) {
-    if (err !== sentinel) throw err;
-  } finally {
-    (process.stdout as unknown as { write: typeof originalWrite }).write = originalWrite;
-    (process as unknown as { exit: typeof originalExit }).exit = originalExit;
-  }
+  const captured = captureSeamSync(invoke);
+  const raw = captured.stdout;
   let json: Record<string, any> | null = null;
   try {
     json = JSON.parse(raw) as Record<string, any>;
   } catch {
     /* a non-JSON answer is a failure the assertion will name */
   }
-  return { code, json, raw };
+  return { code: captured.code, json, raw };
 }
 
 const GIT_ENV = {
