@@ -164,7 +164,7 @@ none — no standing obligation beyond standing rules.
 | O4 | S4 | the PR route stays build+gate; one file, no composite action | P2 | shape | aw-apply local-minimal | `rg -c "^  build-and-deploy:" file` = 1 | the count in E-lines | verified |
 | O5 | S5 | aw-apply drove the apply; the owner receives the diff; the PR opens against main | P4 | close-out | aw-apply local-minimal | E-lines name each command + exit | E1–E7 + the PR URL after open | planned |
 | O6 | S2, S3, S4 | docs ship in the same PR: ledger row, README, 802 D-row, changeset | P3 | docs | aw-apply local-minimal | `bun scripts/lint-changeset.ts` exits 0; reading-coverage suite exits 0 | E3 + E4 | verified |
-| O7 | S1 | the pre-existing live-index red is proven differential-equal at the base, not introduced | P4 | gate | aw-apply local-minimal | fresh clone of origin/main runs the same suite case red | D5 + E7 | verified |
+| O7 | S1 | the pre-existing live-index red is proven differential-equal at the base, then repaired in this PR per the owner's decision (D5) through the table's own writers, fixture-first, never the test | P4 | gate + dedupe | aw-apply local-minimal | `bun test packages/agentic-workflow/test/index-document.test.ts` exits 0 · 11 pass | E8 (the refusal evidence) + E9 (the dedupe + suite green) | verified |
 
 ## Findings
 
@@ -192,8 +192,11 @@ tokens.
 - **E5** — 2026-12-30, `bun test tests/site-doctor.test.ts` · exit 0 · 19 pass; `bun test tests/release-workflows.test.ts` · exit 0 · 43 pass; `bun scripts/site-doctor.mjs` · exit 0 · verdict PASS (5 checks, 0 findings).
 - **E6** — 2026-12-30, `bun run --cwd apps/site build` · exit 0 · 37 page(s)/tree, pagefind 74, assembled docs/ (stable v5.0.0) + docs/next/ (canary main).
 - **E7** — 2026-12-30, `bun scripts/local-gate.ts --skip-network --no-bail` · exit 1 — 18 steps run, 17 green (secret-scan, temp-hygiene, tmp-gc, worktree-guard, schema-build, rigidity-review, version-parity-content, site-doctor, unit-lineage, crate-build, typecheck, docs-generated-projection, skill-context-budgets, identity-resolved, journal-carrier-check, log-immutability, root-suite 113s all exit 0); the single red case is the pre-existing live-index duplicate documented in Known pre-existing issues (D5) and proven differential-equal at origin/main with a fresh clone (same 10 pass / 1 fail on the same case).
+- **E8** — 2026-12-30, the pre-push gate attempts (two full runs, 557s + 551s) refused the push on that same pre-existing case · exit 1 — evidence the gate scope is the full crate suite, not this unit's surface.
+- **E9** — 2026-12-30, the owner-directed dedupe: fixture-proven in /tmp (writer sequence remove-then-re-add, then scrubbed), then applied through `fixRowRemove` + `fixRowUpsert` with CAS `expected` both refused-and-retried correctly; diff = 1 line re-spelled + 1 line deleted; `bun test packages/agentic-workflow/test/index-document.test.ts` · exit 0 · 11 pass. Also green: roadmap-settle suite 19/19, risk-tier-ceremony 45/45, `docs-generate --check` PASS (roadmap unchanged for the projection).
 - **P2** — 2026-12-30, the workflow reshaped (triggers/paths/gate/steps) and committed · 43c4c33ac.
 - **P3** — 2026-12-30, docs shipped with the change (ledger row, README § Deploy, 802 D-row, internal changeset) · e0146d05e.
+- **P4** — 2026-12-30, the push unblocked: the roadmap dedupe (owner decision, D5) rides this PR · 1c2cc92dd.
 
 ## Next
 
