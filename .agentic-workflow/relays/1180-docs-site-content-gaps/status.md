@@ -3,7 +3,7 @@
 State: Active
 Legs: 1 → 2
 Phase: P2
-Location: branch `feat/1180-docs-site-content-gaps` @ cb4aa9fb9, unpushed
+Location: branch `feat/1180-docs-site-content-gaps` @ d661ed19e, unpushed
 Progress: P1 closed — `guides/choosing-your-ceremony.md` cut (the shipped
 ceremony levels, computed tier, compressed lane, ceremony profile, the
 init-workspace-skip table) and `guides/install.md` gained the After-install
