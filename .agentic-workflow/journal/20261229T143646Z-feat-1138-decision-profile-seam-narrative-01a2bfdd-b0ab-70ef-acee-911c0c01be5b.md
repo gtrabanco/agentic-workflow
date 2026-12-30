@@ -1,6 +1,0 @@
-## 2026-12-29T14:36:46Z — feat/1138-decision-profile-seam — narrative
-- **Commits:** 32 (`0aa06073…7d51b507`)
-- **Files:** 62 files
-- **Summary:** Gate-repair session on feat/1138-decision-profile-seam: the failing push was blocked by site-doctor (apps/site/dist absent - built the site via bun install + bun run --cwd apps/site build; the versioner assembly regenerated dist/docs/llms.txt and dist/docs/next/llms.txt), then by roadmap-settle (row 1138 still 'defined' while the unit doc carried PR #1153).
-- **Decisions:** Settled docs/ROADMAP.md row 1138 to 'done #1153' as a hand-owned cell edit and regenerated docs/generated/units.md via docs-generate (was DRIFT, now PASS); confirmed the intermediate crate-suite failures (doc.docops, section.cli, receipt-staleness-attribution) as the pre-existing load/timing flakes already recorded in unit 1138 E18/E20 - they pass solo and none touch this diff, so no test was edited (IR3). Full offline gate PASS with --jobs 2; pre-push hook green (16 steps); push 82f7e4164..7d51b5075 landed.
-- **Next:** PR #1153 is open and awaiting the owner's merge; after merge run the downstream publish train. State claims here are not forge-verified this session - check gh pr view 1153 before acting.
