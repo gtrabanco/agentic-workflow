@@ -143,7 +143,10 @@ test("end to end: an appended entry is committed alone and the tree ends clean",
   assert.deepEqual(report.leftovers, []);
   assert.equal(report.log, "docs/LOGS.md");
 
-  assert.match(git("log", "-1", "--format=%s").stdout.trim(), /^docs\(log\): Closed the loop\.$/);
+  // S2 (issue #1161): the auto-generated subject is normalized to pass the
+  // scaffold's commitlint subject-case / subject-full-stop rules — first letter
+  // lowered, trailing full stop dropped.
+  assert.match(git("log", "-1", "--format=%s").stdout.trim(), /^docs\(log\): closed the loop$/);
   const touched = git("show", "--name-only", "--format=", "HEAD").stdout.split("\n").filter(Boolean);
   assert.deepEqual(touched, ["docs/LOGS.md"], "the commit contains the log and nothing else");
   assert.equal(git("status", "--porcelain").stdout.trim(), "", "nothing is left uncommitted");

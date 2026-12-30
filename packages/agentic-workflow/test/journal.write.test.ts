@@ -216,8 +216,10 @@ test("journal write: a colliding target is refused and its bytes survive", () =>
 
 test("journal write: the name is the grammar owner's answer, never a second naming path", () => {
   const repo = newRepo("naming");
+  // The prose is incidental to the naming assertion; S2 refuses a placeholder
+  // `x` summary (issue #1161), so the fixture carries a real sentence.
   const run = runCli(
-    ["journal", "write", "--kind", "narrative", "--summary", "x", "--session", "s1", "--timestamp", PINNED],
+    ["journal", "write", "--kind", "narrative", "--summary", "Named the entry from the grammar.", "--session", "s1", "--timestamp", PINNED],
     repo,
   );
   assert.equal(run.status, 0, run.stderr);

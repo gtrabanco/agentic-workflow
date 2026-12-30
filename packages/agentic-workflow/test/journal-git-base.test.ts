@@ -44,7 +44,7 @@ import { fileURLToPath } from "node:url";
 
 import { resolveBase } from "../src/journal/block.ts";
 import { CONVENTIONAL_RE } from "../src/runner/lib.ts";
-import { commitSubject } from "../src/session-close/index.ts";
+import { commitSubject, commitlintSubject } from "../src/session-close/index.ts";
 
 const BIN = fileURLToPath(new URL("../bin/agentic-workflow.ts", import.meta.url));
 const JOURNAL_DIR = ".agentic-workflow/journal";
@@ -232,12 +232,13 @@ test("subject: a lowercase-summary body passes the subject-case rule unchanged",
 });
 
 test("subject: an uppercase-leading summary is normalized to a commitlint-safe body", () => {
-  const normalized = commitSubject("Close note: landed the readers fix.", "session entry");
+  const normalized = commitlintSubject("Close note: landed the readers fix.", "session entry");
   assert.deepEqual(
     subjectCaseViolations(normalized),
     [],
     `the normalized body "${normalized}" must not trip commitlint's subject-case`,
   );
+  assert.equal(normalized, "close note: landed the readers fix", "first letter lowered, trailing full stop dropped");
 });
 
 test("subject: an empty or whitespace summary still yields a conventional subject", () => {
