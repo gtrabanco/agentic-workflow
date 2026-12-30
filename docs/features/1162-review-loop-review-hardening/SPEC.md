@@ -248,6 +248,9 @@ token from the closed set in `log-kind@1` below.
   ```
   --from-issue #1162
   ```
+- **P1** — 2026-12-30 19:52, unit doc + pre-spec + triage pasted + roadmap row `defined→planned`; relays packet seeded · 0cac60ffc.
+- **E1** — 2026-12-30, `runner ceremony tier classify` · exit 0 · tier `standard`, reason_kind `executable-content`, task_size contained/understood/resumable — typed from the run's own output (never hand-derived).
+- **D4** — 2026-12-30, the Relay seam's ask printed to the owner (relay legs vs inline; recorded default `ask`, no preselection) — the answer lands as `decisions.md` D5 and leg 1 starts after it; the turn stops at the ask.
 
 ## Next
 
