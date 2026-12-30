@@ -36,7 +36,8 @@
    1. Re-verify every `folded: yes` row at the `file:line` cited in its
       `review-findings.md` row (the existing cycle-≥2 rule above);
    2. Review the **fold diff only** (`git diff <pre-batch HEAD>..<batch HEAD>`
-      over the commits this turn's batch produced);
+      over the commits this turn's batch produced) **plus the whole-surface
+      pass below** — a delta cycle never drops the whole-surface read;
    3. Require the **gate green at the reviewed head** and the sibling
       acceptance-manifest (step-2 artifact) blob recomputed to an **exact match**
       — the step-2 structural precondition, unchanged and still mandatory.
@@ -48,6 +49,31 @@
       `regression of <id>` or `DISPUTED`, never a plain new row (extending the
       cycle-2 rule to the whole delta scope);
    6. A clean delta pass posts the normal SHA-bound `REVIEW-PASS`.
+
+   **The whole-surface pass — unconditional in the review budget.** Every
+   review cycle — cycle 1, every later cycle, and every delta cycle alike —
+   carries **one** full-scope read of the reviewed head's whole surface,
+   never a delta-only read. It runs **inside** the two-cycle cap above; it is
+   not a third cycle. The ladder is:
+
+   - **The delta cycle's own scope** — the fold diff of the batch that closed
+     the last cycle, re-reading every `folded: yes` row at its cited line — is
+     the first half of the cycle and never replaces the whole-surface pass.
+   - **The whole-surface pass** reads the whole reviewed surface — the branch
+     diff against the merge base plus the read set the unit doc's per-phase
+     `Relevant files:` lists name (`relevant-files <unit> --phase all`, the
+     same read set `Scope` names) — and is never scoped to the delta alone. A
+     regression outside the delta scope is this pass's finding exactly as a
+     delta-scope one is.
+   - **The extension trigger.** When the whole-surface pass produces an
+     in-scope `fix-now` or `decision-required` finding, the review budget is
+     **extended**: the finding is folded, and the cycle that returns from that
+     fold re-reads the whole surface again (`folded: yes` rows at their cited
+     lines, then the whole-surface pass) — one whole-surface pass per cycle,
+     never skipped because a delta was reviewed. A cycle with no finding does
+     not extend the budget. The cap still counts cycles from the ledger
+     (`REVIEW-RAN` marks + forge receipts), so an extended cycle is a cycle the
+     cap counts, never a free one.
 
    **Escalation to a full pass.** Either trigger escalates a delta review to a
    full pass, and the escalation **states which trigger fired and the observed
@@ -151,7 +177,7 @@
    and why. The pack ships with the workflow, so an applicable pass can never be
    "missing". Passes **FIND** only — none of them classifies.
 
-   **The finder session's gate (S1·A, issue #1162).** Every finder session
+   **The finder session's gate.** Every finder session
    spawns behind the crate's sharp binary gate, never a prose brief:
    `review-finder brief --env <json>` (`review-finder-brief@1`) is the contract.
    The gate strips the declared `SECRET_ENV_DENY_LIST` from the inherited
@@ -238,6 +264,22 @@ the user's escape, never a reviewer election. The cap **stops and hands the
 decision back**, emitting no route of its own: this is the moment with the least
 evidence about the findings, and an auto-selected escape is how a fix escapes
 its own gate (F34).
+
+**`missing-review-receipt` at `State: Complete` is a hard blocker.** The
+relay's observed state is a delivery state, so the receipt boundary binds it:
+a baton at `State: Complete` whose `Review:` line records no current receipt —
+`Review: receipt current at <40-hex>`, an optional ` · pr <url>` suffix after
+it — **is a hard blocker**. `runner relay check` refuses the complete
+transition (`status.md: a Complete verdict carries no current review
+receipt`), and the `relayCompleteGuard` blocks the write that would leave it
+there. The **only** waiver is a recorded owner decision row: a `## Log` `D`
+line (or its `decisions.md` open-questions entry) that names the owner, the
+date and the waiver's scope, in the owner's words. A review verdict, a
+coherence verdict or a bare `Review: received — awaiting owner decision` baton
+line is **evidence, never a waiver**, and never current: a complete relay
+carrying no rendered waiver stays a blocker, and the repair is one command
+(`runner review-receipt verify --pr <N>`, then record the current line), never
+a re-review here.
 
 **`--prioritize-now` is an escape, never the default.** The owner may force
 `/triage-issue --prioritize-now <unit> F<k>` for an **in-scope** finding whose

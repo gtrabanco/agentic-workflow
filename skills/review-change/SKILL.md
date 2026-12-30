@@ -50,7 +50,7 @@ report block on a non-zero exit, and never recommend `/audit-pr` on a report
 without a current receipt. For `REVIEW-FAIL` or `NEEDS-DECISION`, list every open finding ID
 in the closing recommendation, joined with ` + `.
 
-**Degraded finder sessions name their strength (S1·F, issue #1162).** When a
+**Degraded finder sessions name their strength.** When a
 finder session dies and its axis falls back to one inline model (the recovery
 ladder's last state), pass the axes that degraded as `--degraded-axes "<comma
 list of axis names>"` on `review-receipt emit`/`render`. When strictly more
