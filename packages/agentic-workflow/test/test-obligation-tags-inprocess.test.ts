@@ -78,6 +78,13 @@ const TAGGED = (protects: string, obligations: string): string =>
 
 const KINDS = ["contract", "failure-path", "boundary"];
 
+/** The refusal-carrying module the happy-path-only standard reads: a refusal
+ *  signal (`refuse` naming a code) is the live failure surface. */
+const REFUSAL_MODULE = `export function emit(value: string): string {\n  if (value === "") refuse("empty", "an empty value is refused");\n  return value;\n}\nfunction refuse(code: string, message: string): never { throw new Error(code + message); }\n`;
+/** A module with no refusal, non-zero exit or refusal vocabulary: happy-only is
+ *  the whole of its behaviour, so the standard must not fire on it. */
+const PLAIN_MODULE = `export function add(left: number, right: number): number { return left + right; }\n`;
+
 // ---------------------------------------------------------------------------
 // the pure readers
 // ---------------------------------------------------------------------------
@@ -219,6 +226,31 @@ test("readAdjudications: a markdown table of suite rulings parses, prose and hea
   const rows = readAdjudications(text);
   assert.equal(rows.get("tests/a.test.ts")?.verdict, "delete");
   assert.equal(rows.get("tests/a.test.ts")?.standard, "dead-surface");
+});
+
+test("estateRows: happy-path-only fires on a contract-only suite protecting a refusal-carrying module", () => {
+  const root = tree({
+    "src/emitter.ts": REFUSAL_MODULE,
+    "tests/emit.test.ts": TAGGED("src/emitter.ts", "contract"),
+    "src/plain.ts": PLAIN_MODULE,
+    "tests/plain.test.ts": TAGGED("src/plain.ts", "contract"),
+    "tests/full.test.ts": TAGGED("src/emitter.ts", "contract,failure-path"),
+  });
+  const rows = discoverEstate({ root });
+  const evidence = estateRows({ root, rows });
+  const emit = evidence.find((row) => row.suite === "tests/emit.test.ts");
+  assert.equal(emit?.evidence, "happy-path-only", "the refusal-carrying module has no failure-path case declared");
+  assert.equal(emit?.verdict, "keep", "a measurement, never an auto-deletion");
+  assert.equal(emit?.derived, "keep");
+  const plain = evidence.find((row) => row.suite === "tests/plain.test.ts");
+  assert.equal(plain?.evidence, "declared", "a module with no refusal surface is genuinely contract-only");
+  const full = evidence.find((row) => row.suite === "tests/full.test.ts");
+  assert.equal(full?.evidence, "declared", "a suite declaring failure-path is not happy-path-only");
+  assert.deepEqual(
+    missingAdjudications(evidence).map((row) => row.suite),
+    [],
+    "a happy-path-only row is a measurement, not a missing adjudication",
+  );
 });
 
 test("estateRows: dead surface deletes, duplicate merges to the cheapest survivor, cost-over-risk fires", () => {
@@ -387,6 +419,15 @@ test("test-obligation-tags in-process: --estate fails closed on an empty estate"
   const result = seam(["--root", root, "--estate"]);
   assert.equal(result.exit, 1);
   assert.match(result.stdout, /estate-empty — no suite under tests\/ or packages\/\*\/test\//u);
+});
+
+test("test-obligation-tags in-process: --estate fires happy-path-only over the scratch fixture, exit 1", () => {
+  const root = path.resolve(import.meta.dir, "fixtures", "estate-happy-path");
+  const result = seam(["--root", root, "--estate"]);
+  assert.equal(result.exit, 1, "the fixture tree answers FAIL with the finding");
+  assert.match(result.stdout, /verdict: FAIL/u);
+  assert.match(result.stdout, /\| `tests\/emit\.test\.ts` \| root \|.*\| happy-path-only \| keep \|/u);
+  assert.match(result.stdout, /standards fired: 1/u);
 });
 
 test("test-obligation-tags in-process: --estate --budget renders the wall-clock section", () => {
