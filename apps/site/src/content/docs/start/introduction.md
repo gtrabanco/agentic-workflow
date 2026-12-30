@@ -1,6 +1,6 @@
 ---
 title: Introduction
-description: "What agentic-workflow is: a doc-driven feature and issue workflow for coding agents."
+description: "What agentic-workflow is: the verification and audit layer for agent-written code."
 ---
 
 agentic-workflow is a set of agent skills plus the deterministic gates and
