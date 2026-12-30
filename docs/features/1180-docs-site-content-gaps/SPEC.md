@@ -69,9 +69,9 @@ Each: issue/observation + affects/does-not-affect.
 - The es content on existing pages is hand-authored Spanish (not build-time translation) — affects: this unit's es twins are authored the same way; no machine-translation surface is added.
 ## Tasks
 
-- P1 — Cut the two guide surfaces: the ceremony guide page and its install.md post-install pointers (validator: `rg -c 'ceremony-guide' apps/site/src/content/docs/guides/install.md` matches ≥ 1 and `rg -c 'reference/(forge-text-trust|doc-index|config|presets)' apps/site/src/content/docs/guides/install.md` matches ≥ 3 → the counts hold)
+- P1 — Cut the two guide surfaces: the ceremony guide page and its install.md post-install pointers (validator: `rg -c 'ceremony' apps/site/src/content/docs/guides/install.md` matches ≥ 2 and `rg -c 'reference/(forge-text-trust|doc-index|config|presets)' apps/site/src/content/docs/guides/install.md` matches ≥ 3 → the counts hold)
   (Implements: S5)
-  - Relevant files: apps/site/src/content/docs/guides/install.md, apps/site/src/content/docs/guides/ceremony-guide.md
+  - Relevant files: apps/site/src/content/docs/guides/install.md, apps/site/src/content/docs/guides/choosing-your-ceremony.md
 - P2 — Cut the three en reference pages the issue names (validator: `rg -l 'forge-read' apps/site/src/content/docs/reference/forge-text-trust.md` matches ≥ 1 and `rg -l 'doc --query' apps/site/src/content/docs/reference/doc-index.md` matches ≥ 1 and `rg -c 'Sections' apps/site/src/content/docs/reference/config.md` matches ≥ 1 → all three probes hold)
   (Implements: S1, S2, S4)
   - Relevant files: apps/site/src/content/docs/reference/forge-text-trust.md, apps/site/src/content/docs/reference/doc-index.md, apps/site/src/content/docs/reference/config.md
@@ -83,13 +83,13 @@ Each: issue/observation + affects/does-not-affect.
   - Relevant files: apps/site/astro.config.mjs, apps/site/src/content/docs/guides/install.md, .changeset/1180-site-content-gaps.md
 - P5 — Author the es mirrors, one page per en page, hand-written Spanish like the existing es guides, and run the unit's parity sweep script over the six pairs (validator: `bash docs/features/1180-docs-site-content-gaps/parity-sweep.sh` exits 0 → each pair's own cells green)
   (Implements: S7)
-  - Relevant files: docs/features/1180-docs-site-content-gaps/parity-sweep.sh, apps/site/src/content/docs/es/guides/ceremony-guide.md, apps/site/src/content/docs/es/reference/forge-text-trust.md, apps/site/src/content/docs/es/reference/doc-index.md, apps/site/src/content/docs/es/reference/config.md, apps/site/src/content/docs/es/reference/presets/nan.md, apps/site/src/content/docs/es/reference/presets/qdiv0.md
+  - Relevant files: docs/features/1180-docs-site-content-gaps/parity-sweep.sh, apps/site/src/content/docs/es/guides/choosing-your-ceremony.md, apps/site/src/content/docs/es/reference/forge-text-trust.md, apps/site/src/content/docs/es/reference/doc-index.md, apps/site/src/content/docs/es/reference/config.md, apps/site/src/content/docs/es/reference/presets/nan.md, apps/site/src/content/docs/es/reference/presets/qdiv0.md
 - P6 — Close the stable packages.md gap if the v5.0.0 snapshot reproduces it: publish the two preset rows to the stable snapshot through the release-train writers, leave the generator untouched otherwise (validator: `bun run --cwd apps/site build:one` exits 0 and `git grep -c 'pi-qdiv0-agentic-workflow' apps/site/src/content/docs/reference/packages.md` matches ≥ 1)
   (Implements: S8)
   - Relevant files: packages/agentic-workflow/README.md, .changeset/1180-site-content-gaps.md
 - P7 — Full verification: all seven ACs' validators, the es parity sweep, and the site build + local gate green (validator: `bun run --cwd apps/site build` exits 0 and site-doctor reports five checks green, then `bun scripts/local-gate.ts` exits 0)
   (Implements: S9, S7)
-  - Relevant files: apps/site/src/content/docs/guides/ceremony-guide.md, apps/site/src/content/docs/reference/forge-text-trust.md, apps/site/src/content/docs/reference/doc-index.md, apps/site/src/content/docs/reference/config.md, apps/site/src/content/docs/reference/presets/nan.md, apps/site/src/content/docs/reference/presets/qdiv0.md, apps/site/astro.config.mjs
+  - Relevant files: apps/site/src/content/docs/guides/choosing-your-ceremony.md, apps/site/src/content/docs/reference/forge-text-trust.md, apps/site/src/content/docs/reference/doc-index.md, apps/site/src/content/docs/reference/config.md, apps/site/src/content/docs/reference/presets/nan.md, apps/site/src/content/docs/reference/presets/qdiv0.md, apps/site/astro.config.mjs
 ## Triaged steps
 
 > Paste the `## Triaged steps` block from `agentic-workflow unit-route --triage 1180-docs-site-content-gaps`
