@@ -69,6 +69,7 @@ test("the receipt publishes its contract id, its closed claim kinds and its clos
 
 test("a swept-pattern row is parsed from its declaration into the closed sweep claim", () => {
   const claim = foldClaimFromLine("swept: /nameclaim/g → expected 0 in skills/*.md");
+  assert.ok(claim);
   assert.equal(claim.kind, "sweep");
   assert.equal(claim.pattern, "nameclaim");
   assert.equal(claim.expected, 0);
@@ -78,6 +79,7 @@ test("a swept-pattern row is parsed from its declaration into the closed sweep c
 test("a byte-transform row is parsed into its file and declared digest", () => {
   const digest = sha256Of("the bytes the fold claims\n");
   const claim = foldClaimFromLine(`byte-transform: skills/a.md sha256=${digest}`);
+  assert.ok(claim);
   assert.equal(claim.kind, "byte-transform");
   assert.equal(claim.file, "skills/a.md");
   assert.equal(claim.digest, digest);
