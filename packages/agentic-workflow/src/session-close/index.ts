@@ -148,6 +148,21 @@ export function commitSubject(summary: string | null | undefined, fallback = "lo
   return first.length > 72 ? `${first.slice(0, 71)}…` : first;
 }
 
+/**
+ * The subject body spliced after `docs(log): `, normalized so it passes the
+ * scaffold's own commitlint conventions (issue #1161, S2; audit Fmw-33 —
+ * `subject-case` refused a sentence-cased body, webs ×2). The default
+ * `subject-case` rule forbids sentence-case / start-case / pascal-case /
+ * upper-case bodies: lowercase the first ASCII letter and drop a trailing full
+ * stop (`subject-full-stop`), so the spliced header is conventional.
+ */
+export function commitlintSubject(summary: string | null | undefined, fallback = "log session"): string {
+  let body = commitSubject(summary, fallback);
+  body = body.replace(/^([^A-Za-z]*)([A-Za-z])/u, (_whole, lead: string, letter: string) => `${lead}${letter.toLowerCase()}`);
+  body = body.replace(/[.]+$/u, "");
+  return body;
+}
+
 // ---------------------------------------------------------------------------
 // Adapters
 // ---------------------------------------------------------------------------
@@ -398,9 +413,10 @@ function closeFragments(rel: string, journalRel: string) {
   const summary = /^- \*\*Summary:\*\* (.*)$/mu.exec(first)?.[1];
   const heading = /^## (.*)$/mu.exec(first)?.[1];
   const subject = commitSubject(summary ?? heading ?? "", "journal fragment");
+  const splice = commitlintSubject(summary ?? heading ?? "", "journal fragment");
   const preDirty = parsePorcelain(git(["status", "--porcelain"]).stdout);
   mustGit(["add", "--", ...added.map((name) => `${rel}/${name}`)]);
-  mustGit(["commit", "-m", `docs(log): ${subject}`, "--", rel]);
+  mustGit(["commit", "-m", `docs(log): ${splice}`, "--", rel]);
   const sha = mustGit(["rev-parse", "HEAD"]).trim();
   const machineLedgers = sweepMachineLedgers(top);
 
@@ -513,9 +529,10 @@ function run(argv: string[]): number | void {
 
   const appended = summaries(verdict.added);
   const subject = commitSubject(appended[appended.length - 1], "session entry");
+  const splice = commitlintSubject(appended[appended.length - 1], "session entry");
   const preDirty = parsePorcelain(git(["status", "--porcelain"]).stdout);
   mustGit(["add", "--", rel]);
-  mustGit(["commit", "-m", `docs(log): ${subject}`, "--", rel]);
+  mustGit(["commit", "-m", `docs(log): ${splice}`, "--", rel]);
   const sha = mustGit(["rev-parse", "HEAD"]).trim();
   const machineLedgers = sweepMachineLedgers(top);
 
