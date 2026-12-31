@@ -315,7 +315,7 @@ CONVERGENCE-ANOMALY — 1162-review-loop-review-hardening spec
 - Route to owner: F3 + F4 folded (`bc202abc6`); cycle 3 ran on explicit owner instruction (`2bfd06942`, `NEEDS-DECISION`); F1 owner-decided **the movement stands** (`D6`) — the review stage closes, the PR proceeds
 ```
 
-Next: close the review stage (cap exit recorded, `D6` the F1 movement stands) and hand the PR #1186 to `/audit-pr`; the same-PR S2+S2b question (P11) is still open; any further movement asks the owner first with the change, why and effect named.
+Next: close the review stage (cap exit recorded, `D6` the F1 movement stands) and hand the PR #1186 to `/audit-pr`; the same-PR S2+S2b task (P11) is closed (log `P14`); any further movement asks the owner first with the change, why and effect named.
 
 ## References
 
