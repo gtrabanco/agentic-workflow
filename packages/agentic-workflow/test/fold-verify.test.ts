@@ -78,6 +78,34 @@ test("a swept-pattern row is parsed from its declaration into the closed sweep c
   assert.equal(claim.glob, "skills/*.md");
 });
 
+test("a swept-pattern row keeps its /<flags> group through the claim receipt (F3)", () => {
+  const claim = foldClaimFromLine("swept: /foobar/i → expected 3 in docs/*.md");
+  assert.ok(claim);
+  assert.equal(claim.kind, "sweep");
+  assert.equal(claim.pattern, "foobar");
+  assert.equal(claim.flags, "i");
+  assert.equal(claim.expected, 3);
+  assert.equal(claim.glob, "docs/*.md");
+});
+
+test("a case-insensitive sweep claim verifies against the flags it declared, never a flagless recompile (F3)", async () => {
+  const root = await scratch({
+    "docs/a.md": "FOOBAR\nfooBar\nfoobar\n",
+    "docs/b.md": "clean\n",
+  });
+  const result = verifyFoldClaims({
+    root,
+    claims: [{ kind: "sweep", pattern: "foobar", flags: "i", expected: 3, glob: "docs/*.md" }],
+  });
+  assert.equal(result.verdict, "pass", JSON.stringify(result.claims));
+  assert.equal(result.claims[0].verdict, "verified");
+  assert.equal(result.claims[0].observed, "3 in docs/*.md");
+
+  const claim = foldClaimFromLine("swept: /foobar/i → expected 3 in docs/*.md");
+  assert.ok(claim);
+  assert.equal(verifyFoldClaims({ root, claims: [claim] }).claims[0].verdict, "verified");
+});
+
 test("a byte-transform row is parsed into its file and declared digest", () => {
   const digest = sha256Of("the bytes the fold claims\n");
   const claim = foldClaimFromLine(`byte-transform: skills/a.md sha256=${digest}`);

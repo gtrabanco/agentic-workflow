@@ -28,6 +28,7 @@ import {
   REVIEW_CONTRACT,
   REVIEW_MARKER_RE,
   REVIEW_VERDICTS,
+  applicableAxesOf,
   latestVerdictReceipt,
   parseVerdictReceipt,
   renderVerdictBody,
@@ -656,6 +657,25 @@ test("S1·F: degradedAxes is written into the emit/verify report so a consumer r
   assert.equal(degradedRun.status, 0);
   assert.equal(degradedRun.json.current, true);
   assert.equal(degradedRun.json.topology, "degraded-inline");
+});
+
+test("S1·F: the documented prose --axes shape counts its applicable axes, so a single degraded axis stays clean (F4)", () => {
+  const prose = "run: code, security, verify, perf · skipped: design, a11y, seo (no UI)";
+  assert.deepEqual(applicableAxesOf(prose), ["code", "security", "verify", "perf"]);
+  // 1 of 4 applicable = 25%, not past half → no topology line.
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "code" }) });
+  assert.doesNotMatch(body, /Topology:/);
+  // 3 of 4 = 75% → past half → the marker is emitted.
+  const degraded = renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "code, security, verify" }) });
+  assert.match(degraded, /^- Topology: `degraded-inline` \(axes left inline: code, security, verify\)/m);
+});
+
+test("S1·F: the threshold reads the same applicable set for the prose --axes shape as for the bare comma list", () => {
+  const prose = "run: review-code, review-security, review-verify, review-design, review-a11y, review-brand · skipped: none";
+  // exactly 3 of 6 = 50% → clean (prose and bare list agree).
+  assert.doesNotMatch(renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "review-code, review-security, review-verify" }) }), /Topology:/);
+  // 4 of 6 → degraded.
+  assert.match(renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "review-code, review-security, review-verify, review-design" }) }), /^- Topology: `degraded-inline`/m);
 });
 
 test("S1·F: a REVIEW-FAIL verdict never carries the topology line (the pass family owns the marker)", () => {
