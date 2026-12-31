@@ -100,6 +100,14 @@ exact command tokens.
    (all in the step 11 commit), and, on `REVIEW-PASS` with a PR, the receipt
    comment (step 12) — it never runs a fold, executes a phase, or edits source
    (see the review-end turn boundary in the SKILL.md Turn contract).
+   **The finder spawn plane's proof row.** The deny-list
+   filter runs at the spawn plane, never at a call site: the crate's one spawn
+   seam (`review-finder proof`, `review-finder-spawn-plane@1`) strips every
+   declared secret-env name before any byte reaches the finder. The receipt a
+   consumer reads names the verdict, the deny-listed names the plane strips and
+   the leaks that refuse the spawn — a raw host environment is refused by name,
+   and a caller cannot turn the filter off. `--raw-env` is the proof reading
+   (what the incident's unfiltered env would leak), never a bypass.
 12. **Close out the final-review receipt before reporting.** Derive the
    `Decision` from step 7 and persist step 11 first. Then — **only on
    `Decision: REVIEW-PASS` and when the PR exists** — run the receipt emitter,

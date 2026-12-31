@@ -85,6 +85,15 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
   CLI/endpoint/function; paste the actual observed output) — *in addition to*
   the evidence audit, verify at least one behavioral claim not covered by
   recorded evidence
+✓ **One declared user-facing path walked end-to-end.** When
+  the unit declares a surface — `## Surfaces` names a path a person reaches
+  (a CLI verb, a route, a screen) — walk **one** such path end-to-end for
+  real: every command/click from the entry point to the result the criterion
+  promises, pasting the observed output of each step. A path that needs a
+  human's eyes (a visual, a device, a locale) goes under `Manual` as a
+  recorded skip naming what was not walked and why; it is never dropped. A
+  unit that declares no user-facing surface answers `n/a: no declared
+  surface` — never silently.
 ✓ At least one failure-mode from the SPEC's dev scenarios was reproduced (bad
   input, missing file, error path) and behaved as specified
 ✓ New/changed tests actually fail when the implementation is reverted or

@@ -29,7 +29,10 @@
  * The three hashes per pass are the pre-change regions measured at the cut head
  * (`55525abad`), re-based 2026-12-29 after unit 1040's pinned-invocation sweep
  * rewrote the copied command text in three checklists (the items themselves did
- * not change); a pass whose item block moves fails here by name.
+ * not change), and re-based 2026-12-31 after unit 1162 added one checklist
+ * candidate each to review-security and review-verify (the checklist's own
+ * contract change; every other region untouched); a pass whose item block moves
+ * fails here by name.
  *
  * The justification line: this suite guards the observable contract that a
  * review pass's own brief still contains the discipline its tally is judged
@@ -90,9 +93,9 @@ const FROZEN: Record<string, FrozenPass> = {
   debt: { items: "716bb451b5ce", ret: "bde942f2f3dc", done: "e2c2d925404c" },
   design: { items: "df6d98747049", ret: "a486bcd31747", done: "e197643d5611" },
   perf: { items: "33740d07c9c8", ret: "770741e1d93a", done: "e197643d5611" },
-  security: { items: "cb274c4082fa", ret: "b63d68341d5c", done: "e197643d5611" },
+  security: { items: "99852561c294", ret: "b63d68341d5c", done: "e197643d5611" },
   seo: { items: "cba01b6fb047", ret: "c62fe4573cf4", done: "e197643d5611" },
-  verify: { items: "d034aeecd969", ret: "13300818224c", done: "e197643d5611" },
+  verify: { items: "ccd2e842e97f", ret: "13300818224c", done: "e197643d5611" },
 };
 
 const owner = read(OWNER);

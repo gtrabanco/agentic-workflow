@@ -1,0 +1,15 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1162-review-loop-review-hardening",
+  "event": "persist",
+  "before": "9fba06697",
+  "after": "877143195",
+  "counts": { "findings": 1, "reviewMarks": 0 },
+  "rowDigests": [
+    {
+      "file": "docs/features/1162-review-loop-review-hardening/SPEC.md",
+      "digest": "7ca07d1661a2"
+    }
+  ],
+  "rationale": "The P12 IR15 self-supervising-diff scan recorded its mandatory finding — one unreduced blocker row F1 (axis self-supervising-diff, CRITICAL, blocking, class source, route decision-required) in the unit doc's ## Findings table — with P12/E12 logged and OB11 verified in the same commit; +1 findings, no review mark moved."
+}

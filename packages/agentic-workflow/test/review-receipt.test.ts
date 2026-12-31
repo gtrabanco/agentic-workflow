@@ -28,6 +28,7 @@ import {
   REVIEW_CONTRACT,
   REVIEW_MARKER_RE,
   REVIEW_VERDICTS,
+  applicableAxesOf,
   latestVerdictReceipt,
   parseVerdictReceipt,
   renderVerdictBody,
@@ -604,6 +605,83 @@ test("a REVIEW-FAIL receipt names the head, the cycle and the open finding count
   const verdictReceipt: VerdictReceipt = json.verdictReceipt;
   assert.equal(verdictReceipt.cycle, 2);
   assert.equal(verdictReceipt.findings, 3);
+});
+
+// ---------------------------------------------------------------------------
+// S1·F — the degraded-inline topology marker (issue #1162 P4, OB3)
+// ---------------------------------------------------------------------------
+
+const TOPOLOGY_LINE = "- Topology: `degraded-inline` (axes left inline: code, security) — the consumer reads the strength it is trusting";
+
+test("S1·F: a ≥50% degraded review run renders the topology line with the exact bytes and axes left inline", () => {
+  // 3 of the 4 applicable prose --axes axes degraded = 75% > 50% → marker.
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security, verify" }) });
+  assert.match(body, /^- Topology: `degraded-inline` \(axes left inline: code, security, verify\) — the consumer reads the strength it is trusting$/m);
+  // The line sits with the receipt's evidence lines, after the reviewed head.
+  assert.ok(body.indexOf("- Topology:") > body.indexOf("- Reviewed head:"));
+});
+
+test("S1·F: a clean run's receipt bytes stay byte-identical — no topo line when nothing degraded (D1)", () => {
+  assert.equal(renderReceiptBody({ sha: SHA_A, ...fields() }), renderReceiptBody({ sha: SHA_A, ...fields(), degradedAxes: undefined }));
+  assert.equal(renderReceiptBody({ sha: SHA_A, ...fields(), degradedAxes: "" }), renderReceiptBody({ sha: SHA_A, ...fields() }));
+  assert.doesNotMatch(renderReceiptBody({ sha: SHA_A, ...fields() }), /Topology:/);
+});
+
+test("S1·F: the threshold is strictly past half — exactly half stays clean, one past half degrades", () => {
+  const six = "review-code, review-security, review-verify, review-design, review-a11y, review-brand";
+  // exactly 3 of 6 = 50% → clean
+  assert.doesNotMatch(renderReceiptBody({ sha: SHA_A, ...fields({ axes: six, degradedAxes: "review-code, review-security, review-verify" }) }), /Topology:/);
+  // 4 of 6 > 50% → degraded
+  assert.match(renderReceiptBody({ sha: SHA_A, ...fields({ axes: six, degradedAxes: "review-code, review-security, review-verify, review-design" }) }), /^- Topology: `degraded-inline`/m);
+});
+
+test("S1·F: a degraded run whose axes are all inline (nothing fused) still names ≥ 50% of them", () => {
+  // One axis, degraded: 1 of 1 = 100% > 50% → degraded, and the axis is named.
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ axes: "code", degradedAxes: "code" }) });
+  assert.match(body, /^- Topology: `degraded-inline` \(axes left inline: code\)/m);
+});
+
+test("S1·F: the marker is parseable by a consumer that reads only the marker line", () => {
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security, verify" }) });
+  assert.match(body, /^- Topology: `degraded-inline`/m);
+  assert.ok(parseReviewReceipt(body), "the marker still parses the same head");
+  assert.equal(parseReviewReceipt(body)!.sha, SHA_A);
+});
+
+test("S1·F: degradedAxes is written into the emit/verify report so a consumer reads strength without re-parsing", () => {
+  const { status, json } = runVerify([receiptComment(SHA_A)], SHA_A);
+  assert.equal(status, 0);
+  assert.equal(json.current, true);
+  // A clean receipt carries no topology field; one degraded does.
+  const degraded = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security, verify" }) });
+  const degradedRun = runVerify([comment(degraded)], SHA_A);
+  assert.equal(degradedRun.status, 0);
+  assert.equal(degradedRun.json.current, true);
+  assert.equal(degradedRun.json.topology, "degraded-inline");
+});
+
+test("S1·F: the documented prose --axes shape counts its applicable axes, so a single degraded axis stays clean (F4)", () => {
+  const prose = "run: code, security, verify, perf · skipped: design, a11y, seo (no UI)";
+  assert.deepEqual(applicableAxesOf(prose), ["code", "security", "verify", "perf"]);
+  // 1 of 4 applicable = 25%, not past half → no topology line.
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "code" }) });
+  assert.doesNotMatch(body, /Topology:/);
+  // 3 of 4 = 75% → past half → the marker is emitted.
+  const degraded = renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "code, security, verify" }) });
+  assert.match(degraded, /^- Topology: `degraded-inline` \(axes left inline: code, security, verify\)/m);
+});
+
+test("S1·F: the threshold reads the same applicable set for the prose --axes shape as for the bare comma list", () => {
+  const prose = "run: review-code, review-security, review-verify, review-design, review-a11y, review-brand · skipped: none";
+  // exactly 3 of 6 = 50% → clean (prose and bare list agree).
+  assert.doesNotMatch(renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "review-code, review-security, review-verify" }) }), /Topology:/);
+  // 4 of 6 → degraded.
+  assert.match(renderReceiptBody({ sha: SHA_A, ...fields({ axes: prose, degradedAxes: "review-code, review-security, review-verify, review-design" }) }), /^- Topology: `degraded-inline`/m);
+});
+
+test("S1·F: a REVIEW-FAIL verdict never carries the topology line (the pass family owns the marker)", () => {
+  const failBody = renderVerdictBody({ verdict: "REVIEW-FAIL", sha: SHA_A, cycle: 2, findings: 1 });
+  assert.doesNotMatch(failBody, /Topology:/);
 });
 
 test("non-pass emit renders the typed marker without a forge call", () => {

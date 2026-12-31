@@ -1,0 +1,19 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1162-review-loop-review-hardening",
+  "event": "review",
+  "before": "da990073eac3b85cf8edd8f74590e88f9c2030bb",
+  "after": "0164f917e50be169b9cfebd2b1ce5868da4736ae",
+  "counts": { "findings": 2, "reviewMarks": 1 },
+  "rowDigests": [
+    {
+      "file": "docs/features/1162-review-loop-review-hardening/SPEC.md",
+      "digest": "9dee668fb4ae"
+    },
+    {
+      "file": "docs/features/1162-review-loop-review-hardening/SPEC.md",
+      "digest": "31154d6bf97f"
+    }
+  ],
+  "rationale": "Review cycle 2 (P13) at HEAD da990073e answered REVIEW-FAIL and persisted two confirmed fix-now findings — F3 (S3 · packages/agentic-workflow/src/fold/verify.ts:104, CRITICAL, blocking, class source, route fix-now → fold: foldClaimFromLine drops the /<flags> group of a swept: /<pattern>/<flags> declaration and verifySweep recompiles new RegExp(claim.pattern) without the flags, so a satisfied /foobar/i → expected 3 claim reports sweep-mismatch at observed 1 where the promise-coherence owner counts 3) and F4 (S1·F · packages/agentic-workflow/src/review-receipt/index.ts:386, CRITICAL, blocking, class source, route fix-now → fold: applicableAxesOf returns null on the documented --axes prose shape run: … · skipped: …, so the applicable === null ? true branch emits - Topology: degraded-inline for any single degraded axis and the >50% threshold never applies) — plus its R2 review mark and V2/V3 finding-verification marks in the unit doc's ## Log, and the CONVERGENCE-ANOMALY block in ## Next: +2 findings, +1 review mark, no fold."
+}

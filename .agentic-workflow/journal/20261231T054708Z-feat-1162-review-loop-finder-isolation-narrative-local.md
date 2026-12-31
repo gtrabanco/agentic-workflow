@@ -1,0 +1,6 @@
+## 2026-12-31T05:47:08Z — feat/1162-review-loop-finder-isolation — narrative
+- **Commits:** 0
+- **Files:** —
+- **Summary:** Relay leg 16 of unit 1162 closed the close-out ladder (P14 + P15): the evidence step re-run over the AC validators at the reviewed head (E15) and the delivery close-out — the branch was pushed (dimension-regression receipt E16), PR #1186 opened with Closes #1162, the roadmap row settled done at the PR URL, and the review receipt emitted and verified current at the PR head 57ef92ac3c3e57c63dc5da29ea5e3b12f9a56c43 by review-receipt emit --pr 1186.
+- **Decisions:** PR #1186 was opened after the review cycle 2 REVIEW-FAIL and the F3/F4 folds: the PR carries the open F1 decision-required row (IR15 self-supervising-diff, owner confirmation owed, never auto-folded); the two-cycle cap is reached and a cycle 3 needs explicit owner instruction; the roadmap row moved through ceremony roadmap row-upsert only (CAS + done settle cell), never hand-edited.
+- **Next:** Owner decides F1 (decision-required, the self-supervising-diff row) and whether to run review cycle 3; the same-PR S2+S2b question (P11) stays open; /audit-pr can run at PR #1186 once the owner's F1 decision is recorded.

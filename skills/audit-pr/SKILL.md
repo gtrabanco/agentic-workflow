@@ -86,6 +86,12 @@ Load and verify the **canonical** [Turn contract](../orchestration-envelope/refe
   <slug>`, fresh `stage full` + `verdict pass`, exit 0 — owner `runner
   staged-verification`) is a demonstration artifact for the criteria its plan
   covers; a not-fresh or zero-intent receipt is not.
+✓ **Machine fields only.** The traceability read is
+  `closingIssuesReferences` from the PR-metadata JSON step 0, never a grep of
+  the PR body prose — a body sentence is a hint, and a negated close-reference
+  reads never as a blocker; a finding the unit's ledger already records is
+  answered `already persisted` and is never re-listed as a fresh blocker
+  (`01_MERGE_GATES.md` — Traceability and Findings already persisted rows)
 ✓ Closure integrity was evaluated and its result stated explicitly: pass /
   blocker / n-a (fix-governed PRs are always n-a; never skipped
   silently)

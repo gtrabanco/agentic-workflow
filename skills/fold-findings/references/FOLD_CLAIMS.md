@@ -1,8 +1,10 @@
 # Claim-evidence loop (S5 — mandatory before commit)
 
-Before committing the fold fix, run the claim-evidence loop. This is not optional;
-a turn that writes without verifying its own claims is the exact failure class
-that produced unit 79's F49→F50→F51.
+Before committing the fold fix, run the claim-evidence loop: the typed receipt
+`fold verify --claims <file> [--root <dir>]` (contract `fold-verify@1`) re-derives
+every claim row at the current head before `folded: yes` is written. This is not
+optional; a turn that writes without verifying its own claims is the exact failure
+class that produced unit 79's F49→F50→F51.
 
 1. **Claim ledger.** Enumerate every claim the repair introduces: each new
    figure, cross-reference, "X is now Y"; in code: each behavior the fix
@@ -38,6 +40,7 @@ exactly like an empty one, because a typed expectation is the defect the shape
 exists to stop.
 
 The table the fold prints before the REPAIR-RECEIPT (§ REPAIR-RECEIPT in
-`FOLD_PROCESS.md`) is what makes `Closure:` a receipt rather than a claim: a
-row with `status: ✗` means the fold is not closed, and `Closure: complete` is
-only printable once every row reads ✓.
+`FOLD_PROCESS.md`) is what makes `Closure:` a receipt rather than a claim; the
+machine enforcement is `fold verify` (unit 1162 S3): a `sweep` claim re-runs its
+`<swept>` sweep, a `byte-transform` claim re-hashes its file, a failing claim
+names its reason (`fold-verify@1`, exit 1) — the loop is no longer prose alone.

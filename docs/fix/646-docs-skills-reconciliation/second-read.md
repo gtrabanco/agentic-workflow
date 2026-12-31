@@ -526,6 +526,7 @@ docs/pre-spec/2026-12-28-1150-pin-drift-fold.md | 2-rarely | full | read end-to-
 docs/pre-spec/2026-12-30-1169-test-budget-progressive-coverage-seam.md | 2-rarely | full | read end-to-end this session (unit 1169's own pre-spec, written at its unit-lane cut: the pre-spec@1 block, the S1–S9 verbatims and the ELICITATION CHECK PASS rows); the reading-coverage gate named it unrowed at the unit's P6 gate run — same repair as the rows above
 docs/passive/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own passive record, written by ceremony passive add); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
 docs/pre-spec/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own pre-spec, written at its aw-apply cut: the pre-spec@1 block, the five checklist rows and receipts, questions: none); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
+docs/pre-spec/2026-12-30-1162-review-loop-review-hardening.md | 2-rarely | full | read end-to-end this session (unit 1162's own pre-spec, written at its unit-lane cut: the pre-spec@1 block and the checklist rows); the reading-coverage gate named it unrowed at the unit's P13 gate repair — same repair as the rows above
 ```
 
 Re-run the claim with:
