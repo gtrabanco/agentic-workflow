@@ -1,0 +1,18 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1162-review-loop-review-hardening",
+  "event": "review",
+  "before": "2bfd0694278e33caa7ad4ac7731adb7993453b99",
+  "after": "7b3a08dab098ec1939743803eb6f68a86b7070c2",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rowDigests": [
+    {
+      "file": "docs/features/1162-review-loop-review-hardening/SPEC.md",
+      "digest": "f3c660f923ce"
+    }
+  ],
+  "rationale": "Review cycle 3 (owner-instructed, D5/D7) at HEAD 2bfd06942 answered NEEDS-DECISION: the whole-surface pass re-verified the folded rows F2/F3/F4 at their cited lines and found no new fix-now row; the one open ## Findings row is F1 (self-supervising-diff, decision-required), whose route the owner-decided change-owed moved to fold. Records the R3 review mark and the F1 row route digest: +0 findings, +1 review mark, no fold."
+}
