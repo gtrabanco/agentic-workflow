@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1162-review-loop-review-hardening",
+  "event": "fold",
+  "before": "6eeb0248d",
+  "after": "299b2ba55",
+  "counts": { "findings": -1, "reviewMarks": 0 },
+  "rationale": "F2 folded: the review-1 fix-now finding (S6 failFingerprint reading the gate's real bun/node failure fragments) is repaired in commits f05d9e641 → 6eeb0248d, so its row leaves the unit doc's ## Findings table and becomes the F1 fold log line (P13/F1/E13) — -1 findings, no review mark moved."
+}
