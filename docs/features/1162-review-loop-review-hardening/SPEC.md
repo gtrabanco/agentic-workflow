@@ -238,6 +238,8 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 | F1 | AGENTS.md · docs/workflow/GATE_INVENTORY.md · packages/agentic-workflow-schema/src/vocabularies.ts · skills/audit-pr/SKILL.md · skills/audit-pr/references/01_MERGE_GATES.md · skills/review-change/SKILL.md · skills/review-change/references/PERSIST_AND_DECIDE.md · skills/review-change/references/REVIEW_PROCESS.md · skills/review-security/SKILL.md · skills/review-verify/SKILL.md | self-supervising-diff | CRITICAL | blocking | source | decision-required — a diff touching the rules that judge it is confirmed by the owner, never auto-folded |
+| F3 | S3 · packages/agentic-workflow/src/fold/verify.ts:104 | review-code | CRITICAL | blocking | source | fix-now — fold: foldClaimFromLine drops the /<flags> group from a swept: /<pattern>/<flags> declaration and verifySweep recompiles new RegExp(claim.pattern) without the flags, so a satisfied case-insensitive claim (/foobar/i → expected 3; promise-coherence counts 3) reports sweep-mismatch (observed 1) |
+| F4 | S1·F · packages/agentic-workflow/src/review-receipt/index.ts:386 | review-code | CRITICAL | blocking | source | fix-now — fold: the documented --axes "<axes run and skipped>" prose shape (run: … · skipped: …) makes applicableAxesOf return null and renderReceiptBody's applicable === null ? true branch emits - Topology: degraded-inline for ANY single degraded axis, so the >50% threshold never applies (axes 'run: code, security, verify, perf · skipped: design, a11y, seo (no UI)' + degradedAxes 'code' renders the marker; 1 of 4 = 25%) |
 
 ## Log
 
@@ -281,10 +283,27 @@ token from the closed set in `log-kind@1` below.
 - **P13** — 2026-12-31, fold F2 landed (red-first pair `f05d9e641` → `6eeb0248d`); F2 leaves `## Findings` and becomes the `F1` log line above — it was the review's one confirmed fix-now finding.
 - **E13** — 2026-12-31, `bun test packages/agentic-workflow/test/gate-debt.test.ts packages/agentic-workflow/test/workflow-status-fix-debt.test.ts` · exit 0 · 10 pass / 0 fail (red at `f05d9e641`: 2 fail on the missing reporter shapes); `bun run --cwd packages/agentic-workflow typecheck` · exit 0 (492 files); `bun run --cwd packages/agentic-workflow test` · exit 0 (242 suites, 0 fail); `bun scripts/corpus-delta-check.ts` · exit 0 · PASS (1169 / 276 = declared).
 - **G2** — 2026-12-31, GATE-RAN · HEAD 9a90c73a84211da5d69e66ddeba0bc8ed696441b · bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run (the F2 fold's gate run: local-gate 22 steps, PASS) · HEAD 9a90c73a84211da5d69e66ddeba0bc8ed696441b · manifest 26e035458fc671d3a2eb074c7779854afb28aaca1a7a255968b37a25b823a3b4 · exit 0 · verdict pass, 22/0/0
+- **R2** — 2026-12-31, R · HEAD da990073eac3b85cf8edd8f74590e88f9c2030bb · review at HEAD da990073eac3b85cf8edd8f74590e88f9c2030bb · verdict REVIEW-FAIL · cycle 2 · gate exit 0 — whole-surface pass over the folded branch diff (delta: F2 fold f05d9e641→6eeb0248d re-verified at its cited line; whole surface: S1–S6 code + review-change/audit-pr/review-verify/review-security prose); 2 confirmed fix-now findings F3 (S3 fold verify drops the swept pattern's /<flags>) and F4 (S1·F topology threshold never applies on the documented prose --axes)
+- **V2** — 2026-12-31, V · HEAD da990073eac3b85cf8edd8f74590e88f9c2030bb · F3 · S3 · packages/agentic-workflow/src/fold/verify.ts:104 · reviewer review-change · recheck reproducer — foldClaimFromLine('swept: /foobar/i → expected 3 in docs/*.md') yields pattern 'foobar' (flags dropped); verifyFoldClaims over a tree with 3 case variants computes new RegExp('foobar') → observed 1 vs promise-coherence's 3 with the flags → sweep-mismatch; the suite only covers /g (stripped by parseSweepDeclaration, no semantic change) · confirmed
+- **V3** — 2026-12-31, V · HEAD da990073eac3b85cf8edd8f74590e88f9c2030bb · F4 · S1·F · packages/agentic-workflow/src/review-receipt/index.ts:386 · reviewer review-change · recheck reproducer — renderReceiptBody over the documented --axes prose shape ('run: code, security, verify, perf · skipped: design, a11y, seo (no UI)') with degradedAxes 'code' emits '- Topology: degraded-inline (axes left inline: code)' (1 of 4 applicable = 25%, not >50%); applicableAxesOf returns null on the '·'/':' prose shape so the threshold branch never applies · confirmed
 
 ## Next
 
-F2 is folded (log `F1`, commits `f05d9e641` → `6eeb0248d`); F1 (self-supervising-diff, `decision-required`) stays open for the owner. Next: review cycle 2 (P13, attempt 2 of at most 3) over the folded diff at the new head, then the evidence step (P14) and the close-out ladder (P15).
+Review cycle 2 (P13, at HEAD `da990073e`) answered `REVIEW-FAIL`: the F2 fold is re-verified at its cited line (the S6 fingerprint now reads the gate's real bun/node fragments), and the whole-surface pass produced two new confirmed fix-now findings — F3 (S3 `fold/verify.ts`: `foldClaimFromLine` drops the `/<flags>` group of a `swept: /<pattern>/<flags>` declaration and `verifySweep` recompiles `new RegExp(claim.pattern)` without the flags, so a satisfied `/foobar/i → expected 3` claim reports `sweep-mismatch` at observed 1 where promise-coherence counts 3) and F4 (S1·F `review-receipt/index.ts`: `applicableAxesOf` returns null on the documented `--axes` prose shape `run: … · skipped: …`, so `applicable === null ? true` emits `- Topology: degraded-inline` for any single degraded axis and the >50% threshold never applies).
+
+The two-cycle cap is now reached (`ceremony review cap` counted cycle 1 only before this run; review cycle 2 is the second) and the pass still produced new fix-now rows — a further cycle needs the owner's instruction.
+
+```text
+CONVERGENCE-ANOMALY — 1162-review-loop-review-hardening spec
+- Finding ids: F3 (new) + F4 (new) / F2 repeated (folded at `6eeb0248d`)
+- Snapshots: 56369ee50b0a → 8b8193dd2cd0 (SPEC.md sha256 at the reviewed heads fb52f3233 → da990073e)
+- Missed: the S3 and S1·F slices' own suites — the fold-verify suite covers only `/g` (stripped, no semantic change), and the receipt suite's threshold test uses a bare comma list the CLI's documented `--axes` value never produces
+- Owning stage: source
+- Why the prior review failed: the cycle-1 pass read S1–S6 but not the flag path of `foldClaimFromLine` nor the prose-axes path of `applicableAxesOf`
+- Route to owner: fold-findings — fold F3 and F4 (red-first pairs), then re-review cycle 3 only on explicit user instruction
+```
+
+F1 (self-supervising-diff, `decision-required`) stays open for the owner; F2 is folded (log `F1`, commits `f05d9e641` → `6eeb0248d`). Next: fold F3 and F4, then the evidence step (P14) and the close-out ladder (P15).
 
 ## References
 
