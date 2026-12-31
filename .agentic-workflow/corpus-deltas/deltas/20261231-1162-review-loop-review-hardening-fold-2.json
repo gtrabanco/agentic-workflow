@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1162-review-loop-review-hardening",
+  "event": "fold",
+  "before": "d7272a1386944526636f7f3251f245b0ee57ca89",
+  "after": "f859aa319f3bf6ca8e11ccda5b87d2973fb702f1",
+  "counts": { "findings": -2, "reviewMarks": 0 },
+  "rationale": "F3 and F4 folded: the review-2 fix-now findings (S3 fold verify dropping the swept pattern's /<flags>; S1·F topology threshold never applying on the documented prose --axes) are repaired in commits ea3772633 → bc202abc6, so both rows leave the unit doc's ## Findings table and become the F3/F4 fold log lines (F3/E14, F4) — -2 findings, no review mark moved."
+}

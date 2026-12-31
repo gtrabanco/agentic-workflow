@@ -42,6 +42,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { forgeAttributionBlock } from "../review-receipt/attribution.ts";
+import { recordGateDebt } from "./debt.ts";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -553,6 +554,14 @@ async function runGate(options: GateReceiptOptions, resultPath: string): Promise
     partial: options.passthrough.length > 0,
   });
   fs.writeFileSync(receiptAbsolute, `${JSON.stringify(receipt, null, 2)}\n`);
+
+  // Unit 1162 S6 — fold this run's identical failed test ids into the
+  // standing-red ledger. The count is consecutive: an id that passes this run
+  // leaves the ledger, so a fixed red is no debt.
+  const failedIds = receipt.checks
+    .filter((check) => check.status === "failed")
+    .flatMap((check) => check.fragments);
+  recordGateDebt({ root: options.root, failed: failedIds, now: new Date().toISOString() });
 
   const counts = receipt.checks.reduce<Record<string, number>>((tally, check) => ({ ...tally, [check.status]: (tally[check.status] ?? 0) + 1 }), {});
   process.stdout.write(

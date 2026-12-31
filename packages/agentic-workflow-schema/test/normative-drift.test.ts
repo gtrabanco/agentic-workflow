@@ -445,6 +445,17 @@ function buildSurfaceModel(): any {
       }
     }
   }
+  // A block surface may declare a machine vocabulary the schema publishes without
+  // its own inventory row: the excerpt contract's `evidence-excerpt@1` block (unit
+  // 1162 S2b) resolves its shape terms against `EVIDENCE_EXCERPT_SHAPES`, which the
+  // schema package exports beside `EVIDENCE_ROW_COLUMNS` — the block is the
+  // declaration surface, the export is the machine. A vocabulary declared by a
+  // `schema-export:` row is never rebound here: that row is its canonical home.
+  if (!model.machine.vocabularies.has("evidence-excerpt-shape")) {
+    const fileSchemas = "packages/agentic-workflow-schema/src/file-schemas.ts";
+    const shapes = exists(fileSchemas) ? publishedConstArrays(read(fileSchemas)).get("EVIDENCE_EXCERPT_SHAPES") : undefined;
+    if (shapes) model.machine.vocabularies.set("evidence-excerpt-shape", shapes);
+  }
   return model;
 }
 
@@ -462,7 +473,7 @@ const REFERENCEABLE_VOCABULARIES = new Set([
   "pre-execution-context-kind", "pre-execution-author-exclusion", "pre-execution-model-diversity",
   "pre-execution-finding-class", "pre-execution-finding-severity", "pre-execution-review-role",
   "pre-execution-parent-role", "pre-execution-selector", "pre-execution-context-presence",
-  "finding-severity-ladder", "finding-impact",
+  "finding-severity-ladder", "finding-impact", "evidence-excerpt-shape",
 ]);
 /** The closed sets an `<a|b|c>` alternation in a fixed-output block may bind to. */
 const CLOSED_VOCABULARIES = [
@@ -1497,7 +1508,7 @@ test("#244 freeze-batch hand-off: the decision-required branch surfaces the user
 // pin is red until P4 publishes the three blocks and their inventory rows, and
 // it fails closed on a block that loses its grammar — the same shape as the
 // gate's own `undeclared-grammar` refusal.
-const SPEC_REF_SURFACES = ["spec-requirement-ids", "task-spec-links", "log-kind-vocabulary", "findings-carrier"];
+const SPEC_REF_SURFACES = ["spec-requirement-ids", "task-spec-links", "log-kind-vocabulary", "findings-carrier", "evidence-excerpt-grammar"];
 
 test("#308 the spec-by-reference grammar blocks are declared normative surfaces", (t) => {
   if (!exists("docs/features/_TEMPLATE/SPEC.md")) return t.skip("no unit-doc template in this tree");

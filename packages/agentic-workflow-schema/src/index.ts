@@ -4107,6 +4107,7 @@ export type { ContinuationCanonicalVector } from "./continuation-vectors.js";
 // UNIT_DOC_REQUIRED_SECTIONS is already exported from pre-execution.ts (P8).
 export {
   EVIDENCE_COLUMNS,
+  EVIDENCE_EXCERPT_SHAPES,
   EVIDENCE_ROW_COLUMNS,
   EVIDENCE_ROW_VERDICTS,
   parseEvidenceRow,
@@ -4666,6 +4667,13 @@ export {
   // strict boundary through the aliased import at the head of this file.
   REVIEW_DUE_KINDS,
   REVIEW_DUE_REASONS,
+  // Issue #1162 S1·F: the review receipt's degraded-inline topology marker;
+  // the crate's `review-receipt` imports it and publishes the emitted bytes
+  // through this vocabulary's one home.
+  REVIEW_TOPOLOGY_MARKERS,
+  // Issue #1162 S6: the standing-red debt counter's finding class; the crate's
+  // `gate-receipt/debt` imports it and never a restated literal.
+  FIX_DEBT_FINDING_CLASSES,
   // Issue #859: the extension contract's state set is a published vocabulary, so
   // its home is here; the crate re-exports it under the name its consumers read.
   EXTENSION_STATES,
@@ -4677,6 +4685,8 @@ export type {
   DeliveryConditionRefusal,
   ReviewDueKind,
   ReviewDueReason,
+  ReviewTopologyMarker,
+  FixDebtFindingClass,
   ExtensionState,
 } from "./vocabularies.js";
 

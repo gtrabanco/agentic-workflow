@@ -151,6 +151,27 @@ export const HELP_REGISTRY: Readonly<Record<string, HelpRow>> = Object.freeze({
     ops: ["emit", "verify"],
     flags: ["--unit", "--reviewed", "--pr", "--head", "--root", "--dry-run"],
   },
+  "review": {
+    family: "lane",
+    resolution: "project",
+    summary: "the pre-review lint's class registry (review-lint@1): the mechanical finding classes review reads first, each hit routed to its own row settlement",
+    ops: ["lint"],
+    flags: ["--root", "--candidates", "--findings-table", "--base"],
+  },
+  "review-finder": {
+    family: "lane",
+    resolution: "project",
+    summary: "the finder session's sharp binary gate (review-finder-brief@1), the spawn plane's proof row (review-finder-spawn-plane@1) and the finder run's recovery ladder (review-finder-run@1)",
+    ops: ["brief", "proof", "recover"],
+    flags: ["--env", "--shell", "--raw-env", "--runs", "--reclaim", "--no-redispatch"],
+  },
+  "fold": {
+    family: "lane",
+    resolution: "project",
+    summary: "the fold's claim verification receipt (fold-verify@1): every fold claim row re-derived at the head — sweeps re-run, byte transforms re-hashed",
+    ops: ["verify"],
+    flags: ["--claims", "--root"],
+  },
   "review-state": {
     family: "lane",
     resolution: "project",

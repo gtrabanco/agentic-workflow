@@ -69,6 +69,10 @@ import { splitSections } from "../lib.ts";
 // PR head and projects the continuation commands the envelope already carries.
 import { CURRENCY_ROUTES } from "../../repair-receipt/index.ts";
 import { foreignStatusPaths } from "../../machine-ledger/index.ts";
+// Unit 1162 S6 — the standing-red debt counter. The sensor projects the
+// counter's own verdict (`standingRedFindings` over the gate's ledger) as a
+// typed `fix-debt` finding routed to triage; it re-derives nothing.
+import { readGateDebt, standingRedFindings } from "../../gate-receipt/debt.ts";
 // Issue #470 — forge text is third-party content. The guard runs in this
 // collection step, so every consumer of `forge.openIssues`/`forge.openPrs` reads
 // the guarded value: no title reaches the envelope without passing the sanitizer
@@ -2361,6 +2365,23 @@ export async function buildEnvelope({ lastEnvelope = null, compact = false }: { 
     .filter((row) => row.state === "unstamped" || row.state === "older-format")
     .map((row) => ({ unit: row.unit, id: row.id, state: row.state, reason: row.reason, files: [] }));
   const retention = { pending_trim: pendingTrim, ...(outOfScope.length > 0 ? { out_of_scope: outOfScope } : {}) };
+
+  // Unit 1162 S6 — the standing-red debt projection. `gate-receipt run` folds
+  // identical failing test ids into the ledger; past N the id answers a typed
+  // `fix-debt` finding the sensor projects into `findings.fix_now` routed to
+  // triage. A missing or corrupt ledger is empty, never a fabricated debt.
+  for (const finding of standingRedFindings(readGateDebt(PROJECT()))) {
+    fixNow.push({
+      id: `${finding.code}:${finding.failed_id}`,
+      file: ".agentic-workflow/gate/gate-debt.json",
+      axis: "gate",
+      severity: "high",
+      class: finding.code,
+      route: finding.route,
+      suggested_tier: "strong",
+      carrier: "gate-debt",
+    });
+  }
 
   const urgentIssues = readUrgency(forge.openIssues);
   const untriagedNumbers = (forge.openIssues ?? [])

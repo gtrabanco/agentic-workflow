@@ -241,11 +241,16 @@ shell fallback.
 | `findings-corpus` | the retrospective findings corpus — the one join `coverage-gap` and `dimension-regression` build on |
 | `correction-budget` | the correction budget as a measurement — batch size, bounded budget and the typed stop |
 | `differential-baseline` | the differential baseline — the base revision materialized for a real comparison |
+| `review lint [--root <dir>] [--candidates <json>] [--findings-table <path>] [--base <rev>]` | the pre-review lint — the `review-lint@1` block: the closed mechanical-class registry (`es-mirror` → lint-row, `fmt-drift` → report-note, `changeset-fragment` → lint-row, `findings-dedupe` → report-note), each hit naming its class, its row settlement and its subject; exit 0 clean, 1 at least one finding (named on stderr), 2 usage (unit 1162 S2) |
+| `review-finder brief [--env <json>] [--shell <command>] [--raw-env]` | the finder session's sharp binary gate — the secret-env deny-list, the network-shell refusal and the printed `review-finder-brief@1` brief; exit 1 refused with the code on stderr, 2 usage (unit 1162 S1) |
+| `review-finder proof [--env <json>] [--raw-env]` | the spawn plane's proof row — the `review-finder-spawn-plane@1` receipt: the verdict, the deny-listed names the plane strips and the leaks that refuse the spawn (a caller cannot turn the filter off); exit 1 refused with the code on stderr, 2 usage (unit 1162 S1·D) |
+| `review-finder recover --runs <json> [--reclaim] [--no-redispatch]` | the finder run's recovery ladder — the `review-finder-run@1` receipt; exit 0 recovered, 1 an axis degraded inline (named on stderr), 2 usage (unit 1162 S1·B) |
+| `fold verify --claims <file> [--root <dir>]` | the fold's claim verification receipt — the `fold-verify@1` block: every fold claim row re-derived at the current head (a sweep re-run, a byte transform re-hashed); exit 0 every claim verified, 1 any claim failed (named on stderr), 2 usage (unit 1162 S3) |
 | `review-state` | the per-unit review-state ledger — which axes ran, at which head (feature 32) |
 | `scope-manifest` | the digest-bound scope manifest — `sign` and `verify` (feature 25) |
 | `review-receipt` | the SHA-bound review receipt — `emit`, `verify`, `post` (feature 25) |
 | `repair-receipt <emit\|verify> [flags]` | the fold's typed repair receipt — `emit` derives and posts the encoded re-review route, `verify` re-derives every claim and answers merge currency |
-| `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it |
+| `gate-receipt` | the gate receipt — `run` records the gate's evidence, `verify` re-derives it; since unit 1162 S6 `run` also folds identical failed test ids into the standing-red ledger (`gate-debt@1`) whose `fix-debt` finding `workflow-status` emits past N |
 | `staged-verification <plan|run|verify> [flags]` | the staged verification family — `plan <NN-slug>` freezes a unit's acceptance criteria into a verified `VerificationPlan v1` at `.agentic-workflow/verify/<unit>/plan.json`, `run --stage fast|full --unit <NN-slug>` executes that stage and emits a SHA-bound `VerificationReceipt v1` (verdict derived, never proposed), `verify --unit <NN-slug>` re-derives the newest receipt's freshness and names the reason code |
 | `adversarial-verdict` | the adversarial pass's checker over its record and the reviewed diff |
 | `audit-pr-gate <evaluate\|hygiene\|comment> [flags]` | the merge gate — the verdict from the review receipt, the gate receipt and the terminal hygiene, plus its one idempotent marker writer |
