@@ -48,6 +48,39 @@ test("gate-debt: the failing test id is the fingerprint — a fragment without o
   assert.equal(failFingerprint(""), null);
 });
 
+test("gate-debt: the gate's own failure fragments are fingerprinted for both runtimes", () => {
+  // Bun's runner prints `(fail) <title> [<duration>]`; node's spec reporter
+  // prints `✖ <title> (<duration>)`. Both name the test title, never a TAP id.
+  assert.equal(failFingerprint("(fail) the CSV-BOM assertion [4.29ms]"), "the CSV-BOM assertion");
+  assert.equal(failFingerprint("✖ the CSV-BOM assertion (1.856782ms)"), "the CSV-BOM assertion");
+  // The same test title in either reporter is one debt id, not two.
+  assert.equal(
+    failFingerprint("(fail) the CSV-BOM assertion [4.29ms]"),
+    failFingerprint("✖ the CSV-BOM assertion (1.856782ms)"),
+    "the two reporter shapes name the same test",
+  );
+  // A red whose fragment carries no test title is still not a debt.
+  assert.equal(failFingerprint("error: boom"), null);
+  assert.equal(failFingerprint(" 1 fail"), null);
+});
+
+test("gate-debt: a run of identical bun fragments past N answers one fix-debt finding", () => {
+  const root = scratch();
+  try {
+    const shapecase = "(fail) the CSV-BOM assertion [4.29ms]";
+    recordGateDebt({ root, failed: [shapecase], now: "2026-12-31T00:00:00Z" });
+    recordGateDebt({ root, failed: [shapecase], now: "2026-12-31T01:00:00Z" });
+    const third = recordGateDebt({ root, failed: [shapecase], now: "2026-12-31T02:00:00Z" });
+    assert.equal(third.counts["the CSV-BOM assertion"], 3);
+    const findings = standingRedFindings(third);
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0].failed_id, "the CSV-BOM assertion");
+    assert.equal(findings[0].runs, 3);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("gate-debt: identical failed test ids accumulate across runs and past N become a fix-debt finding", () => {
   const root = scratch();
   try {
