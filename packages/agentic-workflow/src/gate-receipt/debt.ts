@@ -68,18 +68,33 @@ export interface FixDebtFinding {
 /** The bounded ledger size: the newest N ids survive, older ones are pruned. */
 const MAX_LEDGER_IDS = 64;
 
-/** `not ok <n> - <title>` — the id a test runner's failure fragment carries. */
-const FAILED_ID = /^not ok \d+ - .+/u;
+/** `not ok <n> - <title>` — the TAP shape a test runner's failure fragment carries. */
+const TAP_FAILED_LINE = /^not ok \d+ - .+$/u;
+
+/** `(fail) <title> [<duration>]` — bun's test-runner failure line. */
+const BUN_FAILED_ID = /^\(fail\)\s+(.+?)(?:\s+\[[^\]]*\])?$/u;
+
+/** `✖ <title> (<duration>)` — node's spec-reporter failure line. */
+const NODE_FAILED_ID = /^\u2716\s+(.+?)(?:\s+\([^)]*\))?$/u;
 
 /**
  * The fingerprint of a failing fragment: the test id it names, or `null` when
  * the fragment names no id. Two reds are the same debt only when they name the
- * same id — "both red" is not identity.
+ * same id — "both red" is not identity. The gate's own failure fragments are
+ * the runner's, not TAP: bun prints `(fail) <title> [<duration>]` and node's
+ * spec reporter prints `✖ <title> (<duration>)`. Both reporter shapes
+ * fingerprint to the bare test title so the same red is one debt across
+ * runtimes; a TAP line keeps its own literal line as before.
  */
 export function failFingerprint(fragment: unknown): string | null {
   const line = String(fragment ?? "").trim();
   if (line.length === 0) return null;
-  return FAILED_ID.test(line) ? line : null;
+  if (TAP_FAILED_LINE.test(line)) return line;
+  for (const shape of [BUN_FAILED_ID, NODE_FAILED_ID]) {
+    const match = line.match(shape);
+    if (match) return match[1].trim() || null;
+  }
+  return null;
 }
 
 /** The empty ledger (a missing or corrupt ledger is empty, never a debt). */
