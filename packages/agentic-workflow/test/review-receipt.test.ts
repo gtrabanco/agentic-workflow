@@ -614,8 +614,9 @@ test("a REVIEW-FAIL receipt names the head, the cycle and the open finding count
 const TOPOLOGY_LINE = "- Topology: `degraded-inline` (axes left inline: code, security) — the consumer reads the strength it is trusting";
 
 test("S1·F: a ≥50% degraded review run renders the topology line with the exact bytes and axes left inline", () => {
-  const body = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security" }) });
-  assert.match(body, /^- Topology: `degraded-inline` \(axes left inline: code, security\) — the consumer reads the strength it is trusting$/m);
+  // 3 of the 4 applicable prose --axes axes degraded = 75% > 50% → marker.
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security, verify" }) });
+  assert.match(body, /^- Topology: `degraded-inline` \(axes left inline: code, security, verify\) — the consumer reads the strength it is trusting$/m);
   // The line sits with the receipt's evidence lines, after the reviewed head.
   assert.ok(body.indexOf("- Topology:") > body.indexOf("- Reviewed head:"));
 });
@@ -641,7 +642,7 @@ test("S1·F: a degraded run whose axes are all inline (nothing fused) still name
 });
 
 test("S1·F: the marker is parseable by a consumer that reads only the marker line", () => {
-  const body = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code" }) });
+  const body = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security, verify" }) });
   assert.match(body, /^- Topology: `degraded-inline`/m);
   assert.ok(parseReviewReceipt(body), "the marker still parses the same head");
   assert.equal(parseReviewReceipt(body)!.sha, SHA_A);
@@ -652,7 +653,7 @@ test("S1·F: degradedAxes is written into the emit/verify report so a consumer r
   assert.equal(status, 0);
   assert.equal(json.current, true);
   // A clean receipt carries no topology field; one degraded does.
-  const degraded = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code" }) });
+  const degraded = renderReceiptBody({ sha: SHA_A, ...fields({ degradedAxes: "code, security, verify" }) });
   const degradedRun = runVerify([comment(degraded)], SHA_A);
   assert.equal(degradedRun.status, 0);
   assert.equal(degradedRun.json.current, true);

@@ -375,15 +375,18 @@ export function shouldPost(comments: unknown, headSha: string, contract = REVIEW
 
 /**
  * The applicable axis set a receipt's `axes` value names. A bare comma list is
- * the set itself (the `--axes` value a reviewer passes); a prose value (the
- * receipt's own `run: … · skipped: …` shape) names no countable set, so it
- * answers null and `exceedsHalf` lets any degradation stand past half.
+ * the set itself; the documented `--axes` prose shape (`run: … · skipped: …`)
+ * names its applicable axes in the `run:` segment (the `skipped:` segment is
+ * never applicable). A value that names no countable set answers null, so
+ * `exceedsHalf` lets any degradation stand past half.
  */
 export function applicableAxesOf(axes: unknown): string[] | null {
   if (typeof axes !== "string") return null;
   const trimmed = axes.trim();
-  if (trimmed === "" || /[·\u00b7:]/u.test(trimmed)) return null;
-  const list = trimmed.split(",").map((axis) => axis.trim()).filter((axis) => axis !== "");
+  if (trimmed === "") return null;
+  const prose = /^(?:.*?)run:\s*([^·\u00b7]*)/u.exec(trimmed);
+  const segment = prose !== null ? prose[1].trim() : trimmed;
+  const list = segment.split(",").map((axis) => axis.trim()).filter((axis) => axis !== "");
   if (list.length === 0) return null;
   return list;
 }

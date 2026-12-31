@@ -51,6 +51,8 @@ export interface FoldClaim {
   kind: string;
   /** The sweep pattern body (a `sweep` claim). */
   pattern?: string;
+  /** The sweep pattern's flags (a `sweep` claim; the same flags the declaration names, `g`/`y` stripped). */
+  flags?: string;
   /** The repo-relative glob the sweep walks (a `sweep` claim). */
   glob?: string;
   /** The survivor count the claim expects (a `sweep` claim). */
@@ -99,9 +101,11 @@ export function foldClaimFromLine(line: string): FoldClaim | null {
   if (sweep !== null) {
     const parsed = parseSweepDeclaration(sweep[1]);
     if (parsed === null || ("refused" in parsed)) return null;
+    const slash = parsed.display.lastIndexOf("/");
     return {
       kind: "sweep",
-      pattern: parsed.display.slice(1, parsed.display.lastIndexOf("/")),
+      pattern: parsed.display.slice(1, slash),
+      flags: parsed.regex.flags,
       glob: parsed.glob,
       expected: parsed.expected,
       text: `swept: ${parsed.display} → expected ${parsed.expected} in ${parsed.glob}`,
@@ -121,15 +125,16 @@ export function foldClaimFromLine(line: string): FoldClaim | null {
 
 /** Judge one sweep claim at the head. */
 function verifySweep(root: string, claim: FoldClaim): FoldClaimResult {
-  const text = claim.text ?? `swept: ${claim.pattern ?? ""} → expected ${claim.expected ?? 0} in ${claim.glob ?? ""}`;
+  const text = claim.text ?? `swept: /${claim.pattern ?? ""}${claim.flags ?? ""}/ → expected ${claim.expected ?? 0} in ${claim.glob ?? ""}`;
   if (typeof claim.pattern !== "string" || typeof claim.glob !== "string" || typeof claim.expected !== "number") {
     return { kind: "sweep", verdict: "failed", reason: "unparseable-claim", claim: text, observed: "the claim names no pattern, glob or expected count" };
   }
+  const flags = typeof claim.flags === "string" ? claim.flags.replace(/[gy]/g, "") : "";
   let regex: RegExp;
   try {
-    regex = new RegExp(claim.pattern);
+    regex = new RegExp(claim.pattern, flags);
   } catch {
-    return { kind: "sweep", verdict: "failed", reason: "unparseable-claim", claim: text, observed: `the pattern does not compile: ${claim.pattern}` };
+    return { kind: "sweep", verdict: "failed", reason: "unparseable-claim", claim: text, observed: `the pattern does not compile: /${claim.pattern}/${flags}` };
   }
   const files = sweepFiles(root, claim.glob);
   let found = 0;
