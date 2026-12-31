@@ -1,6 +1,7 @@
 ---
 type: fix
 scope: standard
+ac-hash: 0ea6524358a20828111f0edc733ce40668b993886a12e8064fcb08dc24adae6c
 ---
 
 # fix/1187-unit-doc-setsection-fail-open
@@ -113,6 +114,45 @@ re-derive it.**
 > `packages/agentic-workflow/src/doc/section-locator.ts:5-11` (issue #407's
 > published contract header; the unit reuses its `locate`/`replace`, never
 > re-derives a scanner).
+
+## Acceptance criteria
+
+Frozen at P0; the `ac-hash:` frontmatter line is this section's hash.
+(Acceptance criteria are induced from the issue's own Expected section —
+ask-dont-infer; the narrow-scope answer D1 resolved the face-set this section
+names.)
+
+1. **S2, S3 — the issue's Face 2 repro is repaired: line-anchored,
+   fence-safe splices.** Starting from a stock `unit-doc create` skeleton
+   with the last line's trailing newline stripped, the three-write sequence
+   `setSection Next` → `setSection Log` → `setSection References` leaves the
+   document with exactly one occurrence of each of `## Acceptance criteria`,
+   `## Log`, `## Next`, `## References`, no jammed line, and
+   `unit-doc <slug> validate` answers `"ok": true` — the doc the writer
+   produced is one its own verifier accepts.
+2. **S1, S2 — a fenced `## ` example inside a replaced body survives as
+   fenced.** After `setSection "Tasks"` over a body carrying a fenced fake
+   heading, the fake line stays inside its fence and `validate` answers
+   `"ok": true` — the splice window never splits a fenced body.
+3. **S1 — a shape-breaking body is never persisted.** `setSection
+   "Acceptance criteria"` over a body that would break the unit-doc shape
+   refuses: the writer answers the refused receipt (`ok:false`), the file
+   keeps its previous bytes (before and after digests equal), and the CLI
+   exits nonzero — in text and `--json` modes.
+4. **S3 — a fail receipt is never green.** Every editing op that answers
+   `ok:false` earns exit 1 (text and `--json`): the bad-body `setSection`, a
+   `NO_MATCH` section name, and the same wiring over the `create`,
+   `evidence` and `progress` arms — the sibling suite pins the row per op.
+5. **A good body still writes (the seam's own regression boundary).** The
+   committed `edit.test.ts` suite stays green, a clean-body `setSection`
+   answers `Receipt: pass` with exit 0, and the receipts' stdout shapes stay
+   byte-stable (`Schema: … · Receipt: …`, the `Before/After` line) — nothing
+   a green caller reads changes shape.
+6. **S4 — the locator is reused, never re-derived.** `rg -c 'indexOf\("\\n##
+   "|indexOf\(heading' packages/agentic-workflow/src/edit/UnitDoc.ts`
+   answers 0 and the splice helpers import from `section-locator.ts`/the
+   fence-aware phases module, so a fenced body's window comes from one
+   published scanner pair.
 
 ## Impact
 
@@ -247,10 +287,10 @@ confirmed reviewer at every future edit to the writer seam.
 ## Tasks
 
 - P0 — cut the unit: this SPEC + the pre-spec + `decisions.md` + the triage
-  paste + the stamp + frontmatter, observed green (validator: `bun
-  packages/agentic-workflow/bin/agentic-workflow.ts unit-doc
-  1187-unit-doc-setsection-fail-open validate` prints `"ok": true`) — commit
-  `docs(unit-doc): cut fix 1187 …`
+  paste + the stamp + frontmatter, observed green (validator:
+  `unit-doc 1187-unit-doc-setsection-fail-open validate` prints `"ok": true`
+  and `phase-lint docs/fix/1187-unit-doc-setsection-fail-open/SPEC.md` prints
+  `verdict PASS`) — commit `docs(unit-doc): cut fix 1187 …`
   (Implements: S1, S2, S8)
   - Relevant files: docs/fix/1187-unit-doc-setsection-fail-open/SPEC.md,
     docs/pre-spec/2026-12-31-1187-unit-doc-setsection-fail-open.md,
@@ -303,6 +343,12 @@ confirmed reviewer at every future edit to the writer seam.
 > never re-derives, reorders, or invents steps (owner: `skills/unit-lane/SKILL.md`
 > §Turn contract).
 
+### Obligations
+
+Ledger: `docs/fix/1187-unit-doc-setsection-fail-open/planning-obligations.md`
+(created at P0). Before the unit ships, every row is `verified` (or an
+evidenced `n/a`).
+
 ## Findings
 
 OPEN rows only: a row a review persisted as fix-now work and no fold has
@@ -331,6 +377,26 @@ phase progress. A correction never edits an earlier line: it appends.
   the four unit-doc editing ops + the CLI exit wiring; the `manifest`/
   `changelog` arms of the same family are pre-existing (known-issues) and stay
   out this unit.
+- **E1** — 2026-12-31, probe A (Face 1) — `bun packages/agentic-workflow/bin/agentic-workflow.ts
+  unit-doc probe-a setSection "Acceptance criteria" <malformed body>` in a toy
+  repo (`/tmp/aw1187/pa`, deleted) · exit **0** · receipt
+  `Schema: unit-doc-section@1 · Receipt: pass` but the file changed
+  (`e142b033 → 217107c6`): the malformed body landed, and the prose case later
+  printed `Receipt: fail` — exit 0 both ways (the fail-open face, confirmed).
+- **E2** — 2026-12-31, probe B (fence-blind window) — `setSection "Tasks"
+  <body with a fenced \`## Fake Heading\` example>` in `/tmp/aw1187/pb`
+  (deleted) · exit **0** · the fenced example survived as a real heading
+  (`fake_count=2`): the byte-offset splice split the body at the fenced line.
+- **E4** — 2026-12-31, probe C (Face 2, the issue's three-write sequence) —
+  EOF without trailing newline, then `setSection Next/Log/References` in
+  `/tmp/aw1187/pc` (deleted) · exit **0 ×3** · the file carried
+  `AC=2, Log=0, Next=2` (duplicate `## Acceptance criteria`, duplicate
+  `## Next`, no `## Log`) and `validate` answered `"ok": false` — the corrupted
+  doc the issue names.
+- **P0** — 2026-12-31 — cut the unit: SPEC + pre-spec + decisions + the Fixes
+  row (writer receipt 432f7e1f → a07119ac) + the stamp + frontmatter
+  + `planning-obligations.md` + the triage block pasted verbatim → commit
+  `882559e2e` (+ the spec-link repair commit) — next: P1's red-first suite.
 
 ## Next
 
