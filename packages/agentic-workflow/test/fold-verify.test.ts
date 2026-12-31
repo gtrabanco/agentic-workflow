@@ -23,11 +23,12 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+
+import { tempRoot } from "../../../scripts/temp-root.ts";
 
 import {
   FOLD_VERIFY_CONTRACT,
@@ -45,9 +46,10 @@ function sha256Of(text: string): string {
   return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
-/** A scratch workspace with the files the claim rows read. */
+/** A scratch workspace with the files the claim rows read — the tracked temp
+ *  root, so the exit hook removes it even when a case fails. */
 async function scratch(files: Record<string, string>): Promise<string> {
-  const dir = await mkdtemp(path.join(tmpdir(), "fold-verify-"));
+  const dir = tempRoot("fold-verify-");
   for (const [rel, body] of Object.entries(files)) {
     const full = path.join(dir, rel);
     await mkdir(path.dirname(full), { recursive: true });

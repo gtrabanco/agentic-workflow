@@ -116,7 +116,10 @@ test("L4 — the ordered set is the CLI registry, never a second list", () => {
   const scan = scanLauncherDrift(model("`bunx -y @gtrabanco/agentic-workflow@$(awk -F'\"' '/\"version\"/{print $4; exit}' \"${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json\") journal write` is the writer."));
   assert.ok(scan.ordered.includes("unit-doc") && scan.ordered.includes("journal"), "the registry's own names");
   assert.deepEqual(scan.findings, [], "a pinned citation is what the contract asks for");
-  const unknown = scanLauncherDrift(model("```sh\nagentic-workflow review the change\n```")).findings;
+  // `review` is a registry subcommand (unit 1162's `review lint`), so the
+  // fixture uses a word no subcommand claims — the intent is a prose token in
+  // command position, never a spellable command.
+  const unknown = scanLauncherDrift(model("```sh\nagentic-workflow inspect the change\n```")).findings;
   assert.deepEqual(unknown, [], "a word no subcommand claims is prose, not a launcher");
 });
 

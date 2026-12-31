@@ -269,7 +269,7 @@ its own gate (F34).
 relay's observed state is a delivery state, so the receipt boundary binds it:
 a baton at `State: Complete` whose `Review:` line records no current receipt —
 `Review: receipt current at <40-hex>`, an optional ` · pr <url>` suffix after
-it — **is a hard blocker**. `runner relay check` refuses the complete
+it — **is a hard blocker**. `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check` refuses the complete
 transition (`status.md: a Complete verdict carries no current review
 receipt`), and the `relayCompleteGuard` blocks the write that would leave it
 there. The **only** waiver is a recorded owner decision row: a `## Log` `D`
@@ -278,7 +278,7 @@ date and the waiver's scope, in the owner's words. A review verdict, a
 coherence verdict or a bare `Review: received — awaiting owner decision` baton
 line is **evidence, never a waiver**, and never current: a complete relay
 carrying no rendered waiver stays a blocker, and the repair is one command
-(`runner review-receipt verify --pr <N>`, then record the current line), never
+(`bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") review-receipt verify --pr <N>`, then record the current line), never
 a re-review here.
 
 **`--prioritize-now` is an escape, never the default.** The owner may force

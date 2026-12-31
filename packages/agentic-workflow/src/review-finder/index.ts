@@ -22,7 +22,7 @@ const USAGE =
   "usage: agentic-workflow review-finder <brief|proof|recover> [args...]\n\n"
   + "  brief   [--env <json>] [--shell <command>] [--raw-env]   the finder session gate (review-finder-brief@1)\n"
   + "  proof   [--env <json>] [--raw-env]                       the spawn plane's proof row (review-finder-spawn-plane@1)\n"
-  + "  recover --runs <json> [--no-reclaim] [--no-redispatch]   the finder run's recovery ladder (review-finder-run@1)\n";
+  + "  recover --runs <json> [--reclaim] [--no-redispatch]     the finder run's recovery ladder (review-finder-run@1)\n";
 
 /** The `review-finder` op dispatcher (the dispatch table's entry). */
 export function main(argv: readonly string[] = process.argv.slice(2), options: Record<string, unknown> = {}): number {

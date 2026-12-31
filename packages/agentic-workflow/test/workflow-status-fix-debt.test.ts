@@ -122,7 +122,8 @@ test("S6: a standing red past N emits the typed fix-debt finding routed to triag
   const result = await fixture.run();
   assert.equal(result.status, 0, `the sensor still answers its envelope: ${result.stderr}`);
   const envelope = JSON.parse(result.stdout);
-  assert.ok(validateEnvelope(envelope).ok, `the envelope validates: ${JSON.stringify((validateEnvelope(envelope) as any).errors ?? [])}`);
+  const validated = validateEnvelope(envelope);
+  assert.ok(validated.ok, `the envelope validates: ${JSON.stringify(validated.ok ? [] : validated.errors)}`);
 
   const findings = envelope.findings.fix_now.filter((row: any) => row.class === "fix-debt");
   assert.equal(findings.length, 1, `one fix-debt finding: ${JSON.stringify(envelope.findings.fix_now)}`);
