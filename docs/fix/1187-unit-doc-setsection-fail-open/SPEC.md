@@ -102,14 +102,17 @@ already-published fix class).**
 > of the same defect family are **NOT** re-pointed (recorded pre-existing, not
 > re-pointed this unit); the `section` service itself is untouched.
 
-**S5 — the issue's byte-offset splice is the same surface the published
-section-locator proved (issue #407).**
-> "A bulleted 2-header doc + body — both fail-open doctors, valid input to the
-> locator: the whole file minus a frozen text splice — and its first reader
-> (the ` Roadmap 273 row's tasteful fences) unify at this release" —
-> (placeholder trimmed; the receipt for S5 is the locator file's own
-> source-contract comment
-> `packages/agentic-workflow/src/doc/section-locator.ts:1-18`).
+**S5 — the read half has one owner; the write half must reuse it, not
+re-derive it.**
+> "The defect this module exists for: a raw `indexOf("\\n## ")` heading scan
+> matches `## `-like lines inside fenced code blocks, so it corrupts a section
+> body that documents Markdown (the `UnitDoc.setSection` class). Here the
+> document is parsed once with `mdast-util-from-markdown`, section bounds come
+> from node positions, and the mutation is a slice of the original string —
+> everything outside the reported range is carried through byte for byte." —
+> `packages/agentic-workflow/src/doc/section-locator.ts:5-11` (issue #407's
+> published contract header; the unit reuses its `locate`/`replace`, never
+> re-derives a scanner).
 
 ## Impact
 
@@ -248,7 +251,7 @@ confirmed reviewer at every future edit to the writer seam.
   packages/agentic-workflow/bin/agentic-workflow.ts unit-doc
   1187-unit-doc-setsection-fail-open validate` prints `"ok": true`) — commit
   `docs(unit-doc): cut fix 1187 …`
-  (Implements: S6)
+  (Implements: S1, S2, S8)
   - Relevant files: docs/fix/1187-unit-doc-setsection-fail-open/SPEC.md,
     docs/pre-spec/2026-12-31-1187-unit-doc-setsection-fail-open.md,
     docs/fix/1187-unit-doc-setsection-fail-open/decisions.md
@@ -258,7 +261,7 @@ confirmed reviewer at every future edit to the writer seam.
   RED on the contract cases, and `bun test
   packages/agentic-workflow/test/edit.test.ts` still exits 0) — commit
   `test(unit-doc): the both-face contract red …`
-  (Implements: S1, S2, S8, S4, S7)
+  (Implements: S1, S2, S8, S4, S7, S5)
   - Relevant files: packages/agentic-workflow/test/unit-doc.setsection.test.ts
 - P2 — implement: validate-before-write on the resulting document (all four
   writers), the line-anchored fence-safe splice (sectionText/sectionBounds),
@@ -268,7 +271,7 @@ confirmed reviewer at every future edit to the writer seam.
   `bun test packages/agentic-workflow/test/edit.test.ts` stays green) —
   commit `fix(unit-doc): close the fail-open seam — validate-before-write +
   line-anchored splice …`
-  (Implements: S1, S2, S4, D1)
+  (Implements: S1, S2, S4)
   - Relevant files: packages/agentic-workflow/src/edit/UnitDoc.ts
 - P3 — wire the exit: the `unit-doc` op arms print the receipt AND wire
   `exitCode = receipt.ok ? 0 : 1`; the refuse path (`EDIT REFUSAL`,
