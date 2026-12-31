@@ -19,3 +19,19 @@ decision-scope@1 (assumptions)
 - assumed 2026-12-31 — The `docs/fix/17-…/SPEC.md` field corroboration needs
   no further work in this unit: the corruption was already repaired by hand in
   that carrier; the unit's re-read at P3 confirms no residual corruption (E5).
+
+## Decision rows
+
+- **D1 (2026-12-31) — the face-set + wire form, the design gap resolved.**
+  The owner answered the SPEC this turn, narrowing the scope: the four
+  unit-doc editing ops + the CLI exit wiring; the `manifest` and `changelog`
+  arms stay out (OB7's pinned boundary). Wire form D2: fill-then-refuse.
+- **D2 (2026-12-31) — the diff-size exception, recorded in advance** (the
+  shape fix 285's D-285-2 models). P0's three docs commits already exceed the
+  400-line ceiling on docs alone (519 lines / 5 files at the guard run this
+  turn); P1–P3 add the paired red-first suite, the writer seam and the CLI
+  wiring, all in the same two source files the issue names plus the sibling
+  suite — an honest split was attempted (SPEC / ledger / row are separate
+  commits already) and the remainder is irreducible without deleting
+  comments, docs or tests, which is forbidden. The real count is recorded in
+  the Evidence rows per phase; no budget was gamed and nothing is shrunk.
