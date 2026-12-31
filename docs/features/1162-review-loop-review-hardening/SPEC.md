@@ -237,7 +237,7 @@ yet. A folded row leaves this table and becomes a `## Log` line.
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | AGENTS.md · docs/workflow/GATE_INVENTORY.md · packages/agentic-workflow-schema/src/vocabularies.ts · skills/audit-pr/SKILL.md · skills/audit-pr/references/01_MERGE_GATES.md · skills/review-change/SKILL.md · skills/review-change/references/PERSIST_AND_DECIDE.md · skills/review-change/references/REVIEW_PROCESS.md · skills/review-security/SKILL.md · skills/review-verify/SKILL.md | self-supervising-diff | CRITICAL | blocking | source | fold — owner-decided 2026-12-31 (D5/D7): the yardstick movement does NOT stand, a change is owed; the IR15 correction is the owner-confirmed change, not a review reclassification |
+| F1 | AGENTS.md · docs/workflow/GATE_INVENTORY.md · packages/agentic-workflow-schema/src/vocabularies.ts · skills/audit-pr/SKILL.md · skills/audit-pr/references/01_MERGE_GATES.md · skills/review-change/SKILL.md · skills/review-change/references/PERSIST_AND_DECIDE.md · skills/review-change/references/REVIEW_PROCESS.md · skills/review-security/SKILL.md · skills/review-verify/SKILL.md | self-supervising-diff | CRITICAL | blocking | source | decision-required — owner-decided 2026-12-31 (D6): the yardstick movement STANDS, coherent with issue #1162 (S4/S5 edit the review pack's own rules); not a blocker, the movement is confirmed |
 
 ## Log
 
@@ -294,26 +294,27 @@ token from the closed set in `log-kind@1` below.
 - **D5** — 2026-12-31, D · owner decision on F1 (self-supervising-diff, decision-required, asked through ask_user e2f58c81): the yardstick movement does NOT stand — a change is owed, so F1 is not waived; the owner also instructed review cycle 3, the explicit user instruction the two-cycle cap requires (REVIEW_PROCESS.md: a third cycle never starts unless the user explicitly instructs it). Authority: the owner's answers to the F1 + cycle-3 ask, 2026-12-31.
 - **G5** — 2026-12-31, GATE-RAN · bun packages/agentic-workflow/bin/agentic-workflow.ts gate-receipt run (review cycle 3's gate run: local-gate 22 steps, PASS) · HEAD 2bfd0694278e33caa7ad4ac7731adb7993453b99 · manifest cb8ca1048450670c15b4a9818c4c6d9837d219988602bc12683aeb1da756c2c7 · exit 0 · verdict pass, 22/0/0
 - **R3** — 2026-12-31, REVIEW-RAN · R · HEAD 2bfd0694278e33caa7ad4ac7731adb7993453b99 · review at HEAD 2bfd0694278e33caa7ad4ac7731adb7993453b99 · verdict NEEDS-DECISION · cycle 3 (explicit owner instruction, D5) · gate exit 0 — whole-surface pass over the branch diff at the reviewed head: folded rows F2/F3/F4 re-verified at their cited lines (failFingerprint bun/node fragments present; fold/verify keeps the swept flags; applicableAxesOf counts the prose run: segment); the one open ## Findings row is F1 (self-supervising-diff, decision-required — owner decided a change is owed, not waived); no new fix-now row found
+- **D6** — 2026-12-31, D · owner decision on F1 (self-supervising-diff, asked through ask_user bf8fb065): option A — the yardstick movement STANDS, coherent with issue #1162 (S4 and S5 are by definition edits to the review pack's own rules); the earlier D5 'a change is owed' is superseded, nothing was reverted. Owner also instructed: any further movement is asked before it happens, with the change/why/effect named; obsolete artifacts go. Authority: the owner's answer, 2026-12-31.
 
 ## Next
 
 F3 and F4 are folded (log `F3`/`F4`, red-first pair `ea3772633` → `bc202abc6`): `fold verify` now compiles its swept pattern with the declaration's flags, and `applicableAxesOf` counts the `run:` segment of the documented prose `--axes`, so the >50% topology threshold applies to the shape the CLI emits. F2 is folded (log `F1`, commits `f05d9e641` → `6eeb0248d`). `## Findings` carries one open row: F1 (self-supervising-diff, `decision-required`, owner confirmation owed).
 
-Review cycle 3 ran at HEAD `2bfd06942` on the owner's explicit instruction (log `D5`, decisions `D7`): `NEEDS-DECISION` — whole-surface pass over the branch diff re-verified the folded rows F2/F3/F4 at their cited lines (failFingerprint bun/node fragments present; fold/verify keeps the swept flags; applicableAxesOf counts the prose `run:` segment); no new fix-now row was found. The one open `## Findings` row stays F1 (self-supervising-diff, owner-decided: **a change is owed**, not waived) — its route moved to `fold` (owner-decided, not a review reclassification).
+Review cycle 3 ran at HEAD `2bfd06942` on the owner's explicit instruction (log `D5`, decisions `D7`): `NEEDS-DECISION` — whole-surface pass over the branch diff re-verified the folded rows F2/F3/F4 at their cited lines (failFingerprint bun/node fragments present; fold/verify keeps the swept flags; applicableAxesOf counts the prose `run:` segment); no new fix-now row was found.
 
-**What must move (the owner's change owed):** the diff touches ten declared supervisory surfaces (AGENTS.md laws inventory, docs/workflow/GATE_INVENTORY.md, packages/agentic-workflow-schema/src/vocabularies.ts, and the six review-pack skill files — review-change SKILL.md + PERSIST_AND_DECIDE.md + REVIEW_PROCESS.md, audit-pr SKILL.md + 01_MERGE_GATES.md, review-security SKILL.md, review-verify SKILL.md) — the rules that judge the change itself. The owner ruled that yardstick movement does NOT stand, so the correction is to be made in the review-pack/yardstick surfaces themselves, not folded as product work: `/fold-findings` is the route (`unit-route` answers `route: fold`), and the fold must name the correction before touching any byte.
+The owner then decided F1 (log `D6`, decisions `D8`): **the yardstick movement STANDS**, coherent with issue #1162 (S4 and S5 are by definition edits to the review pack's own rules) — the earlier `D5` "a change is owed" is superseded, nothing was reverted. The review-loop cap is spent (3 attempts at cap 2); the owner chose the cap exit "the remaining finding stands as a known issue" and the review stage closes: `## Findings` keeps the one F1 row (self-supervising-diff, owner-confirmed), no longer a blocker.
 
 ```text
 CONVERGENCE-ANOMALY — 1162-review-loop-review-hardening spec
-- Finding ids: F3 (new) + F4 (new) / F2 repeated (folded at `6eeb0248d`); cycle 3: F1 only (decision-required, owner-decided a change is owed)
+- Finding ids: F3 (new) + F4 (new) / F2 repeated (folded at `6eeb0248d`); cycle 3: F1 only (decision-required, owner-confirmed the movement stands)
 - Snapshots: 56369ee50b0a → 8b8193dd2cd0 (SPEC.md sha256 at the reviewed heads fb52f3233 → da990073e)
 - Missed: the S3 and S1·F slices' own suites — the fold-verify suite covers only `/g` (stripped, no semantic change), and the receipt suite's threshold test uses a bare comma list the CLI's documented `--axes` value never produces
 - Owning stage: source
 - Why the prior review failed: the cycle-1 pass read S1–S6 but not the flag path of `foldClaimFromLine` nor the prose path of `applicableAxesOf`
-- Route to owner: F3 + F4 folded (`bc202abc6`); cycle 3 ran on explicit owner instruction (`2bfd06942`, `NEEDS-DECISION`); F1 owner-decided **change owed** (`D5`/`D7`) — `/fold-findings` on the yardstick surfaces
+- Route to owner: F3 + F4 folded (`bc202abc6`); cycle 3 ran on explicit owner instruction (`2bfd06942`, `NEEDS-DECISION`); F1 owner-decided **the movement stands** (`D6`) — the review stage closes, the PR proceeds
 ```
 
-Next: `/fold-findings 1162-review-loop-review-hardening F1` — the owner-decided change owed over the ten supervisory surfaces (name the correction before touching a byte); the same-PR S2+S2b question (P11) is still open.
+Next: close the review stage (cap exit recorded, `D6` the F1 movement stands) and hand the PR #1186 to `/audit-pr`; the same-PR S2+S2b question (P11) is still open; any further movement asks the owner first with the change, why and effect named.
 
 ## References
 
