@@ -221,14 +221,13 @@ P1…P15, smallest first. P11=(S2b+S2, "one PR one S2b/S2 commit pair" from the 
 > never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md` §Turn contract).
 
 ```
-TRIAGE — 1162 (feature)
+TRIAGE — 1162-review-loop-review-hardening (feature)
 Steps: research, design, plan, implement, tests, evidence, review, docs, release
 Tiers: research: cheap, design: strong, plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap, release: strong
 Skipped: none
 Budget: strong
-relay: bootstrap-needed — no packet at .agentic-workflow/relays/1162-review-loop-review-hardening
-relay-seam: ask (relay.seam; absent = relays) — the question stays open
-relay-next: create .agentic-workflow/relays/1162-review-loop-review-hardening/ (charter → docs/features/1162-review-loop-review-hardening/SPEC.md) · ASK the owner: relay legs, or inline `/execute-phase 1162-review-loop-review-hardening P1` · STOP for the answer · on "relay" set `State: Active` in .agentic-workflow/relays/1162-review-loop-review-hardening/status.md then agentic_workflow_dispatch_relay(packet: ".agentic-workflow/relays/1162-review-loop-review-hardening", leg: "1") as the final action · legs: 15 = 14 phases + 1 coherence review · final duty (coherence-review leg): push the branch, open the PR with `Closes #<issue>` and the unit doc as verification record, post the `/review-change` receipt at the PR head, record `Review: receipt current at <40-hex>[ · pr <url>]`, and run `bunx -y @gtrabanco/agentic-workflow@$(awk -F'"' '/"version"/{print $4; exit}' "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/npm/node_modules/@gtrabanco/pi-agentic-workflow/package.json") relay check 1162-review-loop-review-hardening` to PASS before writing `State: Complete`
+Fused: design + plan — one investigate→orient→ask→decide pass, carriers separated (activity-fusion@1)
+relay: active (leg 12)
 ```
 
 ## Findings
