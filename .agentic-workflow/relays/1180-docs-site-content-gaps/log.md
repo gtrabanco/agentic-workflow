@@ -140,3 +140,41 @@
 - Commits: c1907044 (first carrier persist, superseded) · 8a3c5cd8 (scanner
   shape repair) · 7de72be7 · 6ea542f9 · 0877b61b (delta window final; counts
   land at 4 findings + 3 review marks at head 0877b61b9, corpus-deltas PASS).
+
+## Leg 5 — 2027-01-01 · fold the cycle-1 review rows F1–F4
+
+- Slice: fold F1–F4 (the four open rows leg 4's review persisted) in place on
+  the same branch/PR, then leave the cycle-2 delta re-review to a fresh leg.
+- What was folded (commit `ffb53c377`, subject names F1+F2+F3+F4):
+  - F1 — doc-index page (+es): the preset/embed-profile sentence now names NaN
+    only; the "presets that ship a profile" line fixed.
+  - F2 — install.md (+es): doc-index pointer is conditional (hybrid with a
+    configured provider + embedded chunks, keyword otherwise).
+  - F3 — config.md (+es): `ask` prose names `gitIdentity` as the only guard that
+    can really ask; the guards table gains the owner's `can it ask` column.
+  - F4 — SPEC `## Acceptance criteria` pasted verbatim from issue #1180 AC1–AC8;
+    `ac-hash` re-pinned `a304757b2f1f7dba7058ecd406335d45cf0f7b94576bec81967f4b2d4cc159a2`
+    (checked with `unit-doc section-hash` and an independent sha256 of the
+    section body).
+- Bookkeeping: rows left `## Findings` via the machine writer (`ceremony
+  findings update --id F# --folded true`); the F lines carry the fold citation
+  `fold ffb53c377 in <path>`; corpus fold delta
+  `.agentic-workflow/corpus-deltas/deltas/20270101-1180-docs-site-content-gaps-fold-1.json`
+  (−4 findings, before cea6591c6 → after ffb53c377); G2 gate-run mark appended
+  (`ceremony ledger append`). Commits: ffb53c377 (fold) → 78cb19f7b (citations
+  + delta) → 585f3fcb3 (G2 mark); pushed, PR #1185 head 585f3fcb3.
+- Checks: gate-receipt run at 585f3fcb3 = 15 pass / 1 fail / 6 skipped (the red
+  is test-economy-diet, pre-existing on main) · gate-receipt verify current ·
+  ledger-provenance --check PASS (4 proven-cited) · promise-coherence PASS
+  (4 checked) · corpus-delta-check PASS · site-doctor PASS 5/5 · parity sweep
+  14 green / 0 red · build exit 0 · pre-push gate PASS 21/21.
+- Repair receipt emitted: `fold-findings:repair sha=585f3fcb3
+  reviewed=0877b61b9 class=ceremony route=RE-REVIEW-REQUIRED open=0`.
+- Residual (not introduced by this leg): `unit-doc validate` still reports
+  `Half-migrated section: Findings belongs to the other accepted shape` — the
+  doc keeps the legacy section set while `## Findings`/`## Log` arrived with
+  leg 4's persist (45f81d5da). The gate's unit-lineage is green
+  (LINEAGE OK); a shape migration (add `## Specs`, drop the legacy-only
+  sections) is the repair, not done here.
+- Next leg: cycle-2 delta re-review of 0877b61b9..585f3fcb3 (review-change
+  delta mode), then the close-out ladder.
