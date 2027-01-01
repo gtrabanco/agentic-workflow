@@ -73,3 +73,45 @@
   `apps/site/dist` absence (pre-existing).
 - Next: leg 2 = P4 (docs rows) → P5 (close-out, changeset) → coherence-review
   leg → Complete/PR.
+
+## Leg 2 — P4 → implementation done, final review pending
+
+- 2026-12-31 — chose slice: close P4 (docs + release intent) and the record
+  gaps P4's gates exposed; the review is left to a fresh leg by the packet's own
+  rule (a leg that did substantive work never reviews it).
+- P4 — `packages/agentic-workflow/README.md` (the `unit-doc` row now names
+  validate-before-write, the locator's fence-safe window and exit-by-verdict),
+  `docs/workflow/LANE_FLOW.md` (§4 SDK table + §5 receipt shape: the verdict is
+  the exit), `docs/generated/units.md` regenerated (the unit's own row),
+  `.changeset/1187-unit-doc-setsection-fail-open.md` (`@gtrabanco/agentic-workflow`
+  patch) — commits `dd48c27ae`, `b350029a5`.
+- Care-code fix found re-reading the P2 seam: `setSection` accepted a body
+  carrying its own `## <name>` heading — the window ends at the next root
+  heading, so the duplicate landed never-addressable (the AC1 corruption one
+  caller away, still with `ok: true`). `spliceSection` now re-locates the
+  spliced document's `## <name>` and lets the locator's `AMBIGUOUS_MATCH` refuse
+  it (typed, exit 2, byte-unchanged). Probe: a body carrying `## Next` raises
+  `AMBIGUOUS_MATCH`, file keeps one `## Next`.
+- Record repairs (`191a09914`): P4's `## Log` line and `## Next`; the obligations
+  ledger's `n/a` row closed as `n/a: out of scope in …` (the verifier's
+  `CLOSED_STATUS` is `verified|n/a:`), and the `TEST_IMPACT.md` citation
+  repointed to its owner `skills/execute-phase/references/TEST_IMPACT.md` —
+  `verify <unit doc>` went from 2 violations to `"ok": true`.
+- Record repair (`a73d74d84`): the `## Triaged steps` block was never actually
+  pasted at bootstrap (the `### Obligations` subsection only) — `unit-lineage`
+  reads a fenced `Steps:`/`Skipped:`/`Budget:` block, so it answered
+  `LINEAGE BLOCKED` at leg 2's gate run. Pasted verbatim from `unit-route
+  --triage 1187-unit-doc-setsection-fail-open`; `unit-lineage --branch --stage
+  plan` answers `LINEAGE OK`.
+- Checks: `unit-doc.setsection` 10/10 · `edit` 56/56 · `provenance` 15/15 ·
+  `index-document` 11/11 · `cli.seam` 5/5 · `typecheck` 493 files clean ·
+  `phase-lint` PASS 6/6 · `unit-doc validate` ok · `verify` ok ·
+  `relay obligations` PASS (open 0) · `docs-generate --check` PASS ·
+  `lint-changeset` ok · `version-parity-gate --content` PASS · `red-first` PASS ·
+  `structural-sibling-pins` exit 0 · `invocation-drift` PASS ·
+  `diff-guard` BREACH 1044/15 (D2 exception, real count) · `local-gate
+  --skip-network` fails only at `root-suite`/`tests/bench-aot.test.ts` —
+  reproduced at `origin/main` (pre-existing, not this unit's surface).
+- Final review is **pending**: the next leg is the coherence review (RELAY.md
+  §Coherence review, the four-point checklist, then the receipt boundary).
+- Next: leg 3 = coherence review → close-out ladder.
