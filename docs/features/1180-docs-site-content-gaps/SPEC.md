@@ -202,6 +202,8 @@ The vehicle's append-only log: gate runs, review runs, finding verifications.
 - **F2** — 2027-01-01, folded F2 (review-code): none · apps/site/src/content/docs/guides/install.md:96-98 + es twin :100-102 — hybrid keyword + embeddings claim unconditional (hybrid resolves only with a provider configured + embedded store) — folded: yes · fold ffb53c377 in `apps/site/src/content/docs/guides/install.md`
 - **F3** — 2027-01-01, folded F3 (review-code): none · docs/features/1180-docs-site-content-gaps/SPEC.md:31-35 — AC section carries template placeholder prose while every sibling section cites AC1-AC8; siblings 1138/1169 induce real ACs — folded: yes · fold ffb53c377 in `docs/features/1180-docs-site-content-gaps/SPEC.md`
 - **F4** — 2027-01-01, folded F4 (review-brand): none · apps/site/src/content/docs/reference/config.md:99-101 — guard ask described with UI-conditional asking that only gitIdentity has; the schema answers deny for toolChoice/receipt/planLedger — folded: yes · fold ffb53c377 in `apps/site/src/content/docs/reference/config.md`
+- **G2** — 2027-01-01, GATE-RAN · HEAD 78cb19f7b · gate-receipt run at the fold head — 15 pass / 1 fail (test-economy-diet, 5 pre-existing normative-drift schema cases, byte-identical to main) / 6 skipped · manifest digest re-anchored (c0ee7b83 was the cycle-1 manifest; the fold changed tree bytes) · head 78cb19f7b
+
 ## Next
 
 Relay handoff: push the branch, open the PR with `Closes #1180`, obtain the review receipt at the PR head, then `relay check 1180-docs-site-content-gaps` PASS before `State: Complete`.
