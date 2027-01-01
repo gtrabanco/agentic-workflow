@@ -3,12 +3,13 @@
 State: Active
 Legs: 2 → 3
 Phase: done
-Location: branch `fix/1187-unit-doc-setsection-fail-open` @ `a73d74d84` (base `origin/main` = `afef23b07`; worktree `/home/agent/projects/agentic-workflow/.worktrees/fix-1187-unit-doc-setsection-fail-open`)
+Location: branch `fix/1187-unit-doc-setsection-fail-open` @ `132d655a1` (base `origin/main` = `afef23b07`; worktree `/home/agent/projects/agentic-workflow/.worktrees/fix-1187-unit-doc-setsection-fail-open`)
 Progress: P0–P4 done. Leg 1 landed P1 red suite, P2 seam, P3 exit wiring
 (`52e31a90c`, `a4955831c`, `3f3e0bf96`, `0b2242e2c`, `b0bced482`). Leg 2 landed
 P4 docs (`dd48c27ae`), the release intent (`.changeset/1187-…md`, `b350029a5`),
 P4's progress line + ledger repairs (`191a09914`) and the `## Triaged steps`
-block the bootstrap had claimed but never pasted (`a73d74d84`).
+block the bootstrap had claimed but never pasted (`a73d74d84`); packet record
+committed at `132d655a1`.
 Implementation is done: **final review is pending** (coherence review leg, the
 next leg).
 Evidence: `docs/fix/1187-unit-doc-setsection-fail-open/SPEC.md` `## Log` P1–P4,
