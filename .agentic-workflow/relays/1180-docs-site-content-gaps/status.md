@@ -1,63 +1,53 @@
 # Baton — 1180-docs-site-content-gaps
 
 State: Active
-Legs: 5 → 6
+Legs: 6 → 7
 Phase: P1
-Location: branch `feat/1180-docs-site-content-gaps` @ de9c44970 (pushed; PR #1185 open; fold head 585f3fcb3)
-Progress: P1–P7 closed (legs 1–3). Leg 4 = the mandatory fresh-context final review
-(review-change cycle 1) — FAILED, 4 open rows. Leg 5 = the fold of F1–F4 (done):
+Location: branch `feat/1180-docs-site-content-gaps` @ 68e411b37 (pushed; PR #1185 open, merge conflict cleared)
+Progress: P1–P7 closed (legs 1–3). Leg 4 = final review cycle 1 — FAILED, 4 rows (F1–F4). Leg 5 = fold of F1–F4 — done. Leg 6 = PR merge conflict cleared + gate receipt re-anchored at the merged head:
 
-- Folded the four cycle-1 rows via the machine writer (`ceremony findings update
-  --folded true`, one F line per row in `## Log`), repaired in commit
-  `ffb53c377` (subject claims F1+F2+F3+F4):
-  - F1 — `apps/site/src/content/docs/reference/doc-index.md` (+ es twin): the
-    preset sentence now names only NaN as the embed-profile companion, the
-    "the presets that ship a profile are NaN and QDiv0" line fixed to NaN-only.
-  - F2 — `apps/site/src/content/docs/guides/install.md` (+ es twin): the
-    doc-index pointer is now conditional — hybrid once a provider is configured
-    and the store holds embedded chunks, keyword otherwise.
-  - F3 — `apps/site/src/content/docs/reference/config.md` (+ es twin): the `ask`
-    prose now says only `gitIdentity` can really ask and the table gained the
-    owner's `can it ask` column (toolChoice/receipt/planLedger answer `deny`).
-  - F4 — `docs/features/1180-docs-site-content-gaps/SPEC.md` `## Acceptance
-    criteria` pasted verbatim from issue #1180's 8 ACs, ac-hash re-pinned to
-    `a304757b2f1f7dba7058ecd406335d45cf0f7b94576bec81967f4b2d4cc159a2`.
-- Fold bookkeeping: F lines carry the fold commit (the `fold ffb53c377 in
-  <path>` citation)
-  — `ledger-provenance --check` PASS (4 proven-cited), `promise-coherence` PASS
-  (4 checked); corpus fold delta declared at
-  `.agentic-workflow/corpus-deltas/deltas/20270101-1180-docs-site-content-gaps-fold-1.json`
-  (before cea6591c6 → after ffb53c377, findings −4); G2 gate-run mark appended.
-  Commits: 78cb19f7b (citations + delta) · 585f3fcb3 (G2 mark) — pushed.
-- Gate receipt produced at head 585f3fcb3 (handshake): 15 pass / 1 fail / 6
-  skipped — the only red is `test-economy-diet` (5 pre-existing normative-drift
-  schema cases, byte-identical to main). `gate-receipt verify` = current, verdict
-  fail (the standing pre-existing red).
-- Repair receipt emitted at PR #1185: `fold-findings:repair sha=585f3fcb3
-  reviewed=0877b61b9 class=ceremony route=RE-REVIEW-REQUIRED open=0` — the route
-  the facts support (delta not provably ceremony-only) = re-review in delta mode.
-- Pre-push offline gate: PASS 21/21.
+- `main` had advanced 141 commits past the merge-base → PR #1185 was
+  `CONFLICTING`. Merged `origin/main` (commit `68e411b37`), two conflicts
+  resolved: `docs/fix/646-docs-skills-reconciliation/second-read.md` (additive
+  union — kept main's 1162+1187 rows plus 1180's own) and
+  `docs/generated/units.md` (generated projection — re-emitted with
+  `docs-generate`). `docs/ROADMAP.md` auto-merged (union of both rows).
+- `unit-doc section-hash` AC unchanged `a304757b…`; the merge adds 0
+  branch-substantive paths (gate-receipt stale-attribution named all 35 as
+  `main-integrated`).
+- Gate receipt re-run at the merged head `68e411b37`: 15 pass / 1 fail / 6
+  skipped — the same standing `test-economy-diet` red (5 pre-existing
+  normative-drift schema cases; README says 40 skills, tree has 41 — identical
+  on main). `gate-receipt verify` = current, verdict fail (standing red).
+- Checks green at `68e411b37`: site build exit 0 (49 pages) · site-doctor PASS
+  5/5 (0 findings) · parity sweep 14 green/0 red · folded rows F1–F4
+  re-verified at their exact locations · pre-push gate PASS 21/21.
+- Pushed `a1543688e..68e411b37`.
+- `repair-receipt verify` = stale at the new head (`route:
+  RE-REVIEW-REQUIRED`, expected). `review-receipt verify` = absent (cycle-2
+  receipt not emitted yet).
 
 Known residual (carrier shape, pre-existing): `unit-doc validate` reports one
 violation — `Half-migrated section: Findings belongs to the other accepted
-shape`: the doc keeps the legacy section set (Objective…Evidence…Progress log)
-and leg 4's persist added `## Findings` + `## Log` (spec-by-reference only).
-Introduced in `45f81d5da` (before leg 5); not flagged by the gate's
-`unit-lineage` (LINEAGE OK) and not touched by leg 5. Repairing it is a document
-shape migration (add `## Specs`, drop the legacy-only sections) — recorded here,
-not done.
+shape` (the doc keeps the legacy section set while leg 4's persist added
+`## Findings` + `## Log`; introduced in `45f81d5da`, before leg 5). The gate's
+`unit-lineage` is green (LINEAGE OK). A shape migration (add `## Specs`, drop
+legacy-only sections) is the repair — recorded here, not done.
 
 Gaps to the finish line (AC1–AC8):
-1. Re-run `/review-change` cycle 2 as a delta-mode re-review at HEAD 585f3fcb3
-   (bounded: the review attempt budget is 2 cycles). The reviewed head the
-   cycle-1 receipt names is 0877b61b9; the fold delta is 0877b61b9..585f3fcb3.
+1. Run `/review-change` **cycle 2** at HEAD 68e411b37 (one cycle remains in
+   the two-cycle cap; cycle 1 spent: `review-change:fail` sha 0877b61b9, 4
+   findings, all folded). The updated REVIEW_PROCESS (from main) requires the
+   whole-surface pass (branch diff vs merge-base + the unit's read set) beside
+   the delta re-read, with the current gate receipt at the head; then persist
+   and emit the receipt (`--pr 1185 --head 68e411b37 --scope-base main`).
 2. Then the close-out ladder (relay closeout) — passes only with the cycle-2
    `REVIEW-PASS` receipt present at the merge head.
 3. The owner then runs audit-pr / merges; relay `closeout` verdict PASS when
    the relay can go Complete.
 
 Checks: gate 15 pass/1 fail/skip 6 (test-economy-diet = the 5 pre-existing cases
-also red on main) · gate-receipt verify current at 585f3fcb3 · corpus delta PASS ·
-ledger-provenance PASS · promise-coherence PASS · site-doctor PASS 5/5 · parity
-sweep 14 green/0 red · build exit 0 (49 pages) · pre-push gate PASS 21/21.
+also red on main) · gate-receipt verify current at 68e411b37 · site-doctor PASS
+5/5 · parity sweep 14 green/0 red · build exit 0 (49 pages) · pre-push gate
+PASS 21/21.
 Blockers: none.

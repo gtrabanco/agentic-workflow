@@ -178,3 +178,47 @@
   sections) is the repair, not done here.
 - Next leg: cycle-2 delta re-review of 0877b61b9..585f3fcb3 (review-change
   delta mode), then the close-out ladder.
+
+## Leg 6 — 2027-01-01 · clear the merge conflict with main (PR was CONFLICTING) + re-anchor the gate receipt
+
+- Slice: PR #1185 reported `mergeable: CONFLICTING` against `main` (141
+  commits ahead of the merge-base). Resolved the conflict and re-anchored the
+  gate receipt at the merged head so the owed cycle-2 re-review reads a
+  current gate receipt at the reviewed head.
+- Merge: `git merge origin/main` → 2 conflicts. The worktree's installed
+  runner pin (`5.1.0-canary.20261230.1`) predates the `shared-doc-merge`
+  driver, so `git merge` refused it and left both conflicts;
+  `docs/fix/646-docs-skills-reconciliation/second-read.md` was a plain
+  additive-row union (kept all three: main's 1162+1187 rows plus 1180's own),
+  `docs/generated/units.md` is a generated projection — re-emitted with
+  `docs-generate` rather than hand-merged (owner is the generator). Commit
+  `68e411b37` — `chore(1180): integrate origin/main into the branch`.
+  `docs/ROADMAP.md` auto-merged via the driver (union, both sides' rows kept).
+- Verified the merge did not disturb the unit: `unit-doc section-hash` AC
+  still `a304757b…`; branch diff vs main is the unit's own 32 files (the merge
+  adds 0 branch-substantive paths — gate-receipt stale-attribution named all
+  35 as `main-integrated`).
+- Re-ran the gate at the merged head `68e411b37`: 15 pass / 1 fail / 6 skipped
+  — the same standing `test-economy-diet` red (5 pre-existing normative-drift
+  schema cases; README says 40 skills, tree has 41 — identical on main),
+  honestly disclosed, never absorbed.
+- Checks green at the merged head: `bun run --cwd apps/site build` exit 0
+  (49 pages) · `site-doctor` PASS 5/5 (0 findings) · parity sweep 14 green /
+  0 red · folded rows F1–F4 re-verified at their exact locations (doc-index
+  NaN-only embed profile, install hybrid conditional, config can-it-ask
+  column, SPEC AC1–AC8) · pre-push gate PASS 21/21.
+- Pushed: `a1543688e..68e411b37` → `origin/feat/1180-docs-site-content-gaps`.
+- `review-receipt verify` = absent (no REVIEW-PASS marker yet — the cycle-2
+  receipt is the review's job); `repair-receipt verify` = stale at the new
+  head (`route: RE-REVIEW-REQUIRED`, expected).
+- Residual (unchanged, pre-existing): `unit-doc validate` reports
+  `Half-migrated section: Findings belongs to the other accepted shape`; the
+  gate's `unit-lineage` is green (LINEAGE OK). Not touched here.
+- Cycle state: cycle 1 spent (`review-change:fail`, sha `0877b61b9`,
+  4 findings, all folded). One cycle remains within the two-cycle cap.
+- Next leg: run the review-change **cycle 2** on the reviewed head
+  `68e411b37` — the updated REVIEW_PROCESS now requires the whole-surface
+  pass (branch diff vs merge-base + the unit's read set) beside the delta
+  re-read, with the current gate receipt at the head; then persist + emit
+  the receipt (`--pr 1185 --head 68e411b37 --scope-base main`), then the
+  close-out ladder.
