@@ -387,6 +387,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P2** — 2027-01-01, the unknown-service pre-write refusal lands (the run refuses before the receipt write and answers the refusal's own exit) — commit `d75b3d335`.
 - **E4** — 2027-01-01, `bun test packages/agentic-workflow/test/gate-receipt.test.ts` at the P3 commit `951986679` | exit 0 (GREEN) — `15 pass · 0 fail`: the new consumer-side readback row finds `gate-receipt verify` answering `status: missing` · `verdict: fail` and `audit-pr-gate`'s `gateReceiptGate` answering `fail`/`missing` after a refused transit — the absence reads as the existing failure faces, never a pass; the committed green, red, degraded and freshness rows hold byte-stable. `bun scripts/red-first.ts` → PASS (0 findings).
 - **P3** — 2027-01-01, the determinism pin (green, unchanged) + the consumer-side readback land — commit `951986679`.
+- **G1** — 2027-01-01, `docs-generate --check --root .` at the P4 docs commit `4b39fc076` | exit 0 — `3 checked · 0 missing · 0 stale · 0 orphaned`, verdict PASS. `bun test packages/agentic-workflow/test/doc-discipline.test.ts` → `21 pass · 0 fail` (English-only scan holds).
+- **P4** — 2027-01-01, the docs step: `packages/agentic-workflow/README.md`'s `gate-receipt` row names the pre-write refusal and the deterministic exit; `docs/workflow/GATE_INVENTORY.md`'s `gate-producer` row stays true (the five step owners and the producer command unchanged); projection readback green — commit `4b39fc076`.
 
 ## Next
 
