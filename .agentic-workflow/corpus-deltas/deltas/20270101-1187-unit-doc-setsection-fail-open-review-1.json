@@ -1,0 +1,12 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1187-unit-doc-setsection-fail-open",
+  "event": "review",
+  "before": "132d655a178de89e34ca29e23751830e9570dbad",
+  "after": "e94545894313e41787613bcaeda170ad1de5d43b",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rationale": "Coherence review (relay leg 3, cycle 1 per skills/unit-lane/references/RELAY.md §Coherence review) at HEAD 9f2f7b5c3 answered REVIEW-VERDICT: PASS — 0 material findings, 3 report-notes (the baton's unit-doc verify row shape, the pre-existing bench-aot/root-suite red reproduced two fails deep on a clean origin/main, the closeout state gate on Active). +0 findings, +1 review mark (R1 in the unit doc's ## Log), no fold."
+}

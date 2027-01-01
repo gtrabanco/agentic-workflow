@@ -527,6 +527,7 @@ docs/pre-spec/2026-12-30-1169-test-budget-progressive-coverage-seam.md | 2-rarel
 docs/passive/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own passive record, written by ceremony passive add); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
 docs/pre-spec/2026-12-30-1173-duplicate-fixes-row-1156.md | 2-rarely | full | read end-to-end this session (unit 1173's own pre-spec, written at its aw-apply cut: the pre-spec@1 block, the five checklist rows and receipts, questions: none); the reading-coverage gate named it unrowed at the unit's local-gate repair — same repair as the rows above
 docs/pre-spec/2026-12-30-1162-review-loop-review-hardening.md | 2-rarely | full | read end-to-end this session (unit 1162's own pre-spec, written at its unit-lane cut: the pre-spec@1 block and the checklist rows); the reading-coverage gate named it unrowed at the unit's P13 gate repair — same repair as the rows above
+docs/pre-spec/2026-12-31-1187-unit-doc-setsection-fail-open.md | 2-rarely | full | read end-to-end (unit 1187's own pre-spec, written and checked at its elicitation cut: ELICITATION CHECK PASS, 5 rows, questions none — the issue carries the reproducer and the expected behaviour; the reading-coverage gate named it unrowed at the unit's close-out push repair — same repair as the rows above)
 ```
 
 Re-run the claim with:
