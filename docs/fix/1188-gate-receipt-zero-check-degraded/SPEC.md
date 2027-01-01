@@ -389,12 +389,33 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **P3** — 2027-01-01, the determinism pin (green, unchanged) + the consumer-side readback land — commit `951986679`.
 - **G1** — 2027-01-01, `docs-generate --check --root .` at the P4 docs commit `4b39fc076` | exit 0 — `3 checked · 0 missing · 0 stale · 0 orphaned`, verdict PASS. `bun test packages/agentic-workflow/test/doc-discipline.test.ts` → `21 pass · 0 fail` (English-only scan holds).
 - **P4** — 2027-01-01, the docs step: `packages/agentic-workflow/README.md`'s `gate-receipt` row names the pre-write refusal and the deterministic exit; `docs/workflow/GATE_INVENTORY.md`'s `gate-producer` row stays true (the five step owners and the producer command unchanged); projection readback green — commit `4b39fc076`.
+- **R1** — 2027-01-01, the coherence review (the relay's final-review gate, fresh leg-3 context per `skills/unit-lane/references/RELAY.md` §Coherence review) at HEAD `23fd0ca6a5e28f75f9a0c6a3a03317590b15776d`, cycle 1 of the 3-attempt budget · verdict PASS · item (a) log↔diff: every `P`/`E`/`D` line names work the branch diff carries (`origin/main..HEAD`, 13 commits, 8 content paths) and no substantive change is unrecorded — the changeset (`23fd0ca6a`) is the P5 release intent; item (b) decisions↔plan↔ACs: D1's narrow scope (the unknown-service write gate + exit, `--allow-degraded` and `#954` out) is exactly the S1–S4 face-set the frozen plan names, no AC moved; item (c) evidence reproduced at the head: `gate-receipt.test.ts` 15 pass · 0 fail, `doc-discipline.test.ts` 21 pass · 0 fail, `typecheck` clean (493 files), `relay obligations` PASS (rows 5 · verified 4 · n/a 1 · open 0), `docs-generate --check` PASS, `red-first` PASS (50 pairs), `test-obligation-tags` PASS (89 suites, 0 findings), `version-parity-gate --content --base origin/main` PASS, `lint-changeset` ok on `.changeset/1188-gate-receipt-zero-check-degraded.md`, `unit-doc validate` `{"ok":true,"violations":[]}`, `phase-lint` PASS 6/6 (fingerprint `0a3326412…`); item (d) n/a — this unit doc carries no `ac-hash:` frontmatter line (no acceptance-criteria section was frozen at cut; the S1–S4 specs are the frozen face-set). 1 report-note, not material: the pre-existing crate failures (8 cases across `cli.surface.test.ts`, `runner.extensions.test.ts`, `runner-dispatch-inprocess.test.ts` — the RUNNER_COMMANDS vs `resolveRunnerRegistry` registry mismatch) are visible at the base without the seam and pass in isolation; pre-existing, report-only, not caused or worsened by this diff.
+- **G2** — 2027-01-01, the P5 close-out gates at `23fd0ca6a` | `bun test packages/agentic-workflow/test/gate-receipt.test.ts` → 15 pass · 0 fail; `bun test packages/agentic-workflow/test/doc-discipline.test.ts` → 21 pass · 0 fail; `bun run --cwd packages/agentic-workflow typecheck` → exit 0 (493 files); `bun scripts/lint-changeset.ts .changeset/1188-gate-receipt-zero-check-degraded.md` → ok; `bun scripts/version-parity-gate.ts --content --base origin/main` → PASS; `bun scripts/red-first.ts` → PASS; `docs-generate --check --root .` → PASS; `unit-doc validate` → ok:true; `phase-lint` → PASS (6/6, fingerprint 0a3326412…); `relay obligations` → PASS (open 0); `test-obligation-tags` → PASS.
+- **P5** — 2027-01-01, close-out ladder: the review verdict (R1, in-doc) and the release intent (`.changeset/1188-gate-receipt-zero-check-degraded.md`, patch) land — commit `23fd0ca6a` (changeset) + this evidence commit; then the relay's own close-out ladder: branch push, PR against `main` with `Closes #1188`, `/review-change` receipt at the PR head, `relay check` PASS before `State: Complete`.
 
 ## Next
 
-`none` — the lane is done when every triaged step is closed and the review
-receipt is current at the PR head; until then the next step is the first
-unfinished phase from the triage block above.
+`R1` verified. The coherence review is done — **P5's close-out ladder** completes the relay: push the branch, open the PR with `Closes #1188` and this unit doc as the verification record, post the `/review-change` receipt at the PR head (`review-receipt emit --scope-base main`), record `Review: receipt current at <40-hex>[ · pr <url>]` in the baton, run `relay check 1188-gate-receipt-zero-check-degraded` to PASS, then `State: Complete`.
+
+## REVIEW-VERDICT (2027-01-01)
+
+Cycle 1, the coherence review per `RELAY.md` §Coherence review (the relay's
+pre-PR gate), fresh legs 2→3 boundary, full-branch diff against origin/main at
+`23fd0ca6a`. Checklist: (a) log/Progress ↔ diff consistent; (b) decisions ↔
+plan ↔ ACs consistent; (c) every Evidence row reproduced at the head (R1
+above); (d) n/a — no `ac-hash:` frontmatter line on this unit doc (no frozen
+acceptance-criteria section; the S1–S4 face-set is the frozen contract).
+Skipped axes: design / a11y / SEO / brand — no UI, no public web surface, no
+product copy; `review-debt` n/a (the Findings table is empty — no rows to
+transform). The verdict is evidence, not the receipt (§Receipt boundary): the
+close-out ladder still owes the `/review-change` receipt at the PR head.
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 1 report-note
+- Evidence reproduced: yes
+- AC integrity: n/a — no ac-hash section
+```
 
 ## References
 
