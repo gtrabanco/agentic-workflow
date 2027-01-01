@@ -246,12 +246,18 @@ Computed by the crate's own classifier at the cut over the confirmed path set
 
 ## Triaged steps
 
-> Paste the `## Triaged steps` block from `unit-route --triage <unit>` here
-> verbatim. This block is the machine's authoritative step list; the lane
-> never re-derives, reorders, or invents steps
+> Verbatim from `unit-route --triage 1188-gate-receipt-zero-check-degraded` (2027-01-01).
+> This block is the machine's authoritative step list; the lane never re-derives,
+> reorders or invents steps.
 
-PENDING-PASTE — the triage block is pasted at P0 close after the lane's
-triage runs (unit-route --triage prints it once the unit folder exists).
+```text
+TRIAGE — 1188-gate-receipt-zero-check-degraded (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: active (leg 1)
+```
 
 ### Obligations
 
@@ -261,10 +267,10 @@ One row per normative behaviour, compatibility invariant, affected use case, and
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| OB1 | S1 (issue Expected 1) | an unknown gate service at `gate-receipt run` never leaves a receipt on disk — the run refuses pre-write and answers nonzero, naming the service | P2 | P2 | `src/gate-receipt/index.ts` (`runGate` pre-write seam) | `packages/agentic-workflow/test/gate-receipt.test.ts` (the unknown-service no-write cases) | the no-write receipt row + the nonzero-exit row (E2/E3) | pending |
-| OB2 | S2 (issue body) | the refusal is typed — the existing `EDIT REFUSAL — Unknown service: <path>` face reaches the caller before any write, never after it | P2 | P2 | `src/gate-receipt/index.ts` (the transit) | the suite's typed-refusal assertion | the refusal-face row (E2) | pending |
-| OB3 | S3 (issue body) | the correcting exit is deterministic — one value run-to-run for the same unknown-service state, never a gate-exit/refusal disagreement | P2 | P2 | `src/gate-receipt/index.ts` (the run exit wiring) | the suite's deterministic-exit pin (repeated runs answer the same code) | the determinism pins (E3) | pending |
-| OB4 | S4 (issue Expected 2) | the honest degraded slate and the green paths keep their shapes — verdict tokens, the schema row, the stdout faces, and the consumers' readbacks stay byte-stable | P3 | P3 | the producer's untouched arms + the consumers' faces | the committed green-path and degraded rows in the suite + the consumers' committed cases | the byte-stable readback (E4) | pending |
+| OB1 | S1 (issue Expected 1) | an unknown gate service at `gate-receipt run` never leaves a receipt on disk — the run refuses pre-write and answers nonzero, naming the service | P2 | P2 | `src/gate-receipt/index.ts` (`runGate` pre-write seam) | `packages/agentic-workflow/test/gate-receipt.test.ts` (the unknown-service no-write cases) | the no-write receipt row + the nonzero-exit row (E2/E3) | planned |
+| OB2 | S2 (issue body) | the refusal is typed — the existing `EDIT REFUSAL — Unknown service: <path>` face reaches the caller before any write, never after it | P2 | P2 | `src/gate-receipt/index.ts` (the transit) | the suite's typed-refusal assertion | the refusal-face row (E2) | planned |
+| OB3 | S3 (issue body) | the correcting exit is deterministic — one value run-to-run for the same unknown-service state, never a gate-exit/refusal disagreement | P2 | P2 | `src/gate-receipt/index.ts` (the run exit wiring) | the suite's deterministic-exit pin (repeated runs answer the same code) | the determinism pins (E3) | planned |
+| OB4 | S4 (issue Expected 2) | the honest degraded slate and the green paths keep their shapes — verdict tokens, the schema row, the stdout faces, and the consumers' readbacks stay byte-stable | P3 | P3 | the producer's untouched arms + the consumers' faces | the committed green-path and degraded rows in the suite + the consumers' committed cases | the byte-stable readback (E4) | planned |
 | n/a | D1 (narrow scope) | the `--allow-degraded` flag and the `#954` declared-absence face stay out of scope — no arm implements either here | — | — | n/a — the unit declares it out of scope in `## Non-goals` and D1 (the `## Future` row persists the intent) | n/a — the boundary is the contract (nothing to run) | n/a: out of scope in `## Non-goals` and D1 | n/a: out of scope in `## Non-goals` and D1 |
 
 ## Findings
