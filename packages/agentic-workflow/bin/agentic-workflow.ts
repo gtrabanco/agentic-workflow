@@ -1952,6 +1952,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         const { readFileSync, existsSync } = await import("node:fs");
         const { join, resolve, dirname, relative } = await import("node:path");
         const { create, setSection, evidence_addRow, progress_logEntry, validate } = await import("../src/edit/UnitDoc.ts");
+        const { SectionLocatorError } = await import("../src/doc/section-locator.ts");
         const { obligationsVerdict, planOutputsPresent } = await import("../src/unit-lineage/index.ts");
         const { stampFile } = await import("../src/edit/Provenance.ts");
         const { formatFenceViolation, readUnitDocs, unitFenceViolations } = await import("../src/edit/Fences.ts");
@@ -1979,6 +1980,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
             const receipt = create(unitDir, slug);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
+            if (!receipt.ok) exitCode = 1;
           } catch (e) {
             if (e instanceof CliExit) throw e;
             refuse((e as Error).message);
@@ -1997,8 +1999,15 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
             const receipt = setSection(join(unitDir, "SPEC.md"), section, body);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
+            if (!receipt.ok) exitCode = 1;
           } catch (e) {
             if (e instanceof CliExit) throw e;
+            // A section the document does not carry, or carries twice, is the
+            // locator's own typed refusal: the (code) prefix names it the same
+            // way the `section` service does (issue #407), on the exit-2 path.
+            if (e instanceof SectionLocatorError) {
+              refuse(`${(e as { code?: string }).code} — ${(e as Error).message}`);
+            }
             refuse((e as Error).message);
           }
         } else if (op === "evidence") {
@@ -2007,6 +2016,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
             const receipt = evidence_addRow(join(unitDir, "SPEC.md"), body);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
+            if (!receipt.ok) exitCode = 1;
           } catch (e) {
             if (e instanceof CliExit) throw e;
             refuse((e as Error).message);
@@ -2017,6 +2027,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
             const receipt = progress_logEntry(join(unitDir, "SPEC.md"), body);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
+            if (!receipt.ok) exitCode = 1;
           } catch (e) {
             if (e instanceof CliExit) throw e;
             refuse((e as Error).message);
