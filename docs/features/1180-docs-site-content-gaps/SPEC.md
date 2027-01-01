@@ -171,8 +171,6 @@ Cycle 1 (leg 4, the final review: three isolated finder passes — a11y R1 pass/
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F5 | apps/site/src/content/docs/reference/config.md:65 | review-code | WARNING | docs-only | product | fold |
-| F6 | apps/site/src/content/docs/es/guides/install.md:90 | review-seo | WARNING | docs-only | product | fold |
 
 ## Progress log
 
@@ -208,6 +206,8 @@ The vehicle's append-only log: gate runs, review runs, finding verifications.
 - **R4** — 2027-01-01, R · HEAD 1dd06b979 · cycle 2 review: a11y PASS 0 · brand PASS 0 · seo FAIL 2 · code FAIL 4 (2 refuted -> 2 fix-now rows F5 F6 persisted)
 - **V5** — 2027-01-01, V · HEAD 1dd06b979 · apps/site/src/content/docs/reference/config.md:65 · reviewer review-change (leg 6 orchestration) · HEAD 1dd06b979 · recheck direct read: confirmed — the page says the row list is 'bounded by config list (94 rows)' yet the same table lists the pi extension section, which config list does not emit (config list -> 94 rows, no pi.* keys) · confirmed
 - **V6** — 2027-01-01, V · HEAD 1dd06b979 · apps/site/src/content/docs/es/guides/install.md:90 · reviewer review-change (leg 6 orchestration) · HEAD 1dd06b979 · recheck direct read: confirmed — the es mirrors' in-body links use the en form (/reference/config/, /guides/choosing-your-ceremony/) so the built /docs/es/guides/install/ page emits href=/docs/guides/choosing-your-ceremony/ (the English page) beside its own hreflang=es; the 3 pre-existing es pages do the same only for pages with no es mirror, the new 6 es pages link to 6 targets that DO have es mirrors · confirmed
+- **F5** — 2027-01-01, folded F5 (review-code): apps/site/src/content/docs/reference/config.md:65 — the config page now says `config list` bounds the base rows and that the `pi` row is the extension's own file — folded: yes · fold ce09643d6 in `apps/site/src/content/docs/reference/config.md`
+- **F6** — 2027-01-01, folded F6 (review-seo): apps/site/src/content/docs/es/guides/install.md:90 — the es mirrors' in-body links now point at the `/es/` locale tree (parity sweep taught the `/es/` probe) — folded: yes · fold ce09643d6 in `apps/site/src/content/docs/es/guides/install.md`
 
 ## Next
 
