@@ -32,7 +32,8 @@
  *   gate-receipt verify [--root <dir>] [--receipt <path>] [--json]
  *   (node fallback, same argv)
  *
- * `run` exit: the gate's own exit code.
+ * `run` exit: the gate's own exit code; an unknown gate service refuses
+ *             pre-write and answers the refusal's own nonzero exit (#1188).
  * `verify` exit: 0 current and `pass`; 1 current and not `pass`; 3 missing;
  *                4 stale (signed bytes changed); 5 invalid (not a receipt).
  *
@@ -95,6 +96,23 @@ export interface GateReceipt {
 export interface GateResultDocument {
   schema?: string;
   steps?: Array<{ id?: unknown; status?: unknown; exit_code?: unknown; duration_ms?: unknown; stderr_tail?: unknown; stdout_tail?: unknown }>;
+}
+
+/**
+ * The service-lookup refusal the runner's resolver emits before the gate ever
+ * starts (issue #1188). It is the lookup's own correct face: the declared gate
+ * service is unknown to the installed pin, so no gate ran and no handshake
+ * document exists. The runner must not answer it with a receipt.
+ */
+const UNKNOWN_SERVICE_REFUSAL = /EDIT REFUSAL — Unknown service: /u;
+
+/**
+ * Whether a run's raw output is the unknown-service refusal rather than a gate
+ * run: the refusal names the service and the gate never started, so there is
+ * no run to write a receipt over (issue #1188 S1).
+ */
+function isUnknownServiceRefusal(rawTail: string, result: GateResultDocument | null): boolean {
+  return result === null && UNKNOWN_SERVICE_REFUSAL.test(rawTail);
 }
 
 /** The `assembleReceipt` input. */
@@ -536,6 +554,15 @@ async function runGate(options: GateReceiptOptions, resultPath: string): Promise
     result = JSON.parse(fs.readFileSync(resultPath, "utf8")) as GateResultDocument;
   } catch {
     result = null;
+  }
+
+  // Issue #1188 — the unknown-service transit refuses before any receipt write.
+  // The lookup refusal is right for the service; the gate never ran, so a
+  // zero-check degraded receipt over it is the fail-open this seam removes.
+  // The refusal's own exit answers, one value run-to-run, and the mint banner
+  // never prints: nothing was minted.
+  if (isUnknownServiceRefusal(rawTail, result)) {
+    return exitCode === 0 ? 1 : exitCode;
   }
 
   const headSha = readHead(options.root);
