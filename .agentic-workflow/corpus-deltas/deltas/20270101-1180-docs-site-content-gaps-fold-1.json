@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1180-docs-site-content-gaps",
+  "event": "fold",
+  "before": "cea6591c6566498ecfba89b52d0a74195ace9268",
+  "after": "ffb53c3775d776a6635c638e2ad3197f94eb524e",
+  "counts": { "findings": -4, "reviewMarks": 0 },
+  "rationale": "Leg 5 folded the cycle-1 review rows F1–F4 at ffb53c377: the doc-index NaN-only embed-profile prose (+es), the install.md hybrid conditional (+es), the config guard can-it-ask column (+es) and the SPEC's AC1–AC8 pasted from issue #1180 with the re-pinned ac-hash. The four rows leave the unit doc's ## Findings table and become the F1–F4 fold log lines — -4 findings, no review mark moved."
+}
