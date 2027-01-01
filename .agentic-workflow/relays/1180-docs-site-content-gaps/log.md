@@ -106,3 +106,37 @@
   reading-coverage repairs).
 - Still owed (review leg): push the branch, PR with `Closes #1180`, review
   receipt at the PR head, `relay check` PASS before `State: Complete`.
+
+## Leg 4 — 2026-12-30 → 2027-01-01 · final review (~review-change cycle 1) — FAIL, folded honestly
+
+- Slice: the pending fresh-context final review (AC1–AC8 probes re-run), then
+  the close-out receipt boundary. Subsessions: a11y pass (0), brand pass (2
+  findings), code pass that FAILS (4 findings — see the unit doc's ## Findings).
+- Gate receipt (produced via the JS CLI launcher — the AOT binary refuses
+  enrolling the project's gate script as a "service"): local-gate handshake
+  gate-receipt run = 15 pass / 1 fail / 6 skipped; the red is test-economy-diet
+  (5 pre-existing normative-drift schema cases, byte-identical to main), the
+  same standing red the branch has carried since leg 3's P7, honestly
+  disclosed, never silently absorbed.
+- Persist: review-change cycle-1 chain — typed findings appended by the
+  machine writer (`ceremony findings append`, F-4 open rows), G-provided gate
+  run recorded, review state recorded (R1/R2/R3 + V1–V4 finding
+  verifications) — the F-rows land only because the 1180 subsessions verified
+  (V lines in the unit doc's ## Log), not claimed. Corpus delta
+  20261230-1180-docs-site-content-gaps-persist-1.json declared (+4 findings,
+  +3 review marks, rowDigest ec69d1ae…, before 6a8de8f → after 45f81d5).
+- Push + PR: pre-push gate PASS 21/21; branch 6a8de8f9e..0877b61b9 on the
+  forge; PR #1185 open (Closes #1180); typed verdict receipt
+  review-change:fail emitted at 0877b61b (cycle 1, 4 findings),
+  `review-receipt verify` = current|posted|REVIEW-FAIL.
+- relay closeout current at cycle-1 close: FAIL (the ladder runs when
+  `state: Complete` — the packet's own status gate), relay budget PASS
+  (892/1549 est), relay check PASS.
+- Verdict: REVIEW-FAIL. 4 open rows ship to fold-findings as leg 5's slice
+  (F1 doc-index QDiv0 embed profile name · F2 install.md unconditional hybrid
+  claim · F3 config guard ask prose flattening the "can it ask" column ·
+  F4 unit-doc AC section placeholder prose). Leg 5 = fold + cycle-2 delta
+  re-review + relay closeout, bounded at 2 cycles max.
+- Commits: c1907044 (first carrier persist, superseded) · 8a3c5cd8 (scanner
+  shape repair) · 7de72be7 · 6ea542f9 · 0877b61b (delta window final; counts
+  land at 4 findings + 3 review marks at head 0877b61b9, corpus-deltas PASS).
