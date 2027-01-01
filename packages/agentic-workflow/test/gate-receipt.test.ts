@@ -369,6 +369,29 @@ test("gate-receipt: the unknown-service refusal exit is deterministic run-to-run
   );
 });
 
+// Issue #1188 S4 — the consumers keep their existing failure faces. A refused
+// transit leaves no receipt on disk, and absence is exactly what a consumer
+// already reads as `missing`/`fail`, byte-stable: never a pass, never a
+// fabricated degraded receipt a caller could read as evidence.
+test("gate-receipt: the consumers read a refused transit's absence as missing, never a pass", async () => {
+  const root = toyProject();
+  const gate = writeUnknownServiceGate(root);
+  assert.notEqual(run(root, ["run", "--gate", gate, "--root", root]).status, 0);
+
+  const verify = run(root, ["verify", "--root", root]);
+  assert.equal(verify.status, GATE_VERIFY_EXITS.missing, "a refused transit leaves nothing for verify to consume");
+  assert.match(verify.stdout, /status: missing/u);
+  assert.match(verify.stdout, /verdict: fail/u);
+
+  const judgement = await judgeGateReceipt({ root });
+  assert.equal(judgement.status, "missing");
+  assert.equal(judgement.consumed, false);
+  assert.equal(judgement.verdict, "fail");
+
+  const { gateReceiptGate } = await import("../src/audit-pr-gate/index.ts");
+  assert.deepEqual(gateReceiptGate({ root, receipt: null }), { outcome: "fail", reason: "missing" });
+});
+
 test("gateArgv never re-enters the compiled binary — the gate runs under the project runtime (F8 root cause)", () => {
   // F8 (fix 1157 2026-12-30): under the compiled install, process.execPath IS
   // the binary, so the old argv spawned <binary> <gate> and the binary read the
