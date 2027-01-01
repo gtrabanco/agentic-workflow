@@ -397,11 +397,36 @@ phase progress. A correction never edits an earlier line: it appends.
   row (writer receipt 432f7e1f → a07119ac) + the stamp + frontmatter
   + `planning-obligations.md` + the triage block pasted verbatim → commit
   `882559e2e` (+ the spec-link repair commit) — next: P1's red-first suite.
+- **P1** — 2026-12-31 — the red-first suite landed as
+  `packages/agentic-workflow/test/unit-doc.setsection.test.ts`: both faces
+  pinned at the SDK and CLI boundaries (the three-write splice sequence, the
+  fenced fake heading, the shape-breaking body, the per-op fail-receipt exit,
+  the locator's typed NO_MATCH/AMBIGUOUS_MATCH, the good-body regression, the
+  no-raw-scan AC6) — commit `52e31a90c`, observed RED (`5 pass / 5 fail` on
+  today's writer); `edit.test.ts` (56) green at the same head — next: P2.
+- **E5** — 2026-12-31 — the suite's fixture correction `a4955831c`: the
+  bad-body fixture carried a legitimate (fenced/titled) heading so the merged
+  doc validated; the miss case named a section the closed list refuses before
+  the locator runs. Both now exercise the real refusal paths — no assertion
+  weakened (IR3).
+- **P2** — 2026-12-31 — the seam in `src/edit/UnitDoc.ts`: `setSection`'s
+  window comes from the #407 locator (`locate(content, { heading: name })`),
+  line-anchored and fence-safe, with a separator gap so a no-trailing-newline
+  window never fuses the body to the next heading; all four editing writers
+  validate the resulting document before the atomic write and answer the
+  refused receipt (`ok: false`, both digests the pre-write digest) — commit
+  `3f3e0bf96` — next: P3.
+- **P3** — 2026-12-31 — the exit wiring in `bin/agentic-workflow.ts`: the
+  `unit-doc` `create`/`setSection`/`evidence`/`progress` arms set
+  `exitCode = 1` on `receipt.ok === false` (text and `--json`), and a
+  `SectionLocatorError` takes the `EDIT REFUSAL — <code> — <message>` exit-2
+  path — commit `0b2242e2c` — next: P4.
 
 ## Next
 
-`P0` — the SPEC lands this commit. Next: paste the triage block, then P1's
-red-first suite.
+`P4` — the docs step: the `unit-doc` row in `packages/agentic-workflow/README.md`
+and the `docs/workflow/LANE_FLOW.md` rows, then P5's close-out ladder (review
+verdict, `decisions.md` resolved, the changeset `ChangesetRow`).
 
 ## References
 
