@@ -421,12 +421,29 @@ phase progress. A correction never edits an earlier line: it appends.
   `exitCode = 1` on `receipt.ok === false` (text and `--json`), and a
   `SectionLocatorError` takes the `EDIT REFUSAL — <code> — <message>` exit-2
   path — commit `0b2242e2c` — next: P4.
+- **P4** — 2026-12-31 — the docs step + the docs gate: `packages/agentic-workflow/README.md`'s
+  `unit-doc` row now names validate-before-write, the locator's fence-safe
+  window and the exit-by-verdict contract (issue #1187); `docs/workflow/LANE_FLOW.md`
+  §4/§5 carry the same three facts on the SDK and receipt rows; the generated
+  projection gained the unit's `docs/generated/units.md` row (`docs-generate
+  --check` PASS after the regeneration); `setSection` additionally refuses a
+  body that carries a second copy of the replaced `## <name>` heading with the
+  locator's own `AMBIGUOUS_MATCH` (the window's end is the next root heading,
+  so the duplicate would otherwise land never-addressable). Release intent
+  `.changeset/1187-unit-doc-setsection-fail-open.md` (`@gtrabanco/agentic-workflow`
+  patch), `lint-changeset` ok and `version-parity-gate --content` PASS — checks:
+  `bun test packages/agentic-workflow/test/unit-doc.setsection.test.ts` 10/10,
+  `edit.test.ts` 56/56, `docs-generate --check` PASS, `lint-changeset` ok,
+  `version-parity-gate --content --base origin/main` PASS, `section-hash
+  "Acceptance criteria"` = `0ea65243…` (unchanged) — commits `dd48c27ae`,
+  `b350029a5` — next: the coherence-review leg.
 
 ## Next
 
-`P4` — the docs step: the `unit-doc` row in `packages/agentic-workflow/README.md`
-and the `docs/workflow/LANE_FLOW.md` rows, then P5's close-out ladder (review
-verdict, `decisions.md` resolved, the changeset `ChangesetRow`).
+`P5` — the close-out ladder: coherence review (fresh leg), `decisions.md`
+resolved, the PR opened with `Closes #1187`, the `/review-change` receipt posted
+at the PR head, then `relay check 1187-unit-doc-setsection-fail-open` PASS before
+`State: Complete`.
 
 ## References
 
@@ -438,7 +455,7 @@ verdict, `decisions.md` resolved, the changeset `ChangesetRow`).
 - `packages/agentic-workflow/src/doc/section-locator.ts` (issue #407 — the
   published line-anchored, fence-safe locator this unit reuses; never
   re-derive it).
-- `docs/workflow/TEST_IMPACT.md` (the derived test set).
+- `skills/execute-phase/references/TEST_IMPACT.md` (the derived test set).
 
 ## Branch
 
