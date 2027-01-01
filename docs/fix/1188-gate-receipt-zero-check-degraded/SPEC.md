@@ -198,13 +198,13 @@ Computed by the crate's own classifier at the cut over the confirmed path set
   (Implements: S1, S2, S3, S4)
   - Relevant files: docs/fix/1188-gate-receipt-zero-check-degraded/SPEC.md,
     docs/fix/1188-gate-receipt-zero-check-degraded/decisions.md, docs/ROADMAP.md
-- P1 — the red commit: the sibling suite gains the unknown-service cases
-  (S1's no-write pin — the today-writer lands a receipt file, the case fails
-  red, and the S3 deterministic-exit pin fails on the two-leg disagreement) —
-  observed RED on today's writer (validator: `bun test
-  packages/agentic-workflow/test/gate-receipt.test.ts` exits 1 = RED on the
-  unknown-service rows; the committed green-path cases stay green) — commit
-  `test(gate-receipt): the unknown-service seam red …`
+- P1 — the red commit: the sibling suite gains the unknown-service no-write
+  and typed-refusal cases — today's writer mints a zero-check degraded
+  receipt over the transit (a receipt file lands, the mint banner prints) so
+  the two pins fail RED, the committed green-path cases stay green
+  (validator: `bun test packages/agentic-workflow/test/gate-receipt.test.ts`
+  exits 1 = RED on the unknown-service rows) — commit `test(gate-receipt):
+  the unknown-service seam red …`
   (Implements: S1, S2, S3)
   - Relevant files: packages/agentic-workflow/test/gate-receipt.test.ts
 - P2 — implement: the runner's unknown-service arm learns the pre-write
@@ -216,14 +216,18 @@ Computed by the crate's own classifier at the cut over the confirmed path set
   write …`
   (Implements: S1, S2, S3)
   - Relevant files: packages/agentic-workflow/src/gate-receipt/index.ts
-- P3 — wire the consumers' side readback: `gate-receipt verify` and the
-  `audit-pr-gate` row answer a missing receipt as their existing failure
-  faces, byte-stable (validator: the consumers' committed cases stay green;
-  `bun test packages/agentic-workflow/test/gate-receipt.test.ts` exits 0
-  after P2, so the suite's S1/S2/S3 rows pass and the green rows hold) —
-  commit `test(gate-receipt): consumer-side faces stay byte-stable …`
-  (Implements: S4)
-  - Relevant files: packages/agentic-workflow/test/gate-receipt.test.ts
+- P3 — the determinism pin + the consumer-side readback: the suite's
+  deterministic-exit pin lands in its own commit (a green row at the fixed
+  head: two runs of the same refusal state answer the same nonzero code),
+  and the consumer faces (`gate-receipt verify`, the `audit-pr-gate` row)
+  read a missing receipt as their existing failure faces, byte-stable
+  (validator: the committed green-path cases stay green; the new pin passes;
+  `bun test packages/agentic-workflow/test/gate-receipt.test.ts` exits 0) —
+  commit `test(gate-receipt): deterministic-exit pin + the consumer side
+  readback …`
+  (Implements: S3, S4)
+  - Relevant files: packages/agentic-workflow/test/gate-receipt.test.ts,
+    docs/fix/1188-gate-receipt-zero-check-degraded/SPEC.md
 - P4 — the docs step: the crate README's `gate-receipt` row names the
   pre-write refusal and the deterministic exit; `docs/workflow/GATE_INVENTORY.md`
   stays true (the row names the producer contract); the projection readback
