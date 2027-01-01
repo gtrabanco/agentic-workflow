@@ -161,10 +161,11 @@
   manifest only by the two non-affecting packet records (`log.md`,
   `status.md`) — bookkeeping paths, zero branch-substantive paths, per the
   verify attribution row. The two later baton commits (`08c0d7ca2`,
-  `b74105371`) moved the head again; the receipt's final restamp is at the
-  live PR head `b74105371` (`emit` refuses a head ahead of the PR, so the
-  baton commit pushed first and the stamp followed). The only paths after the
-  reviewed scope are the relay packet's own bookkeeping records.
+  `b74105371`) and the packet-final commit (`294f125c1`) moved the head again;
+  the receipt's final restamp followed each to the live PR head. Fixed point:
+  the packet's `Review:` line names the head of the commit embedding it, the
+  stamp is posted at that head after the push, and no packet write follows —
+  the relay closes on that state.
 - Packet writes this leg go through the file write/edit tool, never bash —
   the relay-packet guard refuses a bash append (`log.md` guarded 2027-01-01,
   confirmed live).

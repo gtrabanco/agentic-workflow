@@ -38,5 +38,5 @@ findings · `site-doctor` 20/0 · `bench-aot` 14/0 (the stale gitignored
 `dist-compile/` rebuilt; the earlier red was a missing build, not a defect) ·
 `diff-guard` BREACH 1044/15 (D2 exception, real count) · pre-push gate PASS ·
 `review-receipt verify --pr 1190` exit 0 current at the live head
-Review: receipt current at b741053713a2a0d897706bc72a2ca077be50c892 · pr https://github.com/gtrabanco/agentic-workflow/pull/1190
+Review: receipt current at 294f125c15b5ee54fb2c75ac3738b80785f394f6 · pr https://github.com/gtrabanco/agentic-workflow/pull/1190
 Blockers: none
