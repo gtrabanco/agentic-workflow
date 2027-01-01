@@ -1,53 +1,55 @@
 # Baton — 1180-docs-site-content-gaps
 
-State: Active
+State: Needs help
 Legs: 6 → 7
+Leg-7 note: no successor dispatched — the loop-cap decision below is the owner's.
 Phase: P1
-Location: branch `feat/1180-docs-site-content-gaps` @ 68e411b37 (pushed; PR #1185 open, merge conflict cleared)
-Progress: P1–P7 closed (legs 1–3). Leg 4 = final review cycle 1 — FAILED, 4 rows (F1–F4). Leg 5 = fold of F1–F4 — done. Leg 6 = PR merge conflict cleared + gate receipt re-anchored at the merged head:
+Location: branch `feat/1180-docs-site-content-gaps` @ 16bc1c797 (pushed; PR #1185 open, merge conflict cleared)
+Progress: P1–P7 closed (legs 1–3). Leg 4 = final review cycle 1 — FAILED, 4 rows (F1–F4), folded in leg 5. Leg 6 = merge conflict with main cleared + gate receipt re-anchored + review cycle 2 run:
 
-- `main` had advanced 141 commits past the merge-base → PR #1185 was
-  `CONFLICTING`. Merged `origin/main` (commit `68e411b37`), two conflicts
-  resolved: `docs/fix/646-docs-skills-reconciliation/second-read.md` (additive
-  union — kept main's 1162+1187 rows plus 1180's own) and
-  `docs/generated/units.md` (generated projection — re-emitted with
-  `docs-generate`). `docs/ROADMAP.md` auto-merged (union of both rows).
-- `unit-doc section-hash` AC unchanged `a304757b…`; the merge adds 0
-  branch-substantive paths (gate-receipt stale-attribution named all 35 as
-  `main-integrated`).
-- Gate receipt re-run at the merged head `68e411b37`: 15 pass / 1 fail / 6
-  skipped — the same standing `test-economy-diet` red (5 pre-existing
-  normative-drift schema cases; README says 40 skills, tree has 41 — identical
-  on main). `gate-receipt verify` = current, verdict fail (standing red).
-- Checks green at `68e411b37`: site build exit 0 (49 pages) · site-doctor PASS
-  5/5 (0 findings) · parity sweep 14 green/0 red · folded rows F1–F4
-  re-verified at their exact locations · pre-push gate PASS 21/21.
-- Pushed `a1543688e..68e411b37`.
-- `repair-receipt verify` = stale at the new head (`route:
-  RE-REVIEW-REQUIRED`, expected). `review-receipt verify` = absent (cycle-2
-  receipt not emitted yet).
+- Merge: `main` had advanced 141 commits past the merge-base → PR #1185 was
+  `CONFLICTING`. Merged `origin/main` (commit `68e411b37`); two conflicts
+  resolved (646 second-read additive union; `docs/generated/units.md`
+  re-emitted with `docs-generate`). AC hash unchanged `a304757b…`.
+- Gate receipt re-run at 68e411b37: 15 pass / 1 fail / 6 skipped — the same
+  standing `test-economy-diet` red (5 pre-existing normative-drift schema
+  cases; identical on main). Build exit 0 (49 pages), site-doctor PASS 5/5,
+  parity sweep 14 green / 0 red.
+- Review cycle 2 (whole-surface pass, reviewed head 1dd06b979): finders
+  a11y PASS 0 · brand PASS 0 · seo FAIL 1 WARNING · code FAIL 1 WARNING +
+  3 SUGGESTION (2 suggestions refuted on recheck). Persisted F5 (config.md
+  `config list` 94-rows literal vs the `pi` extension row) and F6 (es mirrors'
+  in-body links resolve to the en tree) via the machine writer; R4 + V5/V6
+  marks; persist corpus delta (+2 findings, +1 review mark).
+- Receipt posted: `review-change:fail` at head 1dd06b979, cycle 2, findings 2
+  (`review-receipt verify` → REVIEW-FAIL cycle 2 findings 2 at the head).
+  Commits: 9766a0afe (persist) · 16bc1c797 (corpus delta) — pushed, pre-push
+  gate PASS 21/21.
 
-Known residual (carrier shape, pre-existing): `unit-doc validate` reports one
-violation — `Half-migrated section: Findings belongs to the other accepted
-shape` (the doc keeps the legacy section set while leg 4's persist added
-`## Findings` + `## Log`; introduced in `45f81d5da`, before leg 5). The gate's
-`unit-lineage` is green (LINEAGE OK). A shape migration (add `## Specs`, drop
-legacy-only sections) is the repair — recorded here, not done.
+BLOCKER — the two-cycle review→fold cap is reached: cycle 1 was folded in
+leg 5 and cycle 2 found two new fix-now rows (F5, F6). Per REVIEW_PROCESS
+§Two-cycle cap a third cycle never starts unless the owner explicitly
+instructs it; `unit-route 1180-docs-site-content-gaps` now answers
+`route: product`, `next: /unit-lane 1180-docs-site-content-gaps`, rows F5 F6.
+
+What is needed from the owner (one decision):
+- instruct a third review→fold cycle (fold F5 + F6, then re-review), or
+- accept/close the unit as-is (the two rows are docs-only WARNING copy
+  defects: the config-list row-count literal and the es link locale), or
+- route F5/F6 another way.
 
 Gaps to the finish line (AC1–AC8):
-1. Run `/review-change` **cycle 2** at HEAD 68e411b37 (one cycle remains in
-   the two-cycle cap; cycle 1 spent: `review-change:fail` sha 0877b61b9, 4
-   findings, all folded). The updated REVIEW_PROCESS (from main) requires the
-   whole-surface pass (branch diff vs merge-base + the unit's read set) beside
-   the delta re-read, with the current gate receipt at the head; then persist
-   and emit the receipt (`--pr 1185 --head 68e411b37 --scope-base main`).
-2. Then the close-out ladder (relay closeout) — passes only with the cycle-2
-   `REVIEW-PASS` receipt present at the merge head.
-3. The owner then runs audit-pr / merges; relay `closeout` verdict PASS when
-   the relay can go Complete.
+1. Decide the loop-cap question above; if a further fold+re-review is
+   instructed, cycle 3 runs on the new head.
+2. Then the close-out ladder (relay closeout PASS only with a REVIEW-PASS
+   receipt at the merge head).
+3. The owner then runs audit-pr / merges.
 
 Checks: gate 15 pass/1 fail/skip 6 (test-economy-diet = the 5 pre-existing cases
-also red on main) · gate-receipt verify current at 68e411b37 · site-doctor PASS
-5/5 · parity sweep 14 green/0 red · build exit 0 (49 pages) · pre-push gate
-PASS 21/21.
-Blockers: none.
+also red on main) · gate-receipt verify current at 68e411b37 · corpus-delta
+check PASS · site-doctor PASS 5/5 · parity sweep 14 green/0 red · build exit 0
+(49 pages) · pre-push gate PASS 21/21.
+
+Known residual (pre-existing): `unit-doc validate` reports `Half-migrated
+section: Findings belongs to the other accepted shape`; the gate's
+`unit-lineage` is green (LINEAGE OK).

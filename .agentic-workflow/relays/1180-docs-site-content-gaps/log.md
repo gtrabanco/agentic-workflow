@@ -222,3 +222,39 @@
   re-read, with the current gate receipt at the head; then persist + emit
   the receipt (`--pr 1185 --head 68e411b37 --scope-base main`), then the
   close-out ladder.
+
+## Leg 6 (cont.) — 2027-01-01 · review-change cycle 2 (whole-surface) — REVIEW-FAIL, 2 rows → LOOP CAP REACHED
+
+- Slice: the pending final review, cycle 2 (the fresh-context boundary leg 4
+  left open). Reviewed head `1dd06b979`; whole-surface pass = branch diff vs
+  the merge base with origin/main (`5cdb37724`) — 32 files.
+- Topology: `ceremony review topology` → mode isolated, tier null (no risk
+  tier recorded → isolated passes). Pre-review lint (`review lint` from the
+  built crate CLI — the installed pin 5.1.0-canary.20261230.1 predates the
+  service) = 279 whole-tree fmt-drift/report-note rows, pre-existing on main,
+  none unit-introduced beyond the fold corpus delta JSON (report-note).
+- Isolated finders (subagents): review-a11y PASS 0 · review-brand PASS 0 ·
+  review-seo FAIL (1 WARNING) · review-code FAIL (1 WARNING + 3 SUGGESTION).
+  Verification on recheck: 2 of the code suggestions REFUTED (the §Guards
+  citation is real — `docs/workflow/CONFIG.md:220`; the es doc-index carries
+  `Qué embebe, y qué no`), 1 kept as SUGGESTION (changeset says four reference
+  surfaces, five ship).
+- Persisted (machine writer `ceremony findings append`): F5 (review-code,
+  WARNING, docs-only, product, fold — config.md:65 states `config list` = 94
+  rows while the table also lists the `pi` extension section which `config
+  list` does not emit) and F6 (review-seo, WARNING, docs-only, product, fold —
+  the new es mirrors' in-body links use the en form, so built /docs/es/… emits
+  href /docs/guides/… beside its own hreflang=es). V5/V6 verification marks +
+  R4 review mark (cycle 2). Corpus delta
+  `20270101-1180-docs-site-content-gaps-persist-2.json` (+2 findings, +1
+  review mark) — corpus-delta-check PASS.
+- Receipt: `review-receipt emit --pr 1185 --head 1dd06b979 --verdict
+  REVIEW-FAIL --cycle 2 --findings 2 --scope-base main` → posted;
+  verify = REVIEW-FAIL cycle 2 findings 2 at the head.
+- Commits: `9766a0afe` (persist) · `16bc1c797` (corpus delta) — pushed,
+  pre-push gate PASS 21/21.
+- **Two-cycle cap reached**: cycle 1 folded (leg 5) + cycle 2 found two new
+  fix-now rows. Per REVIEW_PROCESS §Two-cycle cap a third cycle never starts
+  unless the owner explicitly instructs it — `unit-route` now says route
+  `product`, next `/unit-lane 1180-docs-site-content-gaps`. The owner decides.
+- Relay state set to **Needs help** (see status.md).
