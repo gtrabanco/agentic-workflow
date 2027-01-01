@@ -115,3 +115,46 @@
 - Final review is **pending**: the next leg is the coherence review (RELAY.md
   §Coherence review, the four-point checklist, then the receipt boundary).
 - Next: leg 3 = coherence review → close-out ladder.
+- 2027-01-01 — Leg 3 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 3 — 2027-01-01
+
+- Slice chosen: the coherence review (RELAY.md §Coherence review, checklist
+  (a)–(d)) and — it PASSING with no corrections — the close-out ladder in the
+  same leg (§Receipt boundary: the leg that ends the relay owes the ladder).
+- Coherence review **PASS** (cycle 1, 0 material / 3 report-notes) at head
+  `9f2f7b5c3`: checklists (a) log↔diff, (b) decisions↔plan↔ACs and (d)
+  ac-hash recorded in the unit doc (`## REVIEW-VERDICT (2027-01-01)` commit
+  `e94545894`, the R1 log row beside it); every recorded check row re-run
+  green at the head.
+- Report-note (ii) proven: `tests/bench-aot.test.ts`'s red case is a stale
+  gitignored build, not a defect — after `bun run build:compile` in the crate
+  it is 14 pass / 0 fail (the AOT binary `dist-compile/agentic-workflow` was
+  missing on a fresh checkout; the suite's own fail message says so).
+- Close-out ladder: push-gate failures repaired one at a time, each a
+  pre-existing-or-record defect, none in the unit's surface: (1) bench-aot
+  (stale `dist-compile/`, rebuilt); (2) `corpus-delta-check` — the R1 review
+  mark is a corpus movement, declared per the carrier README as
+  `.agentic-workflow/corpus-deltas/deltas/20270101-1187-unit-doc-setsection-fail-open-review-1.json`
+  (+0 findings, +1 review mark; `rowDigests` dropped — that field pins `|`
+  table rows, not log marks) at HEAD `eb4b1b797`; (3) `reading-coverage` — the
+  P0 pre-spec was unrowed in the 646 ledger, row added inside the
+  `reading-coverage@1` block, the run answers `covered` (0 findings); plus the
+  `site-doctor` llms.txt staleness (rebuild of the gitignored
+  `apps/site/dist`).
+- Pre-push gate then PASS, branch pushed at `eb4b1b797`, **PR #1190** opened
+  with `Closes #1187` and the unit doc named as the verification record.
+- `/review-change` receipt posted at the PR head (scope manifest
+  `24bac72a2590d9f3fde2efd327d120f7a10fb2aa0e1c30146418d84813e9d5b8`,
+  manifest-verified byte-identical at the head);
+  `review-receipt verify --pr 1190` exit 0, `receipt current at eb4b1b797`.
+- Checks at the ladder head: `unit-doc.setsection` 10/10 · `edit` 56/56 ·
+  `corpus-delta-check` 43/0 · `reading-coverage` covered / 0 findings ·
+  `site-doctor` 20/0 · `bench-aot` 14/0 · `validate`/`phase-lint` PASS ·
+  `docs-generate --check` PASS.
+- Review state: **receipt current at eb4b1b797 · pr
+  https://github.com/gtrabanco/agentic-workflow/pull/1190** — the relay can
+  close.
+- Packet writes this leg go through the file write/edit tool, never bash —
+  the relay-packet guard refuses a bash append (`log.md` guarded 2027-01-01,
+  confirmed live).
