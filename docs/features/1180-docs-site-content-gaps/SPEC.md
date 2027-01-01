@@ -144,6 +144,18 @@ One row per acceptance criterion: what was run, exit status/digest, observed out
 | AC6 | `bash docs/features/1180-docs-site-content-gaps/parity-sweep.sh` | 0 | 14 green, 0 red — 14 pair(s) swept; six new es mirrors + es/guides/install.md post-install section | leg 3 — P5 validator |
 | AC3 | readPackageCatalog(v5.0.0) + readPackageCatalog(null) + `git merge-base --is-ancestor e14afb11a v5.0.0/v5.0.3` | 0 | stable v5.0.0 lists nan, not qdiv0 (pkg absent at tag); canary lists both — no generator defect, D3 | leg 3 — P6 validator (snapshot reproduces? no → generator untouched) |
 | AC7 | `bun run --cwd apps/site build` (exit 0) · `bun scripts/site-doctor.mjs --root .` (verdict PASS, 5 checks) · `bun scripts/local-gate.ts` | 0 / 1 | build 49 pages (stable v5.0.0 + canary) · site-doctor 0 findings 5 checks; local gate green except test-economy-diet (5 pre-existing normative-drift schema cases, also red on main) and bench-aot (needs the AOT binary, built via `bun run --cwd packages/agentic-workflow build:compile`) | leg 3 — P7 validator |
+| AC1–AC7 | leg-4 review: AC probes re-run (AC1/AC2/AC4/AC5 rg counts, AC3 D3 ancestry probe, AC6 parity 14 green/0 red, AC7 build+site-doctor) plus the handshake gate under `bun …/dist/bin/agentic-workflow-cli.js gate-receipt run` · the AOT binary refused the gate service itself (EDIT REFUSAL unknown service scripts/local-gate.ts) | 15 pass / 1 fail | gate failure only test-economy-diet (same 5 normative-drift schema cases leg 3 named; byte-identical to main) · isolated finder passes posted as R1 (pass/0) + R2 (pass/4) + R3 (pass/2) | leg 4 — review-change cycle 1: OPEN rows = F1 (doc-index/profile), F2 (install hybrid), F3 (config guard ask prose); a11y pass without findings, brand pass reporting F1 as MINOR — review cycle open |
+
+## Findings
+
+Cycle 1 (leg 4, the final review: three isolated finder passes — a11y R1 pass/0, brand R2 pass/2, code R3 fail/2 — fused). OPEN rows only; a fold moves the row into `## Log` as an `F` line naming it.
+
+| id | S# / file:line | axis | severity | impact | class | route |
+|---|---|---|---|---|---|---|
+| F1 | none · apps/site/src/content/docs/reference/doc-index.md:125-128 + frontmatter :3 (es twin :135-137) — the presets that ship an embed profile are NaN and QDiv0 (QDiv0 ships none; sibling qdiv0 page + package README agree) | review-brand | CRITICAL | blocking | product | fold |
+| F2 | none · apps/site/src/content/docs/guides/install.md:96-98 + es twin :100-102 — hybrid keyword + embeddings claim unconditional (hybrid resolves only with a provider configured + embedded store) | review-code | WARNING | docs-only | product | fold |
+| F3 | none · docs/features/1180-docs-site-content-gaps/SPEC.md:31-35 — AC section carries template placeholder prose while every sibling section cites AC1-AC8; siblings 1138/1169 induce real ACs | review-code | BLOCKER | blocking | product | fold |
+| F4 | none · apps/site/src/content/docs/reference/config.md:99-101 — guard ask described with UI-conditional asking that only gitIdentity has; the schema answers deny for toolChoice/receipt/planLedger | review-brand | CRITICAL | docs-only | product | fold |
 
 ## Progress log
 
@@ -157,6 +169,19 @@ One entry per step taken. Format exactly:
 2026-12-30 21:32 — P5 authored the six es mirrors and the parity sweep → a14b7ef2a — next: P6 — answer the stable packages.md gap by code
 2026-12-30 21:32 — P6 settled by code — snapshot reproduces no generator defect (D3); generator untouched → D3 / a14b7ef2a — next: P7 — full build, site-doctor, parity sweep, local gate
 2026-12-30 22:35 — P7 build + site-doctor + parity sweep green; local gate green except pre-existing bench-aot/normative-drift (main) → site-doctor PASS 5/5 · build exit 0 — next: relay handoff — push, PR Closes #1180, review receipt, relay check PASS
+
+## Log
+
+The vehicle's append-only log: gate runs, review runs, finding verifications.
+
+- **G1** — bun dist/bin/agentic-workflow-cli.js gate-receipt run — 15 pass / 1 fail (test-economy-diet, 5 pre-existing normative-drift schema cases, byte-identical to main) · degested manifest `c0ee7b83…` · head 6a8de8f9e9e — 2026-12-30
+- **R1** — review-a11y pass (0 findings) — HEAD 6a8de8f9e9e · 2026-12-30 · pass
+- **R2** — review-brand pass (2 findings: F1 MINOR honesty, F3 MAJOR ask-copy) — HEAD 6a8de8f9e9e · 2026-12-30 · pass
+- **R3** — review-code fail (2 findings: F4 template-AC prose, F2 install hybrid) — HEAD 6a8de8f9e9e · 2026-12-30 · fail
+- **V1** — apps/site/src/content/docs/reference/doc-index.md:125-128 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — `rg -in embed packages/pi-qdiv0-agentic-workflow` → zero hits (src/extension.ts registers posture profiles + Clef-2 decision donation only; the sibling qdiv0 site page's "What the companion also wires" lists pool / decision model / phase batching, no embedding row) · confirmed
+- **V2** — apps/site/src/content/docs/guides/install.md:96-98 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — contract owner (doc-index page:30-33 + packages/agentic-workflow/README.md mode-resolution row) states hybrid resolves only when a provider is configured AND the store holds chunks embedded under the pinned model, keyword otherwise, and the index is "Experimental"; the install pointer names hybrid unconditionally · confirmed
+- **V3** — apps/site/src/content/docs/reference/config.md:99-101 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — the schema marks only `gitIdentity` as able to really ask; toolChoice / receipt / planLedger answer `deny`, so "the guard asks the operator when the host has a UI" generalizes a property three of four configurable guards do not have · confirmed
+- **V4** — docs/features/1180-docs-site-content-gaps/SPEC.md:31-35 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — section carries the template's instruction prose; siblings 1138/1169 carry induced ACs; ac-hash pins the window (recompute sha `dfba9e63…`) · confirmed
 ## Next
 
 Relay handoff: push the branch, open the PR with `Closes #1180`, obtain the review receipt at the PR head, then `relay check 1180-docs-site-content-gaps` PASS before `State: Complete`.
