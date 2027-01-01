@@ -412,9 +412,9 @@ close-out ladder still owes the `/review-change` receipt at the PR head.
 
 ```
 REVIEW-VERDICT: PASS
-- Findings: 0 material, 1 report-note
+- Findings: 0 material, 1 report-notes
 - Evidence reproduced: yes
-- AC integrity: n/a — no ac-hash section
+- AC integrity: unchanged from triage
 ```
 
 ## References
