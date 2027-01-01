@@ -55,7 +55,10 @@ function run(root: string, args: string[]) {
   return { code: result.status, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
 
-const BAD_AC_BODY = "- **AC1** — one criterion\n\n## Fake Heading In Body\n\n- **AC2** — another\n";
+// A body that breaks the unit-doc shape: a second `## Progress log` heading
+// duplicates a section the legacy carrier requires, so the merged document
+// cannot validate and the writer must refuse it before the write.
+const BAD_AC_BODY = "- **AC1** — one criterion\n\n## Progress log\n\nsecond progress log\n";
 
 // ── AC1 — the three-write sequence over a no-trailing-newline document ────
 
@@ -139,7 +142,7 @@ test("AC4: NO_MATCH / AMBIGUOUS_MATCH refuse typed, exit 2, before any write (se
   const { root, slug, doc } = seedLegacy();
   const before = digest(doc);
 
-  const missing = run(root, [slug, "setSection", "No Such Section", "body"]);
+  const missing = run(root, [slug, "setSection", "Specs", "body"]);
   assert.equal(missing.code, 2, "a NO_MATCH name is a use refusal, exit 2");
   assert.match(missing.stderr, /NO_MATCH/);
   assert.equal(digest(doc), before, "the file is byte-unchanged");
@@ -154,8 +157,10 @@ test("AC4: NO_MATCH / AMBIGUOUS_MATCH refuse typed, exit 2, before any write (se
 
 test("AC4: setSection raises SectionLocatorError typed for NO_MATCH", () => {
   const { doc } = seedLegacy();
+  // `Specs` is addressable (it belongs to the re-cut shape) but this legacy
+  // carrier does not hold it: the locator is what answers the miss.
   assert.throws(
-    () => setSection(doc, "References", "x".repeat(1)),
+    () => setSection(doc, "Specs", "x"),
     (error: unknown) => error instanceof SectionLocatorError || (error as Error).name === "SectionLocatorError",
   );
 });
