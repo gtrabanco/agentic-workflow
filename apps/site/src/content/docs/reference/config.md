@@ -98,20 +98,21 @@ Every guard answers one of three dispositions:
   supported route.
 - **`ask`** — the guard asks the operator when the host has a UI, and answers
   `deny` when it cannot ask. A headless session is never asked, and the refusal
-  says so.
+  says so. Only `gitIdentity` can really ask; `toolChoice`, `receipt` and
+  `planLedger` cannot, so `ask` answers as `deny` for those three.
 
 `deny` replaced the retired `block` spelling. The guard's own entry wins;
 `guard.default` is what every guard falls back to; the shipped default is `ask`.
 A value the schema refuses is never honoured — a typo cannot allow a guard.
 
-| guard | what it decides | shipped default | configured by |
-|---|---|---|---|
-| `gitIdentity` | an agent's `git config` write | `ask` | `guard.gitIdentity.mode`, plus `gitIdentity.agentGuard.allow` |
-| `toolChoice` | a `grep`-as-search or `node`-as-default command | `ask` | `guard.toolChoice.mode`, plus `pi.toolChoice` |
-| `receipt` | an inline `gh pr comment` carrying a review marker | `ask` | `guard.receipt.mode` |
-| `planLedger` | a unit-doc write that leaves plan outputs with no obligation ledger | `ask` | `guard.planLedger.mode` |
-| `pathProtection` | a write or rename to a protected path | always on | `pathProtection.protectedGlobs` and `pathProtection.requirements` |
-| `contentGuard` | who may be ingested from forge content | always on | `contentGuard.trustedRoles`, `.allowLogins`, `.denyLogins` |
+| guard | what it decides | shipped default | can it ask | configured by |
+|---|---|---|---|---|
+| `gitIdentity` | an agent's `git config` write | `ask` | yes | `guard.gitIdentity.mode`, plus `gitIdentity.agentGuard.allow` |
+| `toolChoice` | a `grep`-as-search or `node`-as-default command | `ask` | no — `ask` answers as `deny` | `guard.toolChoice.mode`, plus `pi.toolChoice` |
+| `receipt` | an inline `gh pr comment` carrying a review marker | `ask` | no — `ask` answers as `deny` | `guard.receipt.mode` |
+| `planLedger` | a unit-doc write that leaves plan outputs with no obligation ledger | `ask` | no — `ask` answers as `deny` | `guard.planLedger.mode` |
+| `pathProtection` | a write or rename to a protected path | always on | not configurable | `pathProtection.protectedGlobs` and `pathProtection.requirements` |
+| `contentGuard` | who may be ingested from forge content | always on | not configurable | `contentGuard.trustedRoles`, `.allowLogins`, `.denyLogins` |
 
 The last two rows are always on: a global `allow` that reached them would be a
 security regression. Their own sections stay the only knobs, and they are

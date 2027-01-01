@@ -90,8 +90,8 @@ operador nombra el proveedor.
 
 ## El preset compañero lo cablea por defecto
 
-Instalar un paquete de preset (NaN, QDivZero) que trae un **perfil de
-embeddings** rellena el bloque de proveedor por ti. El `ProviderPreset.embedProfile`
+Instalar el preset NaN — el compañero que trae un **perfil de embeddings** —
+rellena el bloque de proveedor por ti. El `ProviderPreset.embedProfile`
 del paquete pi es el bloque `provider` literal que el compañero quiere que un
 proyecto use — dato, nunca lógica de proveedor — y la extensión lo resuelve **al
 cargar**:
@@ -132,8 +132,8 @@ que respondas que sí.
 La superficie completa — el perfil de embeddings, el perfil de rerank, la
 resolución por defecto activa, el comando `/aw-index` — es propiedad de
 [`packages/pi-agentic-workflow/README.md`](https://github.com/gtrabanco/agentic-workflow/blob/main/packages/pi-agentic-workflow/README.md);
-los presets que traen un perfil son
-[NaN](/reference/presets/nan/) y [QDiv0](/reference/presets/qdiv0/).
+el preset que trae un perfil de embeddings es
+[NaN](/reference/presets/nan/).
 
 ## Dónde seguir
 

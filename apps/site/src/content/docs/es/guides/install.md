@@ -98,7 +98,8 @@ acompañan a esta guía:
   `forge-read` y el conjunto cerrado de decisión del guardián de contenido.
 
 El índice de documentación ([Índice de documentación](/reference/doc-index/))
-permite a un agente buscar en la documentación del proyecto con una consulta
-híbrida de palabra clave + embeddings. Los dos paquetes de preset compañeros —
+permite a un agente buscar en la documentación del proyecto — en híbrido sobre
+embeddings cuando hay un proveedor configurado y el almacén guarda trozos
+embebidos, y en palabra clave si no. Los dos paquetes de preset compañeros —
 [NaN](/reference/presets/nan/) y [QDiv0](/reference/presets/qdiv0/) — cambian
 los modelos a los que resuelven los perfiles; lee sus páginas antes de elegir.

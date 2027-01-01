@@ -106,21 +106,23 @@ Cada guarda responde una de tres disposiciones:
   soportada.
 - **`ask`** — la guarda pregunta al operador cuando el host tiene UI, y
   responde `deny` cuando no puede preguntar. A una sesión headless nunca se le
-  pregunta, y la negativa lo dice.
+  pregunta, y la negativa lo dice. Solo `gitIdentity` puede preguntar de
+  verdad; `toolChoice`, `receipt` y `planLedger` no pueden, así que `ask`
+  responde como `deny` para esas tres.
 
 `deny` reemplazó la grafía retirada `block`. La entrada de la propia guarda
 gana; `guard.default` es a lo que toda guarda cae; el defecto de serie es
 `ask`. Un valor que el esquema rechaza nunca se honra — una errata no puede
 permitir una guarda.
 
-| guarda | qué decide | defecto de serie | configurada por |
-|---|---|---|---|
-| `gitIdentity` | una escritura de `git config` de un agente | `ask` | `guard.gitIdentity.mode`, más `gitIdentity.agentGuard.allow` |
-| `toolChoice` | un comando de `grep` como búsqueda o `node` como defecto | `ask` | `guard.toolChoice.mode`, más `pi.toolChoice` |
-| `receipt` | un `gh pr comment` en línea que lleva un marcador de revisión | `ask` | `guard.receipt.mode` |
-| `planLedger` | una escritura de unit doc que deja salidas de plan sin libro de obligaciones | `ask` | `guard.planLedger.mode` |
-| `pathProtection` | una escritura o renombrado a una ruta protegida | siempre activa | `pathProtection.protectedGlobs` y `pathProtection.requirements` |
-| `contentGuard` | quién puede ingerirse desde contenido de forge | siempre activa | `contentGuard.trustedRoles`, `.allowLogins`, `.denyLogins` |
+| guarda | qué decide | defecto de serie | puede preguntar | configurada por |
+|---|---|---|---|---|
+| `gitIdentity` | una escritura de `git config` de un agente | `ask` | sí | `guard.gitIdentity.mode`, más `gitIdentity.agentGuard.allow` |
+| `toolChoice` | un comando de `grep` como búsqueda o `node` como defecto | `ask` | no — `ask` responde como `deny` | `guard.toolChoice.mode`, más `pi.toolChoice` |
+| `receipt` | un `gh pr comment` en línea que lleva un marcador de revisión | `ask` | no — `ask` responde como `deny` | `guard.receipt.mode` |
+| `planLedger` | una escritura de unit doc que deja salidas de plan sin libro de obligaciones | `ask` | no — `ask` responde como `deny` | `guard.planLedger.mode` |
+| `pathProtection` | una escritura o renombrado a una ruta protegida | siempre activa | no configurable | `pathProtection.protectedGlobs` y `pathProtection.requirements` |
+| `contentGuard` | quién puede ingerirse desde contenido de forge | siempre activa | no configurable | `contentGuard.trustedRoles`, `.allowLogins`, `.denyLogins` |
 
 Las dos últimas filas están siempre activas: un `allow` global que las alcanzara
 sería una regresión de seguridad. Sus propias secciones siguen siendo las

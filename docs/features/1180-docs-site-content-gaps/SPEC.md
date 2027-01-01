@@ -1,7 +1,7 @@
 ---
 type: feature
 scope: standard
-ac-hash: 64e899f564b2d5e7e4af2b8fd0b2e865aa4c502e520d90168c929eb366ca3539
+ac-hash: a304757b2f1f7dba7058ecd406335d45cf0f7b94576bec81967f4b2d4cc159a2
 roadmap_summary: "Issue #1180 (M): docs-site content gaps — five product capabilities on agwo.party that never reached the web: forge-text trust, the doc index/embeddings, the companion preset packages, configuration, and ceremony levels."
 ---
 # 1180 — docs-site-content-gaps
@@ -30,9 +30,28 @@ A new user can answer the two adoption questions from the site alone: is agent-f
 
 ## Acceptance criteria
 
-Numbered list. Each AC is induced from a concrete user scenario ("I do X and observe Y").
-Make each AC command-verified where possible. If the request is too vague to state an AC,
-STOP and ask the user with concrete options — never invent one.
+From issue #1180 §Acceptance criteria, verbatim:
+
+- AC1: `rg -l "forge-read|content-guard" apps/site/src/content/docs` returns hits; a reader
+  of the site can discover the forge-text trust page from the nav
+- AC2: `rg -l -i "embedding|doc --query" apps/site/src/content/docs` returns hits; the
+  shipped-by-default NaN profile (#719) is stated on the page
+- AC3: `reference/packages.md` lists both companion presets (generator-fixed, not
+  hand-edited — the file header forbids hand edits)
+- AC4: `reference/config.md` exists and names the config file, its scopes, precedence and at
+  minimum the sections the unified config ships today; every key documented is verifiable
+  against the crate's config reader (no invented keys)
+- AC5: `guides/choosing-your-ceremony.md` exists, describes ≥ the shipped ceremony levels,
+  names what changes when init-workspace is skipped, and `guides/install.md` links it
+- AC6: **Translation parity post-review** — after implementation, a dedicated review pass
+  confirms every new/edited page under `apps/site/src/content/docs` carries its `es/` mirror
+  at the same relative path: no page left untranslated. The lane must add this as its own
+  review/audit step (a page-by-page path-parity sweep, not a spot check), and its output is
+  recorded in the unit doc's evidence
+- AC7: Astro build green (`bun run build` under `apps/site/`), no broken internal links
+  (site-links gate green)
+- AC8: All new content reuses the in-repo owners' wording where it exists (link/cite them;
+  do not restate rules a second time — IR11 / owner-linking applies to site pages too)
 
 ## Impact
 
@@ -152,10 +171,6 @@ Cycle 1 (leg 4, the final review: three isolated finder passes — a11y R1 pass/
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
-| F1 | none · apps/site/src/content/docs/reference/doc-index.md:125-128 + frontmatter :3 (es twin :135-137) — the presets that ship an embed profile are NaN and QDiv0 (QDiv0 ships none; sibling qdiv0 page + package README agree) | review-brand | CRITICAL | blocking | product | fold |
-| F2 | none · apps/site/src/content/docs/guides/install.md:96-98 + es twin :100-102 — hybrid keyword + embeddings claim unconditional (hybrid resolves only with a provider configured + embedded store) | review-code | WARNING | docs-only | product | fold |
-| F3 | none · docs/features/1180-docs-site-content-gaps/SPEC.md:31-35 — AC section carries template placeholder prose while every sibling section cites AC1-AC8; siblings 1138/1169 induce real ACs | review-code | BLOCKER | blocking | product | fold |
-| F4 | none · apps/site/src/content/docs/reference/config.md:99-101 — guard ask described with UI-conditional asking that only gitIdentity has; the schema answers deny for toolChoice/receipt/planLedger | review-brand | CRITICAL | docs-only | product | fold |
 
 ## Progress log
 
@@ -169,6 +184,7 @@ One entry per step taken. Format exactly:
 2026-12-30 21:32 — P5 authored the six es mirrors and the parity sweep → a14b7ef2a — next: P6 — answer the stable packages.md gap by code
 2026-12-30 21:32 — P6 settled by code — snapshot reproduces no generator defect (D3); generator untouched → D3 / a14b7ef2a — next: P7 — full build, site-doctor, parity sweep, local gate
 2026-12-30 22:35 — P7 build + site-doctor + parity sweep green; local gate green except pre-existing bench-aot/normative-drift (main) → site-doctor PASS 5/5 · build exit 0 — next: relay handoff — push, PR Closes #1180, review receipt, relay check PASS
+2027-01-01 21:17 — leg 5 fold F1–F4: doc-index NaN-only embed profile prose (+es), install hybrid conditional (+es), config guard can-it-ask column (+es), SPEC AC1–AC8 pasted from issue #1180 + ac-hash re-pinned → fold batch F1–F4 — next: re-run review-change cycle 2 (delta)
 
 ## Log
 
@@ -182,6 +198,10 @@ The vehicle's append-only log: gate runs, review runs, finding verifications.
 - **V2** — apps/site/src/content/docs/guides/install.md:96-98 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — contract owner (doc-index page:30-33 + packages/agentic-workflow/README.md mode-resolution row) states hybrid resolves only when a provider is configured AND the store holds chunks embedded under the pinned model, keyword otherwise, and the index is "Experimental"; the install pointer names hybrid unconditionally · confirmed
 - **V3** — apps/site/src/content/docs/reference/config.md:99-101 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — the schema marks only `gitIdentity` as able to really ask; toolChoice / receipt / planLedger answer `deny`, so "the guard asks the operator when the host has a UI" generalizes a property three of four configurable guards do not have · confirmed
 - **V4** — docs/features/1180-docs-site-content-gaps/SPEC.md:31-35 · reviewer review-change (leg 4 orchestration) · HEAD 6a8de8f9e9e · recheck direct read: confirmed — section carries the template's instruction prose; siblings 1138/1169 carry induced ACs; ac-hash pins the window (recompute sha `dfba9e63…`) · confirmed
+- **F1** — 2027-01-01, folded F1 (review-brand): none · apps/site/src/content/docs/reference/doc-index.md:125-128 + frontmatter :3 (es twin :135-137) — the presets that ship an embed profile are NaN and QDiv0 (QDiv0 ships none; sibling qdiv0 page + package README agree) — folded: yes
+- **F2** — 2027-01-01, folded F2 (review-code): none · apps/site/src/content/docs/guides/install.md:96-98 + es twin :100-102 — hybrid keyword + embeddings claim unconditional (hybrid resolves only with a provider configured + embedded store) — folded: yes
+- **F3** — 2027-01-01, folded F3 (review-code): none · docs/features/1180-docs-site-content-gaps/SPEC.md:31-35 — AC section carries template placeholder prose while every sibling section cites AC1-AC8; siblings 1138/1169 induce real ACs — folded: yes
+- **F4** — 2027-01-01, folded F4 (review-brand): none · apps/site/src/content/docs/reference/config.md:99-101 — guard ask described with UI-conditional asking that only gitIdentity has; the schema answers deny for toolChoice/receipt/planLedger — folded: yes
 ## Next
 
 Relay handoff: push the branch, open the PR with `Closes #1180`, obtain the review receipt at the PR head, then `relay check 1180-docs-site-content-gaps` PASS before `State: Complete`.

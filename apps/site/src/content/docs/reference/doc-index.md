@@ -84,7 +84,7 @@ names the provider.
 
 ## The companion preset wires it by default
 
-Installing a preset package (NaN, QDivZero) that carries an **embed profile**
+Installing the NaN preset — the companion that carries an **embed profile** —
 fills the provider block for you. The pi package's `ProviderPreset.embedProfile`
 is the literal `provider` block the companion wants a project to use — data,
 never provider logic — and the extension resolves it **at load**:
@@ -123,8 +123,8 @@ only after you answer yes.
 The full surface — the embed profile, the rerank profile, the default-on
 resolution, the `/aw-index` command — is owned by
 [`packages/pi-agentic-workflow/README.md`](https://github.com/gtrabanco/agentic-workflow/blob/main/packages/pi-agentic-workflow/README.md);
-the presets that ship a profile are
-[NaN](/reference/presets/nan/) and [QDiv0](/reference/presets/qdiv0/).
+the preset that ships an embedding profile is
+[NaN](/reference/presets/nan/).
 
 ## Where to go next
 

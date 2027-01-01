@@ -95,7 +95,8 @@ questions are worth answering from the reference pages beside this guide:
   and the content guard's closed decision set.
 
 The doc index ([Doc index](/reference/doc-index/)) lets an agent search the
-project's documentation with a hybrid keyword + embeddings query. The two
-companion preset packages — [NaN](/reference/presets/nan/) and
+project's documentation — hybrid over embeddings once a provider is configured
+and the store holds embedded chunks, keyword otherwise. The two companion
+preset packages — [NaN](/reference/presets/nan/) and
 [QDiv0](/reference/presets/qdiv0/) — change which models the profiles resolve
 to; read their pages before you pick a profile.
