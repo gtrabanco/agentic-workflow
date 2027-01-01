@@ -120,6 +120,21 @@ process.exit(steps.some((step) => step.status === "failed") ? 1 : 0);
   return gate;
 };
 
+/**
+ * A gate whose pin predates the gate service: the lookup refuses
+ * `EDIT REFUSAL — Unknown service: <path>` and the gate never starts, so no
+ * handshake document is written. This is the transit the compiled/AOT launcher
+ * legs hit — reproduced here as the child's own refusal (issue #1188).
+ */
+const writeUnknownServiceGate = (root: string, exitCode = 2): string => {
+  const gate = path.join(root, "unknown-service-gate.mjs");
+  fs.writeFileSync(gate, `#!/usr/bin/env node
+process.stderr.write("EDIT REFUSAL — Unknown service: ${path.join(root, "scripts/local-gate.ts")} — this install predates the gate service\\n");
+process.exit(${exitCode});
+`);
+  return gate;
+};
+
 const run = (root: string, argv: string[]) =>
   spawnSync(process.execPath, [SCRIPT, CRATE_COMMAND, ...argv], { cwd: root, encoding: "utf8" });
 
@@ -319,6 +334,39 @@ test("gate-receipt: a missing or invalid receipt is a blocker, not an assumption
   const invalid = run(root, ["verify", "--root", root]);
   assert.equal(invalid.status, GATE_VERIFY_EXITS.invalid);
   assert.equal((await judgeGateReceipt({ root })).status, "invalid");
+});
+
+// Issue #1188 — the producer's unknown-service transit. The lookup refusal is
+// right for the service lookup, but the write ran on anyway: a zero-check
+// degraded receipt landed on disk and the exit code was nondeterministic.
+// The seam is that a receipt never leaves the disk over a gate that never ran.
+test("gate-receipt: an unknown gate service is refused before any receipt is written", () => {
+  const root = toyProject();
+  const gate = writeUnknownServiceGate(root);
+  const result = run(root, ["run", "--gate", gate, "--root", root]);
+
+  assert.notEqual(result.status, 0, "the run refuses nonzero, never a green exit");
+  assert.match(result.stderr, /EDIT REFUSAL — Unknown service: /u, "the refusal names the service");
+  assert.ok(
+    !fs.existsSync(path.join(root, GATE_RECEIPT_PATH)),
+    "no receipt is left on disk over a gate that never ran",
+  );
+  assert.doesNotMatch(result.stdout, /GATE RECEIPT — wrote/u, "the mint banner never prints for a refused transit");
+});
+
+test("gate-receipt: the unknown-service refusal exit is deterministic run-to-run", () => {
+  const root = toyProject();
+  const gate = writeUnknownServiceGate(root);
+  const first = run(root, ["run", "--gate", gate, "--root", root]);
+  const second = run(root, ["run", "--gate", gate, "--root", root]);
+
+  assert.notEqual(first.status, 0, "the refusal is a nonzero exit");
+  assert.equal(first.status, second.status, "the same unknown-service state answers one exit value, never a disagreement");
+  assert.equal(first.status, 2, "the refusal's own exit is the one answering value");
+  assert.ok(
+    !fs.existsSync(path.join(root, GATE_RECEIPT_PATH)),
+    "the refusal leaves no receipt on disk — repeated runs never mint one either",
+  );
 });
 
 test("gateArgv never re-enters the compiled binary — the gate runs under the project runtime (F8 root cause)", () => {
