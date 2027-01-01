@@ -374,6 +374,9 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   _Automatically written using AI_
   ```
 
+- **E1** — 2027-01-01, `bun test packages/agentic-workflow/test/gate-receipt.test.ts` at the red commit `5eff0532f` | exit 1 (RED) — the suite reports `12 pass · 2 fail`: the unknown-service no-write row fails on a receipt left on disk and the mint banner printed (`assert.ok(!fs.existsSync(GATE_RECEIPT_PATH))` false), and the determinism row fails on a receipt written by the refusal; the committed green, red and degraded rows stay green. The gate at this tree reproduces the fail-open the issue names.
+- **P1** — 2027-01-01, the sibling suite gains the unknown-service rows (the no-write + typed-refusal row and the deterministic-exit row) — commit `5eff0532f`.
+
 ## Next
 
 `none` — the lane is done when every triaged step is closed and the review
