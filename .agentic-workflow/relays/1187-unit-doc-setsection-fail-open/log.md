@@ -36,3 +36,40 @@
   failing on today's writer) — dispatch via `agentic_workflow_dispatch_relay`
   as the turn's final action.
 - 2026-12-31 — Leg 1 dispatched on transport: pi-web (auto: bridge present)
+
+## Leg 1 — P1 → P3
+
+- 2026-12-31 — chose slice P1+P2+P3 (three coupled phases in two source files):
+  the red-first suite, the seam and the exit wiring are one contract at the SDK
+  and CLI boundaries and each was verified before the next.
+- P1 — `packages/agentic-workflow/test/unit-doc.setsection.test.ts` landed
+  (`52e31a90c`), observed RED on today's writer (5 pass / 5 fail): AC1
+  three-write no-trailing-newline sequence, AC2 fenced `## ` example, AC3
+  bad-body refusal + byte-unchanged, AC4 per-op fail exit (text + `--json`) and
+  typed NO_MATCH/AMBIGUOUS_MATCH exit 2, AC5 clean-body regression + stdout
+  shape, AC6 no raw heading scan in `UnitDoc.ts`.
+- E5 fixture correction `a4955831c`: the bad-body fixture held a legitimate
+  heading (validated after the fix) and the miss case named a
+  closed-list-refused section — both repaired to hit the real refusal paths; no
+  assertion weakened (IR3).
+- P2 — `src/edit/UnitDoc.ts` (`3f3e0bf96`): `setSection` window from the #407
+  locator (`locate(content, { heading: name })`) — line-anchored, fence-safe —
+  with a separator gap so a no-trailing-newline window never fuses the body to
+  the next heading; all four editing writers validate the resulting document
+  before the atomic write and answer the refused receipt (`ok:false`, both
+  digests the pre-write digest).
+- P3 — `bin/agentic-workflow.ts` (`0b2242e2c`): the `unit-doc`
+  `create`/`setSection`/`evidence`/`progress` arms set `exitCode = 1` on
+  `receipt.ok === false`; a `SectionLocatorError` takes the `EDIT REFUSAL —
+  <code> — <message>` exit-2 path.
+- Record — `b0bced482` (SPEC `## Log` P1–P3 + E5, `planning-obligations.md`
+  OB1–OB4, OB6 verified).
+- Checks: new suite 10/10 green; `edit.test.ts` 56, `provenance` 15,
+  `section-hash` 5, `cli.seam` 5, `index-document` 11,
+  `obligations-invocation` 10 green; typecheck 493 files clean; `phase-lint`
+  PASS 6/6; `unit-doc validate` ok; `test-obligation-tags` PASS; `red-first`
+  PASS; diff-guard BREACH 912/11 (D2 exception). `local-gate` fails only at
+  `version-parity-content` (missing `.changeset` — P5) + site-doctor/site-links
+  `apps/site/dist` absence (pre-existing).
+- Next: leg 2 = P4 (docs rows) → P5 (close-out, changeset) → coherence-review
+  leg → Complete/PR.
