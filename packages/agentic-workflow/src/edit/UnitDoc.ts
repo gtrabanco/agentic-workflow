@@ -24,6 +24,7 @@ import {
 } from "./schema.ts";
 import { stampDocument } from "./Provenance.ts";
 import { acceptanceWindowText, sectionText } from "../runner/unit-doc-phases.ts";
+import { locate, SectionLocatorError } from "../doc/section-locator.ts";
 
 /** The receipt every unit-doc writer answers. */
 export interface UnitDocReceipt {
@@ -279,6 +280,29 @@ function atomicWrite(targetPath: string, content: string): string {
 }
 
 /**
+ * The section name a duplicated `## <name>` heading answers for the locator's
+ * match: the one a line-anchored, fence-safe `locate` resolves, or the typed
+ * `NO_MATCH`/`AMBIGUOUS_MATCH` refusal a caller cannot mistake for a write.
+ */
+function sectionRange(content: string, name: string) {
+  return locate(content, { heading: name });
+}
+
+/**
+ * The refusal a writer answers when the merged content breaks the shape: the
+ * pre-write bytes win, the receipt reports `ok: false` with both digests equal.
+ */
+function refusedReceipt(
+  doc: string,
+  content: string,
+  beforeHash: string,
+  op: string,
+  schema: string,
+): UnitDocReceipt {
+  return makeReceipt("unitDoc", op, doc, schema, shaPrefix(beforeHash), shaPrefix(beforeHash), false);
+}
+
+/**
  * Build a receipt object from operation parameters.
  */
 function makeReceipt(
@@ -315,11 +339,12 @@ export function create(dir: string, slug: string): UnitDocReceipt {
   // created should never start out undeclared.
   const content = stampDocument(CANONICAL_SKELETON);
   const beforeHash = existsSync(target) ? sha256(readFileSync(target, "utf8")) : "empty";
+  const validation = validate(content);
+  if (!validation.ok) {
+    return makeReceipt("unitDoc", "create", target, "unit-doc-template@1", shaPrefix(beforeHash), shaPrefix(beforeHash), false);
+  }
   atomicWrite(target, content);
   const afterHash = sha256(readFileSync(target, "utf8"));
-
-  const validation = validate(readFileSync(target, "utf8"));
-  const ok = validation.ok && validation.violations.length === 0;
   return makeReceipt(
     "unitDoc",
     "create",
@@ -327,7 +352,7 @@ export function create(dir: string, slug: string): UnitDocReceipt {
     "unit-doc-template@1",
     shaPrefix(beforeHash),
     shaPrefix(afterHash),
-    ok,
+    true,
   );
 }
 
@@ -351,16 +376,22 @@ export function setSection(doc: string, name: string, body: string): UnitDocRece
   }
   const content = readFileSync(doc, "utf8");
   const beforeHash = sha256(content);
-  const heading = `## ${name}`;
-  const nextHeadingIdx = content.indexOf("\n## ", content.indexOf(heading) + 1);
-  const endIndex = nextHeadingIdx === -1 ? content.length : nextHeadingIdx;
-  const beforeContent = content.slice(content.indexOf(heading), endIndex);
-  const newContent = content.slice(0, content.indexOf(heading)) + heading + "\n\n" + body.trimEnd() + content.slice(endIndex);
+  // The window comes from the #407 locator — line-anchored and fence-safe — so
+  // a previous line without its trailing newline never collapses into the
+  // replaced section and a fenced `## ` example never splits the splice. A
+  // selector that resolves to nothing or to several sections refuses typed
+  // (SectionLocatorError) before any write.
+  const range = sectionRange(content, name);
+  const bodyText = body.replace(/\n+$/, "");
+  // A body that does not end with a blank line would leave its last line fused
+  // to the next heading when the window ends at a line without a trailing
+  // newline; the separator is part of the splice, not of the caller's body.
+  const gap = content.slice(range.end - 1, range.end) === "\n" ? "\n\n" : "\n\n\n";
+  const newContent = content.slice(0, range.start) + `## ${name}\n\n` + bodyText + gap + content.slice(range.end);
+  const validation = validate(newContent);
+  if (!validation.ok) return refusedReceipt(doc, content, beforeHash, "setSection", "unit-doc-section@1");
   atomicWrite(doc, newContent);
   const afterHash = sha256(readFileSync(doc, "utf8"));
-
-  const validation = validate(newContent);
-  const ok = validation.ok && validation.violations.length === 0;
   return makeReceipt(
     "unitDoc",
     "setSection",
@@ -368,7 +399,7 @@ export function setSection(doc: string, name: string, body: string): UnitDocRece
     "unit-doc-section@1",
     shaPrefix(beforeHash),
     shaPrefix(afterHash),
-    ok,
+    true,
   );
 }
 
@@ -389,11 +420,12 @@ export function createSpecByReference(dir: string, slug: string): UnitDocReceipt
   // edit, and a re-cut re-stamps through the `provenance` op (issue #462).
   const content = stampDocument(CANONICAL_SPEC_REF_SKELETON);
   const beforeHash = existsSync(target) ? sha256(readFileSync(target, "utf8")) : "empty";
+  const validation = validate(content);
+  if (!validation.ok) {
+    return makeReceipt("unitDoc", "create", target, "unit-doc-template@1", shaPrefix(beforeHash), shaPrefix(beforeHash), false);
+  }
   atomicWrite(target, content);
   const afterHash = sha256(readFileSync(target, "utf8"));
-
-  const validation = validate(readFileSync(target, "utf8"));
-  const ok = validation.ok && validation.violations.length === 0;
   return makeReceipt(
     "unitDoc",
     "create",
@@ -401,7 +433,7 @@ export function createSpecByReference(dir: string, slug: string): UnitDocReceipt
     "unit-doc-template@1",
     shaPrefix(beforeHash),
     shaPrefix(afterHash),
-    ok,
+    true,
   );
 }
 
@@ -440,11 +472,10 @@ export function evidence_addRow(doc: string, { ac, command, exitDigest, output, 
   ].join("");
 
   const newContent = content.slice(0, headerRowEnd + 1) + newRow + "\n" + content.slice(headerRowEnd + 1);
+  const validation = validate(newContent);
+  if (!validation.ok) return refusedReceipt(doc, content, beforeHash, "evidence_addRow", "evidence-table@1");
   atomicWrite(doc, newContent);
   const afterHash = sha256(readFileSync(doc, "utf8"));
-
-  const validation = validate(newContent);
-  const ok = validation.ok && validation.violations.length === 0;
   return makeReceipt(
     "unitDoc",
     "evidence_addRow",
@@ -452,7 +483,7 @@ export function evidence_addRow(doc: string, { ac, command, exitDigest, output, 
     "evidence-table@1",
     shaPrefix(beforeHash),
     shaPrefix(afterHash),
-    ok,
+    true,
   );
 }
 
@@ -485,12 +516,10 @@ export function progress_logEntry(doc: string, { ts, what, ref, next }: Progress
 
   const insertPoint = content.indexOf("\n## Next", progressLogIdx);
   const newContent = content.slice(0, insertPoint) + "\n" + entry + content.slice(insertPoint);
-
+  const validation = validate(newContent);
+  if (!validation.ok) return refusedReceipt(doc, content, beforeHash, "progress_logEntry", "progress-log@1");
   atomicWrite(doc, newContent);
   const afterHash = sha256(readFileSync(doc, "utf8"));
-
-  const validation = validate(newContent);
-  const ok = validation.ok && validation.violations.length === 0;
   return makeReceipt(
     "unitDoc",
     "progress_logEntry",
@@ -498,7 +527,7 @@ export function progress_logEntry(doc: string, { ts, what, ref, next }: Progress
     "progress-log@1",
     shaPrefix(beforeHash),
     shaPrefix(afterHash),
-    ok,
+    true,
   );
 }
 
