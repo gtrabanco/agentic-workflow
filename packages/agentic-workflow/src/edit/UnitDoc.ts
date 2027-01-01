@@ -289,6 +289,23 @@ function sectionRange(content: string, name: string) {
 }
 
 /**
+ * The merged document for a `## <name>` replacement: the located window is
+ * spliced in place. A body that carries its own root `## <name>` heading is
+ * refused (the same `AMBIGUOUS_MATCH` the locator answers for a document
+ * holding the section twice) — the window's end is the next root heading, so
+ * such a body would otherwise land a second copy that is never addressable.
+ */
+function spliceSection(content: string, name: string, range: { start: number; end: number }, bodyText: string): string {
+  // A body whose last line lacks its trailing newline would fuse to the next
+  // heading when the window ends at a line without one; the separator is part
+  // of the splice, not of the caller's body.
+  const gap = content.slice(range.end - 1, range.end) === "\n" ? "\n\n" : "\n\n\n";
+  const spliced = content.slice(0, range.start) + `## ${name}\n\n` + bodyText + gap + content.slice(range.end);
+  locate(spliced, { heading: name });
+  return spliced;
+}
+
+/**
  * The refusal a writer answers when the merged content breaks the shape: the
  * pre-write bytes win, the receipt reports `ok: false` with both digests equal.
  */
@@ -383,11 +400,7 @@ export function setSection(doc: string, name: string, body: string): UnitDocRece
   // (SectionLocatorError) before any write.
   const range = sectionRange(content, name);
   const bodyText = body.replace(/\n+$/, "");
-  // A body that does not end with a blank line would leave its last line fused
-  // to the next heading when the window ends at a line without a trailing
-  // newline; the separator is part of the splice, not of the caller's body.
-  const gap = content.slice(range.end - 1, range.end) === "\n" ? "\n\n" : "\n\n\n";
-  const newContent = content.slice(0, range.start) + `## ${name}\n\n` + bodyText + gap + content.slice(range.end);
+  const newContent = spliceSection(content, name, range, bodyText);
   const validation = validate(newContent);
   if (!validation.ok) return refusedReceipt(doc, content, beforeHash, "setSection", "unit-doc-section@1");
   atomicWrite(doc, newContent);

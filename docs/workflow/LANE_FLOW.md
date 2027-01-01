@@ -414,9 +414,9 @@ Exit 2 on error (unknown type, invalid scope, missing sections, ambiguous unit).
 | Function | Schema | Returns |
 |----------|--------|--------|
 | `create(dir, slug)` | `unit-doc-template@1` | `{ ok, receipt }` |
-| `setSection(doc, name, body)` | `unit-doc-section@1` | receipt |
-| `evidence_addRow(doc, { ac, command, exitDigest, output, verifiedBy })` | `evidence-table@1` | receipt |
-| `progress_logEntry(doc, { ts, what, ref, next })` | `progress-log@1` | receipt |
+| `setSection(doc, name, body)` | `unit-doc-section@1` | receipt — validate-before-write; the window comes from the #407 locator (line-anchored, fence-safe); an unknown, missing or twice-carried section throws `SectionLocatorError` (`NO_MATCH` / `AMBIGUOUS_MATCH`) |
+| `evidence_addRow(doc, { ac, command, exitDigest, output, verifiedBy })` | `evidence-table@1` | receipt — validate-before-write (`ok: false` on a refused body, file byte-unchanged) |
+| `progress_logEntry(doc, { ts, what, ref, next })` | `progress-log@1` | receipt — validate-before-write (`ok: false` on a refused body, file byte-unchanged) |
 | `validate(text)` | `unit-doc-schema@1` | `{ ok, violations[] }` |
 
 `UNIT_DOC_SECTIONS` (14): `Objective, Why, User outcome, Acceptance criteria,
@@ -440,6 +440,10 @@ Every edit operation returns a receipt:
   "after": "<8-char-sha-prefix>",
   "ok": boolean }
 ```
+
+Every editing op that answers `ok: false` exits 1 (text and `--json`), and a
+refused selector or document exits 2 with `EDIT REFUSAL — <reason>` — the
+verdict is the exit, never a green `Receipt: fail` (issue #1187).
 
 Operation names by service (from `file-schemas.ts`):
 - `unitDoc`: `create, setSection, evidence_addRow, progress_logEntry, validate`
