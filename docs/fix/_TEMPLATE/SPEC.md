@@ -334,6 +334,21 @@ class | product \| plan \| source \| environment \| runtime \| workflow | the ow
 route | fold \| replan-in-unit \| decision-required \| product owner — … \| <free prose> | where the row goes; the router reads this column's head first (`agentic-workflow unit-route`), and `class` names the owner that repairs it
 ```
 
+The excerpt contract (`evidence-excerpt@1`, unit 1162 S2b): an Evidence row
+cites the RELEVANT EXCERPT of a command's output, never the full raw output. A
+long command's excerpt is written as `<command> | <filter> | <tail-name>` with
+the filter named — the excerpt the parent captured is what `review-change` and
+`audit-pr` read down the chain, so one row never spends a reader's context on
+bytes the claim did not need.
+
+```text
+evidence-excerpt@1
+column | shape | what it holds
+excerpt | <command> \| <filter> \| <tail-name> | the long command's excerpt row: the command, the filter that cut its output, and the tail's name
+filter | `<pattern>` or prose | how the raw output was cut: the pattern or the flag that selected the excerpt
+tail-name | <name> | the name the parent gave the captured tail, so a reader re-runs the same cut
+```
+
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
 

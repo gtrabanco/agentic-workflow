@@ -36,6 +36,13 @@ The tally is `skills/review-implementation/references/FINDER_CONTRACT.md`
   never concatenated
 ✓ AuthN/AuthZ enforced on every new/changed endpoint or entry point (cite
   where)
+✓ **New unauthenticated boundary? Then the origin/CSRF check is covered or
+  disclaimed — the standing candidate.** For every counter surface the
+  changed paths expose without authentication, name the check that covers it
+  (origin allow-list, CSRF token, signed request, same-site cookie policy)
+  and cite where it is enforced; a surface with no such check is a finding,
+  and a check left out of scope is written as a recorded disclaimer naming
+  who decided it, never as silence.
 ✓ No PII or secrets written to logs/error messages on the changed paths
 ✓ Webhooks/callbacks verify signatures before processing
 ✓ Rate limiting / abuse controls considered where a new public surface appears

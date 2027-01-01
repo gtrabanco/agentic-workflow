@@ -1,0 +1,15 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1162-review-loop-review-hardening",
+  "event": "review",
+  "before": "fb52f323390c77e21ad996b4d378c116ad47eb41",
+  "after": "6bec83fec0b65f9f5383326d932c8f081f93bf0f",
+  "counts": { "findings": 1, "reviewMarks": 1 },
+  "rowDigests": [
+    {
+      "file": "docs/features/1162-review-loop-review-hardening/SPEC.md",
+      "digest": "1eb4e984a3ff"
+    }
+  ],
+  "rationale": "Review cycle 1 (P13) at HEAD fb52f3233 answered REVIEW-FAIL and persisted one confirmed fix-now finding — F2 (S6 · packages/agentic-workflow/src/gate-receipt/debt.ts:72, CRITICAL, blocking, class source, route fix-now → fold: failFingerprint accepts only a TAP 'not ok <n> - <title>' line while the gate's failed-check fragments are bun '(fail) <title> [ms]' / node spec '✖ <title>', so recordGateDebt counts nothing and the fix-debt finding never fires) — plus its R1 review mark and V1 finding-verification mark in the unit doc's ## Log: +1 findings, +1 review mark, no fold."
+}

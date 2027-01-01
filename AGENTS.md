@@ -743,6 +743,7 @@ task-spec-links | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md +
 citation-closure | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:citation-closure@1 | n/a | no
 log-kind-vocabulary | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:log-kind@1 | n/a | no
 findings-carrier | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:findings-table@1 | n/a | no
+evidence-excerpt-grammar | docs/features/_TEMPLATE/SPEC.md + docs/fix/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md + template/docs/fix/_TEMPLATE/SPEC.md | block:evidence-excerpt@1 | evidence-excerpt-shape | no
 findings-severity-ladder | skills/review-implementation/references/CLASSIFY.md | block:finding-severity-ladder@1 | finding-severity-ladder | no
 findings-impact | skills/review-implementation/references/CLASSIFY.md | block:finding-impact@1 | finding-impact | no
 pass-name-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:PASS_NAMES | pass-name | no
@@ -759,6 +760,8 @@ risk-tier-reasons | packages/agentic-workflow-schema/src/vocabularies.ts | schem
 size-tier-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:SIZE_TIER_KINDS | size-tier | yes
 review-due-kind-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_DUE_KINDS | review-due-kind | yes
 review-due-reason-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_DUE_REASONS | review-due-reason | yes
+review-topology-marker-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:REVIEW_TOPOLOGY_MARKERS | review-topology-marker | no
+fix-debt-class-vocabulary | packages/agentic-workflow-schema/src/vocabularies.ts | schema-export:FIX_DEBT_FINDING_CLASSES | fix-debt-class | no
 risk-tier-verdict | skills/execute-phase/references/risk-tiers.md | block:risk-tier-verdict@1 | n/a | no
 passive-record | skills/execute-phase/references/risk-tiers.md | block:passive-record@1 | n/a | no
 compressed-lane-grammar | docs/features/_TEMPLATE/SPEC.md + template/docs/features/_TEMPLATE/SPEC.md | block:compressed-lane@1 | n/a | no

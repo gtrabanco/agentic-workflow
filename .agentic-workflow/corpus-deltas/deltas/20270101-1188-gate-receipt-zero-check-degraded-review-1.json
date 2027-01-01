@@ -1,0 +1,12 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1188-gate-receipt-zero-check-degraded",
+  "event": "review",
+  "before": "23fd0ca6a5e28f75f9a0c6a3a03317590b15776d",
+  "after": "a6afc0f16a84604cea0d3531ce8e647a4a90d207",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rationale": "Coherence review (relay leg 3, cycle 1 per skills/unit-lane/references/RELAY.md §Coherence review) at HEAD 23fd0ca6a answered REVIEW-VERDICT: PASS — 0 material findings, 1 report-note (the pre-existing crate failures, report-only). +0 findings, +1 review mark (R1 in the unit doc's ## Log), no fold."
+}
