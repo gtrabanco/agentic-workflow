@@ -3,7 +3,7 @@
 State: Active
 Legs: 5 → 6
 Phase: P1
-Location: branch `feat/1180-docs-site-content-gaps` @ 585f3fcb3 (pushed; PR #1185 open)
+Location: branch `feat/1180-docs-site-content-gaps` @ de9c44970 (pushed; PR #1185 open; fold head 585f3fcb3)
 Progress: P1–P7 closed (legs 1–3). Leg 4 = the mandatory fresh-context final review
 (review-change cycle 1) — FAILED, 4 open rows. Leg 5 = the fold of F1–F4 (done):
 
@@ -22,7 +22,8 @@ Progress: P1–P7 closed (legs 1–3). Leg 4 = the mandatory fresh-context final
   - F4 — `docs/features/1180-docs-site-content-gaps/SPEC.md` `## Acceptance
     criteria` pasted verbatim from issue #1180's 8 ACs, ac-hash re-pinned to
     `a304757b2f1f7dba7058ecd406335d45cf0f7b94576bec81967f4b2d4cc159a2`.
-- Fold bookkeeping: F lines carry the fold commit (`fold ffb53c377 in \`<path>\``)
+- Fold bookkeeping: F lines carry the fold commit (the `fold ffb53c377 in
+  <path>` citation)
   — `ledger-provenance --check` PASS (4 proven-cited), `promise-coherence` PASS
   (4 checked); corpus fold delta declared at
   `.agentic-workflow/corpus-deltas/deltas/20270101-1180-docs-site-content-gaps-fold-1.json`
