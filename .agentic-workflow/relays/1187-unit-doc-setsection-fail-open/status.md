@@ -1,6 +1,6 @@
 # Baton — 1187-unit-doc-setsection-fail-open
 
-State: Active
+State: Complete
 Legs: 2 → 3
 Phase: done
 Location: branch `fix/1187-unit-doc-setsection-fail-open` @ `1bc078204` (base
