@@ -343,6 +343,15 @@ confirmed reviewer at every future edit to the writer seam.
 > never re-derives, reorders, or invents steps (owner: `skills/unit-lane/SKILL.md`
 > §Turn contract).
 
+```text
+TRIAGE — 1187-unit-doc-setsection-fail-open (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: active (leg 2)
+```
+
 ### Obligations
 
 Ledger: `docs/fix/1187-unit-doc-setsection-fail-open/planning-obligations.md`
