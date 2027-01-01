@@ -3,7 +3,7 @@
 State: Active
 Legs: 2 → 3
 Phase: done
-Location: branch `fix/1187-unit-doc-setsection-fail-open` @ `eb4b1b797` (base
+Location: branch `fix/1187-unit-doc-setsection-fail-open` @ `1bc078204` (base
 `origin/main` = `afef23b07`; worktree
 `/home/agent/projects/agentic-workflow/.worktrees/fix-1187-unit-doc-setsection-fail-open`;
 pushed, PR #1190 open)
@@ -15,12 +15,12 @@ block (`a73d74d84`). Leg 3 landed the coherence review **PASS** (R1, commit
 `e94545894`, `## REVIEW-VERDICT (2027-01-01)` in the unit doc — 0 material,
 3 report-notes, checklist (a)–(d) verified at head `9f2f7b5c3`), the R1
 corpus-delta declaration (`20270101-1187-…-review-1.json`), the pre-spec
-reading-coverage row, then the close-out ladder: branch pushed at
-`eb4b1b797`, PR #1190 open with `Closes #1187` (unit doc named as the
-verification record), the `/review-change` receipt posted at the PR head
-(`review-receipt verify --pr 1190` exit 0, scope manifest
-`24bac72a2590d9f3fde2efd327d120f7a10fb2aa0e1c30146418d84813e9d5b8`
-manifest-verified byte-identical).
+reading-coverage row, then the close-out ladder: branch pushed, PR #1190 open
+with `Closes #1187` (unit doc named as the verification record), the
+`/review-change` receipt posted at the PR head and re-stamped at the
+packet-record head `1bc078204` (`review-receipt verify --pr 1190` exit 0
+current; scope manifest `24bac72a2590d9f3fde2efd327d120f7a10fb2aa0e1c30146418d84813e9d5b8`
+— head manifest differs only by the two non-affecting packet records).
 Evidence: `docs/fix/1187-unit-doc-setsection-fail-open/SPEC.md` `## Log`
 P0–P5 + R1, `planning-obligations.md` all verified/n-a
 Gaps: none — the finish line is met; write `State: Complete` once
@@ -37,6 +37,6 @@ origin/main` PASS · `red-first` PASS · `structural-sibling-pins` exit 0 ·
 findings · `site-doctor` 20/0 · `bench-aot` 14/0 (the stale gitignored
 `dist-compile/` rebuilt; the earlier red was a missing build, not a defect) ·
 `diff-guard` BREACH 1044/15 (D2 exception, real count) · pre-push gate PASS ·
-`review-receipt verify --pr 1190` exit 0
-Review: receipt current at eb4b1b797e7c168c380c4b92690a9a0833330fdc · pr https://github.com/gtrabanco/agentic-workflow/pull/1190
+`review-receipt verify --pr 1190` exit 0 current at the live head
+Review: receipt current at 1bc078204267e443561d63838cf050ed09467eb4 · pr https://github.com/gtrabanco/agentic-workflow/pull/1190
 Blockers: none

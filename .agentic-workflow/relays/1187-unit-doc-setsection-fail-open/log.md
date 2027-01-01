@@ -155,6 +155,12 @@
 - Review state: **receipt current at eb4b1b797 · pr
   https://github.com/gtrabanco/agentic-workflow/pull/1190** — the relay can
   close.
+- Post-record: the packet-record commit moved the head to `1bc078204`, so the
+  receipt was re-stamped there (idempotent post, `verify --pr 1190` exit 0
+  current at `1bc078204`); the scope manifest digest differs from the head
+  manifest only by the two non-affecting packet records (`log.md`,
+  `status.md`) — bookkeeping paths, zero branch-substantive paths, per the
+  verify attribution row.
 - Packet writes this leg go through the file write/edit tool, never bash —
   the relay-packet guard refuses a bash append (`log.md` guarded 2027-01-01,
   confirmed live).
