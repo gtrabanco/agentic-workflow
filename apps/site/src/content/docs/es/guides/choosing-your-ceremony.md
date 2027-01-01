@@ -104,9 +104,9 @@ y en la sección de la carta del proyecto de
 
 ## Dónde seguir
 
-- [Instalar y primera ejecución](/guides/install/) — el recorrido que termina
+- [Instalar y primera ejecución](/es/guides/install/) — el recorrido que termina
   en esta elección.
 - [Flujo del carril](/reference/lane-flow/) — lo que corre de verdad el carril
   `standard`.
-- [Leer recibos y puertas](/guides/receipts-and-gates/) — lo que deja cada
+- [Leer recibos y puertas](/es/guides/receipts-and-gates/) — lo que deja cada
   nivel.

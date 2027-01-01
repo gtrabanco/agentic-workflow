@@ -97,8 +97,8 @@ baja por el catálogo a medida que se agotan los créditos:
 
 ## Dónde seguir
 
-- [Presets — NaN](/reference/presets/nan/) — el preset hermano.
-- [Índice de documentación](/reference/doc-index/) — la superficie de
+- [Presets — NaN](/es/reference/presets/nan/) — el preset hermano.
+- [Índice de documentación](/es/reference/doc-index/) — la superficie de
   recuperación que alimenta la familia compañera.
-- [Configuración](/reference/config/) — la configuración unificada y sus
+- [Configuración](/es/reference/config/) — la configuración unificada y sus
   secciones.

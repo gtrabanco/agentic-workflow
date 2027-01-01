@@ -97,6 +97,9 @@ while IFS= read -r es_file; do
     esac
     # a slug page resolves as a directory index in Starlight's static output
     probe="${path#/}"; probe="${probe%/}"
+    # an /es/ link names the es locale tree; strip the prefix so the probe checks
+    # the same page the en form points at
+    probe="${probe#es/}"
     # the derived generator pages (reference/skills.md, reference/packages.md,
     # reference/tier-cost.md, whats-new.md, reference/migration-notes.md) are
     # gitignored build inputs emitted by the versioner before the build — a

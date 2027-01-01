@@ -69,9 +69,10 @@ parsea rechaza la carga.
 
 ## Secciones
 
-Cada sección de abajo es de la configuración unificada — la lista de filas está
-acotada por `config list` (94 filas), así que una clave nombrada aquí que la
-crate no publica es un defecto.
+Cada sección de abajo es de la configuración unificada — las filas base están
+acotadas por `config list` (94 filas hoy), así que una clave base nombrada aquí
+que la crate no publica es un defecto. La fila `pi` es el archivo propio de la
+extensión del paquete, fuera de `config list`.
 
 | Sección | Archivo | Defecto | Controla |
 |---|---|---|---|
@@ -179,9 +180,9 @@ programática y el contrato de extensión viven en
 
 ## Dónde seguir
 
-- [Confianza en el texto de forge](/reference/forge-text-trust/) — la sección
+- [Confianza en el texto de forge](/es/reference/forge-text-trust/) — la sección
   `contentGuard` y su política en acción.
-- [Índice de documentación](/reference/doc-index/) — el bloque propio de
+- [Índice de documentación](/es/reference/doc-index/) — el bloque propio de
   configuración del índice de recuperación (`.agentic-workflow/index.json`).
-- [Elige tu ceremonia](/guides/choosing-your-ceremony/) — el perfil de
+- [Elige tu ceremonia](/es/guides/choosing-your-ceremony/) — el perfil de
   ceremonia de la carta.

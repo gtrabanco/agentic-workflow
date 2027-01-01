@@ -99,8 +99,8 @@ baja por el catálogo a medida que se agota la capacidad:
 
 ## Dónde seguir
 
-- [Presets — QDiv0](/reference/presets/qdiv0/) — el preset hermano.
-- [Índice de documentación](/reference/doc-index/) — la superficie de
+- [Presets — QDiv0](/es/reference/presets/qdiv0/) — el preset hermano.
+- [Índice de documentación](/es/reference/doc-index/) — la superficie de
   recuperación que alimenta el perfil de embeddings.
-- [Configuración](/reference/config/) — la configuración unificada y sus
+- [Configuración](/es/reference/config/) — la configuración unificada y sus
   secciones.

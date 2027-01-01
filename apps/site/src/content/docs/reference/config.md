@@ -61,9 +61,10 @@ for everything dropped. Only a file that does not parse refuses the load.
 
 ## Sections
 
-Every section below is the unified config's — the row list is bounded by
-`config list` (94 rows), so a key named here that the crate does not publish
-is a defect.
+Every section below is the unified config's — the base rows are bounded by
+`config list` (94 rows today), so a base key named here that the crate does not
+publish is a defect. The `pi` row is the package-owned extension's own file,
+outside `config list`.
 
 | Section | File | Default | Controls |
 |---|---|---|---|

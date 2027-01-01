@@ -142,9 +142,9 @@ crudo que lleva contenido en el Markdown publicado hace fallar la puerta.
 
 ## Dónde seguir
 
-- [Instalar y primera ejecución](/guides/install/) — mete el flujo de trabajo
+- [Instalar y primera ejecución](/es/guides/install/) — mete el flujo de trabajo
   en un host.
-- [Configuración](/reference/config/) — la sección `contentGuard` y su
+- [Configuración](/es/reference/config/) — la sección `contentGuard` y su
   política.
-- [Índice de documentación](/reference/doc-index/) — la superficie de
+- [Índice de documentación](/es/reference/doc-index/) — la superficie de
   recuperación hermana.

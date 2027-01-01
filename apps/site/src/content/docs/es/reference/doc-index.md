@@ -133,12 +133,12 @@ La superficie completa — el perfil de embeddings, el perfil de rerank, la
 resolución por defecto activa, el comando `/aw-index` — es propiedad de
 [`packages/pi-agentic-workflow/README.md`](https://github.com/gtrabanco/agentic-workflow/blob/main/packages/pi-agentic-workflow/README.md);
 el preset que trae un perfil de embeddings es
-[NaN](/reference/presets/nan/).
+[NaN](/es/reference/presets/nan/).
 
 ## Dónde seguir
 
-- [Confianza en el texto de forge](/reference/forge-text-trust/) — la
+- [Confianza en el texto de forge](/es/reference/forge-text-trust/) — la
   superficie de confianza hermana.
-- [Configuración](/reference/config/) — la configuración unificada y sus
+- [Configuración](/es/reference/config/) — la configuración unificada y sus
   secciones.
 - [Referencia de paquetes](/reference/packages/) — los paquetes compañeros.
