@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1180-docs-site-content-gaps",
+  "event": "fold",
+  "before": "fcb263e8277c509740515de49f6ee7bc0826eefc",
+  "after": "7290361964230fbc32a0ecaa70f82a2ed04d961d",
+  "counts": { "findings": -2, "reviewMarks": 0 },
+  "rationale": "Leg 6 folded the cycle-3 review rows F7 and F8 at fcb263e82: the parity-sweep /es/ probe now resolves the es tree only (no en fallback) with the en-only targets declared in EN_ONLY_TARGETS, so the es guide's lane-flow link is a recorded exception instead of a silent green. The two rows leave the unit doc's ## Findings table and become the F7/F8 fold log lines — -2 findings, no review mark moved."
+}

@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1180-docs-site-content-gaps",
+  "event": "persist",
+  "before": "d6378b3a6905d360e95360d8e27918c209bcf994",
+  "after": "fcb263e8277c509740515de49f6ee7bc0826eefc",
+  "counts": { "findings": 2, "reviewMarks": 1 },
+  "rationale": "Leg 6's cycle-3 (owner-instructed) review persist: 2 open fix-now WARNING rows from the cycle-3 code finder (F7 the es guide lane-flow link left in the en form after the F6 fold; F8 the parity-sweep /es/ probe accepting the en root) and 1 review mark (R5 cycle-3 run: a11y PASS 1 SUGGESTION, brand PASS 2 SUGGESTION, seo PASS 2 SUGGESTION, code FAIL 2 WARNING + 6 SUGGESTION); V7/V8 finding-verification marks ride the same commit."
+}
