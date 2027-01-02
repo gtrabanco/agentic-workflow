@@ -42,9 +42,9 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHECKS = Object.freeze(["site-links", "site-coverage", "site-freshness", "runner-commands", "containment"]);
+const CHECKS = Object.freeze(["site-links", "site-coverage", "site-freshness", "runner-commands", "install-pin", "containment"]);
 
-const USAGE = `usage: site-doctor [--root <dir>] [--check <site-links|site-coverage|site-freshness|runner-commands|containment>] [--json]
+const USAGE = `usage: site-doctor [--root <dir>] [--check <site-links|site-coverage|site-freshness|runner-commands|install-pin|containment>] [--json]
 
   --root <dir>   the tree to judge (default: this repository)
   --check <name> run one check instead of all
@@ -485,7 +485,64 @@ export function checkRunnerCommands(root) {
   return findings;
 }
 
-/* ------------------------------------------------------------------ containment (S14) */
+/* ------------------------------------------------------------------ install-pin */
+
+/** The install specs a docs page teaches for the Pi host: the wizard island's
+ *  `data-aw-install` code and any `pi install npm:…` fence in the content.
+ *  The docs tree documents one pin (stable → the published release's version,
+ *  canary → `@canary`, archive → the tag's version — the mapping owned by
+ *  `versions.mjs` §launcherPin), so a floating spec is the defect: a canary
+ *  reader is told to install the stable package (unit
+ *  local-site-header-install-fixes S3, PE-005/PE-006). Per-version pinning is
+ *  build-time work (`InstallWizard`'s island pin and `rehype-launcher-pin`
+ *  including the installer token), so this check reads the tree's own state —
+ *  never a version list — and the freshness check stays the version owner.
+ */
+const PI_INSTALL_RE = /pi\s+install\s+npm:@gtrabanco\/pi-agentic-workflow(@[^\s'"`;<>},][^\s'"`;<>}]*)?/;
+
+export function checkInstallPin(root) {
+  const findings = [];
+  const wizard = AT(root, ...SITE, "src", "components", "InstallWizard.astro");
+  if (fs.existsSync(wizard)) {
+    const text = fs.readFileSync(wizard, "utf8");
+    const lines = text.split("\n");
+    for (const [index, line] of lines.entries()) {
+      // The island ships both the server-rendered line and the JS `commands.pi`
+      // map the Copy button renders — every `pi install npm:…` mention in the
+      // island is an install spec a reader can act on.
+      const match = PI_INSTALL_RE.exec(line);
+      if (!match || !match[0]) continue;
+      if (!match[1]) {
+        findings.push({
+          check: "install-pin",
+          file: posix(path.relative(root, wizard)),
+          line: index + 1,
+          what: `the wizard's Pi install spec carries no version pin — the docs tree documents one (${match[0]})`,
+        });
+      }
+    }
+  }
+  const base = AT(root, ...CONTENT);
+  for (const file of walkFiles(base, { suffixes: [".md", ".mdx"] })) {
+    const rel = posix(path.relative(AT(root, ...CONTENT), file)).replace(/\.(?:md|mdx)$/, "");
+    if (DERIVED_PAGES.includes(rel) || DERIVED_PAGES.includes(`${rel}.md`)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    const lines = text.split("\n");
+    for (const [index, line] of lines.entries()) {
+      const match = PI_INSTALL_RE.exec(line);
+      if (!match || !match[0]) continue;
+      if (!match[1]) {
+        findings.push({
+          check: "install-pin",
+          file: posix(path.relative(root, file)),
+          line: index + 1,
+          what: `a Pi installer line with no version pin — the docs tree documents one (${match[0]})`,
+        });
+      }
+    }
+  }
+  return findings;
+}
 
 /**
  * The surfaces the containment check scans: every committed markdown artifact
@@ -607,6 +664,7 @@ export function audit(root = ROOT) {
     ...checkSiteCoverage(root),
     ...checkSiteFreshness(root),
     ...checkRunnerCommands(root),
+    ...checkInstallPin(root),
     ...checkContainment(root),
   ];
   const byFile = (left, right) => `${left.file}:${left.line}${left.check}`.localeCompare(`${right.file}:${right.line}${right.check}`);
