@@ -276,6 +276,27 @@ export function piAgentDir(env: NodeJS.ProcessEnv = process.env, home: string = 
   return configured !== "" ? configured : path.join(home, ".pi", "agent");
 }
 
+/** The pi-web data directory: `$PI_WEB_DATA_DIR`, else `~/.pi-web` — the
+ *  archive side of the pi-web daemon, whose `archived-sessions/` store holds
+ *  the sessions pi-web drives (issue 1179). */
+export function piWebDataDir(env: NodeJS.ProcessEnv = process.env, home: string = os.homedir()): string {
+  const configured = String(env.PI_WEB_DATA_DIR ?? "").trim();
+  return configured !== "" ? configured : path.join(home, ".pi-web");
+}
+
+/** A store pi-web archived: its `archived-sessions` directory, or `null` when
+ *  this machine never ran pi-web there. A missing store is "no transcripts",
+ *  the same absence rule the agent store follows. */
+function piWebSessionDirs(env: NodeJS.ProcessEnv, home: string): string[] {
+  const dir = path.join(piWebDataDir(env, home), "archived-sessions");
+  try {
+    fs.statSync(dir);
+    return [dir];
+  } catch {
+    return [];
+  }
+}
+
 /** Subagent artifacts are files Pi writes beside a session, never a session. */
 const SUBAGENT_DIR = /^subagent-artifacts/;
 const SUBAGENT_FILE = /_(subagent|worker|reviewer|scout|delegate)_/;
@@ -360,13 +381,15 @@ function sessionHeader(transcriptPath: string): SessionHeader | null {
  *     `<sub-session>/<run>/session.jsonl` transcripts.
  * This reader handles both so a reconstruction is not blind to either.
  */
-export function listTranscripts({ agentDir = piAgentDir(), project = null }: { agentDir?: string; project?: string | null } = {}): TranscriptEntry[] {
+export function listTranscripts(
+  { agentDir = piAgentDir(), project = null, piWebDataDir: webDir }: { agentDir?: string; project?: string | null; piWebDataDir?: string } = {},
+): TranscriptEntry[] {
   const sessions = path.join(agentDir, "sessions");
   let entries: fs.Dirent[];
   try {
     entries = fs.readdirSync(sessions, { withFileTypes: true });
   } catch {
-    return [];
+    return collectPiWebTranscripts(webDir, project);
   }
   const found: TranscriptEntry[] = [];
   for (const entry of entries) {
@@ -444,7 +467,52 @@ export function listTranscripts({ agentDir = piAgentDir(), project = null }: { a
       }
     }
   }
-  return found.sort((left, right) => left.path.localeCompare(right.path));
+  return dedupeById(
+    [...found, ...collectPiWebTranscripts(webDir, project)].sort((left, right) => left.path.localeCompare(right.path)),
+  );
+}
+
+/** The pi-web archived-session transcripts (issue 1179): the daemon's
+ *  `archived-sessions/` store keeps one flat `.jsonl` per session in the same
+ *  transcript format the agent store's new layout carries. A store that does
+ *  not exist is "no transcripts"; a transcript here follows the same
+ *  subagent-marks and project-filter rules as the agent store's own. */
+function collectPiWebTranscripts(webDir: string | undefined, project: string | null): TranscriptEntry[] {
+  if (webDir === undefined) return [];
+  const archived = path.join(webDir, "archived-sessions");
+  let files: string[];
+  try {
+    files = fs.readdirSync(archived);
+  } catch {
+    return [];
+  }
+  const found: TranscriptEntry[] = [];
+  for (const file of files) {
+    if (!file.endsWith(".jsonl") || SUBAGENT_FILE.test(file)) continue;
+    const transcriptPath = path.join(archived, file);
+    const header = sessionHeader(transcriptPath);
+    if (header === null || header.subagent) continue;
+    if (project !== null && path.resolve(header.cwd) !== project) continue;
+    found.push({
+      path: transcriptPath,
+      sessionId: header.id ?? path.basename(file, ".jsonl"),
+      cwd: path.resolve(header.cwd),
+      timestamp: typeof header.timestamp === "string" ? header.timestamp : null,
+    });
+  }
+  return found;
+}
+
+/** One session answers once even when both stores hold it (a CLI session
+ *  pi-web archived): the path-sorted order decides, so the earliest-path copy
+ *  wins and the drop is deterministic across runs. */
+function dedupeById(entries: TranscriptEntry[]): TranscriptEntry[] {
+  const byId = new Map<string, TranscriptEntry>();
+  for (const entry of entries) {
+    const previous = byId.get(entry.sessionId);
+    if (previous === undefined || entry.path.localeCompare(previous.path) < 0) byId.set(entry.sessionId, entry);
+  }
+  return [...byId.values()].sort((left, right) => left.path.localeCompare(right.path));
 }
 
 /** One corpus cell's honesty verdict: what answered it and how. */
@@ -919,8 +987,10 @@ function safeJson(text: string): Record<string, unknown> {
 }
 
 /** Every transcript the project owns, split into records and named skips. */
-export function reconstructProject({ agentDir = piAgentDir(), project = null }: { agentDir?: string; project?: string | null } = {}): ReconstructProjectResult {
-  const transcripts = listTranscripts({ agentDir, project });
+export function reconstructProject(
+  { agentDir = piAgentDir(), project = null, piWebDataDir: webDir }: { agentDir?: string; project?: string | null; piWebDataDir?: string } = {},
+): ReconstructProjectResult {
+  const transcripts = listTranscripts({ agentDir, project, piWebDataDir: webDir });
   const records: ReconstructedRecord[] = [];
   const tails = new Map<string, ReconstructedTail>();
   const skipped: SkippedTranscript[] = [];
@@ -1242,7 +1312,7 @@ function write(flags: Record<string, string | boolean>, { cwd, env }: { cwd: str
   const jsonl = path.resolve(cwd, String(flags.jsonl ?? DEFAULT_JSONL));
   const ledgerDefault = path.resolve(cwd, LEDGER_PATH);
   const ledger = flags.ledger === undefined ? ledgerDefault : path.resolve(cwd, String(flags.ledger));
-  const { records, tails, skipped, attribution } = reconstructProject({ agentDir: piAgentDir(env), project });
+  const { records, tails, skipped, attribution } = reconstructProject({ agentDir: piAgentDir(env), project, piWebDataDir: piWebDataDir(env) });
 
   // Read every destination first: a malformed store or an explicitly named
   // missing ledger refuses before a single row is appended — and the ledger
@@ -1393,14 +1463,14 @@ export function main(
 
     if (operation === "stats") {
       const project = projectDir(flags.project as string | undefined, cwd);
-      const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project });
+      const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project, piWebDataDir: piWebDataDir(env) });
       stdout(`${JSON.stringify(statsOf({ project, records, skipped, byModel: flags["by-model"] === true, byDate: flags["by-date"] === true }), null, 2)}\n`);
       return 0;
     }
 
     if (operation === "samples") {
       const project = projectDir(flags.project as string | undefined, cwd);
-      const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project });
+      const { records, skipped } = reconstructProject({ agentDir: piAgentDir(env), project, piWebDataDir: piWebDataDir(env) });
       const text = recordsText(records);
       if (flags.jsonl === undefined) {
         stdout(text);
