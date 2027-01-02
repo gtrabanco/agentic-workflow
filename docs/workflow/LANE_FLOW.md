@@ -414,7 +414,7 @@ Exit 2 on error (unknown type, invalid scope, missing sections, ambiguous unit).
 | Function | Schema | Returns |
 |----------|--------|--------|
 | `create(dir, slug)` | `unit-doc-template@1` | `{ ok, receipt }` |
-| `setSection(doc, name, body)` | `unit-doc-section@1` | receipt — validate-before-write; the window comes from the #407 locator (line-anchored, fence-safe); an unknown, missing or twice-carried section throws `SectionLocatorError` (`NO_MATCH` / `AMBIGUOUS_MATCH`) |
+| `setSection(doc, name, body)` | `unit-doc-section@1` | receipt — validate-before-write; the window comes from the #407 locator (line-anchored, fence-safe); an unknown, missing or twice-carried section throws `SectionLocatorError` (`NO_MATCH` / `AMBIGUOUS_MATCH`); the CLI's write arms resolve the target through the same two-home candidate list the readers carry — features first, `docs/fix` as fallback (issue #1189) |
 | `evidence_addRow(doc, { ac, command, exitDigest, output, verifiedBy })` | `evidence-table@1` | receipt — validate-before-write (`ok: false` on a refused body, file byte-unchanged) |
 | `progress_logEntry(doc, { ts, what, ref, next })` | `progress-log@1` | receipt — validate-before-write (`ok: false` on a refused body, file byte-unchanged) |
 | `validate(text)` | `unit-doc-schema@1` | `{ ok, violations[] }` |

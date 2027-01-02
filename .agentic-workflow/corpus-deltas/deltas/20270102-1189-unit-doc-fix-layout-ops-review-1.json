@@ -1,0 +1,12 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1189-unit-doc-fix-layout-ops",
+  "event": "review",
+  "before": "110b35ffc1962a6e3649562b8a653f7f67e4bed4",
+  "after": "1c0b173e4e35302c5dfe5c33e1b0c16b474703ae",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rationale": "Coherence review (relay leg 2, cycle 1 per skills/unit-lane/references/RELAY.md §Coherence review) at HEAD 110b35ffc answered REVIEW-VERDICT: PASS — 0 material findings, 3 report-notes (the create AC3 row's no-op-tolerable assertion shape, the untracked leg-1 session-narrative fragment, the pre-existing normative-drift 40-vs-41 count and cli.seam+cli.surface ordering failure visible at origin/main). +0 findings, +1 review mark (R1 in the unit doc's ## Log), no fold."
+}
