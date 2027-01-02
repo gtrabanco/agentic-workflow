@@ -110,14 +110,127 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
       });
     }
   };
+  // The site-styled dropdown (S1, D2): both selectors open their own panel
+  // instead of the browser's detached native popup. The native `<select>`
+  // stays the no-JS and no-Popover fallback; when the Popover API answers, a
+  // real listbox built from the select's own options opens under the trigger,
+  // styled with the site's palette and that alone.
+  //
+  // Keyboard contract (WAI-ARIA APG listbox): Enter/Space/ArrowDown opens,
+  // ArrowUp/Down move, Home/End jump, Enter/Space picks and navigates,
+  // Escape closes and returns focus to the trigger; outside-click closes
+  // (the popover's light dismiss). Tab keeps the browser's own order.
+  const attachDropdown = (host) => {
+    const label = host.querySelector("label");
+    const select = host.querySelector("select");
+    if (!label || !select || select.dataset.awDropdown || select.options.length === 0) return;
+    select.dataset.awDropdown = "1";
+    const current = select.options[select.selectedIndex]?.text ?? select.value;
+    const srOnly = label.querySelector(".sr-only")?.textContent ?? "";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "aw-dropdown-trigger";
+    button.setAttribute("aria-haspopup", "listbox");
+    button.setAttribute("aria-expanded", "false");
+    button.setAttribute("aria-label", srOnly || current);
+    button.textContent = current;
+    const panel = document.createElement("div");
+    panel.className = "aw-dropdown-panel";
+    panel.setAttribute("role", "listbox");
+    panel.setAttribute("popover", "auto");
+    panel.setAttribute("aria-label", srOnly || current);
+    const opts = [...select.options].map((opt, i) => {
+      const row = document.createElement("div");
+      row.setAttribute("role", "option");
+      row.tabIndex = -1;
+      row.dataset.value = opt.value;
+      row.textContent = opt.text;
+      row.setAttribute("aria-selected", String(i === select.selectedIndex));
+      return row;
+    });
+    panel.append(...opts);
+    label.append(button, panel);
+
+    let index = select.selectedIndex;
+    const optionAt = (i) => opts[((i % opts.length) + opts.length) % opts.length];
+    const paint = () => opts.forEach((o, i) => o.setAttribute("aria-selected", String(i === index)));
+    const focusOption = (i) => {
+      index = ((i % opts.length) + opts.length) % opts.length;
+      paint();
+      optionAt(index)?.focus();
+    };
+    const anchor = () => {
+      const r = button.getBoundingClientRect();
+      panel.style.top = `${Math.round(r.bottom + 6)}px`;
+      panel.style.left = `${Math.round(Math.min(r.left, window.innerWidth - panel.offsetWidth - 12))}px`;
+    };
+    const open = () => {
+      index = select.selectedIndex;
+      paint();
+      anchor();
+      try {
+        panel.showPopover();
+      } catch {
+        return; // no Popover API: the native select stays the fallback face
+      }
+      button.setAttribute("aria-expanded", "true");
+      button.classList.add("aw-dropdown-open");
+      optionAt(index)?.focus();
+    };
+    const close = () => {
+      try {
+        panel.hidePopover();
+      } catch {}
+      button.setAttribute("aria-expanded", "false");
+      button.classList.remove("aw-dropdown-open");
+      button.focus(); // the ring returns to the trigger the reader opened
+    };
+    const pick = (i) => {
+      const value = opts[i]?.dataset.value;
+      if (value == null) return;
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      close();
+    };
+    button.addEventListener("click", () => (panel.matches(":popover-open") ? close() : open()));
+    button.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        open();
+      }
+    });
+    panel.addEventListener("toggle", (event) => {
+      if (event.newState === "closed") {
+        button.setAttribute("aria-expanded", "false");
+        button.classList.remove("aw-dropdown-open");
+      }
+    });
+    panel.addEventListener("keydown", (event) => {
+      switch (event.key) {
+        case "ArrowDown": event.preventDefault(); focusOption(index + 1); break;
+        case "ArrowUp": event.preventDefault(); focusOption(index - 1); break;
+        case "Home": event.preventDefault(); focusOption(0); break;
+        case "End": event.preventDefault(); focusOption(opts.length - 1); break;
+        case "Enter": case " ": event.preventDefault(); pick(index); break;
+        case "Escape": event.preventDefault(); close(); break;
+      }
+    });
+    opts.forEach((row, i) => row.addEventListener("click", () => pick(i)));
+    window.addEventListener("resize", () => panel.matches(":popover-open") && anchor());
+    // Enhanced face on: the native select leaves the paint — without the
+    // Popover API the reader keeps the browser's own dropdown instead.
+    if (typeof HTMLElement.prototype.showPopover === "function") select.classList.add("aw-dropdown-native-hidden");
+  };
   class VersionSelect extends HTMLElement {
     connectedCallback() {
       wireSelect(this);
+      attachDropdown(this);
     }
   }
   class LanguageSelect extends HTMLElement {
     connectedCallback() {
       wireSelect(this);
+      attachDropdown(this);
     }
   }
   if (!customElements.get("aw-version-select"))
