@@ -423,6 +423,18 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   (reported, not caused): the schema package's `normative-drift` suite reads
   `README.md`'s 40-skill count against the 41-skill tree — unrelated to this
   diff — next: P5.
+- **E2** — 2027-01-02 03:25, the two-home writability and receipt-path probe
+  (`bun test packages/agentic-workflow/test/unit-doc.setsection.test.ts`,
+  15/15): a fix-tree-only unit written through `setSection`/`evidence`/`progress`
+  exits 0 with `Receipt: pass` and the receipt's `path` names `docs/fix`; the
+  both-homes row resolves features first. Evidences OB1, OB2, OB3.
+- **E4** — 2027-01-02 03:50, the refusal-exit probe (same suite, 18/18): a
+  `setSection`/`evidence`/`progress` over a slug resolving to no unit doc
+  exits 2 with `EDIT REFUSAL —` naming both homes, in text and `--json` modes.
+  Evidences OB4.
+- **E5** — 2027-01-02 03:50, the byte-stability readback (four suites, 94/94):
+  `validate`, `section-hash` and `provenance` answer the same fix-layout doc
+  before and after a write and a re-stamp is byte-identical. Evidences OB5.
 
 ## Next
 
