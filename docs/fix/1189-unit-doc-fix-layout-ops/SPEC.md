@@ -464,6 +464,20 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   pre-existing `normative-drift` suite's 40-vs-41-skill count and the
   `cli.seam`+`cli.surface` ordering failure are visible at `origin/main`, not
   caused or worsened by this diff.
+- **G1** — 2027-01-02, the close-out gate runs at the leg-2 head: `corpus-delta-check`
+  red on the newly landed R1 review mark (undeclared +1 `reviewMarks`, 285 vs 286)
+  → the delta carrier `.agentic-workflow/corpus-deltas/deltas/20270102-1189-unit-doc-fix-layout-ops-review-1.json`
+  declares it (before `110b35ffc`, after `1c0b173e4`); `reading-coverage` dulled
+  an unrowed in-scope file → the pre-spec row lands in
+  `docs/fix/646-docs-skills-reconciliation/second-read.md` (same repair the 1187
+  sibling recorded). Both re-run green: `corpus-delta-check` PASS (swept 14
+  commits `d0423cd..65d92df`), `reading-coverage.test.ts` + `corpus-delta-check.test.ts`
+  49/49. Two hot states cleared by the documented commands, not diffs:
+  `site-doctor` (the absent `apps/site/dist` → `bun run --cwd apps/site build`,
+  then 20/20) and `bench-aot` (the absent compiled binary → `bun run --cwd
+  packages/agentic-workflow build:compile`, then 14/14). Pre-existing at
+  `origin/main` and unchanged by this diff: the `normative-drift` suite's
+  40-vs-41-skill count and the `cli.seam`+`cli.surface` ordering failure.
 
 ## Next
 
