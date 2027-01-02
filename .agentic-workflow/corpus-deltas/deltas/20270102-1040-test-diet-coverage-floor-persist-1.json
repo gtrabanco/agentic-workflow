@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1040-test-diet-coverage-floor",
+  "event": "persist",
+  "before": "07082958dc2118b34623dd940555f193a2ae10e8",
+  "after": "c045bf5d18981ffbd9cf44edc19d4854c6ba24c2",
+  "counts": { "findings": 1, "reviewMarks": 0 },
+  "rationale": "Triage of product audit 4 F19 (fix-in-unit): one open CRITICAL row F10 appended to 1040's findings-table@1 carrier — the gate's coverage clamp rejects main (crate 53.06%, schema 61.45%, pi-core 78.21% against the 80% floor, no grounded exemption). Route replan-in-unit, provenance marker 'triage audit 4 F19 2027-01-02'."
+}
