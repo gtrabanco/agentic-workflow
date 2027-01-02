@@ -56,3 +56,52 @@
   (`REVIEW-VERDICT`) and the close-out ladder (push, PR with `Closes #1189`,
   SHA-bound `review-change` receipt, Fixes row → done · PR URL, `relay check`
   PASS, `State: Complete`). Handing off leg 2.
+
+## Leg 2 (2027-01-02) — the coherence review + the close-out ladder
+
+- **Chosen slice:** the relay's final-review gate (the fresh-context coherence
+  review the leg-1 baton left pending) and, once it passed, P5's close-out
+  ladder — push, PR, the SHA-bound receipt, the Fixes-row settle, `relay
+  check` PASS, `State: Complete`.
+- **R1 coherence review — `1c0b173e4` (unit doc `## Log` R1, `## REVIEW-VERDICT
+  (2027-01-02)`).** Reviewed the whole relay result (`origin/main..HEAD`,
+  12 content paths) against the charter and `skills/unit-lane/references/RELAY.md`
+  §Coherence review: (a) log ↔ diff consistent; (b) decisions ↔ plan ↔ ACs
+  consistent (D1, D2 move no AC); (c) evidence reproduced at the head —
+  unit-doc.setsection 18/18, section-hash + provenance + edit 71/71, typecheck
+  clean (493 files), obligations PASS, docs-generate --check PASS, red-first
+  PASS, test-obligation-tags PASS (89 suites), version-parity-gate --content
+  PASS, lint-changeset ok, phase-lint PASS 6/6, scaffold-contract SCAFFOLD OK;
+  (d) AC-section hash `c3ee7a38…` = the `ac-hash:` frontmatter line. Verdict
+  **PASS** — 0 material findings, 3 report-notes (the `create` AC3 assertion
+  shape; the untracked leg-1 session-narrative fragment; the pre-existing
+  normative-drift + cli.seam/cli.surface reds at origin/main).
+- **Gate reds the review surfaced, repaired in the same leg:** (1)
+  `corpus-delta-check` red on the R1 review mark (undeclared +1 `reviewMarks`)
+  → delta carrier `.agentic-workflow/corpus-deltas/deltas/20270102-1189-unit-doc-fix-layout-ops-review-1.json`
+  (`7fa35c6d0`, before `110b35ffc` → after `1c0b173e4`), the same repair the
+  1187 sibling made; (2) `reading-coverage` unrowed `docs/pre-spec/2027-01-02-1189-…`
+  → its row in `docs/fix/646-docs-skills-reconciliation/second-read.md`
+  (`65d92dfc7`); (3) the session-narrative fragment committed by the journal
+  worker as `b6ba2676f` — not this leg's diff, left as-is. Both re-run green:
+  `corpus-delta-check` PASS, `reading-coverage.test.ts` + `corpus-delta-check.test.ts`
+  49/49. Two hot states cleared with the documented commands, not diffs:
+  `site-doctor` (absent `apps/site/dist` → `bun run --cwd apps/site build`,
+  20/20) and `bench-aot` (absent compiled binary → `bun run --cwd
+  packages/agentic-workflow build:compile`, 14/14). Gate evidence G1 in the
+  unit doc `## Log` (`589823239`).
+- **Close-out ladder — head `b1a007387`.** Local gate PASS (21 steps) at
+  `589823239` → branch pushed → PR
+  [#1210](https://github.com/gtrabanco/agentic-workflow/pull/1210) against
+  `main` with `Closes #1189` and the unit doc as the verification record →
+  `review-receipt emit --pr 1210 --head 589823239… --scope-base main` current →
+  Fixes row settled to `done · [#1210](…)` via `ceremony roadmap row-upsert`
+  + `docs-generate` (`b1a007387`, `roadmap-settle` PASS, docs-generate --check
+  PASS) → pushed → receipt re-emitted at the new head `b1a007387` (`verify
+  --pr 1210` → current) → baton `State: Complete`, `Phase: done`.
+- **Checks at `b1a007387`:** pre-push local gate PASS (16 steps, 8s) after the
+  full 21-step gate PASS at `589823239`; `relay check` PASS (state Complete,
+  receipt current); `relay closeout` PASS → `/audit-pr …/1210`; obligations
+  PASS (open 0); unit-doc validate ok; phase-lint PASS 6/6.
+- **Stop:** finish line met — `State: Complete` recorded; the merge gate's
+  `/audit-pr` on the open PR is the owner's next step, not relay work.
