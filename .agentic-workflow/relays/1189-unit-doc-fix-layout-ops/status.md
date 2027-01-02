@@ -3,7 +3,7 @@
 State: Active
 Legs: 1 → 2
 Phase: P5
-Location: branch `fix/1189-unit-doc-fix-layout-ops` @ 66c8a7815 (base
+Location: branch `fix/1189-unit-doc-fix-layout-ops` @ bf6a41713 (base
 `origin/main` = d0423cdfb; worktree
 `/home/agent/projects/agentic-workflow/.worktrees/fix-1189-unit-doc-fix-layout-ops`)
 Progress: P1–P4 landed; P5's in-doc half landed (obligations verified, E2/E4/E5
