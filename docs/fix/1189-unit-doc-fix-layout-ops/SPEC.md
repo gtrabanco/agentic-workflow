@@ -375,8 +375,8 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   roadmap row-upsert writer) + the triage block pasted verbatim + the stamp —
   gates: `unit-doc validate` ok, `phase-lint` PASS 6/6 (fingerprint
   0549bb4360…), `docs-generate --check` PASS, `test-obligation-tags` PASS, the
-  elicitation check PASS (5 rows · 0 questions) → commit 037caa2bb — next: the
-  relay seam answer, then P1's red suite.
+  elicitation check PASS (5 rows · 0 questions) → commit 037caa2bb, evidence
+  commit 92b3947e0 — next: the relay seam answer, then P1's red suite.
 
 ## Next
 
