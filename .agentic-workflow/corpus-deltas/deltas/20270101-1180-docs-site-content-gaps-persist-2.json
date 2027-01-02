@@ -1,0 +1,13 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1180-docs-site-content-gaps",
+  "event": "persist",
+  "before": "1dd06b979f3f8f049836b3b03d877d86c678dab2",
+  "after": "9766a0afe300333a56276b8f248b2cb3d54d13ae",
+  "counts": { "findings": 2, "reviewMarks": 1 },
+  "rationale": "Leg 6's cycle-2 whole-surface review persist: 2 open fix-now WARNING rows (F5 config.md config-list 94-rows literal vs the pi extension row; F6 es mirrors' in-body links resolving to the en tree) and 1 review mark (R4, cycle-2 run with a11y PASS 0, brand PASS 0, seo FAIL 2, code FAIL 4 with 2 refuted -> F5/F6 persisted); V5/V6 finding-verification marks ride the same commit.",
+  "rowDigests": [
+    { "file": "docs/features/1180-docs-site-content-gaps/SPEC.md", "digest": "21108806ca7d" },
+    { "file": "docs/features/1180-docs-site-content-gaps/SPEC.md", "digest": "3bd055520e2a" }
+  ]
+}

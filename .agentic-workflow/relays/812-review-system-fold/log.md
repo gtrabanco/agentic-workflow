@@ -426,7 +426,7 @@
   entry). Baton: state **Complete**, legs 12 → done, review PASS (1/3 attempts
   used), blocks none. No successor dispatched — the finish line is met.
 
-## Leg 12 (cont.) — the main integration (owner-directed by the user's "resuelve el conflicto")
+## Leg 12 (cont.) — the main integration (owner-directed by the user's "resolve the conflict")
 
 - 2026-12-17 — PR #1031 reported `mergeable: CONFLICTING` (main 258 commits
   ahead of the merge base 5f2469a3a). Merged origin/main into the branch — a

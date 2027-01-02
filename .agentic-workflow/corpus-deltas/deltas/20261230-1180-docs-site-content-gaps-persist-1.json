@@ -1,0 +1,18 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1180-docs-site-content-gaps",
+  "event": "persist",
+  "before": "6a8de8f9e9e28fc02f8a807f6285345f4e00931d",
+  "after": "45f81d5da9d3180bea3603b0b34198937f1307e4",
+  "counts": {
+    "findings": 4,
+    "reviewMarks": 3
+  },
+  "rationale": "Leg 4's cycle-1 review persist: 4 open findings (F1-F4, the machine writer's accepted severities) and 3 review marks (R1 a11y pass / R2 brand pass / R3 code fail) in the unit doc's carrier sections; G1 = the produced handshake-gate receipt .agentic-workflow/gate/gate-receipt.json (15 pass / 1 fail at test-economy-diet, byte-identical red to main) — the produced-run mark rides the same persist commit.",
+  "rowDigests": [
+    {
+      "file": "docs/features/1180-docs-site-content-gaps/SPEC.md",
+      "digest": "ec69d1ae0783"
+    }
+  ]
+}

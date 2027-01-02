@@ -1,0 +1,9 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "1180-docs-site-content-gaps",
+  "event": "fold",
+  "before": "ce09643d6f4a4308c14fec538124b7dea06729d1",
+  "after": "152756b81609a193f226728eb2194c02638eb783",
+  "counts": { "findings": -2, "reviewMarks": 0 },
+  "rationale": "Leg 6 folded the cycle-2 review rows F5 and F6 at ce09643d6: the config reference's `config list` (94 rows) sentence now bounds the base rows and names the `pi` row as the extension's own file (en + es), and the six es mirrors' in-body links now point at the /es/ locale tree (parity sweep taught the /es/ probe). The two rows leave the unit doc's ## Findings table and become the F5/F6 fold log lines — -2 findings, no review mark moved."
+}

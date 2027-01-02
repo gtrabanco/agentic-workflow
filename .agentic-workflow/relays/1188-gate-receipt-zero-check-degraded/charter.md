@@ -3,8 +3,8 @@
 ## Goal
 
 Close issue [#1188](https://github.com/gtrabanco/agentic-workflow/issues/1188):
-「gate-receipt writes a zero-check degraded receipt and exits 0
-(nondeterministic) when the declared gate service is unknown to the pin」— the
+"gate-receipt writes a zero-check degraded receipt and exits 0
+(nondeterministic) when the declared gate service is unknown to the pin" — the
 producer's unknown-service transit must never leave a receipt on disk over a
 gate that never ran, and must answer one deterministic nonzero exit that names
 the service (S1 in the unit doc). The honest degraded slate and the green paths

@@ -77,5 +77,29 @@ formula la única pregunta que no puede responder desde el árbol.
 4. La ejecución corre esos pasos, cada uno terminando en una puerta, un commit
    y una fila de evidencia en el unit doc.
 
-Lee la siguiente guía, [Primera feature o fix](/guides/first-feature/), para
+Lee la siguiente guía, [Primera feature o fix](/es/guides/first-feature/), para
 el recorrido completo.
+
+## Después de instalar
+
+Ya estás instalado y la toolchain responde. Antes de ejecutar una unidad,
+merece la pena responder tres preguntas desde las páginas de referencia que
+acompañan a esta guía:
+
+- **¿Cuánta ceremonia asumo?** Lee
+  [Elige tu ceremonia](/es/guides/choosing-your-ceremony/) — los niveles que trae
+  el flujo de trabajo, cómo se calcula el tier y qué cambia cuando se salta
+  `/init-workspace`.
+- **¿Cómo lo configuro?** Lee [Configuración](/es/reference/config/) — dónde vive
+  el archivo de config, sus dos ámbitos, la precedencia entre ellos y la
+  referencia sección a sección.
+- **¿Es seguro el texto de forge que lee un agente?** Lee
+  [Confianza en el texto de forge](/es/reference/forge-text-trust/) — la ruta
+  `forge-read` y el conjunto cerrado de decisión del guardián de contenido.
+
+El índice de documentación ([Índice de documentación](/es/reference/doc-index/))
+permite a un agente buscar en la documentación del proyecto — en híbrido sobre
+embeddings cuando hay un proveedor configurado y el almacén guarda trozos
+embebidos, y en palabra clave si no. Los dos paquetes de preset compañeros —
+[NaN](/es/reference/presets/nan/) y [QDiv0](/es/reference/presets/qdiv0/) — cambian
+los modelos a los que resuelven los perfiles; lee sus páginas antes de elegir.

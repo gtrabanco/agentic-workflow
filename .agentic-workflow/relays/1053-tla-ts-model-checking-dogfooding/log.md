@@ -26,11 +26,11 @@ Checks: `git diff --stat bun.lock` empty; `agentic-workflow unit-doc 1053-tla-ts
 
 Next leg: 2 (P2 — batch-scheduler.tla.ts).
 
-## Incidencia de conducción — despacho duplicado de leg 2 (2026-12-24 14:24–14:37 UTC)
+## Conduction incident — duplicate dispatch of leg 2 (2026-12-24 14:24–14:37 UTC)
 
-La sesión de la leg 1 despachó su propia leg 2 (14:24:53, sesión `01a2a870`) como acción final de su contrato; la sesión conductora, tras el commit de corrección bunx (592a3fcbe, 14:29), despachó otra leg 2 (14:29:42, sesión `01a2a875`). Dos instancias P2 escribieron concurrently el mismo worktree (batch-scheduler.tla.ts, sin commit).
+Leg 1's session dispatched its own leg 2 (14:24:53, session `01a2a870`) as the final action of its contract; the conductor session, after the bunx correction commit (592a3fcbe, 14:29), dispatched another leg 2 (14:29:42, session `01a2a875`). Two P2 instances wrote concurrently into the same worktree (batch-scheduler.tla.ts, uncommitted).
 
-Resolución (orden del owner: dar prioridad a la leg con la corrección bun): el conductor ordenó parar a `01a2a870` (pre-corrección) — reconoció y hizo standing-down a las 14:36:19 sin escribir ni despachar más; `01a2a875` (post-corrección, ruta bunx tla@0.0.23) continúa como la única leg 2. El fichero batch-scheduler.tla.ts quedó sin commitear y es de la prioritaria.
+Resolution (owner order: give priority to the leg carrying the bun correction): the conductor ordered `01a2a870` (pre-correction) to stop — it acknowledged and stood down at 14:36:19 without writing or dispatching further; `01a2a875` (post-correction, route bunx tla@0.0.23) continues as the only leg 2. The batch-scheduler.tla.ts file stayed uncommitted and belongs to the priority leg.
 
 ## Leg 2 (P2/P3/P4 + P5 render — 2026-12-24, session 01a2a875)
 
