@@ -71,9 +71,9 @@ formula la única pregunta que no puede responder desde el árbol.
 
 > **Antes de la primera unidad (opcional):** `/init-workspace` siembra la carta
 > del proyecto (objetivo, arquitectura, convenciones) y el portador del unit
-> doc. Saltarla está bien — el carril pregunta lo mismo en la unidad — pero la
-> carta que el flujo lee en cada ejecución es el salto que compras con un
-> comando. [Elige tu ceremonia](/es/guides/choosing-your-ceremony/) cubre ambos.
+> doc. Saltarla está bien — el carril pregunta lo mismo en la primera unidad —
+> pero la carta que el flujo lee en cada ejecución es el salto que un comando
+> compra. [Elige tu ceremonia](/es/guides/choosing-your-ceremony/) cubre ambos.
 
 ## Qué pasa en la primera ejecución
 

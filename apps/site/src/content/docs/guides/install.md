@@ -69,8 +69,8 @@ question it cannot answer from the tree.
 
 > **Before the first unit (optional):** `/init-workspace` seeds the project
 > charter (goal, architecture, conventions) and the unit-doc carrier. Skipping
-> it is fine — the lane elicits the same answers at the unit — but the charter
-> the workflow reads every run is the jump you buy with one command.
+> it is fine — the lane elicits the same answers at the first unit — but the
+> charter the workflow reads every run is the jump one command buys.
 > [Choosing your ceremony](/guides/choosing-your-ceremony/) covers both.
 
 ## What happens on the first run

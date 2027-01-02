@@ -110,16 +110,27 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
       });
     }
   };
-  // The site-styled dropdown (S1, D2): both selectors open their own panel
-  // instead of the browser's detached native popup. The native `<select>`
-  // stays the no-JS and no-Popover fallback; when the Popover API answers, a
-  // real listbox built from the select's own options opens under the trigger,
+  // The site-styled dropdown (S1, D2 — corrected by the review pass): both
+  // selectors open their own panel instead of the browser's detached native
+  // popup. The native `<select>` stays the no-JS and no-Popover fallback;
+  // when the Popover API answers, a real listbox built from the select's own
+  // options opens under its trigger, the state and the anchoring owned by the
+  // browser's popover machinery (popovertarget invoker + beforetoggle),
   // styled with the site's palette and that alone.
   //
-  // Keyboard contract (WAI-ARIA APG listbox): Enter/Space/ArrowDown opens,
-  // ArrowUp/Down move, Home/End jump, Enter/Space picks and navigates,
-  // Escape closes and returns focus to the trigger; outside-click closes
-  // (the popover's light dismiss). Tab keeps the browser's own order.
+  // Keyboard contract (WAI-ARIA APG listbox): ArrowUp/Down move, Home/End
+  // jump, Enter/Space pick and navigate, Escape closes and returns focus to
+  // the trigger (the popover's close → the toggle listener), Tab
+  // light-dismisses and keeps the browser's own order.
+  const pick = (i) => {
+    const value = opts[i]?.dataset.value;
+    if (value == null) return;
+    select.value = value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    try {
+      panel.hidePopover();
+    } catch {}
+  };
   const attachDropdown = (host) => {
     const label = host.querySelector("label");
     const select = host.querySelector("select");
@@ -127,17 +138,21 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
     select.dataset.awDropdown = "1";
     const current = select.options[select.selectedIndex]?.text ?? select.value;
     const srOnly = label.querySelector(".sr-only")?.textContent ?? "";
+    const panelId = `aw-dropdown-panel-${(srOnly || current).toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "") || "select"}`;
     const button = document.createElement("button");
     button.type = "button";
     button.className = "aw-dropdown-trigger";
     button.setAttribute("aria-haspopup", "listbox");
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-label", srOnly || current);
+    button.setAttribute("aria-controls", panelId);
+    button.setAttribute("popovertarget", panelId);
     button.textContent = current;
     const panel = document.createElement("div");
     panel.className = "aw-dropdown-panel";
-    panel.setAttribute("role", "listbox");
+    panel.id = panelId;
     panel.setAttribute("popover", "auto");
+    panel.setAttribute("role", "listbox");
     panel.setAttribute("aria-label", srOnly || current);
     const opts = [...select.options].map((opt, i) => {
       const row = document.createElement("div");
@@ -149,7 +164,7 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
       return row;
     });
     panel.append(...opts);
-    label.append(button, panel);
+    label.append(panel, button);
 
     let index = select.selectedIndex;
     const optionAt = (i) => opts[((i % opts.length) + opts.length) % opts.length];
@@ -160,49 +175,32 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
       optionAt(index)?.focus();
     };
     const anchor = () => {
+      // Run while the popover is painting (beforetoggle → the UA has shown
+      // it, so offsetWidth is real): measuring behind [popover]'s
+      // display:none answers 0 and degenerates the right-edge clamp.
       const r = button.getBoundingClientRect();
       panel.style.top = `${Math.round(r.bottom + 6)}px`;
-      panel.style.left = `${Math.round(Math.min(r.left, window.innerWidth - panel.offsetWidth - 12))}px`;
+      panel.style.left = `${Math.round(Math.min(r.left, Math.max(6, window.innerWidth - panel.offsetWidth - 12)))}px`;
     };
-    const open = () => {
-      index = select.selectedIndex;
-      paint();
-      anchor();
-      try {
-        panel.showPopover();
-      } catch {
-        return; // no Popover API: the native select stays the fallback face
-      }
-      button.setAttribute("aria-expanded", "true");
-      button.classList.add("aw-dropdown-open");
-      optionAt(index)?.focus();
-    };
-    const close = () => {
-      try {
-        panel.hidePopover();
-      } catch {}
-      button.setAttribute("aria-expanded", "false");
-      button.classList.remove("aw-dropdown-open");
-      button.focus(); // the ring returns to the trigger the reader opened
-    };
-    const pick = (i) => {
-      const value = opts[i]?.dataset.value;
-      if (value == null) return;
-      select.value = value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      close();
-    };
-    button.addEventListener("click", () => (panel.matches(":popover-open") ? close() : open()));
-    button.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowDown" || event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        open();
+    // The invoker button (popovertarget) makes the browser own the toggle:
+    // one click opens, the same click while open closes (light dismiss), and
+    // the flip happens before a listener can double-fire — the
+    // close-then-reopen bug a manual matches(":popover-open") toggle had.
+    button.addEventListener("beforetoggle", (event) => {
+      if (event.newState === "open") {
+        index = select.selectedIndex;
+        paint();
+        anchor();
+        button.setAttribute("aria-expanded", "true");
+        optionAt(index)?.focus();
+      } else {
+        button.setAttribute("aria-expanded", "false");
       }
     });
     panel.addEventListener("toggle", (event) => {
       if (event.newState === "closed") {
         button.setAttribute("aria-expanded", "false");
-        button.classList.remove("aw-dropdown-open");
+        button.focus(); // the ring returns to the trigger the reader opened
       }
     });
     panel.addEventListener("keydown", (event) => {
@@ -212,15 +210,23 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
         case "Home": event.preventDefault(); focusOption(0); break;
         case "End": event.preventDefault(); focusOption(opts.length - 1); break;
         case "Enter": case " ": event.preventDefault(); pick(index); break;
-        case "Escape": event.preventDefault(); close(); break;
+        // Escape closes through the popover's own behaviour; Tab light-dismisses
+        // and the browser's own order continues — both keep the APG contract.
       }
     });
     opts.forEach((row, i) => row.addEventListener("click", () => pick(i)));
     window.addEventListener("resize", () => panel.matches(":popover-open") && anchor());
-    // Enhanced face on: the native select leaves the paint — without the
-    // Popover API the reader keeps the browser's own dropdown instead.
-    if (typeof HTMLElement.prototype.showPopover === "function") select.classList.add("aw-dropdown-native-hidden");
+    // Enhanced face on: the native select leaves the paint AND the tab order
+    // (a visually hidden box is still tabbable and announced — the duplicate
+    // control the a11y pass named); disabled makes it inert to both. Options
+    // keep feeding the panel, and without the Popover API the class stays
+    // absent, so the reader keeps the browser's own dropdown.
+    if (typeof HTMLElement.prototype.showPopover === "function") {
+      select.disabled = true;
+      select.classList.add("aw-dropdown-native-hidden");
+    }
   };
+
   class VersionSelect extends HTMLElement {
     connectedCallback() {
       wireSelect(this);

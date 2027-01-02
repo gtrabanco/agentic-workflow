@@ -104,9 +104,13 @@ releases (`4.10.0`, `5.0.0` both published).
   copies what the page shows; `guides/first-feature.md` and the landing's
   "Start your first unit" step gain the optional `/init-workspace` note.
   The launcher-pin rewrite pass and its closed token stay byte-identical.
-- `scripts/site-doctor.mjs` gains one check (`site-chrome`) with red-first
+- `scripts/site-doctor.mjs` gains one check (`install-pin`) with red-first
   fixture coverage in `tests/site-doctor.test.ts` — the check watches the
   declarable properties, never the rendered pixels (the browsers judge those).
+  The header-chrome half (O1/O2) is judged by the dist geometry/interaction
+  probes recorded in the Log, not by a gate check — a mechanical check that
+  re-derives browser geometry would guess (the gate refuses rendered-pixel
+  claims by design; the correction D8 records the rename).
 - The `es/` mirrors of every edited page re-cut in this unit to their own
   exact Spanish, keeping AC6's page parity (site-coverage's language check
   already enforces mirrors).
@@ -178,7 +182,7 @@ none — no standing obligation beyond standing rules.
 - P1 — freeze this unit doc (validator: `agentic-workflow unit-doc local-site-header-install-fixes validate` exits 0)
   (Implements: S1, S2, S3)
   Relevant files: docs/fix/local-site-header-install-fixes/SPEC.md
-- P2 — red-first: add the `install-pin` site-chrome cases to
+- P2 — red-first: add the `install-pin` cases to
   `tests/site-doctor.test.ts`, observed failing on the base gate (validator:
   `bun test tests/site-doctor.test.ts` exits 1 on the new cases before P4)
   (Implements: S3)
@@ -194,7 +198,7 @@ none — no standing obligation beyond standing rules.
   (button opens the site-styled listbox, focus management, outside-click/
   Escape close) plus the header spacing/padding/focus-ring fixes (validator:
   `bun run --cwd apps/site build` exits 0; dist probe reproduces the three
-  S1 sub-defects fixed; site-doctor site-chrome PASS)
+  S1 sub-defects fixed; the gate's install-pin check PASS)
   (Implements: S1)
   Relevant files: apps/site/src/components/LanguageSelect.astro apps/site/src/components/Header.astro apps/site/src/styles/custom.css
 - P5 — docs: `install.md` (+es mirror) re-cuts the Pi installer line at the
@@ -228,8 +232,8 @@ none — no standing obligation beyond standing rules.
 
 | obligation-id | authority-source | affected-use-case-or-invariant | phase | task | implementation-owner | validator | required-evidence | status |
 |---|---|---|---|---|---|---|---|---|
-| O1 | S1 | the header chrome carries non-zero padding on the bell link and ≥ 8px spacing between bell/theme/version/lang; focus rings never paint over adjacent content (the site's one focus treatment stays and the controls' paintable band moves to its own paintable area) | P4 | header pass | ai local-minimal | `bun run --cwd apps/site build` exits 0; the dist geometry probe (1280w Chromium) reports bell padding ≥ 4px and every adjacent-chrome gap ≥ 8px; site-doctor site-chrome PASS | E-line geometry | planned |
-| O2 | S1 | the version and language selectors open a site-styled dropdown under (not over) their own trigger — panel in the site palette, no OS chrome, no overlapping of the panel's neighbours; keyboard exits with Escape and returns focus to the trigger; a native-select fallback stays when JS is absent | P4 | dropdown shell | ai local-minimal | dist probe opens both selector popups and reports panel geometry (width/height, palette vars); keyboard path Escape→focus-return verified; site-doctor site-chrome PASS (the label + the panel programmatically named) | E-line probe + suite | planned |
+| O1 | S1 | the header chrome carries non-zero padding on the bell link and ≥ 8px spacing between bell/theme/version/lang; focus rings never paint over adjacent content (the site's one focus treatment stays and the controls' paintable band moves to its own paintable area) | P4 | header pass | ai local-minimal | `bun run --cwd apps/site build` exits 0; the dist geometry probe (1280w Chromium) reports bell padding ≥ 4px and every adjacent-chrome gap ≥ 8px; the gate's checks PASS | E-line geometry | planned |
+| O2 | S1 | the version and language selectors open a site-styled dropdown under (not over) their own trigger — panel in the site palette, no OS chrome, no overlapping of the panel's neighbours; keyboard exits with Escape and returns focus to the trigger; a native-select fallback stays when JS is absent | P4 | dropdown shell | ai local-minimal | dist probe opens both selector popups and reports panel geometry (width/height, palette vars); keyboard path Escape→focus-return verified; the gate's checks PASS (the label + the panel programmatically named) | E-line probe + suite | planned |
 | O3 | S3 | every install surface names the pin the docs tree documents — the wizard's Pi line, install.md (+es) installer fences, and the wizard's verify step — with `@latest` on stable, `@canary` on canary, `@<version>` elsewhere; the wizard's copy button copies the line the page shows | P3, P5 | install pin | ai local-minimal | `rg -n "@gtrabanco/pi-agentic-workflow@" apps/site/src` names every install spec pinned per tree; site-doctor's install-pane check red-first on the base gate then green (the suite cases pass); site-doctor PASS | suite cases + E-line | planned |
 | O4 | S2 | the first-unit path states `/init-workspace`'s scope honestly — the optional goal/architecture/experience prompt for a target project, and the lane elicits the same answers itself when the step is skipped — on the landing (wizard step 3), install.md §3 (+es), and first-feature.md (+es) | P3, P5 | optional step | ai local-minimal | `rg -n "init-workspace" apps/site/src/content/docs/guides/{install,first-feature}.md apps/site/src/content/docs/index.mdx` names the same scope sentence in en+es; site-coverage PASS (the mirrors' language check inside it) | E-line | planned |
 | O5 | S1 | the site's look stays the Rapide palette and type; no slop-template look introduced (the popup uses the site's own tokens) | P4 | palette | ai local-minimal | popup geometry uses `--sl-color-*` tokens (source-visible); type/token census in the E-line | E-line | planned |
