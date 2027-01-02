@@ -1976,8 +1976,14 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         };
 
         if (op === "create") {
+          // `create` writes the features home; a fix-tree-only slug is still
+          // addressable — its own home is the one it was created in, so no
+          // features-path refusal stands on a doc the reader already resolves
+          // (issue #1189 S1).
+          const fixDir = join(rootDir, "docs", "fix", slug);
+          const targetDir = existsSync(unitDir) ? unitDir : existsSync(fixDir) ? fixDir : unitDir;
           try {
-            const receipt = create(unitDir, slug);
+            const receipt = create(targetDir, slug);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
             if (!receipt.ok) exitCode = 1;
@@ -1996,7 +2002,10 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
             body = rawArgs[3];
           }
           try {
-            const receipt = setSection(join(unitDir, "SPEC.md"), section, body);
+            // The write arms resolve their target through the same candidate
+            // list the reader carries (features first, fix as fallback) — one
+            // resolver, both layouts (issue #1189 S1).
+            const receipt = setSection(resolveUnitDoc(), section, body);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
             if (!receipt.ok) exitCode = 1;
@@ -2013,7 +2022,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         } else if (op === "evidence") {
           try {
             const body = rawArgs[2] ? JSON.parse(rawArgs[2]) : {};
-            const receipt = evidence_addRow(join(unitDir, "SPEC.md"), body);
+            const receipt = evidence_addRow(resolveUnitDoc(), body);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
             if (!receipt.ok) exitCode = 1;
@@ -2024,7 +2033,7 @@ export async function run(rawArgv: string[] = process.argv.slice(2), io: CliIo =
         } else if (op === "progress") {
           try {
             const body = rawArgs[2] ? JSON.parse(rawArgs[2]) : {};
-            const receipt = progress_logEntry(join(unitDir, "SPEC.md"), body);
+            const receipt = progress_logEntry(resolveUnitDoc(), body);
             if (parsed.json) console.log(JSON.stringify(receipt, null, 2));
             else printReceipt(receipt);
             if (!receipt.ok) exitCode = 1;

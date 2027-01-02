@@ -386,6 +386,17 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   packages/agentic-workflow/test/unit-doc.setsection.test.ts`: 11 pass / 4
   fail — the five committed green rows stay green; the both-homes row passes
   because features-first is today's only home) — next: P2's seam.
+- **P2** — 2027-01-02 03:25, the write-arms seam: `setSection`, `evidence` and
+  `progress` resolve their target through the reader's own `resolveUnitDoc`
+  candidate list (features first, `docs/fix` as fallback), and `create`
+  resolves a fix-tree-only slug into its own home instead of refusing from the
+  features-home computation — the receipt's `path` names the addressed home
+  (text and `--json`). `bun test
+  packages/agentic-workflow/test/unit-doc.setsection.test.ts` 15/15 (the two-home
+  rows green, the committed green boundary intact); `edit.test.ts` 56/56,
+  `provenance.test.ts`, `unit-doc-section-hash.test.ts` and
+  `obligations-invocation.test.ts` green; `typecheck` clean (493 files); the
+  crate gate exit 0; `docs-generate --check` PASS — next: P3.
 
 ## Next
 
