@@ -424,6 +424,104 @@ test("runner-commands: the real invocation form passes and the in-pi mention sta
   });
 });
 
+/* ------------------------------------------------------------------ install-pin */
+
+/** The wizard island fixture the install-pin check judges:
+ *  `data-aw-pin` names the docs tree's own pin and the Pi install spec must
+ *  carry it too. The live defect this group pins (unit
+ *  local-site-header-install-fixes S3): the verify step is pinned (9cd58bbe4)
+ *  but the Pi install line floats free on every tree, so a canary reader is
+ *  told to install the stable package. */
+function wizardFixture(piInstallLine: string): Record<string, string> {
+  return {
+    "apps/site/src/components/InstallWizard.astro": [
+      "---",
+      "// The wizard island: one install line per host, per docs tree.",
+      "---",
+      "",
+      `<div class="aw-wizard" data-aw-wizard data-aw-pin="canary">`,
+      `  <ol class="aw-wizard-steps">`,
+      `    <li><p class="aw-wizard-label">Install the package</p>`,
+      `    <pre><code data-aw-install>${piInstallLine}</code></pre></li>`,
+      "  </ol>",
+      "</div>",
+      "",
+    ].join("\n"),
+    ...siteFixture(),
+  };
+}
+
+test("install-pin: a wizard island whose Pi install spec carries no version pin is refused", () => {
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    ...wizardFixture("pi install npm:@gtrabanco/pi-agentic-workflow"),
+  };
+  withTree(files, (root) => {
+    const result = runGate(["--root", root, "--check", "install-pin"]);
+    assert.equal(result.status, 1, "an unpinned Pi install spec is a defect — the tree documents a pin");
+    assert.match(result.stdout, /InstallWizard\.astro/, "the offending surface is named");
+    assert.match(result.stdout, /:\d+/, "the finding names the line");
+    assert.match(result.stdout, /pin/i, "the finding names the pin class");
+  });
+});
+
+test("install-pin: the pinned Pi install spec passes and the launcher verify token stays untouched", () => {
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    ...wizardFixture("pi install npm:@gtrabanco/pi-agentic-workflow@canary"),
+  };
+  withTree(files, (root) => {
+    const result = runGate(["--root", root, "--check", "install-pin"]);
+    assert.equal(result.status, 0, `a pinned install spec is clean: ${result.stdout}`);
+  });
+  // The launcher rewrite pass keeps its closed token — this fixture must also
+  // pass runner-commands with the launcher token spelled @latest.
+  const withLauncher = { ...files, "apps/site/src/content/docs/guides/install.md": siteFixture()["apps/site/src/content/docs/guides/install.md"] };
+  withTree({ ...withLauncher, "apps/site/dist/docs/llms.txt": "# llms", "apps/site/dist/docs/next/llms.txt": "# llms" }, (root) => {
+    const result = runGate(["--root", root, "--check", "runner-commands"]);
+    assert.equal(result.status, 0, `the launcher surface stays checked and clean: ${result.stdout}`);
+  });
+});
+
+test("install-pin: a docs page teaching the Pi installer without a pin is refused by name and line", () => {
+  const files = {
+    ...distFixture(),
+    ...siteFixture(),
+    "apps/site/dist/docs/llms.txt": "# llms",
+    "apps/site/dist/docs/next/llms.txt": "# llms",
+    "apps/site/src/content/docs/es/guides/install.md": [
+      "---",
+      "title: Instalar y primera ejecución",
+      "description: Instala el flujo de trabajo.",
+      "---",
+      "",
+      "```bash",
+      "# Pi",
+      "pi install npm:@gtrabanco/pi-agentic-workflow",
+      "```",
+      "",
+    ].join("\n"),
+  };
+  withTree(files, (root) => {
+    const result = runGate(["--root", root, "--check", "install-pin"]);
+    assert.equal(result.status, 1, "an unpinned installer fence in a docs page is a defect");
+    assert.match(result.stdout, /es\/guides\/install/, "the page is named");
+    assert.match(result.stdout, /:\d+/, "the finding names the line");
+  });
+});
+
+test("install-pin: the shipped tree passes every check (the gate is red on a defect, not on the repository)", () => {
+  const result = runGate(["--root", ROOT, "--check", "install-pin"]);
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  assert.match(result.stdout, /^verdict: PASS$/m);
+});
+
 /* ------------------------------------------------------------------ containment (S14) */
 
 test("containment: new narrative install/walkthrough prose outside apps/site/ is refused by name and line (AC13)", () => {
