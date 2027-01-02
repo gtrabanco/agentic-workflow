@@ -12,18 +12,18 @@
 
 import { launcherPin } from "./versions.mjs";
 
-const TOKEN = "@gtrabanco/agentic-workflow@latest";
-const INSTALLER_TOKEN = "npm:@gtrabanco/pi-agentic-workflow@latest";
+const LAUNCHER_SPEC = "@gtrabanco/agentic-workflow@latest";
+const INSTALLER_SPEC = "npm:@gtrabanco/pi-agentic-workflow@latest";
 
 /** @returns {(tree: import('hast').Root) => void} */
 export default function rehypeLauncherPin() {
   const pin = launcherPin();
   const rewrite = (text) =>
-    text.replaceAll(INSTALLER_TOKEN, `npm:@gtrabanco/pi-agentic-workflow@${pin}`).replaceAll(TOKEN, `@gtrabanco/agentic-workflow@${pin}`);
+    text.replaceAll(INSTALLER_SPEC, `npm:@gtrabanco/pi-agentic-workflow@${pin}`).replaceAll(LAUNCHER_SPEC, `@gtrabanco/agentic-workflow@${pin}`);
   return (tree) => {
     const walk = (node) => {
       if (!node || typeof node !== "object") return;
-      if (node.type === "text" && typeof node.value === "string" && (node.value.includes(TOKEN) || node.value.includes(INSTALLER_TOKEN))) {
+      if (node.type === "text" && typeof node.value === "string" && (node.value.includes(LAUNCHER_SPEC) || node.value.includes(INSTALLER_SPEC))) {
         node.value = rewrite(node.value);
         return;
       }
