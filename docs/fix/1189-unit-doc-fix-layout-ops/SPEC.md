@@ -377,6 +377,15 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   0549bb4360…), `docs-generate --check` PASS, `test-obligation-tags` PASS, the
   elicitation check PASS (5 rows · 0 questions) → commit 037caa2bb, evidence
   commit 92b3947e0 — next: the relay seam answer, then P1's red suite.
+- **P1** — 2027-01-02 03:05, the red commit: the sibling suite gains the
+  two-home contract — a fix-tree-only doc writable through `setSection`,
+  `evidence` and `progress`, the receipt's `path` naming the addressed home,
+  the both-homes resolution deterministic (features first), and `create`
+  against a fix-tree-only slug no longer refusing from the features-home
+  computation — observed RED (`bun test
+  packages/agentic-workflow/test/unit-doc.setsection.test.ts`: 11 pass / 4
+  fail — the five committed green rows stay green; the both-homes row passes
+  because features-first is today's only home) — next: P2's seam.
 
 ## Next
 
