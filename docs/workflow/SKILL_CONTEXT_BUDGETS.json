@@ -730,6 +730,14 @@
       "mainSources": {
         "the author-issues internal skill (2026-12-20)": "the forge issue-authoring contract carries the four-outcome backlog reconciliation, the grounding rule with its citation homes, the emitter-shaped Surfaces and twice-declared dependencies, and the owner-confirmed payload route. Measured at the change with `runner skill-context`: 3143 est / 235 lines; ceiling re-based ceil(3143 x 1.10) = 3458 (lines stay under the flat default), reason declared: new repo-internal skill, never distributed"
       }
+    },
+    "unslop-ui": {
+      "descriptionEstimateMax": 190,
+      "mainEstimateMax": 2800,
+      "mainLinesMax": 240,
+      "mainSources": {
+        "vendored skill (PR #1181, 2026-12-30)": "the description is the vendored upstream text (722 chars, measured 186 est by `runner skill-context` on 2027-01-02) and cannot be shortened without editing the vendored copy; the flat 120 default is kept for every other skill"
+      }
     }
   },
   "routes": {

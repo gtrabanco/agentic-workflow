@@ -2,7 +2,16 @@
 name: unslop-ui
 user-invocable: false
 version: 5.0.3
-description: Find and fix the 50 habits that make an interface look AI-generated - decoration without meaning, beige pages and default fonts, wordy or hyped copy, vague errors, too many competing buttons and badges, uneven alignment, spacing and corners, screens that don't match each other, layout shift, needless toasts and fade-ins, half-clickable rows, stacked dialogs, mismatched loading states. Use when building, reviewing, restyling or cleaning up any screen, or when the user says a UI looks generic, sloppy, templated, cluttered, misaligned, inconsistent or "AI-made", or asks to unslop it. For motion use the animation skills; this one is about what is on the screen. Vendored: applies to this repository's web surface only.
+description: >
+  Find and fix the 50 habits that make an interface look AI-generated - decoration without
+  meaning, beige pages and default fonts, wordy or hyped copy, vague errors, too many
+  competing buttons and badges, uneven alignment, spacing and corners, screens that don't
+  match each other, layout shift, needless toasts and fade-ins, half-clickable rows, stacked
+  dialogs, mismatched loading states. Use when building, reviewing, restyling or cleaning up
+  any screen, or when the user says a UI looks generic, sloppy, templated, cluttered,
+  misaligned, inconsistent or "AI-made", or asks to unslop it. For motion use the animation
+  skills; this one is about what is on the screen. Vendored: applies to this repository's web
+  surface only.
 metadata:
   internal: true
 vendored:
@@ -12,7 +21,7 @@ vendored:
   upstream-version: none — no upstream release tags exist; the pin is the upstream commit this copy froze
   copied: 2026-12-30
   license: MIT — LICENSE at the source repository root
-  scope: this repository's web surface only — the frontmatter's internal: true keeps it off every distribution surface
+  scope: "this repository's web surface only — the frontmatter's internal: true keeps it off every distribution surface"
 ---
 
 # Unslop UI
