@@ -39,6 +39,12 @@ if [ ! -d "$es_root" ]; then
   exit 1
 fi
 
+# The en-only targets: en pages with no es mirror (out of this unit's scope —
+# SPEC Non-goals: no whole-site es translation beyond the new pages' mirrors).
+# An es page may link them in the en form; the exception is declared here, so
+# the sweep names what it lets through instead of passing it silently.
+EN_ONLY_TARGETS="reference/lane-flow reference/gate-lifecycle reference/release-train"
+
 # Frontmatter scalar read: `line` is the full key line, `value` is everything
 # after `key:` trimmed (the description is quoted or bare, either is a value).
 frontmatter_has() {
@@ -97,21 +103,33 @@ while IFS= read -r es_file; do
     esac
     # a slug page resolves as a directory index in Starlight's static output
     probe="${path#/}"; probe="${probe%/}"
-    # an /es/ link names the es locale tree; strip the prefix so the probe checks
-    # the same page the en form points at
-    probe="${probe#es/}"
+    # an /es/ link names the es locale tree; strip the prefix for the slug probe,
+    # and an /es/ link must resolve inside the es tree only — the en fallback
+    # below is for an en-form link, never for a locale link
+    es_locale=0
+    case "$probe" in es/*) es_locale=1; probe="${probe#es/}" ;; esac
     # the derived generator pages (reference/skills.md, reference/packages.md,
     # reference/tier-cost.md, whats-new.md, reference/migration-notes.md) are
     # gitignored build inputs emitted by the versioner before the build — a
     # legitimate link target, never a missing page (owner: site-doctor
     # DERIVED_PAGES).
     case "$probe" in
-      reference/skills|reference/packages|reference/tier-cost|whats-new|reference/migration-notes) continue ;;
+      reference/skills|reference/packages|reference/tier-cost|whats-new|reference/migration-notes)
+        [ "$es_locale" -eq 1 ] || continue ;;
     esac
-    if [ -f "$es_root/$probe.md" ] || [ -f "$es_root/$probe.mdx" ] || [ -f "$en_root/$probe.md" ] || [ -f "$en_root/$probe.mdx" ]; then
+    if [ -f "$es_root/$probe.md" ] || [ -f "$es_root/$probe.mdx" ]; then
+      :
+    elif [ "$es_locale" -eq 0 ] && { [ -f "$en_root/$probe.md" ] || [ -f "$en_root/$probe.mdx" ]; }; then
       :
     else
-      cells+=("link-red:$path"); links_ok=0; ok=0
+      # an es-locale link to a declared en-only target is the recorded fallback
+      is_en_only=0
+      for t in $EN_ONLY_TARGETS; do [ "$probe" = "$t" ] && is_en_only=1; done
+      if [ "$es_locale" -eq 1 ] && [ "$is_en_only" -eq 1 ]; then
+        :
+      else
+        cells+=("link-red:$path"); links_ok=0; ok=0
+      fi
     fi
   done < <(grep -oE '\]\(/[^)]+\)' "$es_file" | sed -e 's/^](//' -e 's/)$//' | sort -u)
   [ "$links_ok" -eq 1 ] && cells+=("links:ok")

@@ -171,6 +171,8 @@ Cycle 1 (leg 4, the final review: three isolated finder passes — a11y R1 pass/
 
 | id | S# / file:line | axis | severity | impact | class | route |
 |---|---|---|---|---|---|---|
+| F7 | apps/site/src/content/docs/es/guides/choosing-your-ceremony.md:109 | review-code | WARNING | docs-only | product | fold |
+| F8 | docs/features/1180-docs-site-content-gaps/parity-sweep.sh:102 | review-code | WARNING | docs-only | product | fold |
 
 ## Progress log
 
@@ -208,6 +210,9 @@ The vehicle's append-only log: gate runs, review runs, finding verifications.
 - **V6** — 2027-01-01, V · HEAD 1dd06b979 · apps/site/src/content/docs/es/guides/install.md:90 · reviewer review-change (leg 6 orchestration) · HEAD 1dd06b979 · recheck direct read: confirmed — the es mirrors' in-body links use the en form (/reference/config/, /guides/choosing-your-ceremony/) so the built /docs/es/guides/install/ page emits href=/docs/guides/choosing-your-ceremony/ (the English page) beside its own hreflang=es; the 3 pre-existing es pages do the same only for pages with no es mirror, the new 6 es pages link to 6 targets that DO have es mirrors · confirmed
 - **F5** — 2027-01-01, folded F5 (review-code): apps/site/src/content/docs/reference/config.md:65 — the config page now says `config list` bounds the base rows and that the `pi` row is the extension's own file — folded: yes · fold ce09643d6 in `apps/site/src/content/docs/reference/config.md`
 - **F6** — 2027-01-01, folded F6 (review-seo): apps/site/src/content/docs/es/guides/install.md:90 — the es mirrors' in-body links now point at the `/es/` locale tree (parity sweep taught the `/es/` probe) — folded: yes · fold ce09643d6 in `apps/site/src/content/docs/es/guides/install.md`
+- **R5** — 2027-01-02, R · HEAD d6378b3a6 · cycle 3 review (owner-instructed): a11y PASS 1 SUGGESTION · brand PASS 2 SUGGESTION · seo PASS 2 SUGGESTION · code FAIL 2 WARNING + 6 SUGGESTION (V7 V8 persisted as F7 F8)
+- **V7** — 2027-01-02, V · HEAD d6378b3a6 · apps/site/src/content/docs/es/guides/choosing-your-ceremony.md:109 · reviewer review-change (leg 6 cycle-3 orchestration) · HEAD d6378b3a6 · recheck direct read: confirmed — the es guide links /reference/lane-flow/ while the cycle-2 F6 fold converted the other es links to /es/; no es/reference/lane-flow.md exists (en-only target, out of SPEC Non-goals scope) · confirmed
+- **V8** — 2027-01-02, V · HEAD d6378b3a6 · docs/features/1180-docs-site-content-gaps/parity-sweep.sh:102 · reviewer review-change (leg 6 cycle-3 orchestration) · HEAD d6378b3a6 · recheck direct read: confirmed — after the es/ strip the probe accepts es_root OR en_root, so an /es/ link to a page with no es mirror passed green; negative test: /es/reference/packages/ now flags link-red while the declared en-only targets pass · confirmed
 
 ## Next
 
