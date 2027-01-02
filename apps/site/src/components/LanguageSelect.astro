@@ -175,24 +175,33 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
       optionAt(index)?.focus();
     };
     const anchor = () => {
-      // Run while the popover is painting (beforetoggle → the UA has shown
-      // it, so offsetWidth is real): measuring behind [popover]'s
-      // display:none answers 0 and degenerates the right-edge clamp.
-      const r = button.getBoundingClientRect();
-      panel.style.top = `${Math.round(r.bottom + 6)}px`;
-      panel.style.left = `${Math.round(Math.min(r.left, Math.max(6, window.innerWidth - panel.offsetWidth - 12)))}px`;
+      // Run once the popover is painting: inside beforetoggle the UA has not
+      // painted yet, so offsetWidth answers 0 and the right-edge clamp
+      // degenerates. The rAF defers the measure to the next paint frame,
+      // where the panel's real box exists.
+      requestAnimationFrame(() => {
+        const r = button.getBoundingClientRect();
+        panel.style.top = `${Math.round(r.bottom + 6)}px`;
+        panel.style.left = `${Math.round(Math.min(r.left, Math.max(6, window.innerWidth - panel.offsetWidth - 12)))}px`;
+      });
     };
     // The invoker button (popovertarget) makes the browser own the toggle:
     // one click opens, the same click while open closes (light dismiss), and
     // the flip happens before a listener can double-fire — the
     // close-then-reopen bug a manual matches(":popover-open") toggle had.
-    button.addEventListener("beforetoggle", (event) => {
+    // beforetoggle fires on the POPOVER (the target of its own state), so the
+    // anchor, the selection paint and aria-expanded hang off the panel's
+    // event, never the button's.
+    panel.addEventListener("beforetoggle", (event) => {
       if (event.newState === "open") {
         index = select.selectedIndex;
         paint();
         anchor();
         button.setAttribute("aria-expanded", "true");
-        optionAt(index)?.focus();
+        // The focus move defers to the paint frame too: inside beforetoggle
+        // the popover is not painting yet, and focus() on a still-hidden box
+        // is a no-op (the roving focus stayed on the trigger).
+        requestAnimationFrame(() => optionAt(index)?.focus());
       } else {
         button.setAttribute("aria-expanded", "false");
       }
@@ -210,8 +219,15 @@ const localeOptions = Object.entries(config.locales).map(([code, locale]) => ({
         case "Home": event.preventDefault(); focusOption(0); break;
         case "End": event.preventDefault(); focusOption(opts.length - 1); break;
         case "Enter": case " ": event.preventDefault(); pick(index); break;
-        // Escape closes through the popover's own behaviour; Tab light-dismisses
-        // and the browser's own order continues — both keep the APG contract.
+        // Escape closes through the popover's own behaviour and the ring
+        // returns through the toggle listener; Tab must DISMISS the open
+        // popup explicitly — the top layer does not light-dismiss on focus
+        // moves, so the APG popup sontract needs this branch (review-a11y F2).
+        case "Tab":
+          try {
+            panel.hidePopover();
+          } catch {}
+          break;
       }
     });
     opts.forEach((row, i) => row.addEventListener("click", () => pick(i)));
