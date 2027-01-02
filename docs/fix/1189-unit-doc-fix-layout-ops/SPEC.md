@@ -435,13 +435,64 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
 - **E5** — 2027-01-02 03:50, the byte-stability readback (four suites, 94/94):
   `validate`, `section-hash` and `provenance` answer the same fix-layout doc
   before and after a write and a re-stamp is byte-identical. Evidences OB5.
+- **R1** — 2027-01-02, the coherence review (the relay's final-review gate,
+  fresh leg-2 context per `skills/unit-lane/references/RELAY.md` §Coherence
+  review) at HEAD `110b35ffc1962a6e3649562b8a653f7f67e4bed4`, cycle 1 of the
+  3-attempt budget · verdict PASS · item (a) log↔diff: every `P`/`E` line names
+  work the branch diff carries (`origin/main..HEAD`, 12 content paths plus the
+  relay packet) and no substantive change is unrecorded; item (b)
+  decisions↔plan↔ACs: D1 (the reader's own candidate list, no layout flag) and
+  D2 (the diff-size exception) are consistent with the frozen plan and move no
+  acceptance criterion; item (c) evidence reproduced at the head:
+  `unit-doc.setsection.test.ts` 18/18, `unit-doc.section-hash.test.ts` +
+  `provenance.test.ts` + `edit.test.ts` 71/71, `typecheck` clean (493 files),
+  `relay obligations` PASS (rows 6 · verified 5 · n/a 1 · open 0),
+  `docs-generate --check` PASS, `red-first` PASS (50 pairs), `test-obligation-tags`
+  PASS (89 suites), `version-parity-gate --content --base origin/main` PASS,
+  `lint-changeset` ok, `unit-doc validate` `{"ok":true,"violations":[]}`,
+  `phase-lint` PASS 6/6 (fingerprint `0549bb4360…`), `scaffold-contract
+  authoring` SCAFFOLD OK; item (d) `unit-doc … section-hash "Acceptance
+  criteria"` = `c3ee7a38c39f0ca02bd683210f41abffffff332300ad626fc50fccc440349d91` —
+  equals the `ac-hash:` frontmatter line, unchanged from triage. 3 report-notes,
+  none material: (i) the `create` AC3 row asserts `doesNotMatch /Directory does
+  not exist/` and `notEqual code 2`, so a silent no-op would satisfy it — the
+  contract row is present and the probe confirms the arm writes
+  `docs/fix/<slug>/SPEC.md` exit 0 (wrapper itself unchanged by this unit);
+  (ii) the untracked leg-1 session-narrative fragment
+  `.agentic-workflow/journal/20270102T014448Z-fix-1189-unit-doc-fix-layout-ops-narrative-local.md`
+  — session-log territory, not this unit's diff, left untouched; (iii) the
+  pre-existing `normative-drift` suite's 40-vs-41-skill count and the
+  `cli.seam`+`cli.surface` ordering failure are visible at `origin/main`, not
+  caused or worsened by this diff.
 
 ## Next
 
-Cut the unit (P0): the SPEC is authored, `decisions.md` and
-`planning-obligations.md` land beside it, the `## Fixes` row registers through
-the roadmap writer, the stamp is minted by the writer, the triage block is
-pasted verbatim, and both gates answer green.
+`R1` verified. The coherence review is done — **P5's close-out ladder**
+completes the relay: push the branch, open the PR with `Closes #1189` and this
+unit doc as the verification record, post the `/review-change` receipt at the
+PR head (`review-receipt emit --scope-base main`), record `Review: receipt
+current at <40-hex>[ · pr <url>]` in the baton, grey the `## Fixes` row to
+`done · [#<PR>]`, run `relay check 1189-unit-doc-fix-layout-ops` to PASS, then
+`State: Complete`.
+
+## REVIEW-VERDICT (2027-01-02)
+
+Cycle 1, the coherence review per `RELAY.md` §Coherence review (the relay's
+pre-PR gate), fresh legs 1→2 boundary, full-branch diff against origin/main at
+`110b35ffc`. Checklist: (a) log/Progress ↔ diff consistent; (b) decisions ↔
+plan ↔ ACs consistent; (c) every Evidence row reproduced at the head (R1
+above); (d) AC-section hash = the `ac-hash:` frontmatter line exactly.
+Skipped axes: design / a11y / SEO / brand — no UI, no public web surface, no
+product copy; `review-debt` n/a (the Findings table is empty — no rows to
+transform). The verdict is evidence, not the receipt (§Receipt boundary): the
+close-out ladder still owes the `/review-change` receipt at the PR head.
+
+```
+REVIEW-VERDICT: PASS
+- Findings: 0 material, 3 report-notes
+- Evidence reproduced: yes
+- AC integrity: unchanged from triage
+```
 
 ## References
 
