@@ -11,8 +11,8 @@ the toolchain it depends on, and run one unit end to end.
 Pick the line that matches your host:
 
 ```bash
-# Pi
-pi install npm:@gtrabanco/pi-agentic-workflow
+# Pi — the tag follows the docs version you are reading
+pi install npm:@gtrabanco/pi-agentic-workflow@latest
 ```
 
 ```bash

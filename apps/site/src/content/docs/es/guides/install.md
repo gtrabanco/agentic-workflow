@@ -12,8 +12,8 @@ principio a fin.
 Elige la línea que coincide con tu host:
 
 ```bash
-# Pi
-pi install npm:@gtrabanco/pi-agentic-workflow
+# Pi — el tag sigue la versión de los docs que estás leyendo
+pi install npm:@gtrabanco/pi-agentic-workflow@latest
 ```
 
 ```bash
