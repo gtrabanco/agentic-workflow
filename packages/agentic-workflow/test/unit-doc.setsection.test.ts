@@ -289,3 +289,52 @@ test("#1189 AC3: create against a fix-tree-only slug no longer refuses from the 
   assert.doesNotMatch(result.stderr, /Directory does not exist/, "no features-home refusal");
   assert.notEqual(result.code, 2, `create exits 2 only on a refusal: ${result.stderr}`);
 });
+
+// ── #1189 S2 — a write refusal of the resolution class never exits green ──
+
+test("#1189 S2: setSection over a slug that resolves to no unit doc refuses with exit 2, naming the homes checked", () => {
+  counter += 1;
+  const slug = `1189-nowhere-${counter}`;
+  const root = path.join(TMP, `ws-nowhere-${counter}`);
+  fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  const text = run(root, [slug, "setSection", "Next", "a body"]);
+  assert.equal(text.code, 2, `text mode refusal exit: ${text.stderr}`);
+  assert.match(text.stderr, /EDIT REFUSAL —/, "the refusal rides the existing EDIT REFUSAL grammar");
+  assert.match(text.stderr, /docs[\\/]features[\\/].*docs[\\/]fix[\\/]/, "the refusal names the homes checked");
+  const json = run(root, [slug, "setSection", "Next", "a body", "--json"]);
+  assert.equal(json.code, 2, "the --json caller sees the same exit");
+  assert.match(json.stderr, /EDIT REFUSAL —/);
+});
+
+test("#1189 S2: evidence and progress over a slug that resolves to no unit doc refuse nonzero too", () => {
+  counter += 1;
+  const slug = `1189-nowhere-ev-${counter}`;
+  const root = path.join(TMP, `ws-nowhere-ev-${counter}`);
+  fs.mkdirSync(path.join(root, "docs"), { recursive: true });
+  const evidence = run(root, [slug, "evidence", JSON.stringify({ ac: "AC1" })]);
+  assert.equal(evidence.code, 2, `evidence refusal exit: ${evidence.stderr}`);
+  const progress = run(root, [slug, "progress", JSON.stringify({ ts: "2026-09-22 14:30", what: "x", ref: "abc", next: "y" })]);
+  assert.equal(progress.code, 2, `progress refusal exit: ${progress.stderr}`);
+});
+
+test("#1189 AC5: the reader half stays byte-stable over a fix-layout unit before and after a write", () => {
+  const { root, slug } = seedFixOnly();
+  const validateBefore = run(root, [slug, "validate"]);
+  const hashBefore = run(root, [slug, "section-hash", "Acceptance criteria"]);
+  const provenanceBefore = run(root, [slug, "provenance", "--json"]);
+  // a write lands in the fix-tree doc
+  const wrote = run(root, [slug, "setSection", "Next", "P1 — the next thing"]);
+  assert.equal(wrote.code, 0, wrote.stderr);
+  // the reader answers the same doc after the write
+  const validateAfter = run(root, [slug, "validate"]);
+  assert.equal(validateAfter.stdout, validateBefore.stdout, "validate answers the same doc");
+  const hashAfter = run(root, [slug, "section-hash", "Acceptance criteria"]);
+  assert.equal(hashAfter.stdout, hashBefore.stdout, "section-hash is byte-stable (the written section is not the AC section)");
+  const provenanceAfter = run(root, [slug, "provenance", "--json"]);
+  const before = JSON.parse(provenanceBefore.stdout);
+  const after = JSON.parse(provenanceAfter.stdout);
+  assert.equal(after.ok, before.ok, "provenance still answers ok after the write");
+  assert.equal(after.schema, before.schema, "provenance keeps its schema shape");
+  assert.equal(after.path, before.path, "provenance answers the same doc (the fix-tree home)");
+  assert.equal(after.before, after.after, "a re-stamp is byte-identical (the stamp is a generation, not a revision counter)");
+});

@@ -1,6 +1,7 @@
 ---
 type: fix
 scope: small
+ac-hash: c3ee7a38c39f0ca02bd683210f41abffffff332300ad626fc50fccc440349d91
 ---
 
 # fix/1189-unit-doc-fix-layout-ops
@@ -397,6 +398,20 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   `provenance.test.ts`, `unit-doc-section-hash.test.ts` and
   `obligations-invocation.test.ts` green; `typecheck` clean (493 files); the
   crate gate exit 0; `docs-generate --check` PASS — next: P3.
+- **P3** — 2027-01-02 03:50, the exit-door pins + the byte-stability readback:
+  the sibling suite gains the S2 rows (a `setSection`/`evidence`/`progress`
+  refusal over a slug that resolves to no unit doc anywhere refuses with exit
+  2 — the `EDIT REFUSAL —` naming the homes checked — in text and `--json`
+  modes), and the AC5 readback over a fix-layout unit (validate,
+  section-hash and provenance answer the same doc before and after a write; a
+  re-stamp is byte-identical). The P0 cut's omitted `ac-hash:` frontmatter
+  line lands in the same slice (`section-hash "Acceptance criteria"` =
+  `c3ee7a38…`, `scaffold-contract authoring` state `match`) — `bun test
+  packages/agentic-workflow/test/unit-doc.setsection.test.ts
+  packages/agentic-workflow/test/unit-doc-section-hash.test.ts
+  packages/agentic-workflow/test/provenance.test.ts
+  packages/agentic-workflow/test/edit.test.ts` 94/94; `test-obligation-tags`
+  PASS (89 suites); `red-first` PASS — next: P4.
 
 ## Next
 
