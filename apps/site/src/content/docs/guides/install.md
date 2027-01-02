@@ -11,8 +11,8 @@ the toolchain it depends on, and run one unit end to end.
 Pick the line that matches your host:
 
 ```bash
-# Pi
-pi install npm:@gtrabanco/pi-agentic-workflow
+# Pi — the tag follows the docs version you are reading
+pi install npm:@gtrabanco/pi-agentic-workflow@latest
 ```
 
 ```bash
@@ -66,6 +66,12 @@ In your host agent:
 Point it at an issue or a one-line idea. The lane checks the request against its
 question bank, fills what the repository already answers, and asks you the one
 question it cannot answer from the tree.
+
+> **Before the first unit (optional):** `/init-workspace` seeds the project
+> charter (goal, architecture, conventions) and the unit-doc carrier. Skipping
+> it is fine — the lane elicits the same answers at the first unit — but the
+> charter the workflow reads every run is the jump one command buys.
+> [Choosing your ceremony](/guides/choosing-your-ceremony/) covers both.
 
 ## What happens on the first run
 

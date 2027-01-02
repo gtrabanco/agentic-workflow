@@ -12,8 +12,8 @@ principio a fin.
 Elige la línea que coincide con tu host:
 
 ```bash
-# Pi
-pi install npm:@gtrabanco/pi-agentic-workflow
+# Pi — el tag sigue la versión de los docs que estás leyendo
+pi install npm:@gtrabanco/pi-agentic-workflow@latest
 ```
 
 ```bash
@@ -68,6 +68,12 @@ En tu agente host:
 Apúntala a un issue o a una idea de una línea. El carril contrasta la petición
 con su banco de preguntas, rellena lo que el repositorio ya responde y te
 formula la única pregunta que no puede responder desde el árbol.
+
+> **Antes de la primera unidad (opcional):** `/init-workspace` siembra la carta
+> del proyecto (objetivo, arquitectura, convenciones) y el portador del unit
+> doc. Saltarla está bien — el carril pregunta lo mismo en la primera unidad —
+> pero la carta que el flujo lee en cada ejecución es el salto que un comando
+> compra. [Elige tu ceremonia](/es/guides/choosing-your-ceremony/) cubre ambos.
 
 ## Qué pasa en la primera ejecución
 

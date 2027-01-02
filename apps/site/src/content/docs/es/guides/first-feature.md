@@ -30,6 +30,13 @@ Arranca el carril en tu agente host con la petición:
 /unit-lane "Añade un presupuesto de reintentos al cliente de sync"
 ```
 
+Antes de la primera unidad, `/init-workspace` es la consigna opcional que siembra
+la carta del proyecto (su objetivo, arquitectura y convenciones) y el portador
+del unit doc; un proyecto que la salta sigue funcionando — el carril formula esas
+mismas preguntas en la primera unidad ([Elige tu
+ceremonia](/es/guides/choosing-your-ceremony/) nombra exactamente lo que el salto
+cuesta).
+
 El carril contrasta la petición con el banco de preguntas. Lo que el árbol,
 los docs y la petición responden ya queda rellenado; los valores por defecto
 baratos aterrizan como suposiciones fechadas; lo que sobrevive es una pregunta

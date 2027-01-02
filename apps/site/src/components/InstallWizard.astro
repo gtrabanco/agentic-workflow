@@ -21,7 +21,7 @@ const launcherVersion = launcherPin();
   <ol class="aw-wizard-steps">
     <li>
       <p class="aw-wizard-label">Install the package</p>
-      <pre><code data-aw-install>pi install npm:@gtrabanco/pi-agentic-workflow</code></pre>
+      <pre><code data-aw-install>pi install npm:@gtrabanco/pi-agentic-workflow@{launcherVersion}</code></pre>
       <button type="button" data-aw-copy>Copy</button>
     </li>
     <li>
@@ -32,7 +32,7 @@ const launcherVersion = launcherPin();
     <li>
       <p class="aw-wizard-label">Start your first unit</p>
       <pre><code>/unit-lane</code></pre>
-      <p class="aw-wizard-hint">Then point it at an issue or a one-line idea.</p>
+      <p class="aw-wizard-hint">Then point it at an issue or a one-line idea. Before the first unit you can optionally run <code>/init-workspace</code> to declare the project's goal, architecture and conventions — the lane asks those same questions at the first unit when the step is skipped.</p>
     </li>
   </ol>
 </div>
@@ -44,13 +44,13 @@ const launcherVersion = launcherPin();
   // Codes the commands carry:
   //   {pi}   — the pi package install (this host picks it automatically)
   //   {bag}  — the npm package the workflow's CLI ships in
+  const root = document.querySelector("[data-aw-wizard]");
+  const pin = root?.dataset?.awPin ?? "latest";
   const commands = {
-    pi: "pi install npm:@gtrabanco/pi-agentic-workflow",
+    pi: `pi install npm:@gtrabanco/pi-agentic-workflow@${pin}`,
     skills: "npx skills add gtrabanco/agentic-workflow",
     manual: "npx degit gtrabanco/agentic-workflow/template my-project",
   };
-  const root = document.querySelector("[data-aw-wizard]");
-  const pin = root?.dataset?.awPin ?? "latest";
   const verify = {
     pi: "agentic-workflow setup-env --check",
     skills: `bunx -y @gtrabanco/agentic-workflow@${pin} setup-env --check`,

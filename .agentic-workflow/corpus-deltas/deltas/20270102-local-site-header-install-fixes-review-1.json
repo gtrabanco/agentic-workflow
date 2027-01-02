@@ -1,0 +1,12 @@
+{
+  "contract": "corpus-delta@1",
+  "unit": "local-site-header-install-fixes",
+  "event": "review",
+  "before": "1b69f62bbfc67525713b483a479e132512ed91c7",
+  "after": "d993e07d2d0cac3670d3f65d0e414f97ff008061",
+  "counts": {
+    "findings": 0,
+    "reviewMarks": 1
+  },
+  "rationale": "Review-change cycle 1 per skills/review-change/SKILL.md (fused-inline topology + isolated review-verify, fresh subagent contexts at the detached worktree 24984a26f) answered OVERALL FAIL with 1 blocker (the wizard TDZ pin reference) and 8 critical/warning rows across code/design/a11y; the R1 line in the unit doc's Log records the run and the findings tables. +0 findings — every row folded in the same unit (39a3fd922, c0dbf897b) — +1 review mark."
+}

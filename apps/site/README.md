@@ -144,7 +144,7 @@ Recorded, not re-derived — the owner's decisions live in the unit doc's
 The site's content config (`astro.config.mjs`) carries one owner entry per
 shipped page (the sidebar tree), and each page names the repo surface it
 renders. The gate that keeps that contract is `scripts/site-doctor.mjs`,
-wired into the local gate as the `site-doctor` step; its four checks are the
+wired into the local gate as the `site-doctor` step; its six checks are the
 fixed set below.
 
 ```text
@@ -153,6 +153,8 @@ check | what it refuses | finding names
 site-links | an internal link a built page emits that resolves to nothing in the assembled dist/, or a version tree's link that escapes its own prefix | the target URL and file:line
 site-coverage | a shipped page with no sidebar owner entry, a guide page that declares a diagram it does not ship, or a committed derived reference page (a hand-edited catalog restatement) | the page path and the class
 site-freshness | a consultable tree missing its own llms.txt, or a gitignored derived build input present in the committed tree | the missing path or the derived page
+runner-commands | a page teaching the symbolic `runner <service>` form as a shell command (a shell has no runner executable) | the file:line and the symbolic command
+install-pin | a Pi installer line or wizard install spec with no version pin — the docs tree documents one | the file:line and the spec
 containment | narrative install/walkthrough prose outside apps/site/ | the file:line and the pattern
 ```
 
