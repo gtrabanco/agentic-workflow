@@ -392,6 +392,23 @@ export function listTranscripts(
     return collectPiWebTranscripts(webDir, project);
   }
   const found: TranscriptEntry[] = [];
+  // The loose new layout: the session's own `.jsonl` sits directly beside the
+  // session directories (this machine's CLI store carries 492 such files);
+  // every rule below — subagent marks, project filter, id — applies as in a
+  // per-session directory.
+  for (const file of entries) {
+    if (!file.isFile() || !file.name.endsWith(".jsonl") || SUBAGENT_FILE.test(file.name)) continue;
+    const transcriptPath = path.join(sessions, file.name);
+    const header = sessionHeader(transcriptPath);
+    if (header === null || header.subagent) continue;
+    if (project !== null && path.resolve(header.cwd) !== project) continue;
+    found.push({
+      path: transcriptPath,
+      sessionId: header.id ?? path.basename(file.name, ".jsonl"),
+      cwd: path.resolve(header.cwd),
+      timestamp: typeof header.timestamp === "string" ? header.timestamp : null,
+    });
+  }
   for (const entry of entries) {
     if (!entry.isDirectory() || SUBAGENT_DIR.test(entry.name)) continue;
     const dir = path.join(sessions, entry.name);
