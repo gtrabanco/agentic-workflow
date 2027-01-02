@@ -67,6 +67,12 @@ Point it at an issue or a one-line idea. The lane checks the request against its
 question bank, fills what the repository already answers, and asks you the one
 question it cannot answer from the tree.
 
+> **Before the first unit (optional):** `/init-workspace` seeds the project
+> charter (goal, architecture, conventions) and the unit-doc carrier. Skipping
+> it is fine — the lane elicits the same answers at the unit — but the charter
+> the workflow reads every run is the jump you buy with one command.
+> [Choosing your ceremony](/guides/choosing-your-ceremony/) covers both.
+
 ## What happens on the first run
 
 1. A **pre-spec** lands in `docs/pre-spec/`.

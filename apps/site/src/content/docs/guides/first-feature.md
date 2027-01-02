@@ -31,6 +31,12 @@ Start the lane in your host agent with the request:
 /unit-lane "Add a retry budget to the sync client"
 ```
 
+Before the first unit, `/init-workspace` is the optional prompt that seeds the
+project's charter (its goal, architecture and conventions) and the unit-doc
+carrier; a project that skips it still works — the lane asks those same
+questions at the first unit instead ([Choosing your
+ceremony](/guides/choosing-your-ceremony/) names exactly what the skip costs).
+
 The lane checks the request against the question bank. What the tree, the docs
 and the request already answer is filled in; cheap defaults land as dated
 assumptions; what survives is one open question, asked once.
