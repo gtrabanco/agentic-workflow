@@ -73,7 +73,8 @@
     (`guides/choosing-your-ceremony.md`, `reference/forge-text-trust.md`,
     `reference/doc-index.md`, `reference/config.md`,
     `reference/presets/nan.md`, `reference/presets/qdiv0.md`), plus
-    `es/guides/install.md` gained the "Después de instalar" section mirroring
+    `es/guides/install.md` gained the "Después de instalar" (after-install)
+    section mirroring
     P1's en pointers (the en install page was edited in P1). New
     `docs/features/1180-docs-site-content-gaps/parity-sweep.sh`: the en/es
     path-parity sweep over the whole `es/` tree (pair exists, frontmatter

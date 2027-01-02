@@ -510,8 +510,8 @@ Baton `State: Complete`, `Legs: 15 → 15`, `Phase: done`. No successor leg.
 
 ## Leg 16 (dispatched — audit-pr on PR #1049)
 
-2026-12-18 — Leg 16 dispatched on the owner's explicit request ("continua en
-otra leg y haz el audit-pr"). Slice: the terminal merge gate on PR #1049.
+2026-12-18 — Leg 16 dispatched on the owner's explicit request ("continue in
+another leg and run audit-pr"). Slice: the terminal merge gate on PR #1049.
 
 At dispatch, the branch head was `ea8989258`. The auto-log hook had landed a
 queue of journal fragments (`.agentic-workflow/journal/*-narrative-*.md`) after
