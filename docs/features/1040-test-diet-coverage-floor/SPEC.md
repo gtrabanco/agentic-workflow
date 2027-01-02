@@ -454,6 +454,7 @@ route | fold \| replan-in-unit \| decision-required \| product owner — … \| 
 | F1 | AGENTS.md:645 · docs/workflow/GATE_INVENTORY.md:0 · packages/agentic-workflow-schema/src/vocabularies.ts:0 | self-supervising-diff | CRITICAL | blocking | source | decision-required — a diff touching the rules that judge it is confirmed by the owner, never auto-folded |
 | F8 | gate receipt at head 611b31722 — verdict fail (crate-suite-bun, load-bound test timing); four gate-receipt run attempts observed exit 1 (E54); the push-block root cause diagnosed at E55 — the S15 allowlist pin, repaired in `85e3c7a93` by optimization (worker-pool parity sweep) with the c0a498112 widening reverted | audit-pr: Verification gate | BLOCKER | blocking | source | fold — re-run `runner gate-receipt run`; a pre-existing red-first blocker on the branch base (`a9d287b24`'s in-implementation case lines, E55) is the owner's route choice |
 | F9 | branch feat/1040-test-diet-coverage-floor not pushed — pre-push gate red on load flakes (E54), local head 611b31722 | audit-pr: Hygiene branch-pushed | BLOCKER | docs-only | source | fold — `git push` after a green gate run |
+| F10 | packages/agentic-workflow/src (lines 53.06%) · packages/agentic-workflow-schema/src (61.45%) · packages/pi-core/src (78.21%) | tests | CRITICAL | blocking | source | replan-in-unit — triage audit 4 F19 2027-01-02: `test-budget --check` over the gate's own measurement rejects main (`GATE REJECTION — coverage-under-floor`, floor 80%, no grounded exemption); add the missing tests or lodge grounded exemptions |
 
 ## Log
 
