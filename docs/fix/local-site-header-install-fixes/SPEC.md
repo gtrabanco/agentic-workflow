@@ -248,24 +248,7 @@ hand-off.
 
 ## Log
 
-- **L1** — 2027-01-02, the owner's chat, verbatim:
-  ```
-  "Los botones de la web de idioma y versión necesitan algo de padding, se ve que unslop-ui no funcionó del todo bien, también tiene que haber un poco más de espacio entre los botones de la campana, dark-mode, versión e idioma. No mucho, pero hay que ajustar tanto el espacio como el padding ya que el borde del focus del botón no puede pisar el contenido y al desplegar el idioma o la versión no se queda como un desplegable debajo con un aspecto parecido al select y tampoco se queda debajo sino que pisa los otros botones."
-
-  "En la página principal manda directamente a usar unit-lane sin init-workspace, hay que marcarlo como paso opcional para definir tu objetivo de proyecto, arquitectura, etc"
-
-  "En la principal en la versión canary no te recomienda instalar la versión canary de pi-agentic-workflow, debería recomendar instalar la versión que documenta. En latest @latest, en canary @canary y en otras versiones fijas @<version>"
-  ```
-- **D1** — 2027-01-02, D · routing: aw-apply contract, one-shot six conditions checked — standard tier disqualifies (fail closed upward); unit-lane declined (no design decision pending, owner ordered inline); route local-minimal applies P1..P6
-- **E1** — 2027-01-02, E · state audit at 54e43a6bb (origin/main tip): the tier verdict computed over this change's planned path set (7 executable paths, standard), the four S# surfaces probed live (agwo.party/docs + /docs/next + a fresh dist), the six PE rows gathered from source and ora-induced live checks; the wizard's own `data-aw-pin` read at 9cd58bbe4 (P3's own wait)
-- **G1** — 2027-01-02, GATE-RAN · unit-doc local-site-header-install-fixes validate · exit 0 · ok, no violations
-- **E2** — 2027-01-02, E · `bun run --cwd apps/site build` at 20bf7e268 (suite green, gate red) · exit 0 · the three built trees now name their own pin: `pi install npm:@gtrabanco/pi-agentic-workflow@canary` (/docs/next/), `…@5.0.0` (/docs/ from v5.0.0), `…@4.10.0` (archive); the landing wizard's data-aw-install carries `@5.0.0`; data-aw-pin variant pinned per tree. O3 half-verified (dist); the install-pin suite cases (22/24 red→green at 20bf7e268) complete O3's red-first evidence
-- **E3** — 2027-01-02, E · `bun run --cwd apps/site build` at f94f40ba7 (DOC_ROOTS revert) · exit 0 · site-doctor PASS 0 findings (the sitemap/_astro double-prefix the temporary |docs addition had caused is gone — the installer link stays plain text, no DOC_ROOTS change needed)
-- **E4** — 2027-01-02, E · `bun run --cwd apps/site build` × 3 at 6acd9e0b6 · exit 0 each · the dropdown and bell changes build clean; site-doctor PASS 0 findings; `bun test tests/site-doctor.test.ts` 24/0 (O1/O2 suite evidence: 24/24 green at this head, 4 install-pin cases + 20 pre-existing)
-- **E5** — 2027-01-02, E · geometry probe (local dist serve, Chromium 1280w): right-group children boxes bell 922–938 · theme 946–1002 · version 1010–1155 · lang 1163–1256; adjacent gaps 8/8/8 (O1's ≥8px met at every pair); bell link 28×28 with 6px padding (svg glyph 16×16 centered, ring inset never paints the glyph); trigger boxes 138×36 + 85×36 with the bezel; panel w 192 anchored at trigger.left, top = trigger.bottom+6 below (O1's ever-painted-adjacent defect gone)
-- **E6** — 2027-01-02, E · interaction probe (local dist serve): version panel opens on click (popover-open), aria-selected paints correctly, ArrowDown moves selection (Stable→Canary), Escape closes AND returns focus to the trigger (document.activeElement.classList carries aw-dropdown-trigger); language panel opens, Español pick navigates to /docs/es/ keeping the reader's page at /docs/guides/install/ (locates 404's root); version pick Canary navigates to /docs/next/guides/install/ (O2 verified)
-- **E7** — 2027-01-02, E · focus-ring probe: bell ring (2px inner, two-column edge paint) never reaches the glyph (28px box vs 16px glyph, ring inset −1px inside a 6px pad); theme/version/lang triggers all measure ring 2px/-1px inside their own bezel; the former ring-touch (two selects' rings painting as one merged shape) is gone — every ring lives inside its own control's box (O1/O5 verified)
-- **D7** — 2027-01-02, D · the installed runner (5.1.0-canary.20261230.1) predates PR #1210's two-home write fix: `unit-doc setSection` on a docs/fix/<slug> doc refused ENOENT at the features path; the working crate's bin answers with AGENTIC_WORKFLOW_RUNNER — the same exception #1189 named, its repair already merged at base; this unit writes through the checkout's own bin until the next canary cut publishes the fix
+- **P1** — 2027-01-02 17:26, P · P2 red-first (suite 20/4 at 75030887d), gate install-pin implement (24/0 at 20bf7e268), P3 installer pin + optional init-workspace (f94f40ba7, f47b6abfa), P4 dropdown + bell chrome (6acd9e0b6), E2–E7 recorded — next: P5/P6 verification, fused + isolated review sessions in flight at 24984a26f
 
 ## Next
 
