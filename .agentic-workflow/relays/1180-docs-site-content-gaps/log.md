@@ -258,3 +258,28 @@
   unless the owner explicitly instructs it — `unit-route` now says route
   `product`, next `/unit-lane 1180-docs-site-content-gaps`. The owner decides.
 - Relay state set to **Needs help** (see status.md).
+
+## Leg 6 (cont.) — 2027-01-02 · owner-instructed 3rd review → cycle 4 confirmation → REVIEW-PASS → Complete
+
+- Owner answered the loop-cap question: "3rd review". Cycle 3 ran the whole-surface
+  review at head d6378b3a6 (isolated finders): a11y PASS (1 SUGGESTION) · brand PASS
+  (2 SUGGESTION) · seo PASS (2 SUGGESTION) · code FAIL (2 WARNING + 6 SUGGESTION).
+- Persisted F7 (es guide lane-flow link left in the en form after the F6 fold) and F8
+  (parity-sweep /es/ probe accepted the en root) via the machine writer; R5 + V7/V8 marks;
+  review-change:fail receipt cycle 3 at d6378b3a6 (findings 2).
+- Folded F7/F8 at fcb263e82: the sweep's /es/ probe resolves the es tree only (no en
+  fallback) with the en-only targets declared in `EN_ONLY_TARGETS` (reference/lane-flow,
+  reference/gate-lifecycle, reference/release-train); negative test: /es/reference/packages/
+  reds, declared targets pass. Corpus deltas persist-3 (+2 findings +1 mark) + fold-3
+  (-2 findings); corpus-delta-check PASS; ledger-provenance PASS; promise-coherence PASS.
+- Cycle 4 confirmation review at head 8e19d44c3 (isolated finders): a11y PASS (2 SUGGESTION)
+  · brand PASS (2 SUGGESTION) · seo PASS (0) · code PASS (3 SUGGESTION) — no fix-now row.
+  review-change:pass receipt emitted; gate receipt re-run at the head (15 pass / 1 fail /
+  6 skipped, the standing test-economy-diet red); unit doc gained `## REVIEW-VERDICT`
+  (0 material, 7 report-only) — its commit fa3bfd644 voided the prior receipt, re-emitted
+  at fa3bfd644 (current).
+- Close-out: relay check PASS (State: Complete, Phase: done) · relay closeout PASS
+  (receipt current at fa3bfd644) → Next: /audit-pr PR #1185.
+- Commits: 729036196 (fold F7/F8 log citations) · 8e19d44c3 (cycle-3 persist + fold corpus
+  deltas) · fa3bfd644 (REVIEW-VERDICT) — pushed, pre-push gate PASS 21/21.
+- Next: the owner runs audit-pr / merges PR #1185 (the relay is Complete; no further leg).
