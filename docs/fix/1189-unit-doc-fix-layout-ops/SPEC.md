@@ -412,6 +412,17 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   packages/agentic-workflow/test/provenance.test.ts
   packages/agentic-workflow/test/edit.test.ts` 94/94; `test-obligation-tags`
   PASS (89 suites); `red-first` PASS — next: P4.
+- **P4** — 2027-01-02 04:10, the docs step: `packages/agentic-workflow/README.md`'s
+  `unit-doc` row names the two-home write resolution (the four write arms
+  resolve through one `resolveUnitDoc` candidate list — features first,
+  `docs/fix` fallback — the receipt's `path` names the addressed home, and
+  `create` resolves a fix-tree-only slug into its own home; issue #1189);
+  `docs/workflow/LANE_FLOW.md`'s `setSection` SDK row carries the same fact;
+  `docs-generate --check` PASS, `doc-discipline` 21/21, `invocation-drift`
+  PASS, `cli-coverage`/`single-repo-leaks` 26/26. Pre-existing at origin/main
+  (reported, not caused): the schema package's `normative-drift` suite reads
+  `README.md`'s 40-skill count against the 41-skill tree — unrelated to this
+  diff — next: P5.
 
 ## Next
 
