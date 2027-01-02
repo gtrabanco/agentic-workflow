@@ -302,13 +302,19 @@ test("discovery: the pi-web archived-session store is read beside the agent stor
   const ids = found.map((entry) => entry.sessionId).sort();
   assert.deepEqual(ids, ["sess-change", "sess-full"], "both stores are read; the duplicated id answers once");
 
-  const { records, skipped } = reconstructProject({ agentDir: agent, project: root, piWebDataDir: web });
-  assert.equal(records.length, 2);
-  assert.equal(skipped.length, 0);
-  assert.equal(
-    records.filter((r) => String(r.source ?? "").includes("sess-change")).length,
-    1,
+  // The agent store also keeps the loose new-layout sessions directly in
+  // sessions/ (this machine's store): a root-level .jsonl file is a session.
+  fs.writeFileSync(path.join(agent, "sessions", "2026-12-10T00-50-50-102Z_loose-session.jsonl"), fixture("session-multi-unit.jsonl").split("<PROJECT>").join(root));
+  const loose = reconstructProject({ agentDir: agent, project: root, piWebDataDir: web });
+  // sess-change answers once (web), sess-full answers once across the web
+  // duplicate and the agent-store copy (the path order decides), and the
+  // loose root-level session is read: a store the reader skips would drop it.
+  assert.deepEqual(
+    loose.records.map((r) => String(r.source ?? "")).sort(),
+    ["pi:reconstruct=sess-change", "pi:reconstruct=sess-full", "pi:reconstruct=sess-multi"],
+    "both stores and the loose new-layout sessions are all read; shared ids answer once",
   );
+  assert.equal(loose.skipped.length, 0);
 });
 
 // ── The stats envelope (S2) ──────────────────────────────────────────────
