@@ -42,7 +42,7 @@ OpenCode, Cline, and [70+ others](https://skills.sh) — installed with the
 ## What's inside
 
 ```
-skills/                  40 source skills (17 user-facing + 16 workflow internals + 7 metadata-internal; 33 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, pi-host-delta and author-issues are repo-only)
+skills/                  41 source skills (17 user-facing + 16 workflow internals + 8 metadata-internal; 33 discoverable — skill-lint, performance-patterns, typescript-patterns, aw-apply, aw-review, pi-host-delta, author-issues and unslop-ui are repo-only)
 packages/                14 companion npm packages: @gtrabanco/agentic-workflow (the runner crate —
                          its command surface is the generated index `agentic-workflow help`; typed file
                          services, guards and the `doc` retrieval index), @gtrabanco/agentic-workflow-schema
