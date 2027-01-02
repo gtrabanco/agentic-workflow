@@ -301,13 +301,18 @@ every future edit to the `unit-doc` op arms.
 
 ## Triaged steps
 
-> Paste the `unit-route --triage 1189-unit-doc-fix-layout-ops` block here
-> verbatim at P0. This block is the machine's authoritative step list; the lane
-> never re-derives or reorders it (owner: `skills/unit-lane/SKILL.md`
+> Paste of `unit-route --triage 1189-unit-doc-fix-layout-ops` (2027-01-02),
+> verbatim. This block is the machine's authoritative step list; the lane never
+> re-derives, reorders or invents steps (owner: `skills/unit-lane/SKILL.md`
 > §Turn contract).
 
 ```text
-PENDING-PASTE
+TRIAGE — 1189-unit-doc-fix-layout-ops (fix)
+Steps: plan, implement, tests, evidence, review, docs
+Tiers: plan: cheap, implement: cheap, tests: strong, evidence: strong, review: strong, docs: cheap
+Skipped: research: trivial scope, design: trivial scope, release: not a feature
+Budget: strong
+relay: bootstrap-needed (2027-01-02 read; the seam answer is recorded in the packet once the owner answers)
 ```
 
 ### Obligations
@@ -365,6 +370,13 @@ V | V<n> | a finding's verification — the row it signs, the recheck and its re
   The issue's Expected section (S1/S2 above quote it in cut order); the
   reproduction steps (probes E1–E3) and the field corroboration come from the
   probes run this session at the issue's own pin and at the working crate.
+- **P0** — 2027-01-02 01:52, cut the unit: SPEC + pre-spec + decisions + planning
+  obligations + the Fixes row (pending; CAS 77de9f83..fd7779d3 through the
+  roadmap row-upsert writer) + the triage block pasted verbatim + the stamp —
+  gates: `unit-doc validate` ok, `phase-lint` PASS 6/6 (fingerprint
+  0549bb4360…), `docs-generate --check` PASS, `test-obligation-tags` PASS, the
+  elicitation check PASS (5 rows · 0 questions) → commit 037caa2bb — next: the
+  relay seam answer, then P1's red suite.
 
 ## Next
 
