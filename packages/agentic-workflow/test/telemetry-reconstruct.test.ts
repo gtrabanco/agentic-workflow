@@ -136,7 +136,7 @@ function run(argv: string[], options: { cwd?: string; env?: Record<string, strin
   let stderr = "";
   const code = main(argv, {
     cwd: options.cwd ?? process.cwd(),
-    env: options.env ?? {},
+    env: { PI_WEB_DATA_DIR: tempRoot("reconstruct-piweb-empty-"), ...options.env },
     stdout: (text) => (stdout += text),
     stderr: (text) => (stderr += text),
   });
@@ -281,6 +281,34 @@ test("discovery: only the project's own transcripts are read, and subagent artif
   );
   assert.equal(piAgentDir({ PI_CODING_AGENT_DIR: "/custom/agent" }, "/home/x"), "/custom/agent");
   assert.equal(piAgentDir({}, "/home/x"), path.join("/home/x", ".pi", "agent"));
+});
+
+test("discovery: the pi-web archived-session store is read beside the agent store, deduped by session id (pi-web telemetry seam, issue 1179)", () => {
+  const root = project();
+  const agent = tempRoot("reconstruct-agent-piweb-");
+  // The agent store keeps the CLI layout: sessions/<dir>/<file>.jsonl.
+  fs.mkdirSync(path.join(agent, "sessions", "--project--"), { recursive: true });
+  fs.writeFileSync(path.join(agent, "sessions", "--project--", "session-full.jsonl"), fixture("session-full.jsonl").split("<PROJECT>").join(root));
+  // The pi-web store sits outside the agent dir: <dataDir>/archived-sessions/*.jsonl flat.
+  const web = tempRoot("reconstruct-piweb-");
+  const archived = path.join(web, "archived-sessions");
+  fs.mkdirSync(archived, { recursive: true });
+  fs.writeFileSync(path.join(archived, "2026-12-10T00-50-50-100Z_web-archived-session.jsonl"), fixture("session-change-only.jsonl").split("<PROJECT>").join(root));
+  // A duplicate the two stores share answers once: pi-web's own id may match an
+  // agent-store session (a CLI session archived by pi-web), the lower-path copy wins.
+  fs.writeFileSync(path.join(archived, "2026-12-10T00-50-50-101Z_dup-session.jsonl"), fixture("session-full.jsonl").split("<PROJECT>").join(root));
+
+  const found = listTranscripts({ agentDir: agent, project: root, piWebDataDir: web });
+  const ids = found.map((entry) => entry.sessionId).sort();
+  assert.deepEqual(ids, ["sess-change", "sess-full"], "both stores are read; the duplicated id answers once");
+
+  const { records, skipped } = reconstructProject({ agentDir: agent, project: root, piWebDataDir: web });
+  assert.equal(records.length, 2);
+  assert.equal(skipped.length, 0);
+  assert.equal(
+    records.filter((r) => String(r.source ?? "").includes("sess-change")).length,
+    1,
+  );
 });
 
 // ── The stats envelope (S2) ──────────────────────────────────────────────
@@ -525,7 +553,7 @@ test("bin: `agentic-workflow telemetry reconstruct stats` answers through the re
   const spawned = spawnSync(
     process.execPath,
     [BIN, "telemetry", "reconstruct", "stats", "--project", root],
-    { encoding: "utf8", env: { ...process.env, PI_CODING_AGENT_DIR: agent } },
+    { encoding: "utf8", env: { ...process.env, PI_CODING_AGENT_DIR: agent, PI_WEB_DATA_DIR: path.join(agent, "no-web-store") } },
   );
   assert.equal(spawned.status, 0, spawned.stderr);
   const receipt = JSON.parse(spawned.stdout);
